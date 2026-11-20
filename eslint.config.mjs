@@ -25,6 +25,13 @@ const BPMN_JS_SERVICES = {
 const HOSTS_OWN = 'The engine takes time and chance from its host (Host.clock, stopwatch, random, wait); the machine\'s own are named in engine/machine.ts alone.';
 const NO_ARG_DATE = { selector: 'NewExpression[callee.name="Date"][arguments.length=0]', message: HOSTS_OWN };
 
+// Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what
+// the importer depends on. A stylesheet and a Prism language are what is left to import for their effect.
+const SIDE_EFFECT_IMPORT = {
+  selector: 'ImportDeclaration[specifiers.length=0]:not([source.value=/\\.css$|^prismjs\\//])',
+  message: 'An import that names nothing runs a module for its side effects. Export what the importer needs, and import that.',
+};
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -139,13 +146,13 @@ export default [
         ],
       }],
       // Import bans miss services passed in as `any`; ban the names too.
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT],
     },
   },
   {
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT] },
   },
   {
     files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
@@ -157,13 +164,13 @@ export default [
         { object: 'Math', property: 'random', message: HOSTS_OWN },
       ],
       'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, NO_ARG_DATE],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, NO_ARG_DATE],
     },
   },
   {
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],
