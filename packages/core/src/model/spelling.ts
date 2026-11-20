@@ -4,6 +4,7 @@
  */
 import * as yaml from 'js-yaml';
 
+import type { Bounds, Point } from '@core/document/outline';
 import { toLocalName } from '@core/naming';
 
 export const YAML_DUMP_OPTIONS: yaml.DumpOptions = { noRefs: true, lineWidth: 120, quotingType: '"' };
@@ -105,18 +106,15 @@ export function longTypeName(name: string): string {
 
 export const DI_NODE_TYPES = new Set(['bpmndi:BPMNShape', 'bpmndi:BPMNEdge']);
 
-export type Point = { x: number; y: number };
-export type Box = Point & { width: number; height: number };
-
-const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** A box as a drawing writes it: `x y width height`. */
-export function boxToText({ x, y, width, height }: Box): string {
+export function boxToText({ x, y, width, height }: Bounds): string {
   return `${x} ${y} ${width} ${height}`;
 }
 
 /** A drawing's box, from its text: four numbers, else none. */
-export function textToBox(text: string): Box | undefined {
+export function textToBox(text: string): Bounds | undefined {
   const parts = text.trim().split(/\s+/).map(Number);
   if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
   const [x, y, width, height] = parts;
@@ -136,7 +134,7 @@ export function textToPoints(text: string): Point[] | undefined {
 }
 
 /** Whether `value` holds a box and nothing else, so its text says all of it. */
-function isBox(value: unknown): value is Box {
+function isBox(value: unknown): value is Bounds {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const { x, y, width, height, ...rest } = value as Record<string, unknown>;
   return Object.keys(rest).length === 0 && [x, y, width, height].every(isFiniteNumber);

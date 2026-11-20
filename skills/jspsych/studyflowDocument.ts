@@ -1,4 +1,5 @@
-import { boxToText, pointsToText, type Point } from '@core/model/spelling';
+import type { Point } from '@core/document/outline';
+import { boxToText, pointsToText } from '@core/model/spelling';
 import { foldTyped, studyText } from '@core/model/yaml';
 import type { Element, Study, Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';

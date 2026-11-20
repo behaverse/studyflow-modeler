@@ -10,17 +10,13 @@ import { isModdleElement, type Moddle } from '@core/document/moddle';
 import { literalText, PROPERTY_VALUE } from '@core/engine/graph';
 import type { Metamodel } from '@core/model/metamodel';
 import { BPMN_FORMAL_EXPRESSION, DI_NODE_TYPES, expandDiNode, expandInline, isExpressionType, isYamlValueProperty, qualifiesAsInlineValue } from '@core/model/spelling';
-import type { Element, Study } from '@core/model/types';
+import { isMapping, type Element, type Study } from '@core/model/types';
 import { attachOf, diagramElement, elementList, inferredRoot } from '@core/model/yaml';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 
 const DOCUMENTATION = 'bpmn:Documentation';
 
 type Mapping = Record<string, any>;
-
-function isMapping(value: unknown): value is Mapping {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 
 /** A schema's typed element as the BPMN element `host` it attaches to: the keys only its schema declares go to its
  * schema's entry, first among the element's extension elements. */

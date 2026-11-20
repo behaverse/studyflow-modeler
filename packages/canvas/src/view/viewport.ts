@@ -20,8 +20,6 @@ export interface Insets {
   left?: number;
 }
 
-type Box = { x: number; y: number; width: number; height: number };
-
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 20;
 
@@ -36,9 +34,9 @@ function uiScale(doc: Document): number {
 export class Viewport {
   private readonly root: SVGSVGElement;
   private readonly container: HTMLElement;
-  private box: Box = { x: 0, y: 0, width: 1000, height: 1000 };
+  private box: Bounds = { x: 0, y: 0, width: 1000, height: 1000 };
   /** Where a glide is taking the camera, while one is under way. */
-  private goal?: Box;
+  private goal?: Bounds;
   private frame?: number;
   /** Tells the glide under way's caller whether it landed (true) or another move stopped it (false). */
   private landed?: (arrived: boolean) => void;
@@ -74,7 +72,7 @@ export class Viewport {
    * Show `box`: at once, or with `glide` travelling there, its centre in a line and its scale evenly. Any other move
    * of the camera stops a glide where it is and goes on from there.
    */
-  private moveTo(box: Box, glide = false, ms: number = DURATION.camera): Promise<boolean> {
+  private moveTo(box: Bounds, glide = false, ms: number = DURATION.camera): Promise<boolean> {
     const view = this.root.ownerDocument?.defaultView;
     if (this.frame !== undefined) view?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
@@ -87,8 +85,8 @@ export class Viewport {
       return Promise.resolve(true);
     }
     const from = this.box;
-    const cx = (b: Box): number => b.x + b.width / 2;
-    const cy = (b: Box): number => b.y + b.height / 2;
+    const cx = (b: Bounds): number => b.x + b.width / 2;
+    const cy = (b: Bounds): number => b.y + b.height / 2;
     let start: number | undefined;
     const step = (now: number): void => {
       start ??= now;
@@ -114,7 +112,7 @@ export class Viewport {
   }
 
   /** Glide to `box` over `ms`: whether it landed there, once it does, or false once another move stops it. */
-  glideTo(box: Box, ms?: number): Promise<boolean> {
+  glideTo(box: Bounds, ms?: number): Promise<boolean> {
     return this.moveTo(box, true, ms);
   }
 

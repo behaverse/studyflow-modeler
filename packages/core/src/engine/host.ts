@@ -1,11 +1,12 @@
 import type { PlanElement } from '@core/engine/plan';
 import type { RunEvent } from '@core/engine/record';
 import type { Entry } from '@core/engine/steps';
+import type { StateTree } from '@core/model/state';
 
 /* The interface a host of the walk provides, and the types the walk's parts share: a pool's thread, the interrupt
    that leaves an activity for its boundary event, the log at a step's depth. */
 
-export type StateTree = Record<string, any>;
+export type { StateTree };
 
 /** A message along a message flow. */
 export type Message = { id: string; flow: string; content: unknown; inReplyTo?: string };

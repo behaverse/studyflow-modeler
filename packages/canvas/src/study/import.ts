@@ -7,7 +7,7 @@
 
 import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType } from '@core/element/index.ts';
 import type { Drawing, Element, StudyModel, Value } from '@core/model/index.ts';
-import { textToBox, textToPoints } from '@core/model/spelling.ts';
+import { isFiniteNumber, textToBox, textToPoints } from '@core/model/spelling.ts';
 import { parseFont } from '@canvas/study/font.ts';
 import { drawnNameOf, idsIn, refOf } from '@canvas/study/elements.ts';
 import { mintLabel, syncLabel } from '@canvas/study/labels.ts';
@@ -29,8 +29,6 @@ export interface ImportOptions {
 
 const PARTICIPANT_TYPE = 'bpmn:Participant';
 const LANE_TYPE = 'bpmn:Lane';
-
-const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 /** A box as a drawing spells it: `x y w h`, or a mapping of the four. */
 export function boxOf(value: Value | undefined): Partial<Bounds> | undefined {
