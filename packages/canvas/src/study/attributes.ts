@@ -6,7 +6,7 @@
 
 import { getAttributeSpec } from '@core/element/index.ts';
 import { isExtensionPrefix, readAttribute, type Element, type StudyModel } from '@core/model/index.ts';
-import { getCatalog, hasCatalog, type AttributeSpec } from '@core/notation/index.ts';
+import type { AttributeSpec } from '@core/notation/index.ts';
 
 export interface AttributeRecord {
   /** The name `set` takes, as the document spells it: the local name, qualified only where two of the element's share it. */
@@ -28,7 +28,7 @@ export interface AttributeRecord {
 export function attributesOf(model: StudyModel, element: Element): AttributeRecord[] {
   const host = model.host(element);
   const extensionType = model.extensionType(element);
-  const catalog = getCatalog();
+  const { catalog } = model.metamodel;
   const extension = extensionType ? catalog.instanceAttributesOf(extensionType) : [];
   // The extension keeps an attribute it redefines: the BPMN type's own spelling of it is left out.
   const redefined = new Set(extension.map((spec) => spec.redefinedName ?? localNameOf(spec)));
@@ -42,7 +42,7 @@ export function attributesOf(model: StudyModel, element: Element): AttributeReco
   const shared = new Set(specs.map(localNameOf).filter((local, index, all) => all.indexOf(local) !== index));
   return specs.map((spec): AttributeRecord => {
     const value = plain(readAttribute(model, element, localNameOf(spec)));
-    const values = spec.isEnum && hasCatalog() ? getCatalog().enumOf(spec.type, spec.ns?.prefix)?.literals.map((literal) => literal.value) : undefined;
+    const values = spec.isEnum ? catalog.enumOf(spec.type, spec.ns?.prefix)?.literals.map((literal) => literal.value) : undefined;
     // An attribute kept in an element's body (documentation, an expression) reads and writes as text.
     return {
       name: shared.has(localNameOf(spec)) ? keyOf(spec) : localNameOf(spec),

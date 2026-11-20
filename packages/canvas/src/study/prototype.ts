@@ -8,7 +8,6 @@ import { categoryOf, isExpandable, type NodeCategory } from '@core/document/outl
 import { getDefaults } from '@core/element/index.ts';
 import type { Element, StudyModel, Value } from '@core/model/index.ts';
 import { foldTyped } from '@core/model/yaml.ts';
-import { getCatalog, hasCatalog } from '@core/notation/index.ts';
 
 import { mint } from '@canvas/study/elements.ts';
 import type { AddShapeSpec } from '@canvas/study/mutator.ts';
@@ -102,7 +101,7 @@ export function draftOf(model: StudyModel, shape: NewShape): Element {
 export function mintTyped(model: StudyModel, type: string, attributes: Record<string, unknown>, extension?: string): Element {
   const element = mint(type, attributes);
   if (!extension) return element;
-  const declared = hasCatalog() ? getCatalog().getType(extension) : undefined;
+  const declared = model.metamodel.catalog.getType(extension);
   if (declared?.style !== 'trait') element.extensionElements = [{ type: extension }];
   // An event type may say which event it is (a rest is a timer): a new one gets that definition.
   const definition = declared?.meta?.eventDefinition;

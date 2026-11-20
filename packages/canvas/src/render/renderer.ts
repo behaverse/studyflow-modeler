@@ -11,7 +11,7 @@ import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType 
 import { readAttribute, type Element, type StudyModel } from '@core/model/index.ts';
 import { attributeOverridesIn } from '@core/model/parameters.ts';
 import { toLocalName } from '@core/naming.ts';
-import { getCatalog, hasCatalog, type TypeCatalog } from '@core/notation/index.ts';
+import type { TypeCatalog } from '@core/notation/index.ts';
 
 import { bandsOf, isTypedChoreography } from '@canvas/study/choreography.ts';
 import { normalizeColor } from '@canvas/study/color.ts';
@@ -101,11 +101,10 @@ function schemaTypeOf(model: StudyModel, element: Element): string {
 
 /**
  * The value of the attribute a type's `meta.glyph` names, drawn as text over the type icon; a custom icon
- * replaces it. Like the other schema decorations below, nothing is drawn before a catalog is installed.
+ * replaces it.
  */
 function iconGlyph(model: StudyModel, element: Element): string | undefined {
-  if (!hasCatalog()) return undefined;
-  const name = getCatalog().getType(model.extensionType(element))?.meta?.glyph;
+  const name = model.metamodel.catalog.getType(model.extensionType(element))?.meta?.glyph;
   if (typeof name !== 'string') return undefined;
   if (model.attribute(element, 'icon')) return undefined;
   // The value a run reads: the one the Parameters wired into the task set, else its own.
@@ -117,9 +116,8 @@ function iconGlyph(model: StudyModel, element: Element): string | undefined {
 
 /** Icon keys of schema attributes declaring `meta.icon` that hold a value on `element`. */
 function overlayIconsOf(model: StudyModel, element: Element): string[] {
-  if (!hasCatalog()) return [];
   const keys: string[] = [];
-  for (const attr of getCatalog().instanceAttributesOf(schemaTypeOf(model, element))) {
+  for (const attr of model.metamodel.catalog.instanceAttributesOf(schemaTypeOf(model, element))) {
     const icon = attr.meta?.icon;
     if (typeof icon === 'string' && icon && readAttribute(model, element, attr.name)) keys.push(icon);
   }
@@ -128,10 +126,9 @@ function overlayIconsOf(model: StudyModel, element: Element): string[] {
 
 /** The icon the schema gives the literal a data store's `format` holds, looked up in the enumeration that attribute declares. */
 function formatIconOf(model: StudyModel, element: Element): string | undefined {
-  if (!hasCatalog()) return undefined;
   const format = model.attributeOrDefault(element, 'format');
   if (typeof format !== 'string' || !format) return undefined;
-  const catalog = getCatalog();
+  const { catalog } = model.metamodel;
   const enumeration = catalog.enumOf(catalog.attributeOf(schemaTypeOf(model, element), 'format')?.type);
   const icon = enumeration?.literals.find((literal) => literal.value === format)?.icon;
   return typeof icon === 'string' && icon ? icon : undefined;

@@ -8,7 +8,7 @@ import { StudyModel, isElement, type Element, type Value } from '@core/model/ind
 import { renameIds } from '@core/model/root.ts';
 import { textToPoints } from '@core/model/spelling.ts';
 import { readStudy } from '@core/model/yaml.ts';
-import { getCatalog, hasCatalog, type Template } from '@core/notation/index.ts';
+import type { Template, TypeCatalog } from '@core/notation/index.ts';
 
 import { idsIn, listOf, refOf } from '@canvas/study/elements.ts';
 import type { IdGenerator } from '@canvas/study/ids.ts';
@@ -30,15 +30,15 @@ export interface TemplateBuild {
 /** Left covers the pool's label band. */
 const POOL_PADDING = { left: 70, right: 40 };
 
-/** The template the catalog lists under `id`. */
-export function findTemplate(id: string): Template | undefined {
-  return hasCatalog() ? getCatalog().allTemplates().find((template) => template.id === id) : undefined;
+/** The template `catalog` lists under `id`. */
+export function findTemplate(catalog: TypeCatalog, id: string): Template | undefined {
+  return catalog.allTemplates().find((template) => template.id === id);
 }
 
-/** The shape `what` drops as: itself, or its template's; nothing when the catalog lists no such template. */
-export function shapeOf(what: NewElement): NewShape | undefined {
+/** The shape `what` drops as: itself, or its template's; nothing when `catalog` lists no such template. */
+export function shapeOf(catalog: TypeCatalog, what: NewElement): NewShape | undefined {
   if (!('template' in what)) return what;
-  const template = findTemplate(what.template);
+  const template = findTemplate(catalog, what.template);
   return template && { type: template.bpmnType, ...(template.extensionType ? { extension: template.extensionType } : {}) };
 }
 

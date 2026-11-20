@@ -7,7 +7,6 @@
 import { extensionTypeOf } from '@core/model/index.ts';
 import { isDataShape } from '@core/document/outline.ts';
 import { bpmnFamilyOf, isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
-import { getCatalog, hasCatalog } from '@core/notation/index.ts';
 import type { TypeCatalog } from '@core/notation/query.ts';
 import type { Element } from '@core/model/index.ts';
 import { idsIn } from '@canvas/study/elements.ts';
@@ -228,14 +227,19 @@ function isCompatibleConnection(candidate: string, existing: string): boolean {
 }
 
 export class Rules {
-  private get catalog(): TypeCatalog | undefined {
-    return hasCatalog() ? getCatalog() : undefined;
+  /** Reads the catalog of the study the rules are asked about, as it stands: what its schemas let connect, and the BPMN type a schema type is. */
+  private readonly readCatalog: () => TypeCatalog;
+
+  constructor(catalog: () => TypeCatalog) {
+    this.readCatalog = catalog;
+  }
+
+  private get catalog(): TypeCatalog {
+    return this.readCatalog();
   }
 
   private schemaVerdict(source: RuleElement | undefined, target: RuleElement | undefined): boolean | 'defer' {
-    const catalog = this.catalog;
-    if (!catalog) return 'defer';
-    return catalog.connectionRule(typeRefOf(source), typeRefOf(target));
+    return this.catalog.connectionRule(typeRefOf(source), typeRefOf(target));
   }
 
   canConnect(source: RuleElement | undefined, target: RuleElement | undefined): ConnectionSpec | false {

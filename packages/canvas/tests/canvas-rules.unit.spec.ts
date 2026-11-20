@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildCatalog, setCatalog } from '@core/notation';
+import { buildCatalog } from '@core/notation';
 import type { TypeCatalog } from '@core/notation/query.ts';
 import { Rules, type ConnectionSpec, type RuleElement } from '@canvas/study/rules.ts';
 
@@ -26,9 +26,8 @@ import { connectsToFixture, loadSchemaModels } from '@tests/schemas';
 
 /** Real schemas + the `connectsTo` fixture, so both layers have something to say. */
 const catalog: TypeCatalog = buildCatalog([...loadSchemaModels(), connectsToFixture()]);
-setCatalog(catalog);
 
-const rules = new Rules();
+const rules = new Rules(() => catalog);
 
 const SEQUENCE: ConnectionSpec = { type: 'bpmn:SequenceFlow' };
 const MESSAGE: ConnectionSpec = { type: 'bpmn:MessageFlow' };

@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-import { documentationOf, expressionOf, type Element } from '@core/model/index';
-import { buildCatalog, getCatalog, setCatalog, type TypeCatalog } from '@core/notation';
+import { documentationOf, expressionOf, StudyModel, type Element } from '@core/model/index';
+import { metamodelOf } from '@core/model/packages';
+import { readStudy } from '@core/model/yaml';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { Study, studyInternals } from '@canvas/study/Study.ts';
 import type { SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 
-import { loadSchemaModels, studyModel } from '@tests/schemas';
+import { loadSchemaModels } from '@tests/schemas';
 
 /**
  * A template, dropped (`study/templates.ts`): its elements laid out inside the shape it drops as, and an id the
@@ -46,9 +47,12 @@ templates:
             waypoint: 285,165 285,220 150,220 150,180
 `;
 
+/** The shipped schemas and the one that brings the template. */
+const metamodel = metamodelOf([...loadSchemaModels(), fromModdleYaml(LOOP_SCHEMA, 'loop.moddle.yaml')]);
+
 /** A study whose document holds one task, under `id`. */
 function holding(id: string): Study {
-  return Study.of(studyModel(`id: Defs_1
+  return Study.of(new StudyModel(readStudy(`id: Defs_1
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Process_1:
@@ -57,17 +61,10 @@ Process_1:
     ${id}:
       type: Task
       bounds: 100 400 100 80
-`));
+`, metamodel, () => {}), metamodel));
 }
 
 const node = (study: Study, id: string): SceneNode => studyInternals(study).scene.elementsById.get(id) as SceneNode;
-
-let shipped: TypeCatalog;
-test.beforeAll(() => {
-  shipped = getCatalog();
-  setCatalog(buildCatalog([...loadSchemaModels(), fromModdleYaml(LOOP_SCHEMA, 'loop.moddle.yaml')]));
-});
-test.afterAll(() => setCatalog(shipped));
 
 test('a template drops as its shape, closed, its elements inside where its drawing puts them and its ids kept, as one commit', () => {
   const study = holding('Other');

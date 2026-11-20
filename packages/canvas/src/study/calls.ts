@@ -7,7 +7,7 @@
 import { getAttributeSpec } from '@core/element/index.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
-import { getCatalog, hasCatalog } from '@core/notation/index.ts';
+import type { TypeCatalog } from '@core/notation/index.ts';
 
 import { attributesOf } from '@canvas/study/attributes.ts';
 import { mintTyped, type NewElement, type NewShape } from '@canvas/study/prototype.ts';
@@ -100,7 +100,7 @@ function undrawn({ bounds: _bounds, waypoints: _waypoints, fill: _fill, stroke: 
  * too), and the properties BPMN gives it, which `set` takes as the file spells them.
  */
 export function describeType(model: StudyModel, args: { type: string; extension?: string }): ToolResult {
-  const misfit = args.extension === undefined ? undefined : extensionMisfit({ type: args.type, extension: args.extension });
+  const misfit = args.extension === undefined ? undefined : extensionMisfit(model.metamodel.catalog, { type: args.type, extension: args.extension });
   if (misfit) return refused(misfit);
   if (!model.metamodel.has(args.type)) return refused(`no type '${args.type}'`);
   const made = mintTyped(model, args.type, {}, args.extension);
@@ -131,17 +131,17 @@ function structureOf(model: StudyModel, made: Element): StructureRecord[] {
     });
 }
 
-/** The shape `what` makes, or why it makes none. */
-export function shapeFor(what: NewElement): NewShape | string {
-  if ('template' in what) return 'type' in what ? 'give a type or a template, not both' : shapeOf(what) ?? `no template '${what.template}'`;
+/** The shape `what` makes of what `catalog` lists, or why it makes none. */
+export function shapeFor(catalog: TypeCatalog, what: NewElement): NewShape | string {
+  if ('template' in what) return 'type' in what ? 'give a type or a template, not both' : shapeOf(catalog, what) ?? `no template '${what.template}'`;
   if (typeof what.type !== 'string') return 'give a type or a template';
-  return extensionMisfit(what) ?? what;
+  return extensionMisfit(catalog, what) ?? what;
 }
 
-/** Why `shape` cannot carry its extension, or nothing: a schema type, by its full name, that extends `shape.type`. */
-export function extensionMisfit({ type, extension }: NewShape): string | undefined {
+/** Why `shape` cannot carry its extension, or nothing: a schema type of `catalog`, by its full name, that extends `shape.type`. */
+export function extensionMisfit(catalog: TypeCatalog, { type, extension }: NewShape): string | undefined {
   if (extension === undefined) return undefined;
-  const entry = hasCatalog() ? getCatalog().getType(extension) : undefined;
+  const entry = catalog.getType(extension);
   if (!entry?.bpmnType || entry.name !== extension) return `no schema type '${extension}'`;
   return isBpmnSubtypeOf(type, entry.bpmnType) ? undefined : `a ${type} cannot be a ${extension}`;
 }

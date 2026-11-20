@@ -153,7 +153,7 @@ export class Study {
   /** Changes held back while a batch runs (`atomic`). */
   private holding: StudyChange[] | undefined;
   private readonly options: ImportOptions;
-  private readonly rules = new Rules();
+  private readonly rules = new Rules(() => this.model.metamodel.catalog);
   /** The study after each edit, as its `.studyflow.yaml` tree in JSON ({@link snapshotOf}); undo and redo step through these. */
   private readonly history: History<string>;
   /** The last commit, for the verb that made it to report. */
@@ -282,8 +282,7 @@ export class Study {
 
   /** The things `add`, `append` and `replace` can make, as data: the BPMN shape types, the schema types extending them, the templates. */
   catalog(): Catalog {
-    const { metamodel } = this.model;
-    return installedCatalog((prefix) => metamodel.package(prefix) !== undefined);
+    return installedCatalog(this.model.metamodel.catalog);
   }
 
   /**
@@ -492,7 +491,7 @@ export class Study {
    */
   add(args: NewElement & { id?: string; at?: Point; into?: string }): StudyResult {
     const { scene, rules } = own(this);
-    const shape = shapeFor(args);
+    const shape = shapeFor(scene.model.metamodel.catalog, args);
     if (typeof shape === 'string') return refused(shape);
     if (this.taken(args.id)) return refused(`the id '${args.id}' is taken`);
     const top = args.into === undefined || args.into === scene.rootElement.id;
@@ -539,7 +538,7 @@ export class Study {
     const source = flow?.kind === 'edge' ? flow.source : undefined;
     const target = flow?.kind === 'edge' ? flow.target : undefined;
     if (flow?.type !== BPMN.SequenceFlow || source?.kind !== 'node' || target?.kind !== 'node') return refused(`no sequence flow '${into}'`);
-    const shape = shapeFor(what as NewElement);
+    const shape = shapeFor(scene.model.metamodel.catalog, what as NewElement);
     if (typeof shape === 'string') return refused(shape);
     if (this.taken(args.id)) return refused(`the id '${args.id}' is taken`);
     const prototype = prototypeOf(shape);
@@ -967,7 +966,7 @@ export class Study {
     const { scene, rules } = own(this);
     const source = scene.elementsById.get(args.from);
     if (!source || source.kind === 'label') return `no element '${args.from}'`;
-    const shape = 'type' in args || 'template' in args ? shapeFor(args as NewElement) : undefined;
+    const shape = 'type' in args || 'template' in args ? shapeFor(scene.model.metamodel.catalog, args as NewElement) : undefined;
     if (typeof shape === 'string') return shape;
     if (!rules.canAppendType(source, shape?.type)) return shape ? `nothing appends a ${shape.type} to '${args.from}'` : `nothing follows '${args.from}'`;
     return { source, ...(shape ? { shape } : {}) };
@@ -990,7 +989,7 @@ export class Study {
     const node = scene.elementsById.get(args.id);
     if (node?.kind !== 'node') return `no shape '${args.id}'`;
     if (args.type === undefined) return rules.canReplace(node) ? { node } : `'${args.id}' cannot be retyped`;
-    const misfit = extensionMisfit(args as NewShape);
+    const misfit = extensionMisfit(scene.model.metamodel.catalog, args as NewShape);
     if (misfit) return misfit;
     const prototype = prototypeOf(args as NewShape);
     return rules.canReplace(node, prototype.type) ? { node, prototype } : `'${args.id}' cannot become a ${args.type}`;
@@ -1031,7 +1030,7 @@ export class Study {
   /** Mint `what`, whose prototype is `prototype`, centred on `at` in `place`: a template lays its elements out inside. */
   private drop(what: NewElement & { id?: string }, prototype: CreatePrototype, at: Point, place: Pick<AddShapeSpec, 'parent' | 'attachTo'>): SceneNode {
     const { scene, mutator, rules } = own(this);
-    const template = 'template' in what ? findTemplate(what.template) : undefined;
+    const template = 'template' in what ? findTemplate(scene.model.metamodel.catalog, what.template) : undefined;
     if (!template) return mutator.addShape({ ...shapeSpec(prototype, at, what.id), ...place });
     const build = buildTemplate(template, scene.model, mutator.ids);
     const node = mutator.addShape({ ...shapeSpec(prototype, at), type: scene.model.host(build.root), element: build.root, ...place });

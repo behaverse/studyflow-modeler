@@ -8,7 +8,6 @@ import { INK } from '@canvas/view/theme.ts';
 import { xmlToStudy } from '@core/document';
 import { extensionTypeOf, type Element as StudyElement } from '@core/model/index';
 import { metamodelOf } from '@core/model/packages';
-import { buildCatalog, getCatalog, setCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 
 import { canvasOn, graphicsOf, loadYaml, node, pictureOf } from './canvasHarness';
@@ -266,22 +265,16 @@ test('the attribute a type\'s `meta.glyph` names is drawn over its icon, upper-c
   // One icon for a family of types does not say which member a shape is (a battery of
   // assessments is a row of identical hexagons); the glyph does.
   const models = [...loadSchemaModels(), fromModdleYaml(GLYPH_SCHEMA, 'glyph.moddle.yaml')];
-  const shipped = getCatalog();
-  setCatalog(buildCatalog(models));
-  try {
-    const canvas = canvasOn(await xmlToStudy(GLYPH_XML, metamodelOf(models)), { iconResolver: () => GLYPH_DEF });
-    const glyphOf = (id: string) => graphics(canvas, id).querySelector('text.sf-icon-text');
+  const canvas = canvasOn(await xmlToStudy(GLYPH_XML, metamodelOf(models)), { iconResolver: () => GLYPH_DEF });
+  const glyphOf = (id: string) => graphics(canvas, id).querySelector('text.sf-icon-text');
 
-    expect(glyphOf('Short')?.textContent).toBe('NB');
-    // Beside the type icon, not instead of it.
-    expect(iconKeys(canvas, 'Short')).toEqual(['Task']);
-    expect(glyphOf('Long')?.textContent).toBe('SART');
-    expect(Number(glyphOf('Long')!.getAttribute('font-size'))).toBeLessThan(Number(glyphOf('Short')!.getAttribute('font-size')));
-    expect(glyphOf('Unset'), 'no value, no glyph').toBeNull();
-    expect(glyphOf('Plain'), 'a type without meta.glyph').toBeNull();
-  } finally {
-    setCatalog(shipped);
-  }
+  expect(glyphOf('Short')?.textContent).toBe('NB');
+  // Beside the type icon, not instead of it.
+  expect(iconKeys(canvas, 'Short')).toEqual(['Task']);
+  expect(glyphOf('Long')?.textContent).toBe('SART');
+  expect(Number(glyphOf('Long')!.getAttribute('font-size'))).toBeLessThan(Number(glyphOf('Short')!.getAttribute('font-size')));
+  expect(glyphOf('Unset'), 'no value, no glyph').toBeNull();
+  expect(glyphOf('Plain'), 'a type without meta.glyph').toBeNull();
 });
 
 // --- gateways, events, data ---------------------------------------------------------

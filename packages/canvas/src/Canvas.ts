@@ -774,7 +774,7 @@ export class Canvas {
 
   /** Begin a create drag from the palette; `event` may originate outside the canvas. False for a template the catalog lacks. */
   startCreate(event: MouseEvent | undefined, what: NewElement): boolean {
-    const shape = shapeOf(what);
+    const shape = shapeOf(this.scene.model.metamodel.catalog, what);
     return this.isEditable && !!shape && this.gestures.startCreate(event, what, prototypeOf(shape, draftOf(this.scene.model, shape)));
   }
 
@@ -784,7 +784,7 @@ export class Canvas {
    * where it may not go.
    */
   addAt(what: NewElement, at: Point): boolean {
-    const shape = shapeOf(what);
+    const shape = shapeOf(this.scene.model.metamodel.catalog, what);
     if (!this.isEditable || !shape) return false;
     const node = this.create.place(what, prototypeOf(shape, draftOf(this.scene.model, shape)), this.viewport.toDiagram(at));
     if (node) this.placed(node);
@@ -843,7 +843,7 @@ export class Canvas {
   previewAppend(from: string, what: NewElement): Bounds | undefined {
     this.clearAppendPreview();
     const source = this.scene.elementsById.get(from);
-    const shape = shapeOf(what);
+    const shape = shapeOf(this.scene.model.metamodel.catalog, what);
     if (!this.isEditable || !source || source.kind === 'label' || !shape) return undefined;
     const prototype = prototypeOf(shape, draftOf(this.scene.model, shape));
     if (!this.rules.canAppendType(source, prototype.type)) return undefined;
