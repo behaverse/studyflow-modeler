@@ -6,7 +6,6 @@
 
 import { Canvas, renderSvg } from '@canvas/index.ts';
 import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
-import { parseStudy } from '@core/document';
 import { FileLink, type LinkStore } from '@modeler/diagram/link';
 import { resolveIcon } from '@modeler/draw/icons';
 import { EventBus } from '@modeler/editor/bus';
@@ -85,7 +84,6 @@ export function mountEditor(options: MountEditorOptions): Editor {
   const unsubscribeSettings = subscribeSettings(applySettings);
 
   return {
-    open: async (text, onWarning, pastedImages) => study.load(await parseStudy(text, study.model.metamodel, { onWarning }), pastedImages),
     toSvg: (svg) => renderSvg(study, { ...drawing, document: options.container.ownerDocument, scope: canvas.scope, ...svg }),
     study,
     canvas,

@@ -21,12 +21,6 @@ export interface EditorSimulation {
 }
 
 export interface Editor {
-  /**
-   * Put the study `text` spells, a `.studyflow.yaml` or BPMN XML, in place of this one, read with this one's
-   * metamodel; the history starts over. `onWarning` hears what reading it could not place; `pastedImages` are the
-   * bytes of the images it names.
-   */
-  open(text: string, onWarning?: (message: string) => void, pastedImages?: ReadonlyMap<string, Uint8Array>): Promise<void>;
   /** The canvas's drawing as a standalone SVG, drawn afresh, without the editor's chrome; with its pasted images when asked. */
   toSvg(options?: { pastedImages?: boolean }): string;
   /** The document, and every write on it: one command, one `edit`, one undo step. */

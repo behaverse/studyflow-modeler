@@ -6,11 +6,11 @@
 import { Study, type ChangedIds } from '@canvas/index.ts';
 import { notify } from '@modeler/app/noticeStore';
 import { holdAutosave } from '@modeler/diagram/autosave';
-import { studyText } from '@modeler/diagram/commands';
 import type { LinkedFile } from '@modeler/diagram/link';
 import { describeChanges } from '@modeler/review/changes';
 import { getReview, setReview, type Review } from '@modeler/review/store';
 import type { Editor } from '@modeler/editor/port';
+import { studyText } from '@modeler/open/decode';
 
 /** The canvas's marks for the version's elements: `sf-mark-review-added`, `sf-mark-review-changed` (modeler.css). */
 const MARKS = { added: 'review-added', changed: 'review-changed' } as const;
@@ -55,7 +55,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
     await Promise.resolve();
   }
   try {
-    const text = studyText(modeler, file.name, await onDisk.arrayBuffer());
+    const text = studyText(study.model.metamodel, file.name, await onDisk.arrayBuffer());
     // The version standing now, kept to read what the new one changed of it.
     before = await Study.open(study.toYaml(), { metamodel: study.model.metamodel });
     const adopted = await study.adopt(text);

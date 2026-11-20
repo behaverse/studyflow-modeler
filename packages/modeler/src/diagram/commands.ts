@@ -1,12 +1,6 @@
 import new_diagram from '#assets/new_diagram.studyflow.yaml?raw';
-import { looksLikeXml } from '@core/document';
-import { filenameStem } from '@modeler/diagram/file';
-import { importableFormatFor, openerFor } from '@modeler/diagram/formats';
-import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/document/png';
-import { extractStudyflowFromSvg } from '@core/document/svg';
-import { extractPastedImagesFromTiff, extractStudyflowFromTiff, tiffResolution, tiffSize } from '@core/document/tiff';
 import { notify } from '@modeler/app/noticeStore';
-import type { PrintSize } from '@modeler/export/printSize';
+import { openStudy } from '@modeler/open/openFile';
 import type { Editor } from '@modeler/editor/port';
 
 export type ResetZoomCommand = {
@@ -28,38 +22,14 @@ export function runTidyLayout(modeler: Editor, _command: TidyLayoutCommand): voi
   else modeler.canvas.zoom('fit');
 }
 
-
 export type NewDiagramCommand = {
   type: 'NewDiagram';
 };
 
+/** A new study in place of the one on the canvas: opened as a file is (`openStudy`), from no file. */
 export async function runNewDiagram(modeler: Editor, _command: NewDiagramCommand): Promise<void> {
-  await openText(modeler, new_diagram);
-  modeler.canvas.zoom('fit');
+  await openStudy(modeler, { filename: '', content: new_diagram });
 }
-
-/** Put the study `text` spells on the canvas; `onWarning` hears what reading it could not place, and `pastedImages` are the bytes of the images it names. */
-async function openText(
-  modeler: Editor,
-  text: string,
-  onWarning?: (message: string) => void,
-  pastedImages?: ReadonlyMap<string, Uint8Array>,
-): Promise<void> {
-  const { link, study } = modeler;
-  // Whatever was linked described the canvas being replaced. Carrying the link across would point
-  // auto-save at that file and overwrite it with an unrelated diagram; whoever opened a file links
-  // again once the new canvas is up (`open/openFile.ts`).
-  link.unlink();
-  // Whatever print size the last TIFF declared described the canvas being replaced.
-  link.set({ printSize: undefined });
-
-  await modeler.open(text, onWarning, pastedImages);
-  // The canvas is now exactly what was opened, whichever path got here: nothing to write, and, `open` having
-  // started the undo history over, nothing edited since the trail's last stamp. `runOpenDiagram` says the first
-  // again after its rename, which is the one edit that is part of opening rather than after it.
-  link.set({ savedRevision: study.revision, stampedRevision: study.revision });
-}
-
 
 export type OpenDiagramCommand = {
   type: 'OpenDiagram';
@@ -67,67 +37,7 @@ export type OpenDiagramCommand = {
   content: string | ArrayBuffer;
 };
 
-/** The file as text: what an image carries, else the file itself. */
-function fileText(filename: string, content: string | ArrayBuffer): string {
-  const format = importableFormatFor(filename);
-
-  if (format?.id === 'png' || format?.id === 'tif') {
-    if (typeof content === 'string') throw new Error('PNG and TIFF diagrams must be opened as binary data.');
-    return format.id === 'png' ? extractStudyflowFromPng(content) : extractStudyflowFromTiff(content);
-  }
-
-  const text = typeof content === 'string' ? content : new TextDecoder().decode(content);
-  return format?.id === 'svg' ? extractStudyflowFromSvg(text) : text;
-}
-
-/** The images pasted on the study, which a PNG or a TIFF keeps beside it. */
-function pastedImagesIn(filename: string, content: string | ArrayBuffer): ReadonlyMap<string, Uint8Array> | undefined {
-  const format = importableFormatFor(filename);
-  if (typeof content === 'string') return undefined;
-  if (format?.id === 'png') return extractPastedImagesFromPng(content);
-  if (format?.id === 'tif') return extractPastedImagesFromTiff(content);
-  return undefined;
-}
-
-/** The size on paper a TIFF declares, its width in pixels over its dots per inch, so a save writes it back at that size. */
-function printSizeOf(filename: string, content: string | ArrayBuffer): PrintSize | undefined {
-  if (importableFormatFor(filename)?.id !== 'tif' || typeof content === 'string') return undefined;
-  const resolution = tiffResolution(content);
-  return resolution && { widthMm: Math.round((tiffSize(content).width / resolution.x) * 254) / 10, dpi: Math.round(resolution.x * 10) / 10 };
-}
-
-/** The study the file holds, as `.studyflow.yaml` or BPMN XML text. */
-export function studyText(modeler: Editor, filename: string, content: string | ArrayBuffer): string {
-  const text = fileText(filename, content);
-  if (looksLikeXml(text)) return text;
-  // A foreign format a skill opens (a jsPsych timeline): converted to a studyflow on the way in, same "Open".
-  const opener = openerFor(filename);
-  if (!opener) return text;
-  return opener.toStudyflow(text, {
-    name: filenameStem(filename),
-    metamodel: modeler.study.model.metamodel,
-    warn: (message) => notify('warning', message),
-  });
-}
-
+/** The study `content` holds, a template's say, in place of the one on the canvas: in no file, and named after `filename` where it names itself nothing. */
 export async function runOpenDiagram(modeler: Editor, command: OpenDiagramCommand): Promise<void> {
-  // Anything the reader could not place will be missing from the next save, so report it, as `studyflow validate` does.
-  const warnings: string[] = [];
-  await openText(modeler, studyText(modeler, command.filename, command.content), (message) => { warnings.push(message); }, pastedImagesIn(command.filename, command.content));
-  modeler.link.set({ printSize: printSizeOf(command.filename, command.content) });
-  if (warnings.length > 0) {
-    notify('warning', [`Reading ${command.filename} raised warnings:`, ...warnings].join('\n'), { keep: true });
-  }
-
-  try {
-    modeler.canvas.zoom('fit');
-  } catch (err) {
-    console.warn('Zoom to fit-viewport failed after open; leaving default zoom.', err);
-  }
-
-  const root = modeler.study.root;
-  if (!root.name) modeler.study.set({ id: root.id, attribute: 'name', value: filenameStem(command.filename) });
-
-  // Everything up to here is the file, not an edit of it, so auto-save has nothing to write yet.
-  modeler.link.set({ savedRevision: modeler.study.revision });
+  await openStudy(modeler, { filename: command.filename, content: command.content });
 }

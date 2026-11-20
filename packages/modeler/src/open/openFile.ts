@@ -1,16 +1,19 @@
 /**
- * Opening a file, however it arrived: picked, dropped, set on the hidden `<input>`, or taken from the recent ones.
- * Every route validates and reads it the same way, so they cannot drift apart.
+ * Opening a study, whatever it is opened from: a file picked, dropped, set on the hidden `<input>`, taken from the
+ * recent ones or served by `studyflow ui`; a template; nothing at all, for a new study. Each comes to `openStudy`,
+ * so they cannot drift apart.
  */
 import { useCallback, useRef, type ChangeEvent } from 'react';
+import { parseStudy } from '@core/document';
 import { notify } from '@modeler/app/noticeStore';
-import { executeCommand } from '@modeler/commandBus';
+import { filenameStem } from '@modeler/diagram/file';
 import { DIAGRAM_OPEN_ACCEPT, pickFileToOpen, supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import { ensureWritePermission, readFile } from '@modeler/diagram/link';
 import { forgetRecentFile, rememberRecentFile, type RecentFile } from '@modeler/diagram/recentFiles';
 import { servedFileHandle } from '@modeler/diagram/servedFile';
 import { IMPORTABLE_FORMATS, OPENABLE_EXTENSIONS, OPENERS, importableFormatFor } from '@modeler/diagram/formats';
 import type { Editor } from '@modeler/editor/port';
+import { pastedImagesIn, printSizeOf, studyText } from '@modeler/open/decode';
 
 const OPEN_INVALID_MESSAGE = `Choose a ${[
   ...IMPORTABLE_FORMATS.map((format) => format.extension),
@@ -29,10 +32,57 @@ const isBinaryDiagram = (filename: string): boolean => {
   return format?.mimeType === 'image/png' || format?.mimeType === 'image/tiff';
 };
 
-/**
- * Reads one file onto the canvas. A `handle` links the file, so later saves write back into it; a pick or a drop
- * can carry one, the `<input>` never does. Without one, a save still writes the file's name in its format.
- */
+/** What to open. */
+export type StudySource = {
+  /** The file's name, which says how its content reads and names a study that names itself nothing; '' for a new study. */
+  filename: string;
+  content: string | ArrayBuffer;
+  /** The file the content was read from, where it stays the study's file: a save writes it again, under its name. */
+  file?: File;
+  /** The handle that writes `file` back, where the browser gave one: a pick or a drop can, the `<input>` never does. */
+  handle?: FileSystemFileHandle;
+};
+
+/** Put a study on the canvas in place of the one there. Throws, with the canvas and its file as they were, when it does not read. */
+export async function openStudy(modeler: Editor, { filename, content, file, handle }: StudySource): Promise<void> {
+  const { link, study, canvas } = modeler;
+
+  // Read it, before anything of the study on the canvas is let go. What the reader could not place will be missing
+  // from the next save, so it is said below, as `studyflow validate` says it.
+  const warnings: string[] = [];
+  const { metamodel } = study.model;
+  const model = await parseStudy(studyText(metamodel, filename, content), metamodel, { onWarning: (message) => { warnings.push(message); } });
+
+  // Let the file of the study being replaced go: carried across, the link would point auto-save at that file and
+  // overwrite it with an unrelated study.
+  link.unlink();
+
+  // Load it. The undo history starts over, and nothing is edited since the trail's last stamp.
+  await study.load(model, pastedImagesIn(filename, content));
+  link.set({ stampedRevision: study.revision });
+
+  // Name it after its file, where it names itself nothing: the one edit that is part of opening.
+  const { root } = study;
+  if (filename && !root.name) study.set({ id: root.id, attribute: 'name', value: filenameStem(filename) });
+
+  // Link it to the file it came from: with a handle the next save writes back into it, without one a save still
+  // writes that name in that format; an extension with no encoder leaves the study in no file. Everything up to
+  // here is the file, not an edit of it, so there is nothing to write yet.
+  const format = file ? importableFormatFor(file.name) : undefined;
+  link.set({
+    file: file && handle && format ? { handle, name: handle.name, format, seenModified: file.lastModified } : null,
+    opened: file && !handle && format ? { name: file.name, format } : undefined,
+    savedRevision: study.revision,
+    printSize: printSizeOf(filename, content),
+  });
+  // A linked file is one the New dialog offers again.
+  if (handle && format) void rememberRecentFile(handle);
+
+  if (warnings.length > 0) notify('warning', [`Reading ${filename} raised warnings:`, ...warnings].join('\n'), { keep: true });
+  canvas.zoom('fit');
+}
+
+/** Reads one file onto the canvas, and says so when it cannot: false then. A `handle` links the file. */
 export async function openDiagramFile(
   modeler: Editor,
   file: File,
@@ -44,17 +94,7 @@ export async function openDiagramFile(
   }
   try {
     const content = isBinaryDiagram(file.name) ? await file.arrayBuffer() : await file.text();
-    await executeCommand(modeler, { type: 'OpenDiagram', filename: file.name, content });
-    // An extension with no encoder has nothing to write the file back with: the study is left in no file.
-    const format = importableFormatFor(file.name);
-    if (handle && format) {
-      // The next save writes back into it. The file is as the canvas read it: an edit from here on is an unsaved one.
-      modeler.link.set({ file: { handle, name: handle.name, format, seenModified: file.lastModified } });
-      // A linked file is one the New dialog offers again.
-      void rememberRecentFile(handle);
-    } else if (!handle && format) {
-      modeler.link.set({ opened: { name: file.name, format } });
-    }
+    await openStudy(modeler, { filename: file.name, content, file, handle });
     return true;
   } catch (err: any) {
     notify('error', err?.message || OPEN_FAILURE_MESSAGE);

@@ -138,6 +138,12 @@ test.describe('Saving back into the opened file', () => {
     await page.waitForTimeout(1500);
     expect(await writes()).toBe(0);
 
+    // A file that does not read is said, and leaves the canvas and the file it saves into as they were.
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'broken.bpmn', mimeType: 'application/xml', buffer: Buffer.from('<not bpmn') });
+    await expect(page.getByTestId('notices').getByRole('alert')).toBeVisible();
+    await expect(status).toContainText('demo.bpmn');
+    await expect(page.locator('g[data-element-id="StartEvent_1"]')).toBeVisible();
+
     await renameStudy(page, 'renamed');
     await expect.poll(writes).toBe(1);
     await expect(status).toHaveAttribute('data-file-state', 'clean');
