@@ -278,7 +278,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
 
   // Under `--clock virtual` the timers wait on a clock that jumps ahead whenever the walk is idle, and what the run
   // records is timed by it: when each step began, how long a rest lasted, when each event happened.
-  const clock = virtual ? new VirtualClock((at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
+  const clock = virtual ? new VirtualClock(MACHINE.clock, (at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
   const machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'> = clock
     ? { ...MACHINE, clock: () => clock.now(), stopwatch: () => clock.now(), wait: (ms, signal, at) => clock.wait(ms, signal, at) }
     : MACHINE;

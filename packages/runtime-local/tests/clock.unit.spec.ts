@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { MACHINE } from '@core/engine';
 import { VirtualClock } from '@runtime-local/clock';
 
 /** The virtual clock a local run's timers wait on under `--clock virtual` (src/clock.ts). How a run uses it is pinned
@@ -9,24 +10,30 @@ const DAY = 86_400_000;
 const turn = (): Promise<void> => new Promise((resolve) => { setImmediate(resolve); });
 
 /**
- * `set`, with the machine's clock held still: the timers it sets are set at one moment, however slow the machine. A
- * timer reads the clock for its due time, and on a slow runner the millisecond ticks between two set in a row, which
- * puts them due a millisecond apart, a jump of its own for the second.
+ * A clock to run a virtual one ahead of, the machine's, which `atOneMoment` holds still while `set` runs: the timers it
+ * sets are set at one moment, however slow the machine. A timer reads the clock for its due time, and on a slow runner
+ * the millisecond ticks between two set in a row, which puts them due a millisecond apart, a jump of its own for the
+ * second.
  */
-function atOneMoment<T>(set: () => T): T {
-  const real = Date.now;
-  const moment = real();
-  Date.now = () => moment;
-  try {
-    return set();
-  } finally {
-    Date.now = real;
-  }
+function heldClock(): { base: () => number; atOneMoment<T>(set: () => T): T } {
+  let held: number | undefined;
+  return {
+    base: () => held ?? MACHINE.clock(),
+    atOneMoment(set) {
+      held = MACHINE.clock();
+      try {
+        return set();
+      } finally {
+        held = undefined;
+      }
+    },
+  };
 }
 
 test('when nothing else can happen, the clock jumps to the earliest timer, and timers due at one moment run out in the order they were set', async () => {
   const jumps: [string, number][] = [];
-  const clock = new VirtualClock((at, by) => jumps.push([at, by]));
+  const { base, atOneMoment } = heldClock();
+  const clock = new VirtualClock(base, (at, by) => jumps.push([at, by]));
   const started = clock.now();
   const rang: string[] = [];
   const never = new AbortController();
@@ -47,7 +54,7 @@ test('when nothing else can happen, the clock jumps to the earliest timer, and t
 });
 
 test('a hand-off in progress keeps the clock from jumping, so a timer runs out ahead of an answer only when none is on its way', async () => {
-  const clock = new VirtualClock();
+  const clock = new VirtualClock(MACHINE.clock);
   const stop = new AbortController();
   let rang = false;
   void clock.wait(7 * DAY, stop.signal, 'Late').then(() => { rang = true; });
@@ -69,7 +76,7 @@ test('a hand-off in progress keeps the clock from jumping, so a timer runs out a
 });
 
 test('virtual time passes as the machine\'s does: a short timer runs out on time during a hand-off', async () => {
-  const clock = new VirtualClock();
+  const clock = new VirtualClock(MACHINE.clock);
   const begun = Date.now();
   const ran = await clock.during(() => clock.wait(50, new AbortController().signal, 'Short').then(() => Date.now() - begun));
   expect(ran).toBeGreaterThanOrEqual(45);

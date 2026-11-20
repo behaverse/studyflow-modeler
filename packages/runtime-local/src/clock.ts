@@ -3,7 +3,7 @@
  * weeks. `studyflow run --clock virtual` gives the walk this one instead, so a study whose sessions are days apart runs
  * in the time its steps take.
  *
- * Virtual time starts at the run's start and passes as the machine's does, and whenever the walk is idle it jumps
+ * Virtual time starts at the run's start and passes as the clock under it does (`base`, the machine's), and whenever the walk is idle it jumps
  * ahead to the earliest timer still waiting, which then runs out. The walk is idle when no hand-off is in progress
  * and nothing it awaits can happen but by a timer: every path waits at a timer, for a message from another pool (the
  * analysis waiting for every subject), or for an answer a pool's runner left unanswered (a participant who never
@@ -22,16 +22,19 @@ export class VirtualClock {
   private alarm: ReturnType<typeof setTimeout> | undefined;
   private checking = false;
   private stopped = false;
+  private readonly base: () => number;
   private readonly jumped: (at: string, by: number) => void;
 
-  /** `jumped` hears each jump: the timer it was for, and by how many ms the clock moved ahead. */
-  constructor(jumped: (at: string, by: number) => void = () => undefined) {
+  /** `base` is the clock it runs ahead of, in ms since the epoch; `jumped` hears each jump: the timer it was for, and by
+   * how many ms the clock moved ahead. */
+  constructor(base: () => number, jumped: (at: string, by: number) => void = () => undefined) {
+    this.base = base;
     this.jumped = jumped;
   }
 
   /** Virtual time, in ms since the epoch. */
   now(): number {
-    return Date.now() + this.offset;
+    return this.base() + this.offset;
   }
 
   /** Resolves once virtual time has come `ms` from now, for the timer event `at`, unless `signal` aborts first. */
