@@ -35,7 +35,7 @@ from typing import Any, Callable, Iterator
 import yaml
 
 import feel  # the local runtime's FEEL, packages/runtime-local/python/feel.py
-from runner import PLACEHOLDER, Step, dig, serve  # and its runner SDK
+from runner import PLACEHOLDER, Step, fill, resolve, serve  # and its runner SDK
 
 
 def split_binding(text: str | None) -> tuple[str | None, str | None]:
@@ -342,30 +342,25 @@ class Run:
         build(path)
         print(f"prepared {uri}, a boundary input this studyflow ships")
 
-    def resolve(self, path: str, element_id: str) -> Any:
-        """The placeholder rule (docs/reference.qmd, "Placeholders"): `state` from its root; then, from the element
-        outward, what each scope holds under the name; then an element's value, by id or unique name, loaded from
-        its artifact when it has one; then, for a lone `{reached}`, the element's own counter, 0 when no run reached
-        it. `None` when nothing holds the name."""
-        head, *fields = path.split(".")
-        tree = self.values.get("state") or {}
-        if head == "state":
-            return dig(tree, fields)
-        scope = element_id
-        while scope:
-            found = dig(tree.get(scope), [head, *fields])
-            if found is not None:
-                return found
-            scope = (self.studyflow.elements.get(scope) or {}).get("parent")
-        # The element's own counter, never a container's: one no run reached counts 0.
-        counter = dig(tree.get("_meta"), ["reached", element_id]) or 0 if head == "reached" and not fields else None
-        source = self.by_name(head)
+    def held(self, name: str) -> Any:
+        """What an element holds, by its id or name, loaded from its artifact when it has one; `None` for a name no
+        element has, and for an element with nothing bound yet, no value and no `uri`."""
+        source = self.by_name(name)
         if source not in self.values and source not in self.studyflow.elements:
-            return counter
+            return None
         try:
-            return dig(self.value_of(source), fields)
+            return self.value_of(source)
         except KeyError:
-            return None  # an element with nothing bound yet, no value and no `uri`: the placeholder stays as written
+            return None
+
+    def cites(self) -> dict[str, Any]:
+        """What the placeholder rule reads of the plan: its elements, and the names that cite one each."""
+        return {"elements": self.studyflow.elements, "names": self.studyflow.names}
+
+    def resolve(self, path: str, element_id: str) -> Any:
+        """The placeholder rule, the SDK's (`runner.resolve`), with an element's value loaded from its artifact when
+        it has one (`held`)."""
+        return resolve(path, element_id, self.values, self.cites(), self.held)
 
     def resolve_argument(self, value: Any, element_id: str) -> Any:
         """An argument that is one placeholder is the value it cites, a table or a model, not its text; inside a
@@ -377,7 +372,7 @@ class Run:
                 return value if isinstance(value, str) else f"{{{path}}}"  # as written, quoted or not
             return found
         if isinstance(value, str):
-            return PLACEHOLDER.sub(lambda m: m.group(0) if (v := self.resolve(m.group(1), element_id)) is None else str(v), value)
+            return fill(value, element_id, self.values, self.cites(), self.held)
         if isinstance(value, dict) and "implementation" in value:
             nested = self.resolve_arguments(value.get("arguments") or {}, element_id)
             return resolve_implementation(value["implementation"])(*nested.pop("__args__", []), **nested)

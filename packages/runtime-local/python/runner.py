@@ -64,11 +64,12 @@ def stores(plan: dict[str, Any]) -> dict[str, str]:
     return {e.get("name") or eid: eid for eid, e in (plan.get("elements") or {}).items() if e.get("type") == "dataStore"}
 
 
-def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, Any]) -> Any:
+def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> Any:
     """The placeholder rule (docs/reference.qmd, "Placeholders"): `state` from its root; then, from the element
     outward, what each scope holds under the name; then the data store of that name; then an element's result, by id
     or unique name; then, for a lone `{reached}`, the element's own counter, 0 when no run reached it. `None` when
-    nothing holds the name."""
+    nothing holds the name. `held` gives an element's result by its id or name, for a runner that holds results the
+    run's `values` do not (a table it loads from its artifact); without it they are read from `values`."""
     head, *fields = path.split(".")
     tree = values.get("state") or {}
     if head == "state":
@@ -83,29 +84,31 @@ def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, 
     store = stores(plan).get(head)
     if store is not None and (found := dig(tree.get(store), fields)) is not None:
         return found
-    ids = {name: eid for eid, name in (plan.get("names") or {}).items()}
-    found = dig(values.get(head, values.get(ids.get(head, ""))), fields)
+    if held is None:
+        ids = {name: eid for eid, name in (plan.get("names") or {}).items()}
+        held = lambda name: values.get(name, values.get(ids.get(name, "")))  # noqa: E731
+    found = dig(held(head), fields)
     if found is None and head == "reached" and not fields:
         # The element's own counter, never a container's: one no run reached counts 0.
         return dig(tree.get("_meta"), ["reached", element_id]) or 0
     return found
 
 
-def fill(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any]) -> str:
+def fill(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> str:
     """A text with each placeholder that resolves filled in, and one that does not left as written. YAML reads an
-    unquoted `{name}` as a one-key mapping; that is the placeholder too."""
+    unquoted `{name}` as a one-key mapping; that is the placeholder too. `held` as for `resolve`."""
     if isinstance(text, dict) and len(text) == 1 and None in text.values():
         text = f"{{{next(iter(text))}}}"
-    return PLACEHOLDER.sub(lambda m: m.group(0) if (v := resolve(m.group(1), element_id, values, plan)) is None else str(v), str(text))
+    return PLACEHOLDER.sub(lambda m: m.group(0) if (v := resolve(m.group(1), element_id, values, plan, held)) is None else str(v), str(text))
 
 
-def read(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any]) -> Any:
+def read(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> Any:
     """A text that is one placeholder alone is what it names, as it is held (a number stays a number, and nothing is
-    `None`); any other text is filled; what is no text is itself."""
+    `None`); any other text is filled; what is no text is itself. `held` as for `resolve`."""
     if not isinstance(text, str):
         return text
     whole = PLACEHOLDER.fullmatch(text.strip())
-    return resolve(whole.group(1), element_id, values, plan) if whole else fill(text, element_id, values, plan)
+    return resolve(whole.group(1), element_id, values, plan, held) if whole else fill(text, element_id, values, plan, held)
 
 
 class Step:
