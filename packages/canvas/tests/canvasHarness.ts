@@ -2,7 +2,7 @@
  * The preamble of every canvas unit spec.
  *
  * A canvas spec needs the same three things before it can assert anything: the
- * metamodel of the shipped schemas, with their catalog installed (`@tests/schemas`), a
+ * metamodel of the shipped schemas (`@tests/schemas`), a
  * DOM to mint SVG into (jsdom: a canvas draws in its container's document, and a
  * picture in the document it is handed, {@link installDocument}'s through {@link pictureOf}), and a
  * pointer shim, because a `Canvas` listens for real `pointerdown`/`pointermove`/`pointerup`

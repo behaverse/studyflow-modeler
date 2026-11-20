@@ -1,6 +1,5 @@
 import type { Metamodel } from '@core/model/metamodel';
 import { metamodelOf } from '@core/model/packages';
-import { setCatalog } from '@core/notation';
 import type { SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
 import { readSkills, type SkillFailure, type SkillManifest } from '@core/notation/skill';
@@ -61,7 +60,6 @@ export function loadSchemas(prefixes: string[], installed: SchemaModel[] = []): 
     console.warn(`[studyflow schema] ${diagnostic}`);
   }
 
-  setCatalog(metamodel.catalog);
   return metamodel;
 }
 

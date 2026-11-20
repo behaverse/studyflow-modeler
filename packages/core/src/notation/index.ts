@@ -1,4 +1,8 @@
-/** Boot order: `loader` parses the YAML once → `loadSchemas` filters → `buildCatalog` → `setCatalog`; every other module reads `getCatalog`. */
+/**
+ * The schema language's surface. `loader` parses each skill's YAML once and `loadSchemas` picks the enabled ones;
+ * `metamodelOf` (`model/packages.ts`) compiles those into the metamodel a study is read with, whose `catalog`
+ * (`buildCatalog`) is what every module asks about a schema type.
+ */
 
 export * from '@core/notation/types';
 export { buildCatalog } from '@core/notation/compile';
@@ -6,29 +10,3 @@ export { buildCatalog } from '@core/notation/compile';
 export type { TypeCatalog } from '@core/notation/query';
 export { HIDDEN_SCHEMA_TYPES, humanizeLabel, isImageIcon } from '@core/notation/palette';
 export { BPMN_ANCESTORS, bpmnSelfAndAncestors, isBpmnSubtypeOf } from '@core/notation/bpmn';
-
-import { TypeCatalog } from '@core/notation/query';
-
-let activeCatalog: TypeCatalog | undefined;
-
-export function setCatalog(catalog: TypeCatalog): void {
-  activeCatalog = catalog;
-}
-
-/** Throws on empty catalog */
-export function getCatalog(): TypeCatalog {
-  if (!activeCatalog) {
-    throw new Error('getCatalog() before loadSchemas(): no schemas are installed yet.');
-  }
-  return activeCatalog;
-}
-
-/** Whether a catalog is installed, for callers that legitimately run before boot. */
-export function hasCatalog(): boolean {
-  return activeCatalog !== undefined;
-}
-
-/** Compile diagnostics for the installed schemas; empty before boot. */
-export function schemaDiagnostics(): string[] {
-  return activeCatalog?.diagnostics ?? [];
-}

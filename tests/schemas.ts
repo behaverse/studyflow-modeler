@@ -8,15 +8,14 @@ import type { Metamodel } from '@core/model/metamodel';
 import { StudyModel } from '@core/model/index';
 import { studyToXml, xmlToStudy } from '@core/document';
 import { readStudy, studyText } from '@core/model/yaml';
-import { buildCatalog, setCatalog } from '@core/notation';
 import { fromModdleYaml, toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
 import { readSkills, type SkillFailure } from '@core/notation/skill';
 
 /**
  * The Node counterpart of `packages/core/src/notation/loader.ts`: the same files, read from disk rather than through
- * Vite's bundle, by the same function (`readSkills`).
- * Importing it installs the shipped schemas' catalog, which the core readers consult, as the app does at load.
+ * Vite's bundle, by the same function (`readSkills`). A spec takes the shipped schemas' metamodel from
+ * `freshMetamodel()`, and its catalog from that.
  */
 
 const SKILLS_DIR = path.join(process.cwd(), 'skills');
@@ -52,20 +51,6 @@ export function connectsToFixture(): SchemaModel {
   return fromModdleYaml(readFileSync(file, 'utf8'), 'tests/fixtures/connects-to.moddle.yaml');
 }
 
-/** `models` as moddle packages, keyed by prefix: what `loader.ts loadSchemas` hands a `BpmnModdle`. */
-export function schemaPackages(models: SchemaModel[]): Record<string, any> {
-  return Object.fromEntries(models.map((model) => [model.prefix, toModdlePackages(model, models)]));
-}
-
-setCatalog(buildCatalog(loadSchemaModels()));
-
-const PACKAGES = schemaPackages(loadSchemaModels());
-
-/** The shipped schemas as moddle packages, a copy per call: moddle rewrites the packages it registers. */
-export function freshPackages(): Record<string, any> {
-  return structuredClone(PACKAGES);
-}
-
 /** The metamodel of BPMN and the shipped schemas, a new one per call. */
 export function freshMetamodel(): Metamodel {
   return metamodelOf(loadSchemaModels());
@@ -89,7 +74,9 @@ export async function yamlOf(xml: string, onWarning?: (message: string) => void)
   return studyText(model.study, model.metamodel);
 }
 
-/** A moddle over the shipped schemas that nothing else has parsed with. */
+/** A moddle over the shipped schemas that nothing else has parsed with: on its own copy of their packages, which
+ * moddle rewrites as it registers them. */
 export function freshModdle(): any {
-  return new BpmnModdle(freshPackages()) as any;
+  const models = loadSchemaModels();
+  return new BpmnModdle(Object.fromEntries(models.map((model) => [model.prefix, toModdlePackages(model, models)]))) as any;
 }

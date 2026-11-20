@@ -165,13 +165,13 @@ export default [
         ],
       }],
       // Import bans miss services passed in as `any`; ban the names too.
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE],
     },
   },
   {
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
   },
   {
     files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
@@ -183,7 +183,7 @@ export default [
         { object: 'Math', property: 'random', message: HOSTS_OWN },
       ],
       'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, NO_ARG_DATE],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE],
     },
   },
   {
