@@ -60,7 +60,7 @@ for (const algorithm of ['simple', 'block']) {
     const study = cohort(algorithm, `\n          seedDigest: "${await seedDigestOf(SECRET)}"`);
     // The arms are the concealed seed's, as the open draw would make them from that seed: the study's seed has no say.
     const expected = Array.from({ length: 8 }, (_, k) => (algorithm === 'block'
-      ? permutedBlock(SECRET, 'Allocate@1', Math.floor(k / 2), [1, 1], 2)[k % 2]
+      ? permutedBlock(SECRET, 'Allocate@1', Math.floor(k / 2), [1, 1], 2, MACHINE.random)[k % 2]
       : pick(draw(SECRET, 'Allocate', k + 1, 1), [1, 1]))).map((arm) => 'AB'[arm]);
     expect(await arms(study, { concealed: { Allocate: SECRET } })).toEqual(expected);
     // Without it a seeded run cannot draw, and says how to give it; a simulation, unseeded on purpose, still draws.

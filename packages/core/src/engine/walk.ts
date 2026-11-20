@@ -123,7 +123,7 @@ export class Walk {
     this.participant = options.participant ?? 1;
     this.concurrency = Number.isInteger(options.concurrency) && options.concurrency! > 1 ? options.concurrency! : 1;
     const seed = Number((options.seed === undefined ? plan.study.seed : options.seed) ?? NaN);
-    this.seed = Number.isInteger(seed) ? seed : undefined; // unseeded: `Math.random()`, and a re-run replays the recorded decision instead
+    this.seed = Number.isInteger(seed) ? seed : undefined; // unseeded: the host's `random`, and a re-run replays the recorded decision instead
 
     const { graph } = this;
     // Each random gateway's allocation, read before the walk: one it cannot apply stops the run here.
@@ -1074,7 +1074,7 @@ export class Walk {
       const visit = (thread.visits.get(id) ?? 0) + 1;
       thread.visits.set(id, visit);
       const seed = this.concealed.get(id) ?? this.seed;
-      const u = (): number => (seed === undefined ? Math.random() : draw(seed, id, thread.participant, visit));
+      const u = (): number => (seed === undefined ? this.host.random() : draw(seed, id, thread.participant, visit));
       // The sequence the gateway deals along, and this participant's place n in it: the participants, in the order they
       // arrive at the gateway, so one that left before it (excluded at screening) takes no place and those allocated
       // fill whole blocks; a gateway a participant passes again (along a cycle) deals each visit along a sequence of its
@@ -1105,7 +1105,7 @@ export class Walk {
         // Place n sits at (n - 1) % size in block (n - 1) // size.
         const block = Math.floor((n - 1) / allocation.size);
         const key = `${sequence}:${block}`;
-        if (!this.blocks.has(key)) this.blocks.set(key, permutedBlock(seed, sequence, block, allocation.weights, allocation.size));
+        if (!this.blocks.has(key)) this.blocks.set(key, permutedBlock(seed, sequence, block, allocation.weights, allocation.size, () => this.host.random()));
         arm = this.blocks.get(key)![(n - 1) % allocation.size];
       } else if (allocation.algorithm === 'alternation') {
         arm = alternated(n, allocation.weights);

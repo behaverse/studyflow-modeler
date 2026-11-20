@@ -44,12 +44,12 @@ export function pick(u: number, weights: number[]): number {
 }
 
 /** Block `block` (0-based) of a block-randomized sequence: `size` arms, each as often as its share of the ratio,
- * shuffled by Fisher-Yates on `uniform("seed:sequence:block<b>:i")`, or on `Math.random()` unseeded. */
-export function permutedBlock(seed: number | string | undefined, sequence: string, block: number, weights: number[], size: number): number[] {
+ * shuffled by Fisher-Yates on `uniform("seed:sequence:block<b>:i")`, or on `random` unseeded. */
+export function permutedBlock(seed: number | string | undefined, sequence: string, block: number, weights: number[], size: number, random: () => number): number[] {
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   const arms = weights.flatMap((weight, arm) => Array.from({ length: Math.floor(size / total) * weight }, () => arm));
   for (let i = arms.length - 1; i > 0; i -= 1) {
-    const u = seed === undefined ? Math.random() : uniform(`${seed}:${sequence}:block${block}:${i}`);
+    const u = seed === undefined ? random() : uniform(`${seed}:${sequence}:block${block}:${i}`);
     const j = Math.floor(u * (i + 1));
     [arms[i], arms[j]] = [arms[j], arms[i]];
   }

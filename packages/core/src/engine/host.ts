@@ -96,6 +96,8 @@ export type Host = {
   /** A reading in milliseconds that only moves forward: a step's duration is the difference of two. The machine's is
    * finer than its clock and is never set back; a host with a clock of its own reads that. */
   stopwatch(): number;
+  /** A number from 0 up to 1, for a draw no seed decides: an unseeded random gateway's, the order of an unseeded block. */
+  random(): number;
   log: Note;
   /** A timestamp for a record, as the host writes them. */
   now(): string;

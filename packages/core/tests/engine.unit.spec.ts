@@ -180,7 +180,7 @@ test('a seeded draw, and a permuted block, is the same in every runtime', () => 
   for (const [seed, gateway, participant, visit, u] of fixture.draw) expect(draw(seed, gateway, participant, visit)).toBe(u);
   // A block's sequence is the gateway and the visit (`@`), or the participant inside a loop (`#`), then any stratum.
   for (const [seed, sequence, block, weights, size, arms] of fixture.permutedBlock) {
-    expect(permutedBlock(seed, sequence, block, weights, size), `${sequence} block ${block}`).toEqual(arms);
+    expect(permutedBlock(seed, sequence, block, weights, size, MACHINE.random), `${sequence} block ${block}`).toEqual(arms);
   }
 });
 
@@ -194,13 +194,14 @@ test('a random gateway allocates as it says, and what it cannot apply stops the 
   // Each block holds the arms in the ratio, its order is the seed's alone, and the blocks are not all alike.
   for (const seed of [1, 6, 15, 42]) {
     for (const [weights, size, arms] of [[[1, 1], 4, [0, 0, 1, 1]], [[2, 1], 6, [0, 0, 0, 0, 1, 1]]] as [number[], number, number[]][]) {
-      const blocks = Array.from({ length: 8 }, (_, block) => permutedBlock(seed, 'Draw', block, weights, size));
+      const blocks = Array.from({ length: 8 }, (_, block) => permutedBlock(seed, 'Draw', block, weights, size, MACHINE.random));
       expect(blocks.map((block) => [...block].sort())).toEqual(blocks.map(() => arms));
-      expect(blocks).toEqual(Array.from({ length: 8 }, (_, block) => permutedBlock(seed, 'Draw', block, weights, size)));
+      expect(blocks).toEqual(Array.from({ length: 8 }, (_, block) => permutedBlock(seed, 'Draw', block, weights, size, MACHINE.random)));
       expect(new Set(blocks.map(String)).size).toBeGreaterThan(1);
     }
   }
-  expect(permutedBlock(undefined, 'Draw', 0, [1, 1], 4).sort()).toEqual([0, 0, 1, 1]); // unseeded, still balanced
+  expect(permutedBlock(undefined, 'Draw', 0, [1, 1], 4, MACHINE.random).sort()).toEqual([0, 0, 1, 1]); // unseeded, still balanced
+  expect(permutedBlock(undefined, 'Draw', 0, [1, 1], 4, () => 0)).toEqual([0, 1, 1, 0]); // and in the order the draws it is given make
 
   // Alternation deals the arms in turn, each for its share of the ratio.
   expect([1, 2, 3, 4, 5, 6].map((n) => [alternated(n, [1, 1]), alternated(n, [2, 1])])).toEqual([[0, 0], [1, 0], [0, 1], [1, 0], [0, 0], [1, 1]]);
@@ -294,6 +295,10 @@ S:
     }
     expect(alone).toEqual(arms(first.log));
     if (algorithm === 'alternation') expect(arms(first.log)).toEqual(['A', 'B', 'A', 'B', 'A', 'B']);
+    // Unseeded, the draws are the host's: its `random` alone decides the arms.
+    const unseeded = arms((await walked(cohort, {}, { seed: null }, { random: () => 0.99 })).log);
+    if (algorithm === 'simple') expect(unseeded).toEqual(['B', 'B', 'B', 'B', 'B', 'B']);
+    if (algorithm === 'block') expect(unseeded).toEqual(['A', 'B', 'A', 'B', 'A', 'B']);
   });
 }
 
@@ -346,7 +351,7 @@ S:
     const { log, reached } = await walked(cohort, { Screen: screen });
     expect(reached).toMatchObject({ Out: 3, Allocate: 8 });
     const expected = algorithm === 'block'
-      ? [0, 1].flatMap((block) => permutedBlock(3, 'Allocate@1', block, [1, 1], 4))
+      ? [0, 1].flatMap((block) => permutedBlock(3, 'Allocate@1', block, [1, 1], 4, MACHINE.random))
       : Array.from({ length: 8 }, (_, k) => alternated(k + 1, [1, 1]));
     expect(arms(log)).toEqual(expected.map((arm) => 'AB'[arm]));
     for (const block of [arms(log).slice(0, 4), arms(log).slice(4)]) expect(block.sort()).toEqual(['A', 'A', 'B', 'B']);
@@ -407,7 +412,7 @@ S:
       const n = expected.filter((_arm, j) => same(j)).length + 1;
       const sequence = `Allocate@1/band=${BANDS[k - 1]},sex=${SEXES[k - 1]}`;
       const counts = [BANDS, SEXES].map((levels) => [0, 1].map((arm) => expected.filter((taken, j) => levels[j] === levels[k - 1] && taken === arm).length));
-      expected.push(algorithm === 'block' ? permutedBlock(3, sequence, Math.floor((n - 1) / 2), [1, 1], 2)[(n - 1) % 2]
+      expected.push(algorithm === 'block' ? permutedBlock(3, sequence, Math.floor((n - 1) / 2), [1, 1], 2, MACHINE.random)[(n - 1) % 2]
         : algorithm === 'alternation' ? alternated(n, [1, 1]) : minimized(counts, draw(3, 'Allocate', k, 1)));
     }
     const arms = (log: string[]): string[] => log.flatMap((line) => line.match(/drawn → F_([AB])/)?.[1] ?? []);

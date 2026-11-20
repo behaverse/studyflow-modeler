@@ -9,7 +9,7 @@ import type { Host } from '@core/engine/host';
  * exchanges messages does its own, as the walk has an unclaimed one do. Its steps are timed by `machine`, and `shown`
  * hears the token move.
  */
-export function dryHost(plan: Plan, machine: Pick<Host, 'clock' | 'stopwatch'>, shown: Pick<Host, 'moved' | 'passed'> = {}): Host {
+export function dryHost(plan: Plan, machine: Pick<Host, 'clock' | 'stopwatch' | 'random'>, shown: Pick<Host, 'moved' | 'passed'> = {}): Host {
   const graph = new Graph(plan);
   const performed = new Set<string>();
   for (const id of graph.walked) {
@@ -26,10 +26,10 @@ export function dryHost(plan: Plan, machine: Pick<Host, 'clock' | 'stopwatch'>, 
     perform: async () => ({}),
     log: () => undefined,
     now: () => new Date(machine.clock()).toISOString(),
-    decide: (_gateway, flows) => flows[Math.floor(Math.random() * flows.length)],
+    decide: (_gateway, flows) => flows[Math.floor(machine.random() * flows.length)],
     // No time passes in a dry run: a timer event passes at once, and a timer at a boundary event runs out or not,
     // at random, so both ways off its activity are shown.
-    wait: (_ms, _signal, at) => (graph.elements[at]?.type === 'boundaryEvent' && Math.random() < 0.5 ? new Promise(() => undefined) : Promise.resolve()),
+    wait: (_ms, _signal, at) => (graph.elements[at]?.type === 'boundaryEvent' && machine.random() < 0.5 ? new Promise(() => undefined) : Promise.resolve()),
     ...shown,
   };
 }
