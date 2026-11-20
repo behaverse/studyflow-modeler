@@ -15,7 +15,7 @@ import { SettingsView } from '@modeler/settings/SettingsView';
 import { useIsSimulating } from '@modeler/simulation/useIsSimulating';
 import { useInspectorShown } from '@modeler/inspector/visibility';
 import { Drawer } from '@modeler/views/Drawer';
-import { useReview } from '@modeler/review/store';
+import { useReview } from '@modeler/editor/hooks';
 import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
 import { attachReviewWatch } from '@modeler/review/watch';
 import type { Editor } from '@modeler/editor/port';
@@ -31,7 +31,7 @@ export function App({ editor: modeler }: { editor: Editor }) {
   const canvasView = SKILL_CANVAS_VIEWS.find((view) => view.id === shownView);
   const isSimulating = useIsSimulating(modeler);
   // A version written into the linked file elsewhere waits for the user over everything else (`review/`).
-  const review = useReview();
+  const review = useReview(modeler);
   const mode: AppMode = review ? 'review' : isReplaying ? 'replay' : isSimulating ? 'simulation' : 'edit';
   const modeValue = useMemo(() => ({
     mode,

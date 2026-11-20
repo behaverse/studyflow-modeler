@@ -1,8 +1,8 @@
 /**
  * The version under review: one written into the linked file by something else (an assistant through `studyflow mcp`,
- * another editor), standing on the canvas until the user accepts or discards it.
+ * another editor), standing on the canvas until the user accepts or discards it. An editor holds one such state
+ * (`Editor.review`), which `review/commands.ts` writes, the views read (`useReview`), and auto-save stands down for.
  */
-import { useSyncExternalStore } from 'react';
 
 /** One element the version adds, changes or removes, as the change list names it. */
 export type ReviewChange = {
@@ -24,21 +24,53 @@ export type Review = {
   changes: ReviewChange[];
 };
 
-let review: Review | undefined;
-const listeners = new Set<() => void>();
+export class ReviewState {
+  /** A version is being read in from the file, not yet standing. */
+  private taking = false;
+  /** The version standing, with what stops the review hearing the study's other changes. */
+  private standing?: { review: Review; stopHearing: () => void };
+  private readonly listeners = new Set<() => void>();
 
-export const getReview = (): Review | undefined => review;
+  /** The version under review, or none. */
+  readonly get = (): Review | undefined => this.standing?.review;
 
-export function setReview(next: Review | undefined): void {
-  review = next;
-  listeners.forEach((listener) => listener());
-}
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
+  /** Whether a version is being read in or stands for review: nothing is written meanwhile, to the file or this browser. */
+  get busy(): boolean {
+    return this.taking || this.standing !== undefined;
+  }
 
-export function useReview(): Review | undefined {
-  return useSyncExternalStore(subscribe, getReview, getReview);
+  /** A version is being read in: busy from here until it stands, or is let go. */
+  take(): void {
+    this.taking = true;
+    this.tell();
+  }
+
+  /** `review` stands; `stopHearing` ends what listens to the study's other changes while it does. */
+  stand(review: Review, stopHearing: () => void): void {
+    this.taking = false;
+    this.standing = { review, stopHearing };
+    this.tell();
+  }
+
+  /** Stop hearing the study's other changes, with the version still standing: what the review itself does next is not the user's. */
+  deafen(): void {
+    this.standing?.stopHearing();
+  }
+
+  /** The review is over, or the version read in is not taken: no longer busy. */
+  clear(): void {
+    this.deafen();
+    this.taking = false;
+    this.standing = undefined;
+    this.tell();
+  }
+
+  private tell(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
 }

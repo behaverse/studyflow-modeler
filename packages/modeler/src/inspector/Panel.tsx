@@ -8,7 +8,8 @@ import { clampPanelWidth, defaultPanelWidth, fromStoredWidth, toStoredWidth } fr
 import { loadInspectorWidth, saveInspectorWidth } from '@modeler/settings/store';
 import { publishInspectorWidth } from '@modeler/inspector/visibility';
 import { inspector as s } from '@modeler/inspector/styles';
-import { useReview, type ReviewChange } from '@modeler/review/store';
+import { useReview } from '@modeler/editor/hooks';
+import type { ReviewChange } from '@modeler/review/store';
 import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/editor/port';
 
@@ -92,7 +93,7 @@ export function Panel({ isVisible }: { isVisible: boolean }) {
   const { element, selected } = useInspected(modeler);
   const { model } = modeler.study;
   // While a version on disk is under review the inspector shows it, read-only (`review/`).
-  const review = useReview();
+  const review = useReview(modeler);
   const [width, setWidth] = useState(() =>
     clampPanelWidth(fromStoredWidth(loadInspectorWidth() ?? undefined), window.innerWidth));
   // The width the user chose, independent of the scale. A resize that crosses a

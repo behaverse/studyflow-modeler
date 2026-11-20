@@ -2,7 +2,8 @@ import { CloseButton, Popover, PopoverButton, PopoverPanel } from '@headlessui/r
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
 import { ICONS } from '@modeler/icons';
-import { useReview, type ReviewChange } from '@modeler/review/store';
+import { useReview } from '@modeler/editor/hooks';
+import type { ReviewChange } from '@modeler/review/store';
 import { review as s } from '@modeler/review/styles';
 
 const KIND_ICONS: Record<ReviewChange['kind'], string> = { added: ICONS.added, changed: ICONS.changed, removed: ICONS.removed };
@@ -15,7 +16,7 @@ const KIND_NAMES: Record<ReviewChange['kind'], string> = { added: 'Added', chang
  */
 export function ReviewFace() {
   const modeler = useModeler();
-  const review = useReview();
+  const review = useReview(modeler);
   if (!review) return null;
   const count = review.changes.length;
 

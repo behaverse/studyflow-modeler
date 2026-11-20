@@ -12,6 +12,7 @@ import { EventBus } from '@modeler/editor/bus';
 import TokenSimulator from '@modeler/simulation/TokenSimulator';
 import { getSettings, subscribeSettings } from '@modeler/settings/store';
 import type { Editor, EditorSimulation } from '@modeler/editor/port';
+import { ReviewState } from '@modeler/review/store';
 
 export type MountEditorOptions = {
   container: HTMLElement;
@@ -88,6 +89,7 @@ export function mountEditor(options: MountEditorOptions): Editor {
     study,
     canvas,
     link,
+    review: new ReviewState(),
     events: bus,
     simulation,
     destroy: () => {

@@ -1,6 +1,5 @@
 import { changedOnDisk, readFile } from '@modeler/diagram/link';
 import { startReview } from '@modeler/review/commands';
-import { getReview } from '@modeler/review/store';
 import type { Editor } from '@modeler/editor/port';
 
 /** How often the linked file is looked at while the page is in view. */
@@ -18,7 +17,7 @@ export function attachReviewWatch(modeler: Editor, busy: () => boolean): () => v
   let settling: number | undefined;
 
   const look = async (): Promise<void> => {
-    if (looking || getReview() || busy() || document.visibilityState !== 'visible') return;
+    if (looking || modeler.review.busy || busy() || document.visibilityState !== 'visible') return;
     const { file, state } = modeler.link.get();
     if (!file || state === 'saving' || state === 'blocked') return;
     looking = true;

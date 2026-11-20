@@ -16,18 +16,6 @@ import type { Editor } from '@modeler/editor/port';
 
 const AUTOSAVE_DEBOUNCE_MS = 600;
 
-/** Held while a version the user has not taken yet stands on the canvas (`review/`): nothing is written, to the file or
- * this browser. */
-let held = false;
-/** Arms the timer of the auto-save attached now, for a release. */
-let rearm: (() => void) | undefined;
-
-/** Hold auto-save, or let it go: let go, it writes what the canvas holds by then, as after any edit. */
-export function holdAutosave(on: boolean): void {
-  held = on;
-  if (!on) rearm?.();
-}
-
 /** The copy in this browser, which survives a reload. */
 const localIsOn = () => getSettings().diagramAutoSave === 'local';
 
@@ -43,8 +31,12 @@ const fileIsOn = (modeler: Editor) => {
 export function attachAutosave(modeler: Editor): () => void {
   let timer: number | undefined;
 
+  // While a version the user has not taken yet is read in or stands on the canvas (`review/`), nothing is written, to
+  // the file or this browser; once it is settled, what the canvas holds by then is, as after any edit.
+  const held = () => modeler.review.busy;
+
   const flush = () => {
-    if (held) return;
+    if (held()) return;
     // The copy in this browser holds the study's text alone. Restored with its linked file, a save would write that file
     // without the pasted images, so a study holding any keeps no copy here.
     if (localIsOn() && modeler.study.pastedImages().size > 0) clearAutosavedDiagram();
@@ -63,11 +55,11 @@ export function attachAutosave(modeler: Editor): () => void {
   };
 
   const schedule = () => {
-    if (held || (!localIsOn() && !fileIsOn(modeler))) return;
+    if (held() || (!localIsOn() && !fileIsOn(modeler))) return;
     if (timer) window.clearTimeout(timer);
     timer = window.setTimeout(flush, AUTOSAVE_DEBOUNCE_MS);
   };
-  rearm = schedule;
+  const stopHearingReview = modeler.review.subscribe(schedule);
 
   modeler.events.on('HistoryChanged', schedule);
   modeler.events.on('ImportDone', schedule);
@@ -86,7 +78,7 @@ export function attachAutosave(modeler: Editor): () => void {
   });
 
   return () => {
-    if (rearm === schedule) rearm = undefined;
+    stopHearingReview();
     modeler.events.off('HistoryChanged', schedule);
     modeler.events.off('ImportDone', schedule);
     unsub();
