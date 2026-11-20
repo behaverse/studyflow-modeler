@@ -1,7 +1,7 @@
 /**
  * BPMN's own types: the package definitions bpmn-moddle ships (BPMN 2.0, its diagram interchange in bpmndi, dc and di,
- * and the two colour vocabularies bpmn.io reads and writes, bioc and color), and what each type derives from. With the
- * skills' schemas they are every package a study's metamodel reads (`metamodelOf`).
+ * and the two colour vocabularies bpmn.io reads and writes, bioc and color), and what each type derives from, read
+ * from those definitions. With the skills' schemas they are every package a study's metamodel reads (`metamodelOf`).
  */
 import bioc from 'bpmn-moddle/resources/bpmn-io/json/bioc.json';
 import bpmn from 'bpmn-moddle/resources/bpmn/json/bpmn.json';
@@ -36,82 +36,52 @@ export function bpmnPackages(): PackageDef[] {
   return structuredClone(PACKAGES);
 }
 
-/** Static slice of the BPMN 2.0 metamodel, diagram interchange included: each chain is most-derived first and excludes the type itself. */
-export const BPMN_ANCESTORS: Record<string, string[]> = {
-  'bpmn:Task': ['bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:UserTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ServiceTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ScriptTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ManualTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:SendTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ReceiveTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:BusinessRuleTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:CallActivity': ['bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ChoreographyTask': ['bpmn:ChoreographyActivity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:SubProcess': ['bpmn:Activity', 'bpmn:FlowElementsContainer', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:Transaction': ['bpmn:SubProcess', 'bpmn:Activity', 'bpmn:FlowElementsContainer', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:AdHocSubProcess': ['bpmn:SubProcess', 'bpmn:Activity', 'bpmn:FlowElementsContainer', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+/** A type as a package writes it, as far as its place among the others goes. */
+type Written = { name: string; superClass?: string[]; extends?: string[] };
 
-  'bpmn:StartEvent': ['bpmn:CatchEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:EndEvent': ['bpmn:ThrowEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:IntermediateThrowEvent': ['bpmn:ThrowEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:IntermediateCatchEvent': ['bpmn:CatchEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:BoundaryEvent': ['bpmn:CatchEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+/** The super types each type names, by its qualified name. A trait, which extends other types, is no type an element is. */
+function superTypesIn(packages: readonly PackageDef[]): Map<string, string[]> {
+  const supers = new Map<string, string[]>();
+  for (const { prefix, types } of packages) {
+    for (const type of (types ?? []) as Written[]) {
+      if (type.extends?.length) continue;
+      supers.set(`${prefix}:${type.name}`, (type.superClass ?? []).map((name) => (name.includes(':') ? name : `${prefix}:${name}`)));
+    }
+  }
+  return supers;
+}
 
-  'bpmn:ExclusiveGateway': ['bpmn:Gateway', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ParallelGateway': ['bpmn:Gateway', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:InclusiveGateway': ['bpmn:Gateway', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ComplexGateway': ['bpmn:Gateway', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:EventBasedGateway': ['bpmn:Gateway', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+/**
+ * A data element holds an item and sits somewhere, in a flow or at the root. BPMN writes those two super types either
+ * way round (a data object's one way, a reference to it the other); here what it holds reads last, so a trait on
+ * `bpmn:FlowElement` and one on this reach a data object and a reference to it in the same order.
+ */
+const HELD_LAST = 'bpmn:ItemAwareElement';
 
-  'bpmn:DataObjectReference': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
-  'bpmn:DataStoreReference': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
-  'bpmn:DataObject': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
-  'bpmn:DataStore': ['bpmn:RootElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
+/**
+ * Every ancestor of `type`, most-derived first: nearest first, where one reached along two paths counts by the
+ * longer, so none comes before a type that derives from it; those equally near stay as `type` and its super types
+ * write theirs.
+ */
+function ancestorsOf(type: string, supers: ReadonlyMap<string, readonly string[]>): string[] {
+  const distance = new Map<string, number>();
+  const climb = (from: string, at: number): void => {
+    for (const parent of supers.get(from) ?? []) {
+      distance.set(parent, Math.max(distance.get(parent) ?? 0, at));
+      climb(parent, at + 1);
+    }
+  };
+  climb(type, 1);
+  // A map lists its keys in the order they were first set, and the sort keeps equals in that order.
+  return [...distance.keys()].sort((a, b) => distance.get(a)! - distance.get(b)! || Number(a === HELD_LAST) - Number(b === HELD_LAST));
+}
 
-  'bpmn:Documentation': ['bpmn:BaseElement'],
-  'bpmn:DataState': ['bpmn:BaseElement'],
-  'bpmn:Property': ['bpmn:ItemAwareElement', 'bpmn:BaseElement'],
-  'bpmn:StandardLoopCharacteristics': ['bpmn:LoopCharacteristics', 'bpmn:BaseElement'],
-  'bpmn:MultiInstanceLoopCharacteristics': ['bpmn:LoopCharacteristics', 'bpmn:BaseElement'],
-  'bpmn:LoopCharacteristics': ['bpmn:BaseElement'],
-  'bpmn:ConditionalEventDefinition': ['bpmn:EventDefinition', 'bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:TimerEventDefinition': ['bpmn:EventDefinition', 'bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:EventDefinition': ['bpmn:RootElement', 'bpmn:BaseElement'],
+const SUPER_TYPES = superTypesIn(PACKAGES);
 
-  'bpmn:SequenceFlow': ['bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:MessageFlow': ['bpmn:BaseElement'],
-  'bpmn:Association': ['bpmn:Artifact', 'bpmn:BaseElement'],
-  'bpmn:Participant': ['bpmn:BaseElement'],
-  'bpmn:Lane': ['bpmn:BaseElement'],
-  'bpmn:Group': ['bpmn:Artifact', 'bpmn:BaseElement'],
-  'bpmn:TextAnnotation': ['bpmn:Artifact', 'bpmn:BaseElement'],
-  'bpmn:Process': ['bpmn:FlowElementsContainer', 'bpmn:CallableElement', 'bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:Collaboration': ['bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:Choreography': ['bpmn:Collaboration', 'bpmn:FlowElementsContainer', 'bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:Expression': ['bpmn:BaseElement'],
-  'bpmn:FormalExpression': ['bpmn:Expression', 'bpmn:BaseElement'],
-
-  'bpmn:Activity': ['bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ChoreographyActivity': ['bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:CatchEvent': ['bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:ThrowEvent': ['bpmn:Event', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:Event': ['bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:Gateway': ['bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:FlowNode': ['bpmn:FlowElement', 'bpmn:BaseElement'],
-  'bpmn:FlowElement': ['bpmn:BaseElement'],
-  'bpmn:FlowElementsContainer': ['bpmn:BaseElement'],
-  'bpmn:ItemAwareElement': ['bpmn:BaseElement'],
-  'bpmn:Artifact': ['bpmn:BaseElement'],
-  'bpmn:CallableElement': ['bpmn:RootElement', 'bpmn:BaseElement'],
-  'bpmn:RootElement': ['bpmn:BaseElement'],
-  'bpmn:BaseElement': [],
-
-  // Diagram interchange, where a trait puts what the drawing carries (a caption's `font`): the labeled shape and
-  // edge, supertypes of `bpmndi:BPMNShape` and `bpmndi:BPMNEdge`.
-  'di:LabeledShape': [],
-  'di:LabeledEdge': [],
-};
+/** The ancestors of every type of BPMN's packages ({@link ancestorsOf}): each chain is most-derived first and excludes the type itself. */
+export const BPMN_ANCESTORS: Record<string, string[]> = Object.fromEntries(
+  [...SUPER_TYPES.keys()].map((type) => [type, ancestorsOf(type, SUPER_TYPES)]),
+);
 
 export function bpmnSelfAndAncestors(type: string): string[] {
   const chain = BPMN_ANCESTORS[type];

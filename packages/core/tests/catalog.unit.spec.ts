@@ -5,7 +5,7 @@ import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { connectsToFixture } from '@tests/schemas';
 
-/** The catalog's own tables: the slice of the BPMN hierarchy it walks, what a type inherits, and the connection rules a schema declares. */
+/** The catalog's own tables: the BPMN hierarchy it walks, what a type inherits, and the connection rules a schema declares. */
 
 /** Two small schemas, the second building on the first. */
 const CORE = fromModdleYaml(`
@@ -49,14 +49,38 @@ types:
       - { name: config, type: core:Holder }
 `);
 
-test('BPMN_ANCESTORS lists exactly bpmn-moddle\'s ancestors among the types it knows', () => {
+test('BPMN_ANCESTORS gives every type of BPMN\'s packages the ancestors bpmn-moddle gives it, most-derived first', () => {
   const moddle = new BpmnModdle() as any;
+  // A trait, which extends other types, is no type an element is: it has no entry, and is no ancestor.
+  const types: string[] = Object.values<any>(moddle.registry.typeMap).filter((type) => !type.extends?.length).map((type) => type.name);
+  expect(Object.keys(BPMN_ANCESTORS).sort()).toEqual(types.sort());
   for (const [type, ancestors] of Object.entries(BPMN_ANCESTORS)) {
-    const known = moddle.getType(type).$descriptor.allTypes
+    const theirs = moddle.getType(type).$descriptor.allTypes
       .map((ancestor: any) => ancestor.name)
       .filter((name: string) => name !== type && name in BPMN_ANCESTORS);
-    expect([...ancestors].sort(), type).toEqual(known.sort());
+    expect([...ancestors].sort(), type).toEqual(theirs.sort());
+    // No type comes before one that derives from it.
+    ancestors.forEach((ancestor, at) => {
+      for (const later of ancestors.slice(at + 1)) expect(BPMN_ANCESTORS[later], `${type} lists ${ancestor} before ${later}`).not.toContain(ancestor);
+    });
   }
+
+  // Where a type has two super types the order is the table's to say: equally near ones as BPMN writes them, but what a
+  // data element holds after where it sits, whichever way round BPMN writes the two. A trait on each reaches the
+  // type in this order, so an attribute list depends on it.
+  const CHAINS: Record<string, string[]> = {
+    'bpmn:SubProcess': ['bpmn:Activity', 'bpmn:FlowElementsContainer', 'bpmn:InteractionNode', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+    'bpmn:UserTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:InteractionNode', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+    'bpmn:StartEvent': ['bpmn:CatchEvent', 'bpmn:Event', 'bpmn:FlowNode', 'bpmn:InteractionNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
+    'bpmn:DataObject': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
+    'bpmn:DataObjectReference': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
+    'bpmn:DataStoreReference': ['bpmn:FlowElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
+    'bpmn:DataStore': ['bpmn:RootElement', 'bpmn:ItemAwareElement', 'bpmn:BaseElement'],
+    'bpmn:Process': ['bpmn:FlowElementsContainer', 'bpmn:CallableElement', 'bpmn:RootElement', 'bpmn:BaseElement'],
+    'bpmn:Choreography': ['bpmn:Collaboration', 'bpmn:FlowElementsContainer', 'bpmn:RootElement', 'bpmn:BaseElement'],
+    'bpmndi:BPMNShape': ['di:LabeledShape', 'di:Shape', 'di:Node', 'di:DiagramElement'],
+  };
+  for (const [type, chain] of Object.entries(CHAINS)) expect(BPMN_ANCESTORS[type], type).toEqual(chain);
 });
 
 test('connectionRule: a source\'s connectsTo list decides, a bpmn:* entry admits its subtypes, and a source without one defers', () => {

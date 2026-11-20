@@ -91,7 +91,7 @@ test('every attribute files under a declared tab, names a type that resolves, an
 
 test('every concrete type and every trait target instantiates in moddle, a wrapper as no BPMN element, holding each attribute with the catalog\'s default', () => {
   const traits = catalog.allTypes().filter((type) => type.style === 'trait');
-  // The catalog lends a trait's attributes to the subtypes BPMN_ANCESTORS lists, where moddle lends them to every subtype.
+  // A trait extends types BPMN's packages define, and the catalog lends its attributes to every subtype of those, as moddle does.
   for (const trait of traits) {
     for (const target of trait.extends) expect(target in BPMN_ANCESTORS, `${trait.name} extends ${target}`).toBe(true);
   }
