@@ -1,9 +1,12 @@
-import { Graph, MACHINE, Walk, type Handback, type Host, type Message, type PlanElement, type RunEvent, type StateTree } from '@core/engine';
+import { Graph, Walk, type Handback, type Host, type Message, type PlanElement, type RunEvent, type StateTree } from '@core/engine';
 import { evaluateFeel } from '@core/expression/feel';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import type { Job } from '@runner/jobs';
 import type { AnyNodeDefinition } from '@runner/nodes/types';
 import type { Studyflow } from '@runner/studyflow';
+
+/** The clock, the stopwatch, the chance and the timers a session's walk takes (core's `MACHINE`, in a page). */
+export type Machine = Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
 
 export type SessionContext = {
   seed?: number;
@@ -56,6 +59,7 @@ export class Session {
   private readonly walk: Walk;
   /** The screens the page has. */
   private readonly nodes: readonly AnyNodeDefinition[];
+  private readonly machine: Machine;
   private readonly jobs = new Map<string, Job>();
   /** The screens of the timer events, each shown while the walk waits for its time. */
   private readonly waits = new Map<string, Job>();
@@ -74,10 +78,12 @@ export class Session {
   private turn: Promise<unknown> = Promise.resolve();
   private refuse: (reason: string) => void = () => undefined;
 
-  /** `nodes` are the screens the page has: each step's is found among them. */
-  constructor(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], context: SessionContext = {}) {
+  /** `nodes` are the screens the page has: each step's is found among them. `machine` is the clock and the chance the
+   * walk takes, and what its timers wait on. */
+  constructor(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], machine: Machine, context: SessionContext = {}) {
     this.studyflow = studyflow;
     this.nodes = nodes;
+    this.machine = machine;
     this.agentId = context.agentId;
     this.sessionId = context.sessionId;
     this.onDiagnostic = context.onDiagnostic;
@@ -98,7 +104,7 @@ export class Session {
       else if (definition) this.diagnose(`'${node.id}' (${definition.type}) has nothing to run; step skipped`);
     }
     const host: Host = {
-      ...MACHINE,
+      ...machine,
       claim: (id) => (this.jobs.has(id) ? { name: this.jobs.get(id)!.type, live: true } : this.people.has(id) ? { name: 'person', live: true } : undefined),
       perform: async (id, _values, { message, signal }) => {
         const job = message ? this.messageJob(id, message) : undefined;
@@ -116,7 +122,7 @@ export class Session {
       log: (_event, message, detail) => {
         if (detail?.level === 'warning' || detail?.level === 'error') this.diagnose(message.trim());
       },
-      now: () => new Date().toISOString(),
+      now: () => new Date(machine.clock()).toISOString(),
     };
     // A session is one participant: one instance of its pool, whatever the pool's multiplicity.
     this.walk = new Walk(studyflow.plan, host, { seed: context.seed, participant: context.participant, state: structuredClone(studyflow.state), oneInstance: true });
@@ -181,17 +187,14 @@ export class Session {
     return { result, values };
   }
 
-  /** A timer's wait, `ms` by the machine's clock. A timer event's screen shows it meanwhile, told when the wait ends
+  /** A timer's wait, `ms` by the session's clock. A timer event's screen shows it meanwhile, told when the wait ends
    * (`until`), until the time comes or the walk stops waiting (a boundary event of an activity around it ended it):
    * then the page is told to drop it. The screen never ends the wait. */
   private wait(ms: number, signal: AbortSignal, at: string): Promise<void> {
-    const waited = new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, ms);
-      signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
-    });
+    const waited = this.machine.wait(ms, signal, at);
     const job = this.waits.get(at);
     if (job) {
-      const until = Date.now() + ms;
+      const until = this.machine.clock() + ms;
       const over = new AbortController();
       const end = (): void => over.abort();
       signal.addEventListener('abort', end, { once: true });
@@ -227,7 +230,7 @@ export class Session {
       signal?.addEventListener('abort', () => { this.refuse('its time ran out'); this.onExpired?.(id); }, { once: true });
       offer(job ?? this.jobs.get(id)!);
     });
-    const now = (): string => new Date().toISOString();
+    const now = (): string => new Date(this.machine.clock()).toISOString();
     this.events.push({ event: 'started', at: now(), run: this.sessionId ?? 'session', state: structuredClone(this.walk.state), stamp: { action: 'executed', when: now(), run: this.sessionId } });
     const finish = (status: 'ok' | 'error'): void => { this.events.push({ event: 'finished', at: now(), status }); };
     this.walk.run().then(

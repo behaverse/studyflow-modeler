@@ -10,7 +10,8 @@ import { readString, type FlowNode } from '@runner/flow';
 
 const TRUTHY = new Set(['1', 'true', 'yes', 'on', '']);
 
-export function isDebug(search: string = window.location.search): boolean {
+/** Whether `search`, the page's query string, asks for it. */
+export function isDebug(search: string): boolean {
   const params = new URLSearchParams(search);
   const value = params.get('debug');
   return value !== null && TRUTHY.has(value.toLowerCase());

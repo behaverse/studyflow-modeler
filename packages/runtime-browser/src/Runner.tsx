@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { loadAllSchemas } from '@core/notation/loader';
+import { MACHINE } from '@core/engine';
 import { clearDiagramHandoff, readDiagramHandoff } from '@core/storage';
 import { readParameters, resolveRunSource } from '@runner/source';
 import { describeForDebug, isDebug } from '@runner/debug';
 import { DebugPanel } from '@runner/nodes/DebugPanel';
-import { readParticipant, readSubjectId } from '@runner/subject';
-import { Studyflow } from '@runner/studyflow';
-import { Aborted, Session } from '@runner/session';
+import type { Session } from '@runner/session';
+import { named, play, type NodeOutcome } from '@runner/play';
 import type { Job } from '@runner/jobs';
-import { findByType, loadNodes, validate, type Nodes } from '@runner/nodes';
+import { findByType, loadNodes, type Nodes } from '@runner/nodes';
 import type { LogKind, NodeProps, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
 
@@ -52,20 +51,18 @@ export const logColor: Record<LogKind, string> = {
   skip: 'text-amber-700',
 };
 
-type NodeOutcome =
-  | { kind: 'complete' }
-  | { kind: 'abort'; reason: string };
-
 type NodeRendererProps = {
   /** The screens the page has. */
   nodes: Nodes['nodes'];
   job: Job;
   session: Session;
+  /** `?debug`: a heavy screen is a card naming what would run there. */
+  debug: boolean;
   log: (kind: LogKind, message: string) => void;
   onResolve: (outcome: NodeOutcome) => void;
 };
 
-function NodeRenderer({ nodes, job, session, log, onResolve }: NodeRendererProps) {
+function NodeRenderer({ nodes, job, session, debug, log, onResolve }: NodeRendererProps) {
   const resolvedRef = useRef(false);
 
   const resolveOnce = useCallback((outcome: NodeOutcome) => {
@@ -86,7 +83,7 @@ function NodeRenderer({ nodes, job, session, log, onResolve }: NodeRendererProps
   if (!def) return null;
 
   // One interception rather than a branch inside every heavy node.
-  if (def.heavy && isDebug()) {
+  if (def.heavy && debug) {
     return <DebugPanel card={describeForDebug(job.node, def.type)} onContinue={complete} />;
   }
 
@@ -111,10 +108,11 @@ const DEMOS: Record<string, string> = Object.fromEntries(
 
 export function Runner() {
   // The query string is fixed for the page's life: read it once, so the effects below have stable inputs.
-  const { source, handoffId, parameters } = useMemo(() => {
-    const params = new URLSearchParams(window.location.search);
+  const { source, handoffId, parameters, debug } = useMemo(() => {
+    const { search } = window.location;
+    const params = new URLSearchParams(search);
     const found = resolveRunSource(params.get('diagram') ?? '', DEMOS);
-    return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params) };
+    return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params), debug: isDebug(search) };
   }, []);
 
   // The screens and the run observers, the built-in ones and the skills', loaded once for the page.
@@ -134,10 +132,7 @@ export function Runner() {
   const [toggles, setToggles] = useState<NonNullable<RunObserver['toggle']>[]>([]);
   const ranOnce = useRef(false);
   const resolverRef = useRef<((outcome: NodeOutcome) => void) | null>(null);
-  const sessionRef = useRef<Session | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  // The skills watching this run, once it starts.
-  const observersRef = useRef<RunObserver[]>([]);
   const logListRef = useRef<HTMLOListElement>(null);
   const stickToBottom = useRef(true);
 
@@ -201,106 +196,31 @@ export function Runner() {
   }, [source, addLog]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // The run (play.ts), once the study's text is here: this page shows what it says, and answers each screen it puts up.
   useEffect(() => {
     if (!xml || ranOnce.current) return;
     ranOnce.current = true;
 
-    (async () => {
-      const finish = async (session: Session, status: 'completed' | 'canceled') => {
-        for (const observer of observersRef.current) await observer.finish({ session, status, log: addLog });
-      };
-      try {
-        setPhase('loading');
-        const schemas = await loadAllSchemas();
-        const studyflow = await Studyflow.parse(xml, schemas, parameters);
-        // The session picks each step's screen as it starts, among those the page has.
-        const { nodes, observers } = await loading;
-        const { values, overridden, undeclared, unbound } = studyflow.parameters;
-        // A subject id names the run in the record.
-        const agentId = readSubjectId(parameters) ?? `anon-${crypto.randomUUID().slice(0, 8)}`;
-        const participant = readParticipant(parameters);
-        const session = new Session(studyflow, nodes, {
-          seed: studyflow.seed,
-          participant,
-          agentId,
-          variables: values,
-          onDiagnostic: (message: string) => addLog('error', message),
-          // A screen whose time is up is dropped: the loop below goes on to the next job.
-          onExpired: () => handleResolve({ kind: 'complete' }),
-        });
-        if (participant === undefined && session.draws) {
-          addLog('info', 'The link gives no ?participant=, so this session draws at each random gateway as participant 1.');
-        }
-        sessionRef.current = session;
-        setSession(session);
-        setSeed(studyflow.seed);
-        setStudyflowName(studyflow.studyflowId ?? null);
-        addLog('info', `Read ${studyflow.flowNodes.size} flow nodes and ${studyflow.sequenceFlows.size} sequence flows.`);
-
-        for (const name of overridden) {
-          addLog('info', `The link sets '${name}' to ${parameters[name]}, replacing the study's own value.`);
-        }
-        for (const name of undeclared) {
-          addLog('skip', `'${name}' is not a declared parameter of this study; its value is bound anyway.`);
-        }
-
-        // A value the link leaves unset is the first thing to fix, before the checks read a study missing it.
-        const them = unbound.length === 1 ? 'it' : 'them';
-        const issues: ValidationIssue[] = unbound.length > 0
-          ? [{ message: `This study expects ${unbound.join(', ')} to be set, and this link does not set ${them}. Add ${them} to the address, e.g. &${unbound[0]}=...` }]
-          : await validate(studyflow, nodes, addLog);
-        for (const issue of issues) {
-          addLog(issue.severity === 'warning' ? 'skip' : 'error', named(issue));
-        }
-        const blocking = issues.filter((issue) => issue.severity !== 'warning');
-        if (blocking.length > 0) {
-          setBlockingIssues(blocking);
-          setPhase('invalid');
-          return;
-        }
-
-        // The skills watching the run start with it; the first to name the run names it.
-        let runId: string | undefined;
-        for (const observer of observers) {
-          const named = await observer.start({ studyId: studyflow.studyId, agentId, log: addLog });
-          observersRef.current.push(observer);
-          runId ??= named?.runId;
-        }
-        session.sessionId = runId ?? crypto.randomUUID();
-
-        setPhase('running');
-        for await (const job of session.traverse()) {
+    void (async () => {
+      await play(xml, { parameters, loading, machine: MACHINE, newId: () => crypto.randomUUID() }, {
+        log: addLog,
+        phase: setPhase,
+        started: (started, studyflow) => {
+          setSession(started);
+          setSeed(studyflow.seed);
+          setStudyflowName(studyflow.studyflowId ?? null);
+        },
+        refused: setBlockingIssues,
+        failed: setRunError,
+        show: (job) => {
           setCurrentJob(job);
           setShown((count) => count + 1);
-          setPhase(`job:${job.type}`);
-          const outcome = await new Promise<NodeOutcome>((resolve) => {
-            resolverRef.current = resolve;
-          });
-          resolverRef.current = null;
-          // A step refused leaves by its error boundary event when it carries one; else the run stops there.
-          if (outcome.kind === 'abort') {
-            addLog('error', `'${job.node.id}' was not finished: ${outcome.reason}.`);
-            session.abort(outcome.reason);
-          }
-        }
-        setPhase('done');
-        await finish(session, 'completed');
-      } catch (err) {
-        if (err instanceof Aborted) {
-          addLog('error', `The run stopped: ${err.message}.`);
-          setPhase('aborted');
-          await finish(sessionRef.current!, 'canceled');
-          return;
-        }
-        addLog('error', err instanceof Error ? err.message : String(err));
-        setRunError(err instanceof Error ? err.message : String(err));
-        setPhase('error');
-        if (sessionRef.current) await finish(sessionRef.current, 'canceled');
-      } finally {
-        for (const observer of observersRef.current) await observer.close?.();
-        observersRef.current = [];
-        if (handoffId) clearDiagramHandoff(handoffId);
-      }
+          return new Promise<NodeOutcome>((resolve) => { resolverRef.current = resolve; });
+        },
+        expired: () => handleResolve({ kind: 'complete' }),
+      });
+      // The study handed over was this run's: it is released once the run has ended, however it did.
+      if (handoffId) clearDiagramHandoff(handoffId);
     })();
   }, [xml, addLog, handleResolve, handoffId, parameters, loading]);
 
@@ -317,6 +237,7 @@ export function Runner() {
               nodes={loaded.nodes}
               job={currentJob}
               session={session!}
+              debug={debug}
               log={addLog}
               onResolve={handleResolve}
             />
@@ -406,11 +327,6 @@ function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']>
       <span>{toggle.label}</span>
     </label>
   );
-}
-
-/** An issue's text for the screen and the log, prefixed with the step it is about when it has one. */
-function named(issue: ValidationIssue): string {
-  return issue.nodeId ? `${issue.nodeId}: ${issue.message}` : issue.message;
 }
 
 /** The run's record, as a local run keeps it in `events.jsonl`: one event a line. */

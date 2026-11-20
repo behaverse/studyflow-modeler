@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 
 import { defineNode } from '@runner/nodes/registry';
-import { stateOf } from '@core/engine';
+import { MACHINE, stateOf } from '@core/engine';
 import { Aborted, Session } from '@runner/session';
 import { Studyflow } from '@runner/studyflow';
 import type { FlowNode } from '@runner/flow';
@@ -118,7 +118,7 @@ const NESTED = `${HEAD}Study:
 test.describe('scoped state', () => {
   test('a read resolves outward, a write lands on the declaring scope, and an undeclared write is kept but reported', async () => {
     const studyflow = await load(NESTED);
-    const session = new Session(studyflow, NODES);
+    const session = new Session(studyflow, NODES, MACHINE);
 
     session.setVariable('arm', 'treatment');
 
@@ -160,7 +160,7 @@ ${boundary}    Play: { type: Task }
   /** The steps shown, refusing `Consent`; what the run says goes to `said`, as it goes to the page's log. */
   const said: string[] = [];
   const refusing = async (study: string): Promise<string[]> => {
-    const session = new Session(await load(study), NODES, { onDiagnostic: (message) => said.push(message) });
+    const session = new Session(await load(study), NODES, MACHINE, { onDiagnostic: (message) => said.push(message) });
     const shown: string[] = [];
     for await (const job of session.traverse()) {
       shown.push(job.node.id);
@@ -200,7 +200,7 @@ test('a screen whose step a timer ends is dropped: the page is told, and the nex
     F1: Start -> Slow
     F2: Slow -> Done
     F3: TooSlow -> TimedOut
-`), NODES, { onExpired: () => expire() });
+`), NODES, MACHINE, { onExpired: () => expire() });
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     shown.push(job.node.id);
@@ -223,7 +223,7 @@ test('a timer event is the walk\'s to wait: its screen is told when the wait end
     End: { type: EndEvent }
     F1: Start -> Break
     F2: Break -> End
-`), NODES, { onExpired: () => expire() });
+`), NODES, MACHINE, { onExpired: () => expire() });
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     shown.push(job.node.id);
@@ -305,7 +305,7 @@ Study:
 
   test('a session yields each step a node has a screen for, and keeps the state the walk leaves; initial values seed the scopes', async () => {
     const studyflow = await load(REACH);
-    const session = new Session(studyflow, NODES);
+    const session = new Session(studyflow, NODES, MACHINE);
     expect(session.getVariables().total).toBe(0);
 
     const visited = await visits(session);
@@ -331,7 +331,7 @@ Study:
     const studyflow = await load(`${REACH}state:\n  _meta: { reached: { Gate: 2 } }\n  Total: 10\n`);
     expect(studyflow.state._meta.reached).toEqual({ Gate: 2 });
 
-    const session = new Session(studyflow, NODES);
+    const session = new Session(studyflow, NODES, MACHINE);
     expect(session.getVariables().total).toBe(10);
     const visited = await visits(session);
 
@@ -370,7 +370,7 @@ S:
     End: { type: EndEvent }
     F1: Start -> Ask
     F2: Ask -> End
-`), NODES);
+`), NODES, MACHINE);
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     const { message } = job as { message?: { content: unknown } };
@@ -403,6 +403,6 @@ test('the steps of parallel paths take turns on screen, and the join waits for b
     F5: Right -> Join
     F6: Join -> After
     F7: After -> End
-`), NODES);
+`), NODES, MACHINE);
   expect(await visits(session)).toEqual(['Start', 'Left', 'Right', 'After', 'End']);
 });
