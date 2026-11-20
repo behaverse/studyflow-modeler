@@ -1,6 +1,6 @@
 import { looksLikeXml, xmlToStudy } from '@core/document';
 import { PLACEHOLDER, type StateTree } from '@core/model/state';
-import { BPMN } from '@core/constants';
+import { BPMN, SUB_PROCESS_TYPES } from '@core/constants';
 import { literal, planOf, type Plan } from '@core/engine';
 import { StudyModel, idOf, isElement, type Element, type Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
@@ -26,9 +26,6 @@ const FLOW_NODE_TYPES: ReadonlySet<string> = new Set<string>([
 ]);
 
 const STUDY = 'studyflow:Study';
-
-/** The element types that hold steps of their own: a sub-process, an ad-hoc one, a transaction. */
-const CONTAINERS: ReadonlySet<string> = new Set<string>([BPMN.SubProcess, 'bpmn:AdHocSubProcess', 'bpmn:Transaction']);
 
 const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
 
@@ -199,7 +196,7 @@ export async function parseStudyflow(
       flowNodes.get(targetId)?.incoming.push(el.id!);
     }
     for (const el of children) {
-      if (CONTAINERS.has(model.host(el))) gather(el);
+      if (SUB_PROCESS_TYPES.has(model.host(el))) gather(el);
       // The process a call activity calls runs in its place, so its steps are this page's too.
       const ref = model.host(el) === BPMN.CallActivity ? el.calledElement : undefined;
       const called = processes.get((typeof ref === 'string' ? ref : idOf(ref)) ?? undefined);

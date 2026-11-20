@@ -10,6 +10,8 @@ export const BPMN = {
   ChoreographyTask: 'bpmn:ChoreographyTask',
   CallActivity: 'bpmn:CallActivity',
   SubProcess: 'bpmn:SubProcess',
+  AdHocSubProcess: 'bpmn:AdHocSubProcess',
+  Transaction: 'bpmn:Transaction',
   Activity: 'bpmn:Activity',
 
   StartEvent: 'bpmn:StartEvent',
@@ -51,6 +53,20 @@ export const BPMN = {
   FlowNode: 'bpmn:FlowNode',
   RootElement: 'bpmn:RootElement',
 } as const;
+
+/** The sub-processes: the activities that hold a flow of their own. */
+export const SUB_PROCESS_TYPES: ReadonlySet<string> = new Set([BPMN.SubProcess, BPMN.AdHocSubProcess, BPMN.Transaction]);
+
+/** Every gateway. */
+export const GATEWAY_TYPES: ReadonlySet<string> = new Set([
+  BPMN.ExclusiveGateway, BPMN.ParallelGateway, BPMN.InclusiveGateway, BPMN.ComplexGateway, BPMN.EventBasedGateway,
+]);
+
+/** The data a diagram draws: a data object and a data store, and a reference to either. */
+export const DATA_TYPES: ReadonlySet<string> = new Set([BPMN.DataObjectReference, BPMN.DataStoreReference, BPMN.DataObject, BPMN.DataStore]);
+
+/** What frames a flow rather than sits in it: a pool, and the lanes that divide it. */
+export const FRAME_TYPES: ReadonlySet<string> = new Set([BPMN.Participant, BPMN.Lane]);
 
 /** Namespaces that are not element extensions, so `isExtensionPrefix` rejects them (unrelated to a schema's `required` flag); `prov` is here because a per-element `prov:Activity` is a runner's stamp on the element, not its wrapper. */
 export const NON_EXTENSION_PREFIXES = new Set(['bpmn', 'bpmndi', 'dc', 'di', 'xsi', 'xml', 'prov']);

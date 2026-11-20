@@ -3,12 +3,11 @@
  * kept in step with the owner's name and geometry.
  */
 
-import { BPMN } from '@core/constants.ts';
+import { BPMN, DATA_TYPES } from '@core/constants.ts';
 
 import { drawnNameOf } from '@canvas/study/elements.ts';
 import type { Bounds, Scene, SceneEdge, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { edgeLabelBox, labelHeightFor, nodeLabelBox } from '@canvas/study/text.ts';
-import { DATA_TYPES } from '@core/document/outline.ts';
 
 const EXTERNAL_LABEL_TYPES = new Set<string>([
   BPMN.StartEvent, BPMN.EndEvent, BPMN.IntermediateThrowEvent, BPMN.IntermediateCatchEvent,

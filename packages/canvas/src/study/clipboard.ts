@@ -5,6 +5,7 @@
  * mutator to graft in.
  */
 
+import { FRAME_TYPES } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import { StudyModel, type Element, type Value } from '@core/model/index.ts';
 import { readStudy, studyText } from '@core/model/yaml.ts';
@@ -18,8 +19,6 @@ import type { Scene, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 import { renameClashes } from '@canvas/study/templates.ts';
 import { hostOf } from '@canvas/study/tree.ts';
 
-/** The types a copy leaves behind, and a paste does not take: they frame a diagram rather than sit in it. */
-const FRAMES = new Set(['bpmn:Participant', 'bpmn:Lane']);
 const DATA_ASSOCIATIONS = ['dataInputAssociations', 'dataOutputAssociations'];
 
 /**
@@ -29,7 +28,7 @@ const DATA_ASSOCIATIONS = ['dataInputAssociations', 'dataOutputAssociations'];
  */
 export function copyOf(scene: Scene, ids: readonly string[]): string | undefined {
   const named = ids.map((id) => scene.elementsById.get(id)).map((element) => (element?.kind === 'label' ? element.owner : element));
-  const chosen = new Set(named.filter((element): element is SceneNode => element?.kind === 'node' && !FRAMES.has(element.type)));
+  const chosen = new Set(named.filter((element): element is SceneNode => element?.kind === 'node' && !FRAME_TYPES.has(element.type)));
   // An element that sits on an activity goes with it, and never alone.
   for (const element of scene.elementsById.values()) {
     const host = element.kind === 'node' ? hostOf(scene, element) : undefined;
@@ -105,7 +104,7 @@ export function fragmentOf(yaml: string, model: StudyModel, ids: Pick<IdGenerato
   renameClashes(pasted, model, ids);
   const fragment = importStudy(pasted, { onWarning: () => {} });
   if (!isBpmnSubtypeOf(fragment.rootElement.type, 'bpmn:Process')) return 'a paste takes shapes, not pools';
-  if ([...fragment.elementsById.values()].some((element) => element.kind === 'node' && FRAMES.has(element.type))) return 'a paste takes shapes, not lanes';
+  if ([...fragment.elementsById.values()].some((element) => element.kind === 'node' && FRAME_TYPES.has(element.type))) return 'a paste takes shapes, not lanes';
   if (!fragment.rootElement.children.some((element) => element.kind === 'node')) return 'the document draws no shapes';
   return fragment;
 }

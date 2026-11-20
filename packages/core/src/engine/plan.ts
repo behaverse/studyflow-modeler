@@ -1,3 +1,4 @@
+import { SUB_PROCESS_TYPES } from '@core/constants';
 import { PROPERTY_VALUE } from '@core/engine/graph';
 import type { Timer } from '@core/engine/timer';
 import { expressionOf as modelExpression, idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -93,7 +94,6 @@ export type Plan = {
   called?: string[];
 };
 
-const CONTAINERS = new Set(['bpmn:SubProcess', 'bpmn:AdHocSubProcess', 'bpmn:Transaction']);
 const PROV_ACTIVITY = 'prov:Activity';
 
 /** Identifier-shaped names, one element each: a name two elements share, or one that is also an id, binds nothing. */
@@ -321,7 +321,7 @@ function calledIn(model: StudyModel, processes: Element[]): Set<Element> {
         const process = byId.get((typeof ref === 'string' ? ref : idOf(ref)) ?? undefined);
         if (process) called.add(process);
       }
-      if (CONTAINERS.has(model.host(element))) visit(element);
+      if (SUB_PROCESS_TYPES.has(model.host(element))) visit(element);
     }
   };
   processes.forEach(visit);
@@ -349,7 +349,7 @@ export function modelIndexOf(model: StudyModel): ModelIndex {
     for (const element of [...listIn(container.properties), ...listIn(container.flowElements), ...listIn(container.artifacts)]) {
       if (!isElement(element) || !element.id) continue;
       walked.set(element.id, { element, parent: container });
-      if (CONTAINERS.has(model.host(element))) index(element);
+      if (SUB_PROCESS_TYPES.has(model.host(element))) index(element);
       // A plain element's properties are its own scope's (`Excluded (n={count})`).
       else for (const property of listIn(element.properties)) if (isElement(property) && property.id) walked.set(property.id, { element: property, parent: element });
     }

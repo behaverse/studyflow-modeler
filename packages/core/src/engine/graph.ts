@@ -1,8 +1,17 @@
+import { BPMN, DATA_TYPES as DRAWN_DATA_TYPES, GATEWAY_TYPES as EVERY_GATEWAY, SUB_PROCESS_TYPES } from '@core/constants';
 import type { Plan, PlanElement } from '@core/engine/plan';
 
-export const DATA_TYPES = new Set(['dataObjectReference', 'dataStoreReference', 'dataObject', 'dataStore', 'property']);
-export const GATEWAY_TYPES = new Set(['exclusiveGateway', 'inclusiveGateway', 'complexGateway', 'eventBasedGateway']);
-export const CONTAINER_TYPES = new Set(['subProcess', 'adHocSubProcess', 'transaction']);
+/** A BPMN type as a plan spells it, which is its XML tag: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
+const planType = (type: string): string => {
+  const local = type.slice(type.indexOf(':') + 1);
+  return local.charAt(0).toLowerCase() + local.slice(1);
+};
+
+/** The data a scope holds: what a diagram draws, and a property. */
+export const DATA_TYPES = new Set([...DRAWN_DATA_TYPES, BPMN.Property].map(planType));
+/** The gateways that choose among their flows: every one but the parallel gateway, which takes them all. */
+export const GATEWAY_TYPES = new Set([...EVERY_GATEWAY].filter((type) => type !== BPMN.ParallelGateway).map(planType));
+export const CONTAINER_TYPES = new Set([...SUB_PROCESS_TYPES].map(planType));
 export const PASSTHROUGH_TYPES = new Set(['startEvent', 'intermediateCatchEvent', 'intermediateThrowEvent']);
 
 /** The element types a container holds that no sequence flow leads to. */

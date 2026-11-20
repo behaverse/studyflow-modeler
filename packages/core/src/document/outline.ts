@@ -5,7 +5,7 @@
  * draws and docks with it; a layout pass over DI (before anything is drawn) and exporters read it too.
  */
 
-import { BPMN } from '@core/constants';
+import { BPMN, DATA_TYPES, FRAME_TYPES, GATEWAY_TYPES, SUB_PROCESS_TYPES } from '@core/constants';
 
 export interface Point {
   x: number;
@@ -25,20 +25,10 @@ const EVENT_TYPES = new Set<string>([
 ]);
 const TASK_TYPES = new Set<string>([
   BPMN.Task, BPMN.UserTask, BPMN.ServiceTask, BPMN.ScriptTask, BPMN.ManualTask, BPMN.SendTask, BPMN.ReceiveTask,
-  BPMN.BusinessRuleTask, BPMN.CallActivity, BPMN.SubProcess, 'bpmn:AdHocSubProcess', 'bpmn:Transaction',
-]);
-const GATEWAY_TYPES = new Set<string>([
-  BPMN.ExclusiveGateway, BPMN.ParallelGateway, BPMN.InclusiveGateway, BPMN.ComplexGateway, BPMN.EventBasedGateway,
+  BPMN.BusinessRuleTask, BPMN.CallActivity, ...SUB_PROCESS_TYPES,
 ]);
 
-export const DATA_TYPES: ReadonlySet<string> = new Set([
-  'bpmn:DataObjectReference',
-  'bpmn:DataStoreReference',
-  'bpmn:DataObject',
-  'bpmn:DataStore',
-]);
-
-const DATA_STORE_TYPES: ReadonlySet<string> = new Set(['bpmn:DataStoreReference', 'bpmn:DataStore']);
+const DATA_STORE_TYPES: ReadonlySet<string> = new Set([BPMN.DataStoreReference, BPMN.DataStore]);
 
 export function isDataShape(type: string): boolean {
   return DATA_TYPES.has(type);
@@ -48,13 +38,7 @@ export function isDataStore(type: string): boolean {
   return DATA_STORE_TYPES.has(type);
 }
 
-const EXPANDABLE_TYPES: ReadonlySet<string> = new Set([
-  'bpmn:SubProcess',
-  'bpmn:AdHocSubProcess',
-  'bpmn:Transaction',
-  'bpmn:SubChoreography',
-  'bpmn:CallChoreography',
-]);
+const EXPANDABLE_TYPES: ReadonlySet<string> = new Set([...SUB_PROCESS_TYPES, 'bpmn:SubChoreography', 'bpmn:CallChoreography']);
 
 /** Whether `type` holds a flow of its own, which a diagram draws open or closed: a sub-process, say. */
 export function isExpandable(type: string): boolean {
@@ -69,7 +53,7 @@ export function categoryOf(type: string): NodeCategory {
   if (DATA_TYPES.has(type)) return 'data';
   if (type === BPMN.Group) return 'group';
   if (type === BPMN.TextAnnotation) return 'annotation';
-  if (type === BPMN.Participant || type === BPMN.Lane) return 'participant';
+  if (FRAME_TYPES.has(type)) return 'participant';
   return 'unknown';
 }
 

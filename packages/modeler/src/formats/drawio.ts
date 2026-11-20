@@ -7,6 +7,7 @@
 import type { ExportFormat } from '@modeler/diagram/formats';
 import { embedBpmnIntoSvg } from '@modeler/export/svgEmbedding';
 import { exportDiagramName } from '@modeler/diagram/name';
+import { FRAME_TYPES, SUB_PROCESS_TYPES } from '@core/constants';
 import { bandsOf } from '@core/model/choreography';
 import { choreographyBandHeight } from '@core/document/outline';
 import { isPastedImage } from '@core/model/pastedImages';
@@ -63,8 +64,6 @@ const GATEWAY_TYPES: Record<string, string> = {
   'bpmn:EventBasedGateway': 'outline=standard;symbol=multiple;',
 };
 
-const CONTAINER_TYPES = new Set(['bpmn:Participant', 'bpmn:Lane']);
-
 /** A choreography task is the one shape draw.io builds from parts: a stack container of band, body, band. */
 const CHOREOGRAPHY_FRAME = 'rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;'
   + 'absoluteArcSize=1;arcSize=20;childLayout=stackLayout;horizontal=1;horizontalStack=0;'
@@ -103,9 +102,7 @@ function depthOf(element: ElementRecord, byId: ReadonlyMap<string, ElementRecord
 /** Paint order: draw.io has no z-index and draws cells in document order. */
 function paintRank(element: any): number {
   if (element.type === 'bpmn:Group') return 1;
-  const isSubProcess = element.type === 'bpmn:SubProcess' || element.type === 'bpmn:Transaction'
-    || element.type === 'bpmn:AdHocSubProcess';
-  const isFrame = CONTAINER_TYPES.has(element.type) || (isSubProcess && element.expanded !== false);
+  const isFrame = FRAME_TYPES.has(element.type) || (SUB_PROCESS_TYPES.has(element.type) && element.expanded !== false);
   return isFrame ? 0 : 2;
 }
 

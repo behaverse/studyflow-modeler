@@ -3,6 +3,8 @@
  * edges within tolerance, then the innermost container frame.
  */
 
+import { BPMN, FRAME_TYPES, SUB_PROCESS_TYPES } from '@core/constants.ts';
+
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { depthOf, isHidden } from '@canvas/study/tree.ts';
 import { distanceToSegment } from '@canvas/study/edit.ts';
@@ -97,9 +99,8 @@ function nearestEdge(scene: Scene, point: Point, { scope, accept }: HitOptions):
   return best;
 }
 
-const SUBPROCESS_TYPES = new Set(['bpmn:SubProcess', 'bpmn:AdHocSubProcess', 'bpmn:Transaction']);
-/** A frame around a transparent interior never shadows what it encloses. */
-const FRAME_TYPES = new Set(['bpmn:Participant', 'bpmn:Lane', 'bpmn:Group']);
+/** A frame around a transparent interior never shadows what it encloses: a pool, a lane, and a group, which frames what it gathers. */
+const TRANSPARENT_TYPES: ReadonlySet<string> = new Set([...FRAME_TYPES, BPMN.Group]);
 
 /** The node a drop onto `hit` lands in: the node itself, a caption's owner's, or a flow's container. */
 export function containerOf(hit: SceneElement | undefined): SceneNode | undefined {
@@ -118,10 +119,10 @@ export function obstaclesIn(scene: Scene, scope: SceneNode | undefined, exclude:
 }
 
 export function isContainerNode(node: SceneNode): boolean {
-  if (SUBPROCESS_TYPES.has(node.type)) return node.isExpanded !== false;
+  if (SUB_PROCESS_TYPES.has(node.type)) return node.isExpanded !== false;
   // A pool drawn closed is BPMN's black box: hit as a whole, and a flow routes round it.
-  if (node.type === 'bpmn:Participant') return node.isExpanded !== false;
-  if (FRAME_TYPES.has(node.type)) return true;
+  if (node.type === BPMN.Participant) return node.isExpanded !== false;
+  if (TRANSPARENT_TYPES.has(node.type)) return true;
   return node.children.length > 0;
 }
 
