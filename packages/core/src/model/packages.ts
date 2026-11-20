@@ -1,7 +1,7 @@
 /**
  * BPMN's own package definitions, as bpmn-moddle ships them: BPMN 2.0, its diagram interchange (bpmndi, dc, di), and
- * the two colour vocabularies bpmn.io reads and writes (bioc, color). With the skills' schemas (`loadSchemas`) they are
- * every package a study's metamodel reads.
+ * the two colour vocabularies bpmn.io reads and writes (bioc, color). With the skills' schemas they are every package
+ * a study's metamodel reads, and `metamodelOf` is the one place a metamodel is made.
  */
 import bioc from 'bpmn-moddle/resources/bpmn-io/json/bioc.json';
 import bpmn from 'bpmn-moddle/resources/bpmn/json/bpmn.json';
@@ -10,6 +10,8 @@ import dc from 'bpmn-moddle/resources/bpmn/json/dc.json';
 import di from 'bpmn-moddle/resources/bpmn/json/di.json';
 
 import { Metamodel, type PackageDef } from '@core/model/metamodel';
+import { buildCatalog } from '@core/notation/compile';
+import { toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
 
 /** bpmn-moddle's "BPMN in Color" package, which it defines in its code rather than as a resource. */
 const color: PackageDef = {
@@ -34,7 +36,12 @@ export function bpmnPackages(): PackageDef[] {
   return structuredClone([bpmn, bpmndi, dc, di, bioc, color] as PackageDef[]);
 }
 
-/** The metamodel of BPMN and the schemas `packages` holds (a skill's packages by prefix, as `loadSchemas` gives them). */
-export function metamodelOf(packages: Record<string, unknown> = {}): Metamodel {
-  return new Metamodel([...bpmnPackages(), ...structuredClone(Object.values(packages)) as PackageDef[]]);
+/**
+ * The metamodel of BPMN and the schemas `models` are: each schema's package, and the one catalog of what they say
+ * beyond their packages, built from the same models so the two never differ. Of two schemas with one prefix the first
+ * is kept, and the catalog's diagnostics say so.
+ */
+export function metamodelOf(models: readonly SchemaModel[] = []): Metamodel {
+  const kept = models.filter((model, index) => models.findIndex((other) => other.prefix === model.prefix) === index);
+  return new Metamodel([...bpmnPackages(), ...kept.map((model) => toModdlePackages(model, kept) as PackageDef)], buildCatalog([...models]));
 }

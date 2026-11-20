@@ -7,7 +7,7 @@ import { readParameters, resolveRunSource } from '@runner/source';
 import { parseStudyflow, Studyflow } from '@runner/studyflow';
 import { xmlToStudy } from '@core/document';
 import { Graph, planOf, type Plan } from '@core/engine';
-import { freshMetamodel, freshPackages } from '@tests/schemas';
+import { freshMetamodel } from '@tests/schemas';
 import { attributeOf, readString } from '@runner/flow';
 import { readCompletionCodeType, resolveCompletionCode, substituteCompletionCode } from '@runner/nodes/end/completionCode';
 
@@ -85,7 +85,7 @@ Lab:
   ];
 
   for (const { label, text, given, seed, studyId } of CASES) {
-    const study = new Studyflow(await parseStudyflow(text, freshPackages(), given));
+    const study = new Studyflow(await parseStudyflow(text, freshMetamodel(), given));
     expect([study.seed, study.study.seed, study.parameters.values.seed], label).toEqual([seed, seed, seed]);
     expect(study.parameters.undeclared, `${label}: the Study declares it`).toEqual([]);
     expect(study.studyId, label).toBe(studyId);
@@ -93,7 +93,7 @@ Lab:
 });
 
 test('a link overrides the data object rather than sitting beside it', async () => {
-  const study = await parseStudyflow(DEMO, freshPackages(), { task: 'NB', timeline: 'XCIT_NB_01', blocks: '5', arm: 'control' });
+  const study = await parseStudyflow(DEMO, freshMetamodel(), { task: 'NB', timeline: 'XCIT_NB_01', blocks: '5', arm: 'control' });
 
   expect([...study.parameters.overridden].sort()).toEqual(['blocks', 'task', 'timeline']);
   expect(study.flowNodes.get('Task')?.element.name).toBe('NB / XCIT_NB_01');
@@ -128,12 +128,12 @@ Nested:
 `;
 
 test('a dotted link parameter replaces one value inside the Parameters a step reads, never a whole mapping or list', async () => {
-  const study = await parseStudyflow(NESTED, freshPackages(), { 'Bot.Speed': '5', 'Streams.1': '2' });
+  const study = await parseStudyflow(NESTED, freshMetamodel(), { 'Bot.Speed': '5', 'Streams.1': '2' });
   expect(study.flowNodes.get('Task')?.parameters, 'each takes the type of the value it replaces').toEqual({ Bot: { Speed: 5 }, Streams: [3, 2] });
   expect([...study.parameters.overridden].sort()).toEqual(['Bot.Speed', 'Streams.1']);
 
-  await expect(parseStudyflow(NESTED, freshPackages(), { Bot: '5' })).rejects.toThrow(/Bot.*Config/);
-  await expect(parseStudyflow(NESTED, freshPackages(), { Streams: '5' })).rejects.toThrow(/Streams.*Config/);
+  await expect(parseStudyflow(NESTED, freshMetamodel(), { Bot: '5' })).rejects.toThrow(/Bot.*Config/);
+  await expect(parseStudyflow(NESTED, freshMetamodel(), { Streams: '5' })).rejects.toThrow(/Streams.*Config/);
 });
 
 test('the runner\'s Behaverse demo: a link picks the instrument through the study\'s `task`, the timeline through the task\'s Parameters', async () => {
@@ -143,7 +143,7 @@ test('the runner\'s Behaverse demo: a link picks the instrument through the stud
     [{ task: 'NB', timeline: 'XCIT_NB_01' }, 'NB', 'XCIT_NB_01'],
   ];
   for (const [given, instrument, timeline] of CASES) {
-    const task = (await parseStudyflow(demo, freshPackages(), given)).flowNodes.get('Task')!;
+    const task = (await parseStudyflow(demo, freshMetamodel(), given)).flowNodes.get('Task')!;
     expect([attributeOf(task, 'instrument'), attributeOf(task, 'timeline'), task.parameters], instrument)
       .toEqual([instrument, timeline, {}]);
   }
@@ -197,7 +197,7 @@ test('both runtimes read the Parameters wired into a step the same way: merged, 
   // `construct` names an attribute of the cognitive task, so it sets it rather than joining what the task's runner
   // reads; the unwired Knobs' `seed` and `platform` set nothing.
   const expected = { Timelines: { XCIT_NB_01: null }, Bot: { Speed: 20, SkipInstructions: true } };
-  const browser = new Studyflow(await parseStudyflow(merged, freshPackages()));
+  const browser = new Studyflow(await parseStudyflow(merged, freshMetamodel()));
   const task = browser.flowNodes.get('T')!;
   expect([task.parameters, attributeOf(task, 'construct'), attributeOf(task, 'platform'), browser.seed])
     .toEqual([expected, 'inhibition', undefined, 3]);
@@ -210,7 +210,7 @@ test('both runtimes read the Parameters wired into a step the same way: merged, 
     ['platform: [jspsych, psychopy]\n', /T.*platform.*list/],
   ];
   for (const [inner, names] of CLASHES) {
-    await expect(parseStudyflow(WIRED_TWICE(inner), freshPackages()), String(names)).rejects.toThrow(names);
+    await expect(parseStudyflow(WIRED_TWICE(inner), freshMetamodel()), String(names)).rejects.toThrow(names);
     expect((await localDigest(WIRED_TWICE(inner))).error, String(names)).toMatch(names);
   }
 });
@@ -238,7 +238,7 @@ speed: 20
 </bpmn:definitions>`;
 
 test('the Parameters wired into a sub-process are its read-only properties, in both runtimes, as if it declared them', async () => {
-  const study = await parseStudyflow(WIRED_BLOCK(), freshPackages());
+  const study = await parseStudyflow(WIRED_BLOCK(), freshMetamodel());
   // `{label}` inside the sub-process reads its own, hiding the study's; outside, the study's.
   expect(['Block', 'Inside', 'After'].map((id) => study.flowNodes.get(id)?.element.name)).toEqual(['inner', 'inner at 20', 'outer']);
   // The refusal names the sub-process and the property declared twice.
@@ -284,14 +284,14 @@ test('config wired into a task is that task\'s settings alone, and fills no plac
     ['wired nowhere', '', {}],
   ];
   for (const [label, association, first] of CASES) {
-    const study = await parseStudyflow(TWO_STEPS(association), freshPackages(), {});
+    const study = await parseStudyflow(TWO_STEPS(association), freshMetamodel(), {});
     expect(['First', 'Second'].map((id) => study.flowNodes.get(id)?.parameters), label).toEqual([first, {}]);
     // `{name}` reads properties: `label` is declared nowhere, so its placeholders stay as written, demanded of no one.
     expect(['First', 'Second'].map((id) => study.flowNodes.get(id)?.element.name), label).toEqual(['{label}', '{label}']);
     expect(study.parameters.unbound, label).toEqual([]);
   }
   // A link key only an unwired object carries overrides nothing: it binds as undeclared.
-  const linked = await parseStudyflow(TWO_STEPS(''), freshPackages(), { label: 'from-link' });
+  const linked = await parseStudyflow(TWO_STEPS(''), freshMetamodel(), { label: 'from-link' });
   expect([linked.parameters.overridden, linked.parameters.undeclared]).toEqual([[], ['label']]);
 });
 
@@ -310,9 +310,9 @@ Stored:
       type: bpmn:Task
       name: "{n_trials} trials"
 `;
-  const linked = await parseStudyflow(text, freshPackages(), { n_trials: '40' });
+  const linked = await parseStudyflow(text, freshMetamodel(), { n_trials: '40' });
   expect([linked.flowNodes.get('Task')?.element.name, linked.parameters.values, linked.parameters.undeclared]).toEqual(['40 trials', { n_trials: '40' }, []]);
-  expect((await parseStudyflow(`${text}state:\n  Trials: 30\n`, freshPackages(), {})).flowNodes.get('Task')?.element.name).toBe('30 trials');
+  expect((await parseStudyflow(`${text}state:\n  Trials: 30\n`, freshMetamodel(), {})).flowNodes.get('Task')?.element.name).toBe('30 trials');
 });
 
 /** `{COMPLETION_CODE}` belongs to the end event and `{count}` to the run state: neither is asked of the link. */
@@ -338,7 +338,7 @@ Redirects:
     Done:
       type: bpmn:EndEvent
       redirectTo: https://app.prolific.com/submissions/complete?cc={COMPLETION_CODE}
-`, freshPackages(), {});
+`, freshMetamodel(), {});
 
   // A declared one nothing has bound is reported, not emptied; one the file gives a number is bound to it.
   expect(study.parameters.unbound).toEqual(['task']);
@@ -363,7 +363,7 @@ Codes:
       completionCode: " C0DE42 "
     Plain:
       type: bpmn:EndEvent
-`, freshPackages(), {});
+`, freshMetamodel(), {});
   // The code the end event's screen shows, read as its job reads it, under the link's query string.
   const codeOf = (id: string, search: string) => {
     const end = study.flowNodes.get(id)!;
@@ -409,7 +409,7 @@ All_Tasks:
     F1: Start -> Receive
     F2: Receive -> Rule
     F3: Rule -> End
-`, freshPackages(), {});
+`, freshMetamodel(), {});
 
   expect(study.flowNodes.get('Receive')?.outgoing).toEqual(['F2']);
   expect(study.flowNodes.get('Rule')?.incoming).toEqual(['F2']);

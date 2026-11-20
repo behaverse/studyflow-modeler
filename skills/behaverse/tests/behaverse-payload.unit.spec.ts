@@ -13,12 +13,12 @@ import { AWAITING_RESPONSE, READY, TASK_COMPLETED, type UnityInstance, type Unit
 import { validateBehaverseNode } from '@skills/behaverse/browser/validation';
 import { inPage, posted } from '@skills/behaverse/tests/page';
 import type { FlowNode } from '@runner/flow';
-import { freshPackages } from '@tests/schemas';
+import { freshMetamodel } from '@tests/schemas';
 
 /** The `RunCognitiveTask` wire contract, from the runner side. */
 
 async function payloadOf(xml: string): Promise<BehaverseTaskPayload | null> {
-  const { flowNodes } = await parseStudyflow(xml, freshPackages());
+  const { flowNodes } = await parseStudyflow(xml, freshMetamodel());
   return getBehaverseTaskPayload(flowNodes.get('TheTask') as FlowNode);
 }
 
@@ -238,7 +238,7 @@ test('the task\'s screen plays a model or the build\'s bot on its band itself, w
     ['a simulated participant', '<studyflow:actor implementation="simulate://random" />', false, []],
   ];
   for (const [label, actor, plays, reads] of CASES) {
-    const { flowNodes } = await parseStudyflow(bandsXml(actor), freshPackages());
+    const { flowNodes } = await parseStudyflow(bandsXml(actor), freshMetamodel());
     const task = flowNodes.get('TheTask') as FlowNode;
     expect(playsBand(task), label).toBe(plays);
     expect(readsOf(task), `${label}: the wired data its screen reads`).toEqual(reads);
@@ -362,7 +362,7 @@ test('against the build\'s manifest, an instrument or timeline it does not ship,
     ['a trial flowing into the task', TRIAL_INTO_TASK_XML, /M_Trial.*cognitive:Trial the wrong way: trials leave the task/],
   ];
   for (const [label, xml, refusal] of CASES) {
-    const { flowNodes } = await parseStudyflow(xml, freshPackages());
+    const { flowNodes } = await parseStudyflow(xml, freshMetamodel());
     const issues = validateBehaverseNode(flowNodes.get('TheTask') as FlowNode, MANIFEST);
     if (!refusal) {
       expect(issues, label).toEqual([]);

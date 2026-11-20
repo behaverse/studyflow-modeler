@@ -9,6 +9,8 @@
  * takes its place. So the file a study is written as keeps the order the BPMN XML has always had.
  */
 
+import type { TypeCatalog } from '@core/notation/query';
+
 /** A name in a package's namespace: `bpmn:Task`, its prefix `bpmn`, its local name `Task`. */
 export type Ns = { name: string; prefix: string; localName: string };
 
@@ -87,12 +89,18 @@ export function parseName(name: string, defaultPrefix?: string): Ns {
 }
 
 export class Metamodel {
+  /**
+   * What the schemas among the packages say that a package does not: a type's defaults, tags and palette entry, an
+   * attribute's tab and widget, the templates, what may connect to what. Empty for BPMN alone.
+   */
+  readonly catalog: TypeCatalog;
   private readonly packagesByKey = new Map<string, PackageDef>();
   private readonly packageList: PackageDef[] = [];
   private readonly typeMap = new Map<string, TypeDef>();
   private readonly descriptors = new Map<string, Descriptor>();
 
-  constructor(packages: Iterable<PackageDef>) {
+  constructor(packages: Iterable<PackageDef>, catalog: TypeCatalog) {
+    this.catalog = catalog;
     for (const pkg of packages) this.register(pkg);
   }
 

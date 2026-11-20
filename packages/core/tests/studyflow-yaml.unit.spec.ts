@@ -9,7 +9,7 @@ import { exampleNames as examples, exampleText } from '@tests/utils';
 import { metamodelOf } from '@core/model/packages';
 import { readStudy, studyText } from '@core/model/yaml';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
-import { freshMetamodel, loadSchemaModels, schemaPackages, studyModel, xmlOf, yamlOf } from '@tests/schemas';
+import { freshMetamodel, loadSchemaModels, studyModel, xmlOf, yamlOf } from '@tests/schemas';
 
 /** The `.studyflow.yaml` spelling: the short forms the writer emits, every shipped file spelled that way, and the long forms the reader still takes. */
 
@@ -388,7 +388,7 @@ types:
         isAttr: true
         type: String
 `, 'lab.moddle.yaml');
-    const metamodel = metamodelOf(schemaPackages([...loadSchemaModels(), lab]));
+    const metamodel = metamodelOf([...loadSchemaModels(), lab]);
     const text = `schemas:
   studyflow: http://behaverse.org/schemas/studyflow/v1
 

@@ -66,9 +66,9 @@ export function freshPackages(): Record<string, any> {
   return structuredClone(PACKAGES);
 }
 
-/** The metamodel of BPMN and the shipped schemas. */
+/** The metamodel of BPMN and the shipped schemas, a new one per call. */
 export function freshMetamodel(): Metamodel {
-  return metamodelOf(PACKAGES);
+  return metamodelOf(loadSchemaModels());
 }
 
 const METAMODEL = freshMetamodel();

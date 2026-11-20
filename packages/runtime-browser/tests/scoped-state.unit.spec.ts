@@ -6,12 +6,10 @@ import { MACHINE, stateOf } from '@core/engine';
 import { Aborted, Session } from '@runner/session';
 import { Studyflow } from '@runner/studyflow';
 import type { FlowNode } from '@runner/flow';
-import { loadSchemaModels, schemaPackages } from '@tests/schemas';
+import { freshMetamodel } from '@tests/schemas';
 
 /** A session, this runtime's host of the walk: the jobs it yields, where a node's values land, the state it keeps.
  * How the study is walked is pinned by packages/core/tests/engine.unit.spec.ts. */
-
-const packages: Record<string, any> = schemaPackages(loadSchemaModels());
 
 // Real node modules are `.tsx` views discovered by a Vite glob; these stand in for them, the walk is under test.
 const nothing = () => null;
@@ -48,7 +46,7 @@ const NODES = [
   }),
 ];
 
-const load = (yaml: string) => Studyflow.parse(yaml, structuredClone(packages));
+const load = (yaml: string) => Studyflow.parse(yaml, freshMetamodel());
 
 /** The ids of the nodes a session's walk reaches, in order. */
 async function visits(session: Session): Promise<string[]> {

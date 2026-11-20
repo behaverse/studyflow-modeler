@@ -5,7 +5,6 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import { metamodelOf } from '@core/model/packages';
 import type { Metamodel } from '@core/model/metamodel';
 import { getCatalog, hasCatalog } from '@core/notation';
 import { loadSchemas, SCHEMA_NAMES } from '@core/notation/loader';
@@ -56,7 +55,7 @@ export async function turnOnSchemas(prefixes: readonly string[]): Promise<Editor
   if (prefixes.every((prefix) => loaded.includes(prefix))) return undefined;
   // What is loaded stays loaded: a schema turned off since the boot leaves at the next reload, not now.
   const wanted = SCHEMA_NAMES.filter((prefix) => loaded.includes(prefix) || enabledSchemas().includes(prefix));
-  const metamodel = metamodelOf(await loadSchemas(wanted, await fetchInstalledSchemas()));
+  const metamodel = loadSchemas(wanted, await fetchInstalledSchemas());
   version += 1;
   listeners.forEach((listener) => listener());
   return reopen?.(metamodel);

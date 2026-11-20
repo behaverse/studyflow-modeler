@@ -55,7 +55,7 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
   };
   try {
     view.phase('loading');
-    const studyflow = await Studyflow.parse(xml, await loadAllSchemas(), parameters);
+    const studyflow = await Studyflow.parse(xml, loadAllSchemas(), parameters);
     const { nodes, observers } = await loading;
     const { values, overridden, undeclared, unbound } = studyflow.parameters;
     // A subject id names the run in the record.

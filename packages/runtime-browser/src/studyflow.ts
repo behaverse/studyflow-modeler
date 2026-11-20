@@ -3,7 +3,7 @@ import { PLACEHOLDER, type StateTree } from '@core/model/state';
 import { BPMN } from '@core/constants';
 import { literal, planOf, type Plan } from '@core/engine';
 import { StudyModel, idOf, isElement, type Element, type Value } from '@core/model/index';
-import { metamodelOf } from '@core/model/packages';
+import type { Metamodel } from '@core/model/metamodel';
 import { hasPath, mergeParameters, parametersIn, splitIn } from '@core/model/parameters';
 import { readStudy } from '@core/model/yaml';
 import type { FlowNode, SequenceFlow } from '@runner/flow';
@@ -65,10 +65,10 @@ export class Studyflow {
 
   static async parse(
     text: string,
-    schemas: Record<string, any>,
+    metamodel: Metamodel,
     parameters: Record<string, string> = {},
   ): Promise<Studyflow> {
-    return new Studyflow(await parseStudyflow(text, schemas, parameters), await sha256Hex(text));
+    return new Studyflow(await parseStudyflow(text, metamodel, parameters), await sha256Hex(text));
   }
 
   constructor(data: ParsedStudy, studyflowHash?: string) {
@@ -143,10 +143,9 @@ function declarations(model: StudyModel, declared: Element[]): PropertyDecl[] {
 
 export async function parseStudyflow(
   text: string,
-  schemas: Record<string, any>,
+  metamodel: Metamodel,
   parameters: Record<string, string> = {},
 ): Promise<ParsedStudy> {
-  const metamodel = metamodelOf(schemas);
   const model = looksLikeXml(text)
     ? await xmlToStudy(text, metamodel, { asWritten: true })
     : new StudyModel(readStudy(text, metamodel), metamodel);

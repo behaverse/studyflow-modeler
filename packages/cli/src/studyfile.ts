@@ -19,11 +19,8 @@ import {
 } from '@core/document';
 import type { StudyModel } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
-import { metamodelOf } from '@core/model/packages';
 import { withoutPastedImages } from '@core/model/pastedImages';
 import { studyText } from '@core/model/yaml';
-import { loadAllSchemas } from '@core/notation/loader';
-import type { SchemaModel } from '@core/notation/moddlePackage';
 
 export type SourceKind = 'yaml' | 'xml';
 
@@ -41,12 +38,6 @@ export type StudyflowSource = {
 
 /** This CLI's name, as a run's record gives it for what ran the run (`with`) and a TIFF for what wrote it. */
 export const TOOL = `studyflow-cli/${import.meta.env?.APP_VERSION ?? 'dev'}`;
-
-/** The metamodel a command reads studies with: the shipped schemas and `installed`, those of the skills installed beside
- * the CLI. The entry builds it once and hands it to the command. */
-export async function schemaMetamodel(installed: SchemaModel[]): Promise<Metamodel> {
-  return metamodelOf(await loadAllSchemas(installed));
-}
 
 /** The container a file's extension says it is: an image carrying the study, or the study's own text. */
 export function containerOf(path: string): StudyflowSource['container'] {

@@ -1,5 +1,7 @@
-import { buildCatalog, setCatalog } from '@core/notation';
-import { toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
+import type { Metamodel } from '@core/model/metamodel';
+import { metamodelOf } from '@core/model/packages';
+import { setCatalog } from '@core/notation';
+import type { SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
 import { readSkills, type SkillFailure, type SkillManifest } from '@core/notation/skill';
 
@@ -40,9 +42,10 @@ export function schemasOfSkill(name: string): SchemaModel[] {
   return sortSchemas(shipped.skills.find((skill) => skill.manifest.name === name)?.schemas ?? []);
 }
 
-/** The shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of skills installed
- * beside the app (`studyflow skill add`), which load whenever given. */
-export async function loadSchemas(prefixes: string[], installed: SchemaModel[] = []): Promise<Record<string, any>> {
+/** The metamodel of the shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of
+ * skills installed beside the app (`studyflow skill add`), which load whenever given. What compiling them found wrong
+ * is warned of here, and kept on the metamodel's catalog (`diagnostics`). */
+export function loadSchemas(prefixes: string[], installed: SchemaModel[] = []): Metamodel {
   const enabled = new Set(prefixes);
   for (const schema of SCHEMAS) if (schema.required) enabled.add(schema.prefix);
 
@@ -52,16 +55,17 @@ export async function loadSchemas(prefixes: string[], installed: SchemaModel[] =
     ...installed.filter((model) => !own.has(model.prefix)),
   ]);
 
-  const catalog = buildCatalog(models);
+  const metamodel = metamodelOf(models);
 
-  for (const diagnostic of catalog.diagnostics) {
+  for (const diagnostic of metamodel.catalog.diagnostics) {
     console.warn(`[studyflow schema] ${diagnostic}`);
   }
 
-  setCatalog(catalog);
-  return Object.fromEntries(models.map((model) => [model.prefix, toModdlePackages(model, models)]));
+  setCatalog(metamodel.catalog);
+  return metamodel;
 }
 
-export function loadAllSchemas(installed: SchemaModel[] = []): Promise<Record<string, any>> {
+/** The metamodel of every shipped schema, with `installed`. */
+export function loadAllSchemas(installed: SchemaModel[] = []): Metamodel {
   return loadSchemas(SCHEMA_NAMES, installed);
 }

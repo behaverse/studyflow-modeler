@@ -5,9 +5,7 @@ import { Studyflow } from '@runner/studyflow';
 import { validateUnwalked } from '@runner/unwalked';
 import type { FlowNode } from '@runner/flow';
 import { idOf, type Value } from '@core/model/index';
-import { loadSchemaModels, schemaPackages } from '@tests/schemas';
-
-const packages: Record<string, any> = schemaPackages(loadSchemaModels());
+import { freshMetamodel } from '@tests/schemas';
 
 // A screen of its own for an instruction, the generic step every other task falls back to, and the screen a timer
 // event's wait shows; and a questionnaire's screen that asks a model on its band itself, and plays no other program: it
@@ -75,7 +73,7 @@ Study:
     F1: Start -> Practice
     F2: Practice -> End
     F3: Timeout -> End
-`, structuredClone(packages));
+`, freshMetamodel());
 
 /** A study a page cannot carry is refused before the first screen, not walked as another study. */
 test('a message flow the page carries runs; one to a pool no one in the page plays, or from a screen, is refused; a screen fills no data edge, and a step no screen takes is passed over', async () => {
@@ -126,7 +124,7 @@ Study:
       type: EndEvent
     F1: Start -> Survey
     F2: Survey -> End
-`, structuredClone(packages));
+`, freshMetamodel());
 
 test('the exchange a task\'s band stands for is carried when the task\'s screen plays the pool on the band, and refused when it does not', async () => {
   const CASES: [string, string, string[]][] = [
@@ -181,7 +179,7 @@ Study:
       type: EndEvent
     F1: Start -> Survey
     F2: Survey -> End
-`, structuredClone(packages));
+`, freshMetamodel());
 
 test('a screen is warned of the data edges the page leaves unfilled: not the Parameters wired into its step, a data object its screen reads itself, or the outputs of a screen that gives a result; a result written to data kept at a `uri` is warned of there, since a page saves nothing', async () => {
   const CASES: [string, string, string[]][] = [

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import new_diagram from '#assets/new_diagram.studyflow.yaml?raw';
 import { Study } from '@canvas/index.ts';
 import type { Metamodel } from '@core/model/metamodel';
-import { metamodelOf } from '@core/model/packages';
 import { loadSchemas } from '@core/notation/loader';
 import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
 import { mountEditor } from '@modeler/editor/mount';
@@ -52,7 +51,7 @@ async function openFromUrl(editor: Editor): Promise<void> {
 /** Mount the editor in `container` with the shipped schemas the user has not turned off and the installed ones, on the
  * autosaved diagram if it opens, else a new one. */
 async function bootEditor(container: HTMLElement, autosaved: string | undefined): Promise<Editor> {
-  const metamodel = metamodelOf(await loadSchemas(enabledSchemas(), await fetchInstalledSchemas()));
+  const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
   return mountEditor({ container, study: await openStudy(autosaved, metamodel), metamodel });
 }
 

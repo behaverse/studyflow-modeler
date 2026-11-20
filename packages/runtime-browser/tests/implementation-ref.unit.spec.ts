@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { validateImplementations } from '@runner/nodes/implementationRef';
 import { Studyflow } from '@runner/studyflow';
-import { freshPackages } from '@tests/schemas';
+import { freshMetamodel } from '@tests/schemas';
 
 /** The browser runner's checks, before a run starts, of the functions a study's steps call. */
 
@@ -16,7 +16,7 @@ Study:
     Step:
       type: bpmn:ServiceTask
       implementation: ${implementation}
-`, freshPackages());
+`, freshMetamodel());
 
   // No `severity`: an error, which keeps the run from starting (a warning would let it proceed).
   expect(validateImplementations(await study('python:/oops'))).toEqual([

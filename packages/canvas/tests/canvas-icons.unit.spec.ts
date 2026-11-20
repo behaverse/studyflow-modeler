@@ -12,7 +12,7 @@ import { buildCatalog, getCatalog, setCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 
 import { canvasOn, graphicsOf, loadYaml, node, pictureOf } from './canvasHarness';
-import { loadSchemaModels, schemaPackages } from '@tests/schemas';
+import { loadSchemaModels } from '@tests/schemas';
 
 /**
  * Icons as the renderer draws them. The host's `iconResolver` answers a key (a BPMN
@@ -269,7 +269,7 @@ test('the attribute a type\'s `meta.glyph` names is drawn over its icon, upper-c
   const shipped = getCatalog();
   setCatalog(buildCatalog(models));
   try {
-    const canvas = canvasOn(await xmlToStudy(GLYPH_XML, metamodelOf(schemaPackages(models))), { iconResolver: () => GLYPH_DEF });
+    const canvas = canvasOn(await xmlToStudy(GLYPH_XML, metamodelOf(models)), { iconResolver: () => GLYPH_DEF });
     const glyphOf = (id: string) => graphics(canvas, id).querySelector('text.sf-icon-text');
 
     expect(glyphOf('Short')?.textContent).toBe('NB');

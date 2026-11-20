@@ -14,8 +14,8 @@ import { crate } from '@cli/crate';
 import { ocel } from '@cli/ocel';
 import { homeOf } from '@cli/home';
 import { addSkill, installedSchemas, installedSkills, removeSkill } from '@cli/skills';
-import { schemaMetamodel } from '@cli/studyfile';
 import { MACHINE } from '@core/engine/machine';
+import { loadAllSchemas } from '@core/notation/loader';
 import { ui } from '@desktop/ui';
 import { chromium } from '@desktop/window';
 import type { RunOptions } from '@cli/run';
@@ -32,7 +32,7 @@ program
 
 /** The metamodel a command reads studies with, over the shipped schemas and the installed skills': built once, by the
  * command that needs it. */
-const metamodel = () => schemaMetamodel(installedSkills(home.skills).flatMap((skill) => skill.schemas));
+const metamodel = () => loadAllSchemas(installedSkills(home.skills).flatMap((skill) => skill.schemas));
 
 const positive = (what: string) => (value: string): number => {
   const n = Number(value);
@@ -104,7 +104,7 @@ program
   .option('--strict', 'exit non-zero on warnings, not just errors')
   .action(async (input: string, options: { strict?: boolean }) => {
     const installed = installedSkills(home.skills);
-    const report = await validate(input, await schemaMetamodel(installed.flatMap((skill) => skill.schemas)), installed);
+    const report = await validate(input, loadAllSchemas(installed.flatMap((skill) => skill.schemas)), installed);
     for (const warning of report.warnings) console.warn(`warning: ${warning}`);
     for (const error of report.errors) console.error(`error: ${error}`);
     if (!report.ok || (options.strict && report.warnings.length > 0)) process.exitCode = 1;

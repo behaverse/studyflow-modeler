@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { freshMetamodel, freshModdle } from '@tests/schemas';
+import { metamodelOf } from '@core/model/packages';
+import { freshMetamodel, freshModdle, loadSchemaModels } from '@tests/schemas';
 
 /** The metamodel reads the package definitions moddle reads, and gives every type what moddle gives it. */
 
@@ -25,4 +26,17 @@ test('every type of every package holds the properties moddle gives it, in its o
   expect(metamodel.isA('bpmn:UserTask', 'bpmn:Activity')).toBe(true);
   expect(metamodel.isA('bpmn:Task', 'bpmn:Event')).toBe(false);
   expect(metamodel.isA('bpmn:Task', 'studyflow:Checklist')).toBe(true);
+});
+
+test('a metamodel holds the catalog of the schemas its packages are, and of two schemas with one prefix the first', () => {
+  const models = loadSchemaModels();
+  const metamodel = metamodelOf(models);
+  // One build gives both, so the schemas the catalog lists are the packages beside BPMN's own.
+  expect(metamodel.catalog.schemas.map((schema) => schema.prefix)).toEqual(models.map((model) => model.prefix));
+  for (const model of models) expect(metamodel.package(model.prefix)?.uri, model.prefix).toBe(model.uri);
+  expect(metamodelOf().catalog.schemas, 'BPMN alone').toEqual([]);
+
+  const twice = metamodelOf([...models, { ...models[0], name: 'Again' }]);
+  expect(twice.catalog.diagnostics.join('\n')).toMatch(/duplicate schema prefix/);
+  expect(twice.package(models[0].prefix)?.name).toBe(models[0].name);
 });
