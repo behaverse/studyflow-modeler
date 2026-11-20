@@ -1,0 +1,11 @@
+[
+  ["n={n}", {"n": 7}, "n=7"],
+  ["{a}/{b}", {"a": true, "b": false}, "true/false"],
+  ["x={list}", {"list": [1, 2, "c"]}, "x=[1,2,\"c\"]"],
+  ["x={map}", {"map": {"a": 1, "b": [true, null]}}, "x={\"a\":1,\"b\":[true,null]}"],
+  ["{ratio} {whole} {big}", {"ratio": 0.5, "whole": 7.0, "big": 1e21}, "0.5 7 1e+21"],
+  ["{text} and {Play.trials}", {"text": "a b", "Play": {"trials": 5}}, "a b and 5"],
+  ["{missing} {none} {Play.missing}", {"none": null, "Play": {"trials": 5}}, "{missing} {none} {Play.missing}"],
+  ["{durée} {sid-12} {_x}", {"durée": 3, "sid-12": 4, "_x": 5}, "3 4 5"],
+  ["{1st} {a b} {} {\"a\": 1} {a: 1} { n }", {"n": 7, "a": 1}, "{1st} {a b} {} {\"a\": 1} {a: 1} 7"]
+]

@@ -16,6 +16,10 @@ assert runner.fill({"voice": None}, "Thanks", values, plan) == "Alex"  # YAML's 
 # A text that is one placeholder is the value as held; nothing is None.
 assert runner.read("{count}", "Thanks", values, plan) == 7 and runner.read("{nothing}", "Thanks", values, plan) is None
 assert runner.read("n={count}", "Thanks", values, plan) == "n=7" and runner.read(3, "Thanks", values, plan) == 3
+# A placeholder fills as the walk fills it: the rows packages/core/tests/engine.unit.spec.ts holds `filled` to as well.
+import json  # noqa: E402
+for text, cited, expected in json.loads((Path(__file__).parents[3] / "tests" / "fixtures" / "placeholders.json").read_text(encoding="utf-8")):
+    assert runner.fill(text, "Step", cited, {"elements": {}}) == expected, (text, runner.fill(text, "Step", cited, {"elements": {}}), expected)
 # A scope's own value shadows an outer one; a lone `{reached}` is the element's own counter, never a container's.
 nested = {"state": {"Study": {"count": 7}, "Round": {"count": 2}, "_meta": {"reached": {"Round": 3}}}}
 inner = {"elements": {"Step": {"parent": "Round"}, "Round": {"parent": "Study"}}}

@@ -72,7 +72,7 @@ assert run.resolve("state.Study.screenGaze") == {"yaw": 48.0, "pitch": -10.0}
 assert run.fill("{nothing}") == "{nothing}"
 run.scope = "Exit"
 assert run.fill("n={reached}") == "n=3" and run.fill("{state._meta.reached.Exit}") == "3"
-assert run.fill("{Look}").startswith("{'yaw'")  # an element's own result, by id, as a last resort
+assert run.fill("{Look}").startswith('{"yaw"')  # an element's own result, by id, as a last resort; filled as its JSON
 run.values["Play"] = {"TaskId": "WO", "trials": 5}  # an earlier element's result, into its keys
 assert run.fill("{Play.trials} trials") == "5 trials" and run.fill("{Play.nothing}") == "{Play.nothing}"
 assert reachy.Plan({"elements": {"t": {"type": "task", "name": "Play"}}, "names": {}}).names == {}  # the digest's `names` are the binding, even empty

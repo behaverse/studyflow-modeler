@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { HandoffError, MACHINE, MINIMIZATION_PROBABILITY, Walk, allocationOf, alternated, draw, dryHost, durationMs, explore, minimized, permutedBlock, pick, planOf, stateOf, type Handback, type Host, type PlanElement, type RunEvent, type Talk, type WalkOptions } from '@core/engine';
+import { HandoffError, MACHINE, MINIMIZATION_PROBABILITY, Walk, allocationOf, alternated, draw, dryHost, durationMs, explore, filled, minimized, permutedBlock, pick, planOf, stateOf, type Handback, type Host, type PlanElement, type RunEvent, type Talk, type WalkOptions } from '@core/engine';
 import { studyModel, xmlOf } from '@tests/schemas';
 import { exampleText } from '@tests/utils';
 
@@ -182,6 +182,13 @@ test('a seeded draw, and a permuted block, is the same in every runtime', () => 
   for (const [seed, sequence, block, weights, size, arms] of fixture.permutedBlock) {
     expect(permutedBlock(seed, sequence, block, weights, size, MACHINE.random), `${sequence} block ${block}`).toEqual(arms);
   }
+});
+
+test('a placeholder fills the same in every runtime: a text as it is, anything else as its JSON', () => {
+  // [text, the values it cites, the text filled]: the rows the Python SDK's `fill` is held to as well (test_runner.py).
+  const rows: [string, Record<string, unknown>, string][] = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'tests/fixtures/placeholders.json'), 'utf8'));
+  const cited = (values: unknown, cite: string): unknown => cite.split('.').reduce<unknown>((held, key) => (held as Record<string, unknown> | null | undefined)?.[key], values);
+  for (const [text, values, expected] of rows) expect(filled(text, (cite) => cited(values, cite)), text).toBe(expected);
 });
 
 test('a random gateway allocates as it says, and what it cannot apply stops the run before the walk', () => {

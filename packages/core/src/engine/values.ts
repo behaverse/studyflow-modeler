@@ -9,6 +9,17 @@ import type { Happening } from '@core/engine/record';
 type Own = { pool: string; study: Values; state: StateTree; held: Map<string, unknown> };
 
 /**
+ * `text` with each placeholder `cited` resolves filled in: a text as it is, anything else as its JSON (`true`, `[1,2]`);
+ * one that resolves to nothing stays as written. The Python SDK's `fill` writes the same (tests/fixtures/placeholders.json).
+ */
+export function filled(text: string, cited: (path: string) => unknown): string {
+  return text.replace(PLACEHOLDER, (written, path: string) => {
+    const value = cited(path);
+    return value === undefined || value === null ? written : typeof value === 'string' ? value : JSON.stringify(value);
+  });
+}
+
+/**
  * The values a run holds: the `state` tree (`state.<scope>.<property>`, `state.<data store>`, and `state._meta`, the walk's
  * own), what each element produced this run, and the order the walk reached them in. Every expression reads from here.
  */
@@ -265,11 +276,7 @@ export class Values {
       .filter((entry): entry is [string, string] => typeof entry[1] === 'string');
     return Object.fromEntries(Object.entries({ ...Object.fromEntries(typed), ...element.attributes }).map(([name, text]) => {
       const whole = new RegExp(`^${PLACEHOLDER.source}$`, 'u').exec(text.trim());
-      if (whole) return [name, cited(whole[1]) ?? text];
-      return [name, text.replace(PLACEHOLDER, (written, path: string) => {
-        const value = cited(path);
-        return value === undefined ? written : typeof value === 'string' ? value : JSON.stringify(value);
-      })];
+      return [name, whole ? cited(whole[1]) ?? text : filled(text, cited)];
     }));
   }
 

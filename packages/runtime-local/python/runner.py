@@ -94,12 +94,32 @@ def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, 
     return found
 
 
+def text_of(value: Any) -> str:
+    """A value as a placeholder fills it into a text: a text as it is, anything else as its JSON, written as the walk
+    writes it (`true`, `[1,2]`, a whole number without a fraction; tests/fixtures/placeholders.json), and what has no
+    JSON (a table) as Python prints it."""
+    if isinstance(value, str):
+        return value
+
+    def whole(held: Any) -> Any:
+        if isinstance(held, float) and held.is_integer() and abs(held) < 1e21:
+            return int(held)
+        if isinstance(held, dict):
+            return {key: whole(item) for key, item in held.items()}
+        return [whole(item) for item in held] if isinstance(held, (list, tuple)) else held
+
+    try:
+        return json.dumps(whole(finite(value)), separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError):
+        return str(value)
+
+
 def fill(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> str:
     """A text with each placeholder that resolves filled in, and one that does not left as written. YAML reads an
     unquoted `{name}` as a one-key mapping; that is the placeholder too. `held` as for `resolve`."""
     if isinstance(text, dict) and len(text) == 1 and None in text.values():
         text = f"{{{next(iter(text))}}}"
-    return PLACEHOLDER.sub(lambda m: m.group(0) if (v := resolve(m.group(1), element_id, values, plan, held)) is None else str(v), str(text))
+    return PLACEHOLDER.sub(lambda m: m.group(0) if (v := resolve(m.group(1), element_id, values, plan, held)) is None else text_of(v), str(text))
 
 
 def read(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> Any:
