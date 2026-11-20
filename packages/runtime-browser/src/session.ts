@@ -1,4 +1,4 @@
-import { Graph, Walk, type Handback, type Host, type Message, type PlanElement, type RunEvent, type StateTree } from '@core/engine';
+import { Graph, MACHINE, Walk, type Handback, type Host, type Message, type PlanElement, type RunEvent, type StateTree } from '@core/engine';
 import { evaluateFeel } from '@core/expression/feel';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import type { Job } from '@runner/jobs';
@@ -93,6 +93,7 @@ export class Session {
       else if (definition) this.diagnose(`'${node.id}' (${definition.type}) has nothing to run; step skipped`);
     }
     const host: Host = {
+      ...MACHINE,
       claim: (id) => (this.jobs.has(id) ? { name: this.jobs.get(id)!.type, live: true } : this.people.has(id) ? { name: 'person', live: true } : undefined),
       perform: async (id, _values, { message, signal }) => {
         const job = message ? this.messageJob(id, message) : undefined;

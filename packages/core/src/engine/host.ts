@@ -87,12 +87,15 @@ export type Host = {
    * {@link HandoffError} when something had been bound first. `signal` aborts when a timer at a boundary event ends
    * the activity the hand-off is in: the host stops it. */
   perform(id: string, values: Record<string, unknown>, step: { attributes: Record<string, unknown>; message?: Message; conversation?: Conversation; asker?: Asker; talk?: Talk; note: Note; signal?: AbortSignal }): Promise<Handback>;
-  /** Resolves `ms` from now, for the timer event `at`, unless `signal` aborts first; without it, the machine's clock. */
-  wait?(ms: number, signal: AbortSignal, at: string): Promise<void>;
-  /** The time by the host's clock, in milliseconds since the epoch: what a timer's date is read against, and what a
-   * step's record is timed by. Without it, the machine's clock. A host whose `wait` runs ahead of the machine's clock
-   * (a virtual one) says its time here, so the two agree. */
-  clock?(): number;
+  /** Resolves `ms` from now, for the timer event `at`, unless `signal` aborts first. */
+  wait(ms: number, signal: AbortSignal, at: string): Promise<void>;
+  /** The time by the host's clock, in milliseconds since the epoch: what a timer's date is read against, and when a
+   * step's record says it began. A host whose `wait` runs ahead of the machine's clock (a virtual one) says its time
+   * here, so the two agree. The machine's own are `MACHINE` (./machine.ts). */
+  clock(): number;
+  /** A reading in milliseconds that only moves forward: a step's duration is the difference of two. The machine's is
+   * finer than its clock and is never set back; a host with a clock of its own reads that. */
+  stopwatch(): number;
   log: Note;
   /** A timestamp for a record, as the host writes them. */
   now(): string;

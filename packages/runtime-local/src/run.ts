@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { homedir } from 'node:os';
 import path from 'node:path';
 
-import { CONTAINER_TYPES, Walk, concealedSeeds, modelIndexOf, planElement, planOf, recordOf, stateOf, type Entry, type Handback, type Host, type Note, type RunEvent } from '@core/engine';
+import { CONTAINER_TYPES, MACHINE, Walk, concealedSeeds, modelIndexOf, planElement, planOf, recordOf, stateOf, type Entry, type Handback, type Host, type Note, type RunEvent } from '@core/engine';
 import { revealedSeed } from '@core/checks/concealed';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 import { VirtualClock } from '@runtime-local/clock';
@@ -279,7 +279,10 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   // Under `--clock virtual` the timers wait on a clock that jumps ahead whenever the walk is idle, and what the run
   // records is timed by it: when each step began, how long a rest lasted, when each event happened.
   const clock = virtual ? new VirtualClock((at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
-  const stamped = (): string => timelineTimestamp(clock ? new Date(clock.now()) : new Date());
+  const machine: Pick<Host, 'clock' | 'stopwatch' | 'wait'> = clock
+    ? { clock: () => clock.now(), stopwatch: () => clock.now(), wait: (ms, signal, at) => clock.wait(ms, signal, at) }
+    : MACHINE;
+  const stamped = (): string => timelineTimestamp(new Date(machine.clock()));
 
   // The walk and what it may reuse are made below, from the host that serves them.
   const made = {} as { walk: Walk; records: Records };
@@ -302,6 +305,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   };
 
   const host: Host = {
+    ...machine,
     claim: (id) => { const claim = claimed.get(id); return claim && { name: claim.runner.name, live: claim.live }; },
     perform: async (id, values, { attributes, message, conversation, asker, talk, note, signal }) => {
       // A runner stages the boundary inputs it reads: one the repository lacks before the hand-off and holds after it
@@ -318,7 +322,6 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
     },
     log: log.event,
     now: stamped,
-    ...(clock ? { wait: (ms: number, signal: AbortSignal, at: string) => clock.wait(ms, signal, at), clock: () => clock.now() } : {}),
     get reuse() { return made.records; },
     record: keep,
     outputs: (_id, targets, _entry, note: Note) => {

@@ -18,7 +18,7 @@ export function durationMs(text: string): number | undefined {
  * (`R3/PT10M`: a run waits for the first firing). A cycle that is a schedule (cron) is not a
  * wait: it passes at once. Throws when a duration or a date is not ISO 8601.
  */
-export function timerDelay(timer: Timer, now: number = Date.now()): number {
+export function timerDelay(timer: Timer, now: number): number {
   if (timer.duration !== undefined) {
     const ms = durationMs(timer.duration);
     if (ms === undefined) throw new Error(`a timer's duration is ISO 8601 (PT5M, P21D), not ${JSON.stringify(timer.duration)}`);

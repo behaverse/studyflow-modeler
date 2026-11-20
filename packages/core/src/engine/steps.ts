@@ -1,3 +1,5 @@
+import type { Host } from '@core/engine/host';
+
 /** One step's record: what ran, when, how it ended, and whatever the walk or its runner noted about it. */
 export type Entry = Record<string, unknown> & {
   node: string;
@@ -8,35 +10,30 @@ export type Entry = Record<string, unknown> & {
   durationMs?: number;
 };
 
-const clocks = new WeakMap<Entry, number>();
-
-/** The steps of one run, in the order they began. */
+/** The steps of one run, in the order they began, timed by the host's clock and stopwatch. */
 export class Steps {
   status: 'ok' | 'error' = 'ok';
   entries: Entry[] = [];
-  /** The host's clock (`Host.clock`), when it keeps one of its own; else the machine's. */
-  private readonly clock: (() => number) | undefined;
+  private readonly host: Pick<Host, 'clock' | 'stopwatch'>;
+  /** The stopwatch's reading as each step still running began. */
+  private readonly began = new Map<Entry, number>();
 
-  constructor(clock?: () => number) {
-    this.clock = clock;
-  }
-
-  private now(): number {
-    return this.clock ? this.clock() : performance.now();
+  constructor(host: Pick<Host, 'clock' | 'stopwatch'>) {
+    this.host = host;
   }
 
   begin(node: string, name: string, type: string): Entry {
-    const entry: Entry = { node, name, type, startedAt: new Date(this.clock ? this.clock() : Date.now()).toISOString(), status: 'ok' };
-    clocks.set(entry, this.now());
+    const entry: Entry = { node, name, type, startedAt: new Date(this.host.clock()).toISOString(), status: 'ok' };
+    this.began.set(entry, this.host.stopwatch());
     this.entries.push(entry);
     return entry;
   }
 
   /** Closes the entry; a duration its runner reported replaces the walk's own, which includes the hand-off. */
   end(entry: Entry): void {
-    const started = clocks.get(entry);
-    if (started !== undefined) entry.durationMs = Math.round((this.now() - started) * 10) / 10;
-    clocks.delete(entry);
+    const started = this.began.get(entry);
+    if (started !== undefined) entry.durationMs = Math.round((this.host.stopwatch() - started) * 10) / 10;
+    this.began.delete(entry);
     const reported = entry._runnerMs;
     delete entry._runnerMs;
     if (typeof reported === 'number') entry.durationMs = reported;
@@ -52,6 +49,6 @@ export class Steps {
     };
     this.status = 'error';
     delete entry._runnerMs;
-    if (clocks.has(entry)) this.end(entry);
+    if (this.began.has(entry)) this.end(entry);
   }
 }

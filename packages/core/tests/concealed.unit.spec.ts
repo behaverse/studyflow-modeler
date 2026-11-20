@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { checkConcealed, checkRevealed } from '@core/checks/concealed';
 import { protocolDigest } from '@core/document';
-import { Walk, concealedSeeds, draw, dryHost, permutedBlock, pick, planOf, seedDigestOf, type Host, type WalkOptions } from '@core/engine';
+import { MACHINE, Walk, concealedSeeds, draw, dryHost, permutedBlock, pick, planOf, seedDigestOf, type Host, type WalkOptions } from '@core/engine';
 import { studyModel } from '@tests/schemas';
 
 /** A concealed allocation (`seedDigest` on a random gateway): the gateway draws from a seed of its own, which the file
@@ -50,7 +50,7 @@ S:
 async function arms(study: string, options: WalkOptions): Promise<string[]> {
   const plan = planOf(studyModel(study));
   const log: string[] = [];
-  const host: Host = { ...dryHost(plan), log: (event, message) => log.push(`${event} ${message.trim()}`) };
+  const host: Host = { ...dryHost(plan, MACHINE), log: (event, message) => log.push(`${event} ${message.trim()}`) };
   await new Walk(plan, host, options).run();
   return log.flatMap((line) => line.match(/drawn → F_([AB])/)?.[1] ?? []);
 }
@@ -64,7 +64,7 @@ for (const algorithm of ['simple', 'block']) {
       : pick(draw(SECRET, 'Allocate', k + 1, 1), [1, 1]))).map((arm) => 'AB'[arm]);
     expect(await arms(study, { concealed: { Allocate: SECRET } })).toEqual(expected);
     // Without it a seeded run cannot draw, and says how to give it; a simulation, unseeded on purpose, still draws.
-    expect(() => new Walk(planOf(studyModel(study)), dryHost(planOf(studyModel(study))), {}))
+    expect(() => new Walk(planOf(studyModel(study)), dryHost(planOf(studyModel(study)), MACHINE), {}))
       .toThrow(/'Allocation' conceals its allocation: .* `--allocation-seed Allocate=<seed>`/);
     expect(await arms(study, { seed: null })).toHaveLength(8);
   });

@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { HandoffError, MINIMIZATION_PROBABILITY, Walk, allocationOf, alternated, draw, dryHost, durationMs, explore, minimized, permutedBlock, pick, planOf, stateOf, type Handback, type Host, type PlanElement, type RunEvent, type Talk, type WalkOptions } from '@core/engine';
+import { HandoffError, MACHINE, MINIMIZATION_PROBABILITY, Walk, allocationOf, alternated, draw, dryHost, durationMs, explore, minimized, permutedBlock, pick, planOf, stateOf, type Handback, type Host, type PlanElement, type RunEvent, type Talk, type WalkOptions } from '@core/engine';
 import { studyModel, xmlOf } from '@tests/schemas';
 import { exampleText } from '@tests/utils';
 
@@ -20,6 +20,7 @@ async function walked(study: string, runners: Record<string, Runner> = {}, optio
   const events: RunEvent[] = [];
   const start = structuredClone(options.state ?? {});
   const host: Host = {
+    ...MACHINE,
     record: (event) => events.push(event),
     claim: (id) => (runners[id] ? { name: 'test', live: true } : undefined),
     perform: async (id, values, { talk, message, conversation, asker }) => runners[id]({ ...values, message, conversation, asker }, talk),
@@ -102,6 +103,7 @@ test('a path that fails stops the paths beside it, its hand-offs too, and a term
   const run = async (end: string, a: () => Promise<Handback>) => {
     const stopped: string[] = [];
     const walk = new Walk(planOf(studyModel(`id: study\n${HEAD}${study(end)}`)), {
+      ...MACHINE,
       claim: (id) => (id === 'Slow' || id === 'A' ? { name: 'test', live: true } : undefined),
       perform: (id, _values, { signal }) => (id === 'A' ? a() : new Promise((_resolve, reject) => {
         signal?.addEventListener('abort', () => { stopped.push(id); reject(new Error('stopped')); });
@@ -241,7 +243,7 @@ test('a random gateway allocates as it says, and what it cannot apply stops the 
 for (const seed of [undefined, null]) {
   test(`the counterbalanced example gives each task order to two of its four participants${seed === null ? ', unseeded' : ''}`, async () => {
     const plan = planOf(studyModel(exampleText('counterbalanced_order')));
-    const walk = new Walk(plan, dryHost(plan), { seed });
+    const walk = new Walk(plan, dryHost(plan, MACHINE), { seed });
     await walk.run();
     expect(walk.state._meta.reached).toMatchObject({ Allocate_Order: 4, Stroop_First: 2, Flanker_First: 2, End: 4 });
   });
@@ -418,14 +420,14 @@ S:
     // A session of one subject cannot know the subjects before it, so it is refused before its first step; exploring
     // every way the study can go draws nothing, and is not.
     const plan = planOf(studyModel(`id: study\n${HEAD}${cohort}`));
-    expect(() => new Walk(plan, dryHost(plan), { oneInstance: true, participant: 2 })).toThrow(refusal);
-    expect(() => new Walk(plan, dryHost(plan), { oneInstance: true, participant: 2 })).toThrow(/a session of one participant does not know/);
+    expect(() => new Walk(plan, dryHost(plan, MACHINE), { oneInstance: true, participant: 2 })).toThrow(refusal);
+    expect(() => new Walk(plan, dryHost(plan, MACHINE), { oneInstance: true, participant: 2 })).toThrow(/a session of one participant does not know/);
     expect((await explore(plan)).complete).toBe(true);
 
     // A subject that reaches the gateway without its levels stops the run there; a dry run, where no step wrote them,
     // takes a flow at random instead.
     expect((await walked(cohort)).error?.message).toMatch(/^'Allocate' balances its arms on 'band', which participant 1 does not have on reaching it/);
-    const dry = new Walk(plan, dryHost(plan), { seed: null });
+    const dry = new Walk(plan, dryHost(plan, MACHINE), { seed: null });
     await dry.run();
     expect(dry.state._meta.reached).toMatchObject({ Allocate: 8, S9: 8 });
   });
@@ -970,7 +972,7 @@ ${writes}`;
 `;
   expect((await walked(start)).reached).toEqual({ Start: 1, F1: 1, End: 1 });
   expect((await walked(start.replace('value: true', 'value: false'))).error?.message).toBe('the pools wait for each other: Start waits until go = true holds');
-  const dry = new Walk(planOf(studyModel(`id: study\n${HEAD}${start.replace('value: true', 'value: false')}`)), dryHost(planOf(studyModel(`id: study\n${HEAD}${start}`))));
+  const dry = new Walk(planOf(studyModel(`id: study\n${HEAD}${start.replace('value: true', 'value: false')}`)), dryHost(planOf(studyModel(`id: study\n${HEAD}${start}`)), MACHINE));
   await dry.run();
   expect(dry.state._meta.reached).toEqual({ Start: 1, F1: 1, End: 1 });
 });
@@ -2176,6 +2178,7 @@ L:
   // A host with records of an earlier run: what it is asked to reuse is what runs once a run.
   const asked = new Set<string>();
   const walk = new Walk(plan, {
+    ...MACHINE,
     claim: () => undefined,
     perform: async () => ({}),
     log: () => undefined,
@@ -2219,6 +2222,7 @@ S:
 `));
   const seen: unknown[] = [];
   const walk: Walk = new Walk(plan, {
+    ...MACHINE,
     claim: (id) => (id === 'Trial' ? { name: 'screen', live: true } : undefined),
     perform: async (id) => {
       // Inside the block, `failed` is its own and `arm` the study's; a name no scope declares is written nowhere.
@@ -2265,7 +2269,7 @@ S:
       conditionExpression: Fit.accuracy <= 0.9
 `));
   const moves: string[] = [];
-  const walk = new Walk(plan, dryHost(plan, { moved: (to, along, pool) => { moves.push(`${pool}: ${along ?? 'at'} ${to}`); } }), { seed: null });
+  const walk = new Walk(plan, dryHost(plan, MACHINE, { moved: (to, along, pool) => { moves.push(`${pool}: ${along ?? 'at'} ${to}`); } }), { seed: null });
   await walk.run();
   // One token, the lab's: it starts at the start event and takes each flow in turn; the gateway's flow is the host's pick.
   expect(moves.slice(0, 4)).toEqual(['S: at Start', 'S: F1 Fit', 'S: F2 Ask', 'S: F3 Good']);
@@ -2312,6 +2316,7 @@ for (const [label, slow, ends] of [['runs out, the walk leaves by it and the han
     const waited: [number, string][] = [];
     let stopped = false;
     const walk = new Walk(plan, {
+      ...MACHINE,
       claim: (id) => (id === 'Play' ? { name: 'test', live: true } : undefined),
       // A slow step: it ends only when it is stopped.
       perform: (_id, _values, { signal }) => new Promise((resolve, reject) => {
@@ -2385,6 +2390,7 @@ ${HEAD}S:
 `));
   const made: [string, string[]][] = [];
   const walk = new Walk(plan, {
+    ...MACHINE,
     claim: (id) => (id === 'Baseline' ? { name: 'eeg', live: true } : undefined),
     perform: async () => ({ values: { Resting: 'resting.fif' } }),
     outputs: (id, targets) => made.push([id, targets]),

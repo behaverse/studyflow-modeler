@@ -396,16 +396,7 @@ export class Post {
     return thread.heard.get(this.graph.poolOf(flow.attributes.targetRef ?? ''));
   }
 
-  /** Resolves `ms` from now, by the host's clock or the machine's. */
-  private wait(ms: number, signal: AbortSignal, at: string): Promise<void> {
-    if (this.host.wait) return this.host.wait(ms, signal, at);
-    return new Promise((resolve) => {
-      const timer = setTimeout(resolve, ms);
-      signal.addEventListener('abort', () => clearTimeout(timer));
-    });
-  }
-
-  /** A timer: `then` once `ms` have passed, unless the returned controller aborts first. */
+  /** A timer: `then` once `ms` have passed by the host's clock, unless the returned controller aborts first. */
   timer(ms: number, at: string, then: () => void): AbortController {
     const stop = new AbortController();
     let running = true;
@@ -415,7 +406,7 @@ export class Post {
     };
     this.timers += 1;
     stop.signal.addEventListener('abort', done, { once: true });
-    void this.wait(ms, stop.signal, at).then(() => {
+    void this.host.wait(ms, stop.signal, at).then(() => {
       if (stop.signal.aborted) return;
       done();
       then();

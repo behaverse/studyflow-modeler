@@ -1,6 +1,7 @@
 import { dryHost } from '@core/engine/dry';
 import { Graph } from '@core/engine/graph';
 import type { Host } from '@core/engine/host';
+import { STILL } from '@core/engine/machine';
 import type { Plan } from '@core/engine/plan';
 import { Walk } from '@core/engine/walk';
 
@@ -69,7 +70,7 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
       if (outer) tried.add(outer);
       return choose(`${id}:fails`, ['ok', 'fails']) === 'fails';
     };
-    const dry = dryHost(plan);
+    const dry = dryHost(plan, STILL);
     const host: Host = {
       ...dry,
       choose,

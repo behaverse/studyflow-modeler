@@ -45,7 +45,8 @@ export function checkExpressions(model: StudyModel): Issue[] {
     const texts = Object.values(timer).filter((text): text is string => text !== undefined);
     try {
       if (texts.length === 0) throw new Error('a timer says when: a duration (PT5M), a date, or a cycle');
-      if (!texts.some((text) => text.includes('{'))) timerDelay(timer);
+      // Read against the epoch: whether it can be kept is the question here, not how long it waits.
+      if (!texts.some((text) => text.includes('{'))) timerDelay(timer, 0);
     } catch (error) {
       issues.push({ severity: 'error', elementId: event, message: `the timer on ${JSON.stringify(event)} cannot be kept: ${(error as Error).message}` });
     }
@@ -53,7 +54,7 @@ export function checkExpressions(model: StudyModel): Issue[] {
     // a token passes once.
     const beside = !!holder && model.isA(holder, 'bpmn:BoundaryEvent') && (holder.cancelActivity === false || holder.cancelActivity === 'false');
     if (timer.cycle !== undefined && timer.duration === undefined && timer.date === undefined && !(beside && cycleOf(timer))) {
-      const kept = timerDelay(timer) > 0 ? 'waits for its first firing only' : 'passes a schedule at once';
+      const kept = timerDelay(timer, 0) > 0 ? 'waits for its first firing only' : 'passes a schedule at once';
       issues.push({ severity: 'warning', elementId: event, message: `the timer on ${JSON.stringify(event)} is a cycle, and the walk ${kept}` });
     }
   }

@@ -104,7 +104,7 @@ export class Walk {
   constructor(plan: Plan, host: Host, options: WalkOptions = {}) {
     this.host = host;
     this.graph = new Graph(plan);
-    this.steps = new Steps(host.clock ? () => host.clock!() : undefined);
+    this.steps = new Steps(host);
     // Each event goes to the host as it happens: the run's record (packages/core/src/engine/record.ts). An event
     // before the run begins waits for it, so the record starts where the host says the run started. An event a thread
     // records names the participant it walks for.
@@ -955,7 +955,7 @@ export class Walk {
       text?.replace(PLACEHOLDER, (_cited, path: string) => String(this.valuesOf(thread).evaluate({ body: path, language: null }, element.id)));
     const { duration, date, cycle } = element.timer!;
     try {
-      return timerDelay({ duration: read(duration), date: read(date), cycle: read(cycle) }, this.host.clock?.());
+      return timerDelay({ duration: read(duration), date: read(date), cycle: read(cycle) }, this.host.clock());
     } catch (error) {
       throw new Error(`${element.id}: ${(error as Error).message}`);
     }

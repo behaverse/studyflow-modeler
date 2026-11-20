@@ -7,7 +7,7 @@
  * the next token reaches an element, and pauses again.
  */
 
-import { Walk, dryHost, planOf, type Plan } from '@core/engine';
+import { MACHINE, Walk, dryHost, planOf, type Plan } from '@core/engine';
 import { isBpmnSubtypeOf } from '@core/notation';
 import type { Canvas, EventBus } from '@modeler/editor/port';
 import type { Point, Study } from '@canvas/index.ts';
@@ -261,7 +261,7 @@ export default class TokenSimulator {
     let walk: Walk;
     try {
       // Unseeded: each run is another participant, so the tokens spread over what a random gateway may draw.
-      walk = new Walk(plan, dryHost(plan, {
+      walk = new Walk(plan, dryHost(plan, MACHINE, {
         moved: (to, along, pool) => this.move(run, pool, to, along),
         passed: (id) => this.passed(run, plan, id),
       }), { seed: null, state: structuredClone(this.host.study.model.study.state ?? {}) });
