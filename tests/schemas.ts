@@ -11,26 +11,32 @@ import { readStudy, studyText } from '@core/model/yaml';
 import { buildCatalog, setCatalog } from '@core/notation';
 import { fromModdleYaml, toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
-import { parseSkillManifest, type SkillManifest } from '@core/notation/skill';
+import { readSkills, type SkillFailure } from '@core/notation/skill';
 
 /**
- * The Node counterpart of `packages/core/src/notation/loader.ts`, which reads the same files through Vite's bundle.
+ * The Node counterpart of `packages/core/src/notation/loader.ts`: the same files, read from disk rather than through
+ * Vite's bundle, by the same function (`readSkills`).
  * Importing it installs the shipped schemas' catalog, which the core readers consult, as the app does at load.
  */
 
 const SKILLS_DIR = path.join(process.cwd(), 'skills');
 
-/** Every `skills/<name>/SKILL.md`, parsed. */
-const SKILLS: SkillManifest[] = readdirSync(SKILLS_DIR)
-  .filter((name) => existsSync(path.join(SKILLS_DIR, name, 'SKILL.md')))
-  .map((name) => parseSkillManifest(readFileSync(path.join(SKILLS_DIR, name, 'SKILL.md'), 'utf8'), name))
-  .sort((a, b) => a.name.localeCompare(b.name));
+/** Every shipped skill and its schemas, parsed afresh. */
+function readShipped(): ReturnType<typeof readSkills> {
+  const folders = readdirSync(SKILLS_DIR).filter((name) => existsSync(path.join(SKILLS_DIR, name, 'SKILL.md')));
+  return readSkills(
+    Object.fromEntries(folders.map((name) => [name, readFileSync(path.join(SKILLS_DIR, name, 'SKILL.md'), 'utf8')])),
+    (folder, file) => (existsSync(path.join(SKILLS_DIR, folder, file)) ? readFileSync(path.join(SKILLS_DIR, folder, file), 'utf8') : undefined),
+  );
+}
 
-const schemaFiles = SKILLS.flatMap((skill) => skill.schemas.map((schema) => path.join(SKILLS_DIR, skill.name, schema)));
+/** What of the shipped skills did not read: nothing, which tests/schemas.unit.spec.ts holds, since a schema that did not
+ * read would otherwise only be missing from every spec. */
+export const SCHEMA_FAILURES: SkillFailure[] = readShipped().failures;
 
 /** Every schema, read as `loader.ts` reads it. */
 function readModels(): SchemaModel[] {
-  return schemaFiles.map((file) => fromModdleYaml(readFileSync(file, 'utf8'), file));
+  return readShipped().skills.flatMap((skill) => skill.schemas);
 }
 
 export const SCHEMAS: SchemaInfo[] = buildManifest(readModels());

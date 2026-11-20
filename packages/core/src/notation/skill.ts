@@ -1,5 +1,7 @@
 import * as yaml from 'js-yaml';
 
+import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
+
 /** A skill's manifest, read from the YAML front matter of its `SKILL.md`. The file follows the Agent
  * Skills specification (https://agentskills.io/specification): `name`, `description`, and optional
  * `license`, `compatibility` (the runtime environment a runner needs), `metadata`, `allowed-tools`. What
@@ -54,4 +56,48 @@ export function parseSkillManifest(markdown: string, folder?: string): SkillMani
     modelerModule: meta['modeler'] === undefined ? undefined : String(meta['modeler']),
     schemes: meta.schemes === undefined ? undefined : String(meta.schemes).split(',').map((scheme) => scheme.trim()).filter(Boolean),
   };
+}
+
+/** A skill as it is read: its manifest, and the schemas it brings. */
+export type Skill = { manifest: SkillManifest; schemas: SchemaModel[] };
+
+/** What of a skill did not read: its `SKILL.md`, or a schema it declares. */
+export type SkillFailure = { sourceName: string; message: string };
+
+/**
+ * The skills whose `SKILL.md` texts `manifests` holds, each by its folder's name, read with the schemas they declare,
+ * in the order of their names. `schemaText(folder, file)` gives a declared schema's text, and undefined when the skill
+ * holds no such file. What does not read is a failure rather than an exception: a skill whose manifest does not is
+ * left out, and so is a schema that does not. Wherever skills are read (the apps' bundle, a folder of installed ones,
+ * the specs' disk), this is how.
+ */
+export function readSkills(manifests: Record<string, string>, schemaText: (folder: string, file: string) => string | undefined): { skills: Skill[]; failures: SkillFailure[] } {
+  const skills: Skill[] = [];
+  const failures: SkillFailure[] = [];
+  const said = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+  for (const folder of Object.keys(manifests).sort((a, b) => a.localeCompare(b))) {
+    let manifest: SkillManifest;
+    try {
+      manifest = parseSkillManifest(manifests[folder], folder);
+    } catch (error) {
+      failures.push({ sourceName: `${folder}/SKILL.md`, message: said(error) });
+      continue;
+    }
+    const schemas: SchemaModel[] = [];
+    for (const file of manifest.schemas) {
+      const sourceName = `${manifest.name}/${file}`;
+      const text = schemaText(folder, file);
+      if (text === undefined) {
+        failures.push({ sourceName, message: 'SKILL.md declares this schema, but there is no such file' });
+        continue;
+      }
+      try {
+        schemas.push(fromModdleYaml(text, sourceName));
+      } catch (error) {
+        failures.push({ sourceName, message: said(error) });
+      }
+    }
+    skills.push({ manifest, schemas });
+  }
+  return { skills, failures };
 }

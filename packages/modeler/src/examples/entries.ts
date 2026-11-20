@@ -1,7 +1,7 @@
 import { StudyModel } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { readStudy } from '@core/model/yaml';
-import { SCHEMA_MODELS, skillOfSchema } from '@core/notation/loader';
+import { schemasOfSkill } from '@core/notation/loader';
 import { compareExamples } from '@modeler/examples/catalog';
 import { exampleMetadata } from '@modeler/examples/metadata';
 import { drawPreview } from '@modeler/examples/preview';
@@ -43,7 +43,7 @@ export function buildInitialEntries(): ExampleEntry[] {
     .map(([path, url]): ExampleEntry => {
       const filename = path.split('/').pop() ?? path;
       const category = path.split('/').at(-3) ?? '';
-      const badge = SCHEMA_MODELS.find((model) => skillOfSchema(model.prefix)?.name === category)?.icon;
+      const badge = schemasOfSkill(category)[0]?.icon;
       const featured = SKILL_FEATURED_EXAMPLES.has(`${category}/${filenameStem(filename)}`);
       return { filename, url, title: filenameStem(filename), summary: '', category, badge, featured };
     })

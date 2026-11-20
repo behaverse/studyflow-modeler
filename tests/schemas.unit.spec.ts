@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { readStudy } from '@core/model/yaml';
 import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { MODDLE_BUILTIN_TYPES, type SchemaModel } from '@core/notation/moddlePackage';
-import { SCHEMAS, freshMetamodel, freshModdle, loadSchemaModels } from './schemas';
+import { SCHEMAS, SCHEMA_FAILURES, freshMetamodel, freshModdle, loadSchemaModels } from './schemas';
 
 /** The shipped schemas, each rule checked across all of them, as the app loads them. */
 
@@ -49,6 +49,8 @@ test("no two schemas share a URI or declare the same name, and the required ones
 
   expect(SCHEMAS.filter((schema) => schema.required).map((schema) => schema.prefix).sort())
     .toEqual(['prov', 'studyflow']);
+  // Every shipped skill and schema reads: one that did not would be missing from the specs, not failing them.
+  expect(SCHEMA_FAILURES).toEqual([]);
 });
 
 test('each schema has a quoted YY.M.N version, an http(s) uri, a lowercase prefix, a lowerCase tagAlias, a one-row blurb, PascalCase names and descriptions that fit a tooltip', () => {

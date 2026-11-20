@@ -1,7 +1,7 @@
 import { buildCatalog, setCatalog } from '@core/notation';
-import { fromModdleYaml, toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
+import { toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
-import { parseSkillManifest, type SkillManifest } from '@core/notation/skill';
+import { readSkills, type SkillFailure, type SkillManifest } from '@core/notation/skill';
 
 /** Every skill is a folder with a `SKILL.md`; its front matter says what the skill contributes. */
 const manifestSources = import.meta.glob('@skills/*/SKILL.md', {
@@ -17,60 +17,27 @@ const yamlSources = import.meta.glob(['@skills/*/**/*.yaml', '!**/examples/**'],
   eager: true,
 }) as Record<string, string>;
 
-export type SchemaLoadFailure = { sourceName: string; message: string };
+/** The shipped skills, read once from what Vite bundled (`readSkills`, which a spec gives the same files from disk). */
+const shipped = readSkills(
+  Object.fromEntries(Object.entries(manifestSources).map(([path, source]) => [path.split('/').at(-2) ?? path, source])),
+  (folder, file) => yamlSources[Object.keys(yamlSources).find((path) => path.endsWith(`/${folder}/${file}`)) ?? ''],
+);
+for (const { sourceName, message } of shipped.failures) console.error(`[studyflow skill] ${sourceName} was not loaded: ${message}`);
 
-export const SCHEMA_LOAD_FAILURES: SchemaLoadFailure[] = [];
+/** What of the shipped skills did not read, which Settings and `studyflow validate` say. */
+export const SCHEMA_LOAD_FAILURES: readonly SkillFailure[] = shipped.failures;
 
-function readSkills(): SkillManifest[] {
-  const skills: SkillManifest[] = [];
-  for (const [path, source] of Object.entries(manifestSources)) {
-    const folder = path.split('/').at(-2);
-    try {
-      skills.push(parseSkillManifest(source, folder));
-    } catch (err) {
-      SCHEMA_LOAD_FAILURES.push({ sourceName: `${folder ?? path}/SKILL.md`, message: err instanceof Error ? err.message : String(err) });
-      console.error(`[studyflow skill] ${folder ?? path}/SKILL.md failed to parse and was not loaded:`, err);
-    }
-  }
-  return skills.sort((a, b) => a.name.localeCompare(b.name));
-}
+export const SKILLS: SkillManifest[] = shipped.skills.map((skill) => skill.manifest);
 
-export const SKILLS: SkillManifest[] = readSkills();
-
-const skillOfPrefix = new Map<string, SkillManifest>();
-
-function parseAll(): SchemaModel[] {
-  const models: SchemaModel[] = [];
-  for (const skill of SKILLS) for (const schema of skill.schemas) {
-    const sourceName = `${skill.name}/${schema}`;
-    const key = Object.keys(yamlSources).find((path) => path.endsWith(`/${sourceName}`));
-    const source = key ? yamlSources[key] : undefined;
-    if (!source) {
-      SCHEMA_LOAD_FAILURES.push({ sourceName, message: `SKILL.md declares this schema, but there is no such file` });
-      console.error(`[studyflow skill] ${sourceName} is declared but missing`);
-      continue;
-    }
-    try {
-      const model = fromModdleYaml(source, sourceName);
-      skillOfPrefix.set(model.prefix, skill);
-      models.push(model);
-    } catch (err) {
-      SCHEMA_LOAD_FAILURES.push({ sourceName, message: err instanceof Error ? err.message : String(err) });
-      console.error(`[studyflow schema] ${sourceName} failed to parse and was not loaded:`, err);
-    }
-  }
-  return models;
-}
-
-export const SCHEMA_MODELS: SchemaModel[] = sortSchemas(parseAll());
+export const SCHEMA_MODELS: SchemaModel[] = sortSchemas(shipped.skills.flatMap((skill) => skill.schemas));
 
 export const SCHEMAS: SchemaInfo[] = buildManifest(SCHEMA_MODELS);
 
 export const SCHEMA_NAMES: string[] = SCHEMAS.map((schema) => schema.prefix);
 
-/** The skill a schema prefix belongs to. */
-export function skillOfSchema(prefix: string): SkillManifest | undefined {
-  return skillOfPrefix.get(prefix);
+/** The schemas the shipped skill `name` brings, in load order: none for a skill that brings none. */
+export function schemasOfSkill(name: string): SchemaModel[] {
+  return sortSchemas(shipped.skills.find((skill) => skill.manifest.name === name)?.schemas ?? []);
 }
 
 /** The shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of skills installed
@@ -79,10 +46,10 @@ export async function loadSchemas(prefixes: string[], installed: SchemaModel[] =
   const enabled = new Set(prefixes);
   for (const schema of SCHEMAS) if (schema.required) enabled.add(schema.prefix);
 
-  const shipped = new Set(SCHEMA_MODELS.map((model) => model.prefix));
+  const own = new Set(SCHEMA_MODELS.map((model) => model.prefix));
   const models = sortSchemas([
     ...SCHEMA_MODELS.filter((model) => enabled.has(model.prefix)),
-    ...installed.filter((model) => !shipped.has(model.prefix)),
+    ...installed.filter((model) => !own.has(model.prefix)),
   ]);
 
   const catalog = buildCatalog(models);

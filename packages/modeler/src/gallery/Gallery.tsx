@@ -4,7 +4,7 @@
  * shelves by skill.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { SCHEMA_MODELS, skillOfSchema } from '@core/notation/loader';
+import { schemasOfSkill } from '@core/notation/loader';
 import { notify } from '@modeler/app/noticeStore';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
@@ -60,7 +60,7 @@ const g = {
 
 /** A shelf's name as the dialog shows it: its skill's schema's name (`Reachy Mini`), else the skill's, capitalized. */
 function shelfLabel(shelf: string): string {
-  const schema = SCHEMA_MODELS.find((model) => skillOfSchema(model.prefix)?.name === shelf);
+  const [schema] = schemasOfSkill(shelf);
   return schema?.name ?? shelf.replace(/-/g, ' ').replace(/^./, (first) => first.toUpperCase());
 }
 

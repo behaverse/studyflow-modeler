@@ -9,11 +9,9 @@ import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } fr
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { fromModdleYaml } from '@core/notation/moddlePackage';
-import { parseSkillManifest, type SkillManifest } from '@core/notation/skill';
-import type { SchemaModel } from '@core/notation/moddlePackage';
+import { parseSkillManifest, readSkills, type Skill } from '@core/notation/skill';
 
-export type InstalledSkill = { folder: string; manifest: SkillManifest; schemas: SchemaModel[] };
+export type InstalledSkill = Skill & { folder: string };
 
 /** Every skill installed in `home`, each read from its `SKILL.md` and its schema. */
 export function installedSkills(home: string): InstalledSkill[] {
@@ -24,10 +22,12 @@ export function installedSkills(home: string): InstalledSkill[] {
     .sort((a, b) => a.manifest.name.localeCompare(b.manifest.name));
 }
 
+/** The skill in `folder`, read as every skill is (`readSkills`); one that does not read is refused, with what is wrong. */
 function readSkill(folder: string): InstalledSkill {
-  const manifest = parseSkillManifest(readFileSync(path.join(folder, 'SKILL.md'), 'utf8'), path.basename(folder));
-  const schemas = manifest.schemas.map((schema) => fromModdleYaml(readFileSync(path.join(folder, schema), 'utf8'), `${manifest.name}/${schema}`));
-  return { folder, manifest, schemas };
+  const file = (name: string): string | undefined => (existsSync(path.join(folder, name)) ? readFileSync(path.join(folder, name), 'utf8') : undefined);
+  const { skills, failures } = readSkills({ [path.basename(folder)]: file('SKILL.md') ?? '' }, (_folder, schema) => file(schema));
+  if (failures.length > 0) throw new Error(failures.map(({ sourceName, message }) => `${sourceName}: ${message}`).join('; '));
+  return { folder, ...skills[0] };
 }
 
 /** Install the skill at `source`, a folder or a git URL, in `home` under the name its `SKILL.md` gives; a skill of that name is replaced. */

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { getCatalog, hasCatalog } from '@core/notation';
-import { SCHEMA_MODELS, SKILLS, skillOfSchema } from '@core/notation/loader';
+import { SKILLS, schemasOfSkill } from '@core/notation/loader';
 import type { SkillManifest } from '@core/notation/skill';
 import type { Metamodel } from '@core/model/metamodel';
 import type { ExportFormat } from '@modeler/diagram/formats';
@@ -113,7 +113,7 @@ export const SKILL_CANVAS_VIEWS: CanvasView[] = LOADED.flatMap((module) => modul
  */
 export function reportingDocuments(): ReportingDocument[] {
   const inUse = ({ skill }: { skill: SkillManifest }): boolean => {
-    const prefixes = SCHEMA_MODELS.map((model) => model.prefix).filter((prefix) => skillOfSchema(prefix) === skill);
+    const prefixes = schemasOfSkill(skill.name).map((model) => model.prefix);
     return prefixes.length === 0 || (hasCatalog() && prefixes.some((prefix) => getCatalog().schemaFor(prefix) !== undefined));
   };
   return BY_SKILL.filter(inUse).flatMap(({ module }) => module.documents ?? []);
