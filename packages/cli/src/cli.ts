@@ -167,7 +167,7 @@ program
   .option('--allocation-seed <gateway=seed>', 'the seed of a random gateway that conceals its allocation (its seedDigest), held against that digest; `GATEWAY=@FILE` reads it from a file, out of the shell history. The executed copy reveals it; repeatable', collect)
   .action(async (input: string, options: RunOptions) => {
     const { run } = await import('@cli/run');
-    await run(input, options, await metamodel(), {
+    process.exitCode = await run(input, options, await metamodel(), {
       env: process.env,
       cwd: process.cwd(),
       pid: process.pid,

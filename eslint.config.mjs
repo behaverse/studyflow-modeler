@@ -25,6 +25,10 @@ const BPMN_JS_SERVICES = {
 const HOSTS_OWN = 'The engine takes time and chance from its host (Host.clock, stopwatch, random, wait); the machine\'s own are named in engine/machine.ts alone.';
 const NO_ARG_DATE = { selector: 'NewExpression[callee.name="Date"][arguments.length=0]', message: HOSTS_OWN };
 
+// The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
+// user's home) and hands each command, the desktop app and the local runtime what they use.
+const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
+
 export default [
   // `.claude/worktrees` holds other checkouts of this repo, each linted in its own.
   { ignores: ['dist', '**/dist', 'docs', 'playwright-report', 'test-results', 'coverage', '.claude'] },
@@ -160,6 +164,14 @@ export default [
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
     rules: { 'no-restricted-syntax': ['error', MODDLE] },
+  },
+  {
+    files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],
+    ignores: ['packages/cli/src/cli.ts'],
+    rules: {
+      'no-restricted-properties': ['error', ...['env', 'cwd', 'pid'].map((property) => ({ object: 'process', property, message: ENTRYS_OWN }))],
+      'no-restricted-imports': ['error', { paths: [{ name: 'node:os', importNames: ['homedir'], message: ENTRYS_OWN }] }],
+    },
   },
   // An e2e spec takes `test` from tests/e2e.ts, whose fixture is how `npm run coverage` sees what the browser ran.
   {

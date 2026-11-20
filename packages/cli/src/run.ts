@@ -103,7 +103,8 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
   });
 }
 
-export async function run(input: string, options: RunOptions, metamodel: Metamodel, hosting: Hosting): Promise<void> {
+/** Runs the study in `input` and returns the process's exit code: 0 for a run that ended well. */
+export async function run(input: string, options: RunOptions, metamodel: Metamodel, hosting: Hosting): Promise<number> {
   const source = await readSource(input);
   const { model } = await parseSource(source, metamodel);
 
@@ -119,13 +120,9 @@ export async function run(input: string, options: RunOptions, metamodel: Metamod
     // changed); an error among them keeps the study from starting.
     const issues = [...planChecks(model), ...(await checkMaterials(model, materialReader(input))).issues];
     for (const { severity, message } of issues) (severity === 'error' ? console.error : console.warn)(`${severity}: ${message}`);
-    if (issues.some((issue) => issue.severity === 'error')) {
-      process.exitCode = 1;
-      return;
-    }
+    if (issues.some((issue) => issue.severity === 'error')) return 1;
     const { model: written } = await parseSource(source, metamodel, { asWritten: true });
-    process.exitCode = await runLocally(input, source, written, metamodel, await protocolDigest(model), options, hosting);
-    return;
+    return runLocally(input, source, written, metamodel, await protocolDigest(model), options, hosting);
   }
 
   if (runtime === 'browser') {
