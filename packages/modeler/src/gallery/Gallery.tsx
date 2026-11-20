@@ -147,7 +147,8 @@ type Props = {
 };
 
 export function GalleryDialog({ isOpen, onClose }: Props) {
-  const [entries, setEntries] = useState<ExampleEntry[]>(buildInitialEntries);
+  const modeler = useModeler();
+  const [entries, setEntries] = useState<ExampleEntry[]>(() => buildInitialEntries(modeler.study.model.metamodel));
   /** The recent files, once read. */
   const [recents, setRecents] = useState<RecentFile[]>();
   const [opening, setOpening] = useState<Opening>(null);
@@ -155,7 +156,6 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
   /** The page was turned by hand, so the button that turns it back takes the focus the pressed one gave up. */
   const [turned, setTurned] = useState(false);
   const [filter, setFilter] = useState('all');
-  const modeler = useModeler();
 
   useEffect(() => {
     if (!isOpen) return;

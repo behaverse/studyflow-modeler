@@ -33,13 +33,21 @@ export type ExampleEntry = {
   error?: string;
 };
 
-/** The gallery remounts on every open; what it read stays for the page. */
-let read: Promise<ExampleEntry[]> | undefined;
-let cards: ExampleEntry[] | undefined;
+/**
+ * The cards read with each metamodel, kept for the page: the gallery remounts on every open, and a card is drawn with
+ * the schemas the study is read with, so a skill turned on, which reads the study with another metamodel, draws them again.
+ */
+type Read = { reading: Promise<ExampleEntry[]>; cards?: ExampleEntry[] };
+const READ = new WeakMap<Metamodel, Read>();
 
-/** The cards as last read, else the filenames alone: enough to draw the gallery before any file has been read. */
-export function buildInitialEntries(): ExampleEntry[] {
-  return cards ?? Object.entries(exampleFiles)
+/** The cards as read with `metamodel`, else the filenames alone: enough to draw the gallery before any file has been read. */
+export function buildInitialEntries(metamodel: Metamodel): ExampleEntry[] {
+  return READ.get(metamodel)?.cards ?? named();
+}
+
+/** Every example by its file's name, before it is read. */
+function named(): ExampleEntry[] {
+  return Object.entries(exampleFiles)
     .map(([path, url]): ExampleEntry => {
       const filename = path.split('/').pop() ?? path;
       const category = path.split('/').at(-3) ?? '';
@@ -56,17 +64,22 @@ export function buildInitialEntries(): ExampleEntry[] {
  * failed read keeps the card and marks it; an example this page's schemas cannot build is left out.
  */
 export function loadExampleEntries(metamodel: Metamodel): Promise<ExampleEntry[]> {
-  read ??= Promise.all(
-    buildInitialEntries().map(async (entry) => {
-      try {
-        return card(entry, await fetch(entry.url).then((r) => r.text()), metamodel);
-      } catch (err) {
-        console.error(`Failed to read example ${entry.filename}:`, err);
-        return { ...entry, error: 'Could not be read. Reload the page to try again.' };
-      }
-    }),
-  ).then((entries) => (cards = entries.filter((entry) => entry !== undefined).sort(compareExamples)));
-  return read;
+  const known = READ.get(metamodel);
+  if (known) return known.reading;
+  const read: Read = {
+    reading: Promise.all(
+      named().map(async (entry) => {
+        try {
+          return card(entry, await fetch(entry.url).then((r) => r.text()), metamodel);
+        } catch (err) {
+          console.error(`Failed to read example ${entry.filename}:`, err);
+          return { ...entry, error: 'Could not be read. Reload the page to try again.' };
+        }
+      }),
+    ).then((entries) => (read.cards = entries.filter((entry) => entry !== undefined).sort(compareExamples))),
+  };
+  READ.set(metamodel, read);
+  return read.reading;
 }
 
 /** An example's card, drawn; nothing when it names a type no enabled schema declares. */
