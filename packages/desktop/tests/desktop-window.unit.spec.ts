@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { chromium, openWindow } from '../window';
@@ -22,43 +22,38 @@ const argsOf = (file: string): string => (existsSync(`${file}.args`) ? readFileS
 test('a Chromium is looked for where each system keeps one, the best first; elsewhere there is none', () => {
   const mac = (app: string) => `/Applications/${app}.app/Contents/MacOS/${app}`;
   const only = (...files: string[]) => (file: string) => files.includes(file);
-  expect(chromium('darwin', () => true)).toBe(mac('Google Chrome'));
-  expect(chromium('darwin', only(mac('Microsoft Edge'), mac('Brave Browser')))).toBe(mac('Brave Browser'));
-  expect(chromium('darwin', () => false)).toBeUndefined();
-  // Linux's is on the PATH.
-  const [dir] = (process.env.PATH ?? '').split(path.delimiter);
-  expect(chromium('linux', only(path.join(dir, 'chromium'), path.join(dir, 'google-chrome')))).toBe(path.join(dir, 'google-chrome'));
-  expect(chromium('linux', () => false)).toBeUndefined();
-  expect(chromium('win32', () => true)).toBeUndefined();
+  expect(chromium('darwin', () => true, [])).toBe(mac('Google Chrome'));
+  expect(chromium('darwin', only(mac('Microsoft Edge'), mac('Brave Browser')), [])).toBe(mac('Brave Browser'));
+  expect(chromium('darwin', () => false, [])).toBeUndefined();
+  // Linux's is in one of the PATH's folders, which the caller names.
+  const dirs = ['/opt/first', '/usr/bin'];
+  expect(chromium('linux', only('/usr/bin/chromium', '/usr/bin/google-chrome'), dirs)).toBe('/usr/bin/google-chrome');
+  expect(chromium('linux', () => false, dirs)).toBeUndefined();
+  expect(chromium('win32', () => true, dirs)).toBeUndefined();
 });
 
 test('the window is the Chromium in its app mode, on a profile of its own, and closing it ends the wait', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-window-'));
   const app = standIn(path.join(dir, 'chromium'));
-  await openWindow(PAGE, () => app);
+  const profile = path.join(dir, 'profile');
+  const machine = { profile, platform: process.platform, env: process.env };
+  await openWindow(PAGE, { ...machine, app });
   expect(argsOf(app).split('\n')).toEqual([
     `--app=${PAGE}`,
-    `--user-data-dir=${path.join(homedir(), '.studyflow', 'chromium')}`,
+    `--user-data-dir=${profile}`,
     '--no-first-run',
     '--no-default-browser-check',
     '',
   ]);
   // One that does not start ends it too, rather than leave the edit waiting.
-  await openWindow(PAGE, () => path.join(dir, 'missing'));
+  await openWindow(PAGE, { ...machine, app: path.join(dir, 'missing') });
 });
 
 test('with no Chromium the default browser opens the page, and nothing waits for it to close', async () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-window-'));
   const opener = standIn(path.join(dir, process.platform === 'darwin' ? 'open' : 'xdg-open'));
-  // The opener is found on the PATH: this one, the stand-in's alone.
-  const PATH = process.env.PATH;
-  process.env.PATH = dir;
-  let opened: Promise<void>;
-  try {
-    opened = openWindow(PAGE, () => undefined);
-  } finally {
-    process.env.PATH = PATH;
-  }
+  // The opener is found on the PATH of the environment the window is given: this one, the stand-in's alone.
+  const opened = openWindow(PAGE, { app: undefined, profile: path.join(dir, 'profile'), platform: process.platform, env: { PATH: dir } });
   await expect.poll(() => argsOf(opener)).toBe(`${PAGE}\n`);
   const settled = await Promise.race([opened.then(() => true), new Promise((resolve) => setTimeout(resolve, 100, false))]);
   expect(settled, 'a tab in a browser says nothing when it closes').toBe(false);

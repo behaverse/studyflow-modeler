@@ -1,8 +1,11 @@
-import { resolve } from 'node:path'
+import { existsSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { delimiter, resolve } from 'node:path'
 import { createServer, defineConfig, type Plugin } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { openWindow } from '../desktop/window'
+import { homeOf } from '../cli/src/home'
+import { chromium, openWindow } from '../desktop/window'
 import { ROOT, aliases, define } from '../../vite.shared'
 
 // The browser runner (packages/runtime-browser) is its own Vite app, served by this dev server under its paths, so dev is
@@ -36,7 +39,9 @@ const desktop = (): Plugin => ({
     server.httpServer!.once('listening', () => {
       const address = server.httpServer!.address()
       const port = typeof address === 'object' && address ? address.port : server.config.server.port
-      openWindow(`http://localhost:${port}/app.html`).then(() => server.close())
+      const app = chromium(process.platform, existsSync, (process.env.PATH ?? '').split(delimiter))
+      const { profile } = homeOf(process.env, homedir())
+      openWindow(`http://localhost:${port}/app.html`, { app, profile, platform: process.platform, env: process.env }).then(() => server.close())
     })
   },
 })

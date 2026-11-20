@@ -137,48 +137,45 @@ test('takes a write of the file it opens, and the word that it was opened or is 
 
 test('the files `studyflow ui` opened are served again at a path each, listed newest first, and forgotten at the page\'s word', async () => {
   const home = mkdtempSync(join(tmpdir(), 'studyflow-home-'));
-  const kept = process.env.STUDYFLOW_HOME;
-  process.env.STUDYFLOW_HOME = home;
-  try {
-    const study = (name: string) => {
-      const file = join(home, name);
-      writeFileSync(file, `id: ${name}`);
-      return file;
-    };
-    const [a, b, gone] = [study('a.studyflow.yaml'), study('b study.studyflow.yaml'), study('gone.studyflow.yaml')];
-    // Three launches: each opens its file as the first of the list, at a path the page reads.
-    expect(serveRecent({}, gone).url).toBe('/recent/0/gone.studyflow.yaml');
-    serveRecent({}, a);
-    renameSync(gone, join(home, 'moved.studyflow.yaml'));
-    const files: Record<string, Served> = {};
-    const { url, reopened } = serveRecent(files, b);
-    expect(url).toBe('/recent/0/b%20study.studyflow.yaml');
+  // The list is kept where the caller says, and a file is opened when the caller's clock says.
+  const store = join(home, 'recent.json');
+  let now = 0;
+  const clock = () => (now += 1);
+  const study = (name: string) => {
+    const file = join(home, name);
+    writeFileSync(file, `id: ${name}`);
+    return file;
+  };
+  const [a, b, gone] = [study('a.studyflow.yaml'), study('b study.studyflow.yaml'), study('gone.studyflow.yaml')];
+  // Three launches: each opens its file as the first of the list, at a path the page reads.
+  expect(serveRecent(store, {}, clock, gone).url).toBe('/recent/0/gone.studyflow.yaml');
+  serveRecent(store, {}, clock, a);
+  renameSync(gone, join(home, 'moved.studyflow.yaml'));
+  const files: Record<string, Served> = {};
+  const { url, reopened } = serveRecent(store, files, clock, b);
+  expect(url).toBe('/recent/0/b%20study.studyflow.yaml');
 
-    const server = await serveUi(root, '127.0.0.1', 0, files, reopened);
-    const address = server.address();
-    const origin = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
-    const list = async () => (await (await fetch(`${origin}/recent.json`)).json() as { url: string; name: string }[]).map(({ url: path, name }) => `${path} ${name}`);
-    try {
-      // The file that is no longer there is left out.
-      expect(await list()).toEqual(['/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml', '/recent/1/a.studyflow.yaml a.studyflow.yaml']);
-      expect(await (await fetch(`${origin}/recent/1/a.studyflow.yaml`)).text()).toBe('id: a.studyflow.yaml');
-      // The page opens the older one again: it leads the list, here and for the next launch, at the path it had.
-      expect((await fetch(`${origin}/recent/1/a.studyflow.yaml`, { method: 'POST', headers: { origin } })).status).toBe(204);
-      expect(await list()).toEqual(['/recent/1/a.studyflow.yaml a.studyflow.yaml', '/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml']);
-      expect(recentFiles().map((file) => file.path)).toEqual([a, b]);
-      // Forgotten, the list is empty, and a file still open in the page is still read and written.
-      expect((await fetch(`${origin}/recent.json`, { method: 'DELETE', headers: { origin } })).status).toBe(204);
-      expect(await list()).toEqual([]);
-      expect(recentFiles()).toEqual([]);
-      expect((await fetch(`${origin}/recent/0/b%20study.studyflow.yaml`)).status).toBe(200);
-    } finally {
-      server.close();
-    }
-    // No more are kept than the New dialog lists.
-    for (let n = 0; n < 7; n += 1) serveRecent({}, study(`${n}.studyflow.yaml`));
-    expect(recentFiles().map((file) => file.path.split('/').pop())).toEqual(['6', '5', '4', '3', '2'].map((n) => `${n}.studyflow.yaml`));
+  const server = await serveUi(root, '127.0.0.1', 0, files, reopened);
+  const address = server.address();
+  const origin = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
+  const list = async () => (await (await fetch(`${origin}/recent.json`)).json() as { url: string; name: string }[]).map(({ url: path, name }) => `${path} ${name}`);
+  try {
+    // The file that is no longer there is left out.
+    expect(await list()).toEqual(['/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml', '/recent/1/a.studyflow.yaml a.studyflow.yaml']);
+    expect(await (await fetch(`${origin}/recent/1/a.studyflow.yaml`)).text()).toBe('id: a.studyflow.yaml');
+    // The page opens the older one again: it leads the list, here and for the next launch, at the path it had.
+    expect((await fetch(`${origin}/recent/1/a.studyflow.yaml`, { method: 'POST', headers: { origin } })).status).toBe(204);
+    expect(await list()).toEqual(['/recent/1/a.studyflow.yaml a.studyflow.yaml', '/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml']);
+    expect(recentFiles(store).map((file) => file.path)).toEqual([a, b]);
+    // Forgotten, the list is empty, and a file still open in the page is still read and written.
+    expect((await fetch(`${origin}/recent.json`, { method: 'DELETE', headers: { origin } })).status).toBe(204);
+    expect(await list()).toEqual([]);
+    expect(recentFiles(store)).toEqual([]);
+    expect((await fetch(`${origin}/recent/0/b%20study.studyflow.yaml`)).status).toBe(200);
   } finally {
-    if (kept === undefined) delete process.env.STUDYFLOW_HOME;
-    else process.env.STUDYFLOW_HOME = kept;
+    server.close();
   }
+  // No more are kept than the New dialog lists.
+  for (let n = 0; n < 7; n += 1) serveRecent(store, {}, clock, study(`${n}.studyflow.yaml`));
+  expect(recentFiles(store).map((file) => file.path.split('/').pop())).toEqual(['6', '5', '4', '3', '2'].map((n) => `${n}.studyflow.yaml`));
 });

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { serveRecent } from './recent';
 import { serveUi, type Served } from './serve';
-import { openWindow } from './window';
+import { openWindow, type WindowOptions } from './window';
 
 /* `studyflow ui [file]`: the desktop app. Serve the modeler (`npm run build`,
  * the same `dist/` the webapp is) from this machine and open it in a window of its own. The page knows it is in one
@@ -17,6 +17,12 @@ export type UiOptions = {
   open?: boolean;
   /** The skills installed beside the CLI (`studyflow skill add`), whose schemas the modeler loads beside its own. */
   installed?: InstalledSchema[];
+  /** The file that keeps the list of the files opened lately (`recent.ts`). */
+  recent: string;
+  /** The time, in ms since the epoch: when a file was opened. */
+  clock: () => number;
+  /** What the app's window is opened with. */
+  window: WindowOptions;
 };
 
 /** A skill's schema as the modeler reads it from `installed-skills.json`: the skill, and its `*.moddle.yaml` text. */
@@ -44,11 +50,11 @@ export function uiDir(): string {
 
 /** Serve the modeler and open it, on `file` when given: the first of the recent files (`recent.ts`), each served at
  * a path of its own, which `/app?open=` fetches. */
-export async function ui(file: string | undefined, options: UiOptions = {}): Promise<void> {
+export async function ui(file: string | undefined, options: UiOptions): Promise<void> {
   const root = uiDir();
   if (file && !existsSync(file)) throw new Error(`No such file: ${file}`);
   const files: Record<string, Served> = {};
-  const recent = serveRecent(files, file);
+  const recent = serveRecent(options.recent, files, options.clock, file);
   files['/installed-skills.json'] = { text: JSON.stringify(options.installed ?? []), type: 'application/json' };
   const host = options.host ?? '127.0.0.1';
   const server = await serveUi(root, host, options.port ?? 4174, files, recent.reopened);
@@ -57,7 +63,7 @@ export async function ui(file: string | undefined, options: UiOptions = {}): Pro
   const url = `http://${host.includes(':') ? `[${host}]` : host}:${port}/app${recent.url ? `?open=${encodeURIComponent(recent.url)}` : ''}`;
   console.log(`Desktop app at ${url} (serving ${root}; Ctrl-C to stop)`);
   if (options.open === false) return;  // the listening server keeps the process alive; Ctrl-C ends it
-  await openWindow(url);
+  await openWindow(url, options.window);
   server.close();
   server.closeAllConnections();
 }

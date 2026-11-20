@@ -1,3 +1,7 @@
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
+
 import { Command, InvalidArgumentError } from 'commander';
 
 import { convert } from '@cli/convert';
@@ -7,10 +11,15 @@ import { mcp } from '@cli/mcp';
 import { prov } from '@cli/prov';
 import { crate } from '@cli/crate';
 import { ocel } from '@cli/ocel';
-import { addSkill, installedSchemas, installedSkills, removeSkill, skillsHome } from '@cli/skills';
+import { homeOf } from '@cli/home';
+import { addSkill, installedSchemas, installedSkills, removeSkill } from '@cli/skills';
 import { schemaMetamodel } from '@cli/studyfile';
 import { ui } from '@desktop/ui';
+import { chromium } from '@desktop/window';
 import type { RunOptions } from '@cli/run';
+
+/* The entry: the one place the CLI reads its environment. Each command is handed what it needs of it. */
+const home = homeOf(process.env, homedir());
 
 const program = new Command();
 
@@ -21,7 +30,7 @@ program
 
 /** The metamodel a command reads studies with, over the shipped schemas and the installed skills': built once, by the
  * command that needs it. */
-const metamodel = () => schemaMetamodel(installedSkills().flatMap((skill) => skill.schemas));
+const metamodel = () => schemaMetamodel(installedSkills(home.skills).flatMap((skill) => skill.schemas));
 
 const positive = (what: string) => (value: string): number => {
   const n = Number(value);
@@ -52,15 +61,15 @@ skill
   .argument('<source>', 'a git URL or a folder holding the skill\'s SKILL.md')
   .description('Install a skill (a skill of the same name is replaced).')
   .action((source: string) => {
-    const added = addSkill(source);
+    const added = addSkill(source, home.skills);
     console.log(`Installed ${added.manifest.name} in ${added.folder}${added.schemas.length > 0 ? ` (schema ${added.schemas.map((schema) => `${schema.prefix}:`).join(', ')})` : ''}`);
   });
 skill
   .command('list')
   .description('The installed skills.')
   .action(() => {
-    const skills = installedSkills();
-    if (skills.length === 0) console.log(`No skill installed in ${skillsHome()}.`);
+    const skills = installedSkills(home.skills);
+    if (skills.length === 0) console.log(`No skill installed in ${home.skills}.`);
     for (const { manifest, schemas } of skills) {
       const runs = Object.keys(manifest.runtimes ?? {}).join(', ');
       const prefixes = schemas.map((schema) => `  ${schema.prefix}:`).join('');
@@ -72,8 +81,8 @@ skill
   .argument('<name>', 'the installed skill\'s name')
   .description('Uninstall a skill.')
   .action((name: string) => {
-    if (!removeSkill(name)) {
-      console.error(`No skill ${name} in ${skillsHome()}.`);
+    if (!removeSkill(name, home.skills)) {
+      console.error(`No skill ${name} in ${home.skills}.`);
       process.exitCode = 1;
     }
   });
@@ -92,7 +101,7 @@ program
   .argument('<input>', 'file to check')
   .option('--strict', 'exit non-zero on warnings, not just errors')
   .action(async (input: string, options: { strict?: boolean }) => {
-    const installed = installedSkills();
+    const installed = installedSkills(home.skills);
     const report = await validate(input, await schemaMetamodel(installed.flatMap((skill) => skill.schemas)), installed);
     for (const warning of report.warnings) console.warn(`warning: ${warning}`);
     for (const error of report.errors) console.error(`error: ${error}`);
@@ -168,7 +177,16 @@ program
   .option('--host <host>', 'address to bind', '127.0.0.1')
   .option('--no-open', 'print the URL instead of opening a window')
   .action(async (file: string | undefined, options: { port: string; host: string; open: boolean }) => {
-    await ui(file, { port: Number(options.port), host: options.host, open: options.open, installed: installedSchemas() });
+    const dirs = (process.env.PATH ?? '').split(path.delimiter);
+    await ui(file, {
+      port: Number(options.port),
+      host: options.host,
+      open: options.open,
+      installed: installedSchemas(home.skills),
+      recent: home.recent,
+      clock: () => Date.now(),
+      window: { app: chromium(process.platform, existsSync, dirs), profile: home.profile, platform: process.platform, env: process.env },
+    });
   });
 
 program
