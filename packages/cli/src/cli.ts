@@ -8,6 +8,7 @@ import { prov } from '@cli/prov';
 import { crate } from '@cli/crate';
 import { ocel } from '@cli/ocel';
 import { addSkill, installedSchemas, installedSkills, removeSkill, skillsHome } from '@cli/skills';
+import { schemaMetamodel } from '@cli/studyfile';
 import { ui } from '@desktop/ui';
 import type { RunOptions } from '@cli/run';
 
@@ -17,6 +18,10 @@ program
   .name('studyflow')
   .description('Convert, check, run, edit and export a study.')
   .version(import.meta.env?.APP_VERSION ?? 'dev');
+
+/** The metamodel a command reads studies with, over the shipped schemas and the installed skills': built once, by the
+ * command that needs it. */
+const metamodel = () => schemaMetamodel(installedSkills().flatMap((skill) => skill.schemas));
 
 const positive = (what: string) => (value: string): number => {
   const n = Number(value);
@@ -36,7 +41,7 @@ program
   .option('--mm-per-unit <mm>', 'for a TIFF the modeler draws: what a unit of the diagram is on paper, in mm (default 0.2, so a 36-unit event is 7.2 mm across)', positive('--mm-per-unit'))
   .option('--strict', 'write nothing and exit non-zero on reader warnings')
   .action(async (input: string, output: string, options: { into?: string; modeler?: boolean; origin?: string; dpi?: number; mmPerUnit?: number; strict?: boolean }) => {
-    console.log(await convert(input, output, options));
+    console.log(await convert(input, output, options, await metamodel()));
   });
 
 const skill = program
@@ -78,7 +83,7 @@ program
   .description('Serve a studyflow to an AI assistant as a Model Context Protocol server on stdio: the canvas\'s study tools, `check`, and `save` back to the file, which the modeler, with the file open, brings up for review.')
   .argument('<file>', 'the .studyflow.yaml or BPMN XML file to edit')
   .action(async (file: string) => {
-    await mcp(file);
+    await mcp(file, await metamodel());
   });
 
 program
@@ -87,7 +92,8 @@ program
   .argument('<input>', 'file to check')
   .option('--strict', 'exit non-zero on warnings, not just errors')
   .action(async (input: string, options: { strict?: boolean }) => {
-    const report = await validate(input);
+    const installed = installedSkills();
+    const report = await validate(input, await schemaMetamodel(installed.flatMap((skill) => skill.schemas)), installed);
     for (const warning of report.warnings) console.warn(`warning: ${warning}`);
     for (const error of report.errors) console.error(`error: ${error}`);
     if (!report.ok || (options.strict && report.warnings.length > 0)) process.exitCode = 1;
@@ -110,7 +116,7 @@ program
   .argument('<output>', 'the folder to write the crate into: a new one, or an empty one')
   .requiredOption('--license <license>', 'what the crate is shared under, which RO-Crate requires: an SPDX license id (CC-BY-4.0), or a license\'s URL')
   .action(async (run: string, output: string, options: { license: string }) => {
-    console.log(await crate(run, output, options));
+    console.log(await crate(run, output, { ...options, published: new Date().toISOString().slice(0, 10) }, await metamodel()));
   });
 
 program
@@ -150,7 +156,7 @@ program
   .option('--allocation-seed <gateway=seed>', 'the seed of a random gateway that conceals its allocation (its seedDigest), held against that digest; `GATEWAY=@FILE` reads it from a file, out of the shell history. The executed copy reveals it; repeatable', collect)
   .action(async (input: string, options: RunOptions) => {
     const { run } = await import('@cli/run');
-    await run(input, options);
+    await run(input, options, await metamodel());
   });
 
 program
@@ -171,7 +177,7 @@ program
   .argument('<input>', 'file to inspect')
   .option('--json', 'machine-readable output')
   .action(async (input: string, options: { json?: boolean }) => {
-    const report = await info(input);
+    const report = await info(input, await metamodel());
     if (options.json) {
       console.log(JSON.stringify(report, null, 2));
       return;

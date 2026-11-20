@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { basename, extname } from 'node:path';
 
 import { embedPastedImagesIntoPng, embedPastedImagesIntoTiff, embedStudyflowIntoPng, embedStudyflowIntoTiff, encodeTiff, replaceStudyflowInSvg } from '@core/document';
+import type { Metamodel } from '@core/model/metamodel';
 import { pngRaster } from '@cli/pixels';
 import { asXml, asYaml, parseSource, readSource, tiffAbout, type StudyflowSource } from '@cli/studyfile';
 
@@ -155,14 +156,14 @@ function printSize(source: StudyflowSource, options: ConvertOptions): { dpi: { x
 }
 
 /** `text` and the pasted images in the image `base` holds, or in the PNG's pixels re-encoded as a TIFF. */
-async function imageWith(source: StudyflowSource, format: ImageFormat, text: string, base: Uint8Array | string): Promise<Uint8Array | string> {
+async function imageWith(source: StudyflowSource, metamodel: Metamodel, format: ImageFormat, text: string, base: Uint8Array | string): Promise<Uint8Array | string> {
   if (format === 'svg') return replaceStudyflowInSvg(base as string, text);
   if (format === 'png') return embedPastedImagesIntoPng(embedStudyflowIntoPng(base as Uint8Array, text), source.pastedImages);
-  const about = await tiffAbout((await parseSource(source)).model);
+  const about = await tiffAbout((await parseSource(source, metamodel)).model);
   return embedPastedImagesIntoTiff(embedStudyflowIntoTiff(base as Uint8Array, text, about), source.pastedImages);
 }
 
-export async function convert(input: string, output: string, options: ConvertOptions): Promise<string> {
+export async function convert(input: string, output: string, options: ConvertOptions, metamodel: Metamodel): Promise<string> {
   const source: StudyflowSource = await readSource(input);
   const format = targetFormat(output);
 
@@ -175,7 +176,7 @@ export async function convert(input: string, output: string, options: ConvertOpt
   const keeps = (format === 'png' || format === 'tif') && !drawnAs;
   const left = keeps || source.pastedImages.size === 0 ? '' : ` The ${source.pastedImages.size} image(s) pasted on it stay in ${input}.`;
   // The modeler draws from the YAML, which a PNG and a TIFF carry too; an SVG carries the XML.
-  const text = !drawnAs && (format === 'xml' || format === 'svg') ? await asXml(source, onWarning) : await asYaml(source, onWarning, { pastedImages: keeps });
+  const text = !drawnAs && (format === 'xml' || format === 'svg') ? await asXml(source, metamodel, onWarning) : await asYaml(source, metamodel, onWarning, { pastedImages: keeps });
   for (const warning of warnings) console.warn(`warning: ${warning}`);
   if (options.strict && warnings.length > 0) throw new Error(`Nothing written to ${output}: reading ${input} raised warnings (--strict).`);
 
@@ -201,7 +202,7 @@ export async function convert(input: string, output: string, options: ConvertOpt
   if (format === 'tif' && !options.into && source.container === 'png') {
     const { dpi, said } = printSize(source, options);
     const raster = pngRaster(new Uint8Array(await readFile(input)));
-    await writeFile(output, await imageWith(source, format, text, encodeTiff(raster, dpi)));
+    await writeFile(output, await imageWith(source, metamodel, format, text, encodeTiff(raster, dpi)));
     const mm = (pixels: number, dots: number) => Math.round((pixels / dots) * 254) / 10;
     return `Wrote ${output} (the pixels of ${input} as an LZW TIFF, ${raster.width} × ${raster.height} px, ${mm(raster.width, dpi.x)} × ${mm(raster.height, dpi.y)} mm ${said}).${left}`;
   }
@@ -216,6 +217,6 @@ export async function convert(input: string, output: string, options: ConvertOpt
     );
   }
   const base = format === 'svg' ? await readFile(basePath, 'utf8') : new Uint8Array(await readFile(basePath));
-  await writeFile(output, await imageWith(source, format, text, base));
+  await writeFile(output, await imageWith(source, metamodel, format, text, base));
   return `Wrote ${output} (embedded studyflow into ${basePath === output ? 'the existing image' : basePath}).${left}`;
 }

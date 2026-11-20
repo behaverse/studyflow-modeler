@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import type { Metamodel } from '@core/model/metamodel';
 import { info } from '@cli/info';
 import { readRecord } from '@cli/record';
 import { TRACES, crateOf, type CrateFile } from '@runtime-local/rocrate';
@@ -17,14 +18,15 @@ function studyIn(dir: string, data: string[]): string {
 }
 
 /** A run, its run repository or the study as run in it, as a Workflow Run RO-Crate in the folder `output`: the study,
- * the record, the log, and each file the record says a step made or was given, beside `ro-crate-metadata.json`. */
-export async function crate(run: string, output: string, { license }: { license: string }): Promise<string> {
+ * the record, the log, and each file the record says a step made or was given, beside `ro-crate-metadata.json`, which
+ * says it was published on `published` (a date, `2026-11-20`). The study is read with `metamodel`. */
+export async function crate(run: string, output: string, { license, published }: { license: string; published: string }, metamodel: Metamodel): Promise<string> {
   if (!existsSync(run)) throw new Error(`${run} does not exist: give a run repository, or the study as run in it`);
   const dir = statSync(run).isDirectory() ? run : path.dirname(run);
   const events = readRecord(dir);
   const data = [...new Set(events.flatMap((event) => (event.event === 'created' || event.event === 'imported' ? [event.uri] : [])))];
   const study = dir === run ? studyIn(dir, data) : path.basename(run);
-  const about = (await info(path.join(dir, study))).study;
+  const about = (await info(path.join(dir, study), metamodel)).study;
   if (existsSync(output) && readdirSync(output).length > 0) throw new Error(`${output} holds files already: give a new folder for the crate, or an empty one`);
   mkdirSync(output, { recursive: true });
 
@@ -50,7 +52,7 @@ export async function crate(run: string, output: string, { license }: { license:
   }
   const metadata = crateOf(events, {
     study: { path: study, name: about.name ?? about.id ?? study, description: about.documentation, version: about.version },
-    files, license, published: new Date().toISOString().slice(0, 10),
+    files, license, published,
   });
   writeFileSync(path.join(output, 'ro-crate-metadata.json'), `${JSON.stringify(metadata, null, 2)}\n`);
   const runs = events.filter((event) => event.event === 'started').length;

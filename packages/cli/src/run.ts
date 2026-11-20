@@ -8,6 +8,7 @@ import { planChecks } from '@core/checks';
 import { checkMaterials } from '@core/checks/materials';
 import { executedText } from '@core/model/executed';
 import type { StudyModel } from '@core/model/index';
+import type { Metamodel } from '@core/model/metamodel';
 import { materialReader } from '@cli/materials';
 import { parseSource, readSource, sourceOf, studySource, tiffAbout, TOOL } from '@cli/studyfile';
 import { runLocal, type LocalRun } from '@runtime-local/run';
@@ -42,7 +43,7 @@ function skillRoots(): string[] {
   return found ? [found] : [];
 }
 
-async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, digest: string, options: RunOptions): Promise<number> {
+async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, metamodel: Metamodel, digest: string, options: RunOptions): Promise<number> {
   // The run repository keeps the study as the original is named and spelled: YAML as the original's own text with the
   // run's state and records added, XML as XML, an image with the study inside.
   let respelled = false;
@@ -67,7 +68,7 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
     input,
     model,
     write,
-    read: async (bytes) => (await parseSource(sourceOf(bytes, source.container), { asWritten: true })).model,
+    read: async (bytes) => (await parseSource(sourceOf(bytes, source.container), metamodel, { asWritten: true })).model,
     skillRoots: skillRoots(),
     sdk: shipped('packages/runtime-local/python', 'sdk', 'runner.py'),
     digest,
@@ -90,9 +91,9 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
   });
 }
 
-export async function run(input: string, options: RunOptions): Promise<void> {
+export async function run(input: string, options: RunOptions, metamodel: Metamodel): Promise<void> {
   const source = await readSource(input);
-  const { model } = await parseSource(source);
+  const { model } = await parseSource(source, metamodel);
 
   // No list of runtimes here: a skill may add one to `RuntimeEnum`, and one this CLI cannot run is refused below.
   const runtime = options.runtime ?? model.runtime();
@@ -110,8 +111,8 @@ export async function run(input: string, options: RunOptions): Promise<void> {
       process.exitCode = 1;
       return;
     }
-    const { model: written } = await parseSource(source, { asWritten: true });
-    process.exitCode = await runLocally(input, source, written, await protocolDigest(model), options);
+    const { model: written } = await parseSource(source, metamodel, { asWritten: true });
+    process.exitCode = await runLocally(input, source, written, metamodel, await protocolDigest(model), options);
     return;
   }
 

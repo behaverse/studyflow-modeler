@@ -1,8 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-import { installedSkills } from '@cli/skills';
-
 import {
   extractPastedImagesFromPng,
   extractPastedImagesFromTiff,
@@ -25,6 +23,7 @@ import { metamodelOf } from '@core/model/packages';
 import { withoutPastedImages } from '@core/model/pastedImages';
 import { studyText } from '@core/model/yaml';
 import { loadAllSchemas } from '@core/notation/loader';
+import type { SchemaModel } from '@core/notation/moddlePackage';
 
 export type SourceKind = 'yaml' | 'xml';
 
@@ -43,12 +42,10 @@ export type StudyflowSource = {
 /** This CLI's name, as a run's record gives it for what ran the run (`with`) and a TIFF for what wrote it. */
 export const TOOL = `studyflow-cli/${import.meta.env?.APP_VERSION ?? 'dev'}`;
 
-let metamodelPromise: Promise<Metamodel> | undefined;
-
-/** One metamodel per process, over every installed skill's schema; a study model reads its types from it. */
-export function schemaMetamodel(): Promise<Metamodel> {
-  metamodelPromise ??= loadAllSchemas(installedSkills().flatMap((skill) => skill.schemas)).then(metamodelOf);
-  return metamodelPromise;
+/** The metamodel a command reads studies with: the shipped schemas and `installed`, those of the skills installed beside
+ * the CLI. The entry builds it once and hands it to the command. */
+export async function schemaMetamodel(installed: SchemaModel[]): Promise<Metamodel> {
+  return metamodelOf(await loadAllSchemas(installed));
 }
 
 /** The container a file's extension says it is: an image carrying the study, or the study's own text. */
@@ -87,15 +84,15 @@ export async function tiffAbout(model: StudyModel): Promise<StudyflowTiffAbout> 
 }
 
 /** The source as BPMN XML, whatever it arrived as. XML is passed through unread, so only YAML can warn. */
-export async function asXml(source: StudyflowSource, onWarning?: (message: string) => void): Promise<string> {
+export async function asXml(source: StudyflowSource, metamodel: Metamodel, onWarning?: (message: string) => void): Promise<string> {
   if (source.kind === 'xml') return source.text;
-  return studyToXml(withoutPastedImages(await parseStudy(source.text, await schemaMetamodel(), { onWarning })));
+  return studyToXml(withoutPastedImages(await parseStudy(source.text, metamodel, { onWarning })));
 }
 
 /** The source as `.studyflow` YAML, whatever it arrived as, and without its pasted images unless they are kept beside it. */
-export async function asYaml(source: StudyflowSource, onWarning?: (message: string) => void, { pastedImages = false } = {}): Promise<string> {
-  const model = await parseStudy(source.text, await schemaMetamodel(), { onWarning });
-  const { study, metamodel } = pastedImages ? model : withoutPastedImages(model);
+export async function asYaml(source: StudyflowSource, metamodel: Metamodel, onWarning?: (message: string) => void, { pastedImages = false } = {}): Promise<string> {
+  const model = await parseStudy(source.text, metamodel, { onWarning });
+  const { study } = pastedImages ? model : withoutPastedImages(model);
   return studyText(study, metamodel);
 }
 
@@ -107,8 +104,7 @@ export type ParseResult = {
 /** Read a study model, collecting non-fatal reader warnings. XML is read into the form the YAML reader builds, compact
  * data associations included, so a study checks and digests alike in either spelling; `asWritten` keeps the data
  * inputs it declares, as a run hands them on. */
-export async function parseSource(source: StudyflowSource, { asWritten = false } = {}): Promise<ParseResult> {
-  const metamodel = await schemaMetamodel();
+export async function parseSource(source: StudyflowSource, metamodel: Metamodel, { asWritten = false } = {}): Promise<ParseResult> {
   const warnings: string[] = [];
   const onWarning = (message: string): void => { warnings.push(message); };
   return { model: await parseStudy(source.text, metamodel, { asWritten, onWarning }), warnings };

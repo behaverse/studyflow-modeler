@@ -5,11 +5,12 @@ import path from 'node:path';
 import { checkImplementations } from '@core/checks/implementations';
 import { checkMaterials } from '@core/checks/materials';
 import { checkRecorded } from '@core/checks/recorded';
-import { installedSkills } from '@cli/skills';
+import type { InstalledSkill } from '@cli/skills';
 import { materialReader } from '@cli/materials';
 import { planChecks, recordChecks } from '@core/checks';
 import { checkSoundness } from '@core/checks/soundness';
 import { asXml, parseSource, readSource } from '@cli/studyfile';
+import type { Metamodel } from '@core/model/metamodel';
 import { xsdViolations } from '@cli/xsd';
 
 export type ValidateReport = {
@@ -20,7 +21,9 @@ export type ValidateReport = {
   note?: string;
 };
 
-export async function validate(input: string): Promise<ValidateReport> {
+/** Checks the study in `input`, read with `metamodel`; `installed` are the skills installed beside the CLI, whose
+ * schemes a step's implementation may name. */
+export async function validate(input: string, metamodel: Metamodel, installed: InstalledSkill[]): Promise<ValidateReport> {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -37,7 +40,7 @@ export async function validate(input: string): Promise<ValidateReport> {
 
   let note: string | undefined;
   try {
-    const { model, warnings: readerWarnings } = await parseSource(source);
+    const { model, warnings: readerWarnings } = await parseSource(source, metamodel);
     warnings.push(...readerWarnings);
     // The plan checks, then what a run left in the file (nothing to check in a file no run has stamped).
     const record = await recordChecks(model);
@@ -45,7 +48,7 @@ export async function validate(input: string): Promise<ValidateReport> {
     const journal = path.join(path.dirname(input), 'events.jsonl');
     const events = existsSync(journal) ? readFileSync(journal, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
     const recorded = events.length > 0 ? checkRecorded(model, events) : [];
-    for (const { severity, message } of [...planChecks(model), ...checkImplementations(model, new Set([...SKILLS, ...installedSkills().map((skill) => skill.manifest)].flatMap((skill) => skill.schemes ?? []))), ...record.issues, ...recorded]) {
+    for (const { severity, message } of [...planChecks(model), ...checkImplementations(model, new Set([...SKILLS, ...installed.map((skill) => skill.manifest)].flatMap((skill) => skill.schemes ?? []))), ...record.issues, ...recorded]) {
       (severity === 'error' ? errors : warnings).push(message);
     }
     // Every way the study can go, explored, once the plan checks pass.
@@ -57,7 +60,7 @@ export async function validate(input: string): Promise<ValidateReport> {
     const recordNote = record.note && events.length > 0 && recorded.length === 0 ? `${record.note}; its state is its record's` : record.note;
     note = [soundness.note, materials.note, recordNote].filter(Boolean).join(', ') || undefined;
     // The BPMN XML the study is written as, against the OMG's schema: what another BPMN tool reads.
-    const violations = xsdViolations(await asXml(source));
+    const violations = xsdViolations(await asXml(source, metamodel));
     if (violations === undefined) warnings.push('the BPMN XML was not checked against the BPMN 2.0 schema: this machine has no xmllint');
     for (const violation of violations ?? []) errors.push(`the BPMN XML breaks the BPMN 2.0 schema at ${violation}`);
   } catch (err) {

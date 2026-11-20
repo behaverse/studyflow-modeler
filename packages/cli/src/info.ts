@@ -1,5 +1,6 @@
 import { protocolDigest } from '@core/document';
 import { documentationOf, isElement, type Element, type Value } from '@core/model/index';
+import type { Metamodel } from '@core/model/metamodel';
 import { parseSource, readSource, type StudyflowSource } from '@cli/studyfile';
 
 export type StudyInfo = {
@@ -21,9 +22,9 @@ export type StudyInfo = {
 
 const text = (value: Value | undefined): string | undefined => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
 
-export async function info(input: string): Promise<StudyInfo> {
+export async function info(input: string, metamodel: Metamodel): Promise<StudyInfo> {
   const source = await readSource(input);
-  const { model, warnings } = await parseSource(source);
+  const { model, warnings } = await parseSource(source, metamodel);
 
   const root = model.primaryRoot();
   const elements: Record<string, number> = {};
