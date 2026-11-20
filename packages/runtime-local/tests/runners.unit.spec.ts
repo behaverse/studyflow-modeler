@@ -30,14 +30,8 @@ test('an executable studyflow-<name> on PATH is the <name> runner, even in a fol
   for (const [name, mode] of [['studyflow-echo', 0o755], ['studyflow-plain', 0o644], ['studyflow-echo.py', 0o755], ['studyflow-run', 0o755], ['echo', 0o755]] as const) {
     fs.writeFileSync(path.join(bin, name), '#!/bin/sh\n', { mode });
   }
-  const saved = process.env;
-  // Nothing else in reach: a PATH folder that is gone, no skill installed, no STUDYFLOW_<NAME>_PY.
-  process.env = { PATH: [path.join(home, 'gone'), bin].join(path.delimiter), STUDYFLOW_HOME: home };
-  try {
-    const found = discoverRunners([], []);
-    expect([...found.keys()]).toEqual(['echo']);
-    expect(shellWords(found.get('echo')!.command)).toEqual([path.join(bin, 'studyflow-echo')]);
-  } finally {
-    process.env = saved;
-  }
+  // Nothing else in reach: a PATH folder that is gone, no folder of skills, no STUDYFLOW_<NAME>_PY.
+  const found = discoverRunners([], [], { PATH: [path.join(home, 'gone'), bin].join(path.delimiter) });
+  expect([...found.keys()]).toEqual(['echo']);
+  expect(shellWords(found.get('echo')!.command)).toEqual([path.join(bin, 'studyflow-echo')]);
 });

@@ -37,13 +37,18 @@ function shipped(checkout: string, installed: string, marker: string): string | 
   return candidates.find((candidate) => existsSync(path.join(candidate, marker)));
 }
 
-/** The shipped skills, whose runners the local runtime hands elements to. */
-function skillRoots(): string[] {
+/** What `run` takes from the process, which the entry reads once: what the local runtime does (`LocalRun`), and the
+ * folder the installed skills are in. */
+export type Hosting = Pick<LocalRun, 'env' | 'cwd' | 'pid' | 'runs' | 'machine' | 'interrupted' | 'ask'> & { skills: string };
+
+/** The folders the local runtime looks for skills in, and so for their runners: the shipped ones, the installed ones,
+ * then each `STUDYFLOW_SKILLS` directory. */
+function skillRoots({ env, skills }: Hosting): string[] {
   const found = shipped('skills', 'skills', path.join('studyflow', 'SKILL.md'));
-  return found ? [found] : [];
+  return [...(found ? [found] : []), skills, ...(env.STUDYFLOW_SKILLS ?? '').split(path.delimiter).filter(Boolean)];
 }
 
-async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, metamodel: Metamodel, digest: string, options: RunOptions): Promise<number> {
+async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, metamodel: Metamodel, digest: string, options: RunOptions, hosting: Hosting): Promise<number> {
   // The run repository keeps the study as the original is named and spelled: YAML as the original's own text with the
   // run's state and records added, XML as XML, an image with the study inside.
   let respelled = false;
@@ -69,7 +74,7 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
     model,
     write,
     read: async (bytes) => (await parseSource(sourceOf(bytes, source.container), metamodel, { asWritten: true })).model,
-    skillRoots: skillRoots(),
+    skillRoots: skillRoots(hosting),
     sdk: shipped('packages/runtime-local/python', 'sdk', 'runner.py'),
     digest,
     tool: TOOL,
@@ -88,10 +93,17 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
     runners: options.runner,
     options: options.option,
     allocationSeeds: options.allocationSeed,
+    env: hosting.env,
+    cwd: hosting.cwd,
+    pid: hosting.pid,
+    runs: hosting.runs,
+    machine: hosting.machine,
+    interrupted: hosting.interrupted,
+    ask: hosting.ask,
   });
 }
 
-export async function run(input: string, options: RunOptions, metamodel: Metamodel): Promise<void> {
+export async function run(input: string, options: RunOptions, metamodel: Metamodel, hosting: Hosting): Promise<void> {
   const source = await readSource(input);
   const { model } = await parseSource(source, metamodel);
 
@@ -112,7 +124,7 @@ export async function run(input: string, options: RunOptions, metamodel: Metamod
       return;
     }
     const { model: written } = await parseSource(source, metamodel, { asWritten: true });
-    process.exitCode = await runLocally(input, source, written, metamodel, await protocolDigest(model), options);
+    process.exitCode = await runLocally(input, source, written, metamodel, await protocolDigest(model), options, hosting);
     return;
   }
 

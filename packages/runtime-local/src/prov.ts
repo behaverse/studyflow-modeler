@@ -152,14 +152,15 @@ export class RunRepo {
   private readonly env: NodeJS.ProcessEnv;
   private readonly log: Log;
 
-  /** `author` is whom every commit names, as author and committer; git's own identity, from its config, never fills in. */
-  constructor(directory: string, log: Log, author: Author = NO_AUTHOR) {
+  /** `env` is the environment git is found and run in. `author` is whom every commit names, as author and committer;
+   * git's own identity, from its config, never fills in. */
+  constructor(directory: string, log: Log, env: NodeJS.ProcessEnv, author: Author = NO_AUTHOR) {
     this.dir = directory;
     this.log = log;
-    this.enabled = onPath('git');
-    this.lfs = this.enabled && onPath('git-lfs');
+    this.enabled = onPath('git', env);
+    this.lfs = this.enabled && onPath('git-lfs', env);
     this.env = {
-      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !RunRepo.SCRUBBED.includes(key))),
+      ...Object.fromEntries(Object.entries(env).filter(([key]) => !RunRepo.SCRUBBED.includes(key))),
       GIT_AUTHOR_NAME: author.name, GIT_AUTHOR_EMAIL: author.email, GIT_COMMITTER_NAME: author.name, GIT_COMMITTER_EMAIL: author.email,
     };
     if (!this.enabled) log('git.unavailable', '  no git on PATH — this run directory stays a plain folder', { level: 'warning' });
@@ -411,9 +412,9 @@ export function branchPoint(repo: RunRepo, invalidated: string[], from: string |
   return earliest;
 }
 
-function onPath(binary: string): boolean {
+function onPath(binary: string, env: NodeJS.ProcessEnv): boolean {
   try {
-    execFileSync(binary, ['--version'], { stdio: 'ignore' });
+    execFileSync(binary, ['--version'], { stdio: 'ignore', env });
     return true;
   } catch {
     return false;

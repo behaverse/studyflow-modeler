@@ -1,9 +1,7 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { accessSync, constants, existsSync, readFileSync, readdirSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
-import { createInterface as createPrompt } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
 
 import { HandoffError, PROTOCOL, type Asker, type Conversation, type Handback, type Message, type Talk } from '@core/engine';
@@ -47,15 +45,13 @@ function shellQuote(word: string): string {
 }
 
 /**
- * Every skill folder (one with a `SKILL.md`) under each of `roots` (the checkout's `skills/`, or `libexec/skills` as
- * installed), then the skills installed with `studyflow skill add` (`$STUDYFLOW_HOME/skills`, `~/.studyflow/skills`),
- * then under each `STUDYFLOW_SKILLS` directory. A name found twice is the first one's.
+ * Every skill folder (one with a `SKILL.md`) under each of `roots`, in their order: the caller names the shipped skills'
+ * (the checkout's `skills/`, or `libexec/skills` as installed), then those installed with `studyflow skill add`
+ * (`$STUDYFLOW_HOME/skills`), then each `STUDYFLOW_SKILLS` directory. A name found twice is the first one's.
  */
 export function skillDirs(roots: string[]): string[] {
-  const installed = path.join(process.env.STUDYFLOW_HOME || path.join(homedir(), '.studyflow'), 'skills');
-  const extra = (process.env.STUDYFLOW_SKILLS ?? '').split(path.delimiter).filter(Boolean);
   const found = new Map<string, string>();
-  for (const root of [...roots, installed, ...extra]) {
+  for (const root of roots) {
     if (!existsSync(root)) continue;
     for (const name of readdirSync(root).sort()) {
       if (!found.has(name) && existsSync(path.join(root, name, 'SKILL.md'))) found.set(name, path.join(root, name));
@@ -67,12 +63,12 @@ export function skillDirs(roots: string[]): string[] {
 export type RunnerCommand = { command: string; cwd?: string };
 
 /**
- * Partial runners in reach, by name, each claiming its own elements: every skill whose `SKILL.md` declares a
- * `runtimes.local` command (run in the skill's folder), a `studyflow-<name>` on PATH, then `STUDYFLOW_<NAME>_PY`
- * overrides. The study's `dependencies` join every uv script's environment (`uv run --with`); anything else brings
- * its own.
+ * Partial runners in reach, by name, each claiming its own elements: every skill under `roots` whose `SKILL.md` declares
+ * a `runtimes.local` command (run in the skill's folder), a `studyflow-<name>` on `env`'s PATH, then its
+ * `STUDYFLOW_<NAME>_PY` overrides. The study's `dependencies` join every uv script's environment (`uv run --with`);
+ * anything else brings its own.
  */
-export function discoverRunners(roots: string[], dependencies: string[]): Map<string, RunnerCommand> {
+export function discoverRunners(roots: string[], dependencies: string[], env: NodeJS.ProcessEnv): Map<string, RunnerCommand> {
   const withs = dependencies.map((dependency) => ` --with ${shellQuote(dependency)}`).join('');
   const found = new Map<string, RunnerCommand>();
   for (const folder of skillDirs(roots)) {
@@ -81,7 +77,7 @@ export function discoverRunners(roots: string[], dependencies: string[]): Map<st
     if (withs && command.startsWith('uv run')) command = `uv run${withs}${command.slice('uv run'.length)}`;
     found.set(path.basename(folder).toLowerCase(), { command, cwd: folder });
   }
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
+  for (const directory of (env.PATH ?? '').split(path.delimiter)) {
     let entries: string[];
     try {
       entries = readdirSync(directory || '.');
@@ -99,7 +95,7 @@ export function discoverRunners(roots: string[], dependencies: string[]): Map<st
       if (!['run', 'run-local', 'prov'].includes(name)) found.set(name, { command: shellQuote(path.join(directory, entry)) });
     }
   }
-  for (const [key, value] of Object.entries(process.env)) {
+  for (const [key, value] of Object.entries(env)) {
     const matched = /^STUDYFLOW_([A-Z0-9_]+)_PY$/.exec(key);
     const name = matched?.[1].toLowerCase().replaceAll('_', '-');
     if (name && value && !['run', 'run-local', 'prov'].includes(name)) found.set(name, { command: `uv run${withs} --script ${shellQuote(value)}` });
@@ -157,6 +153,11 @@ export class PartialRunner {
   private readonly startTimeout: number;
   /** The runner SDK's folder, where a runner finds it (`STUDYFLOW_LOCAL`). */
   private readonly local: string | undefined;
+  /** The environment its process starts with, and the id of the walk's own process, which it is told. */
+  private readonly env: NodeJS.ProcessEnv;
+  private readonly pid: number;
+  /** Asks the person running the study a question; none when there is no terminal to ask at. */
+  private readonly ask: ((question: string) => Promise<string>) | undefined;
   private child: Process | undefined;
   private asked = 0;
   private readonly waiting = new Map<string, { resolve(result: any): void; reject(error: Error): void }>();
@@ -165,7 +166,7 @@ export class PartialRunner {
   private readonly talks = new Map<string, Talk>();
   private prompting: Promise<unknown> = Promise.resolve();
 
-  constructor(name: string, { command, cwd }: RunnerCommand, repo: string, log: RunLog, options: { timeout?: number; startTimeout?: number; local?: string }) {
+  constructor(name: string, { command, cwd }: RunnerCommand, repo: string, log: RunLog, options: { timeout?: number; startTimeout?: number; local?: string; env: NodeJS.ProcessEnv; pid: number; ask?: (question: string) => Promise<string> }) {
     this.name = name;
     this.argv = shellWords(command);
     this.cwd = cwd;
@@ -174,6 +175,9 @@ export class PartialRunner {
     this.timeout = options.timeout;
     this.startTimeout = options.startTimeout ?? START_TIMEOUT;
     this.local = options.local;
+    this.env = options.env;
+    this.pid = options.pid;
+    this.ask = options.ask;
   }
 
   /** Starts it, and asks which elements it will run; undefined when its command is not on this machine, so it
@@ -203,7 +207,7 @@ export class PartialRunner {
     // Python runner's lines come as it writes them.
     const child = this.child = spawn(this.argv[0], this.argv.slice(1), {
       cwd: this.cwd,
-      env: { ...process.env, STUDYFLOW_RUN_PID: String(process.pid), PYTHONUNBUFFERED: '1', ...(this.local ? { STUDYFLOW_LOCAL: this.local } : {}) },
+      env: { ...this.env, STUDYFLOW_RUN_PID: String(this.pid), PYTHONUNBUFFERED: '1', ...(this.local ? { STUDYFLOW_LOCAL: this.local } : {}) },
       stdio: ['pipe', 'pipe', 'inherit'],
     });
     const ended = (error: Error): void => {
@@ -272,13 +276,7 @@ export class PartialRunner {
 
   /** A question for the person running the study, one at a time; the default when there is no terminal to ask at. */
   private async prompt(text: string, fallback: string): Promise<string> {
-    if (!process.stdin.isTTY) return fallback;
-    const terminal = createPrompt({ input: process.stdin, output: process.stderr });
-    try {
-      return (await terminal.question(`${text} `)) || fallback;
-    } finally {
-      terminal.close();
-    }
+    return (await this.ask?.(text)) || fallback;
   }
 
   /** One hand-off. While it runs, each message the runner sends goes along the flow it names, and each message along

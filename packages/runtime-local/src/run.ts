@@ -9,10 +9,9 @@
  * `--data-outside-history`, its commits hold the study and the SHA-256 of the rest, which stays in the directory alone.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
 
-import { CONTAINER_TYPES, MACHINE, Walk, concealedSeeds, modelIndexOf, planElement, planOf, recordOf, stateOf, type Entry, type Handback, type Host, type Note, type RunEvent } from '@core/engine';
+import { CONTAINER_TYPES, Walk, concealedSeeds, modelIndexOf, planElement, planOf, recordOf, stateOf, type Entry, type Handback, type Host, type Note, type RunEvent } from '@core/engine';
 import { revealedSeed } from '@core/checks/concealed';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 import { VirtualClock } from '@runtime-local/clock';
@@ -30,7 +29,8 @@ export type LocalRun = {
   write(model: StudyModel, target: string, warn: (message: string) => void): Promise<void>;
   /** Reads a study back from the bytes a commit holds under the archive's name; undefined when it will not read. */
   read(bytes: Uint8Array): Promise<StudyModel | undefined>;
-  /** Where the shipped skills are: the checkout's `skills/`, or `libexec/skills` as installed. */
+  /** The folders that hold skills, in the order a name is looked for: the shipped ones (the checkout's `skills/`, or
+   * `libexec/skills` as installed), those installed with `studyflow skill add`, then each `STUDYFLOW_SKILLS` directory. */
   skillRoots: string[];
   /** The runner SDK's folder (`runner.py`, `feel.py`), which a runner finds through `STUDYFLOW_LOCAL`. */
   sdk?: string;
@@ -70,6 +70,25 @@ export type LocalRun = {
   /** The clock the study's timers wait on: the machine's (`real`, the default), or a `virtual` one that jumps ahead to
    * the next timer whenever the walk is idle (src/clock.ts). */
   clock?: 'real' | 'virtual';
+
+  /* What the run takes from the process that hosts it, which that process's entry reads once (the CLI's `cli.ts`). */
+
+  /** The environment: its PATH and `STUDYFLOW_<NAME>_PY` name runners, each runner's process starts with it, and git
+   * runs in it. */
+  env: NodeJS.ProcessEnv;
+  /** The working directory: what a relative path is read against, and the last place a boundary input is staged from. */
+  cwd: string;
+  /** The process's id, which each runner is told (`STUDYFLOW_RUN_PID`), so what it leaves running can follow the walk. */
+  pid: number;
+  /** Where a run with no repository of its own gets one: a folder in it, named by the run's id (`~/.studyflow/runs`). */
+  runs: string;
+  /** The clock, the stopwatch, the timers and the chance the walk takes: the machine's (core's `MACHINE`), which a
+   * virtual clock runs ahead of. */
+  machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
+  /** Has `stop` called when the person running the study interrupts it (Ctrl-C), and returns how to stop listening. */
+  interrupted(stop: () => void): () => void;
+  /** Asks the person at the terminal one question; left out when there is no terminal to ask at. */
+  ask?(question: string): Promise<string>;
 };
 
 /** Short words for a run id's codename tail, drawn from the run's exact start moment. */
@@ -83,8 +102,9 @@ function runStamp(moment: Date): string {
   return `${moment.toISOString().slice(2, 10).replaceAll('-', '')}${ANIMALS[moment.getTime() % ANIMALS.length]}`;
 }
 
-/** An explicit `--repo`, else the study's own directory when it is a run repository, else a fresh one. */
-function resolveRepoDir(explicit: string | undefined, input: string, started: Date): string {
+/** An explicit `--repo`, else the study's own directory when it is a run repository, else a fresh one in `runs`. A
+ * relative path is read against `cwd`. */
+function resolveRepoDir(explicit: string | undefined, input: string, started: Date, { cwd, runs }: Pick<LocalRun, 'cwd' | 'runs'>): string {
   if (explicit !== undefined) {
     // `studyflow.log` is what marks a directory as ours; without it a run would sweep a stranger's files.
     const occupied = existsSync(explicit) && (!statSync(explicit).isDirectory() || readdirSync(explicit).length > 0);
@@ -92,10 +112,9 @@ function resolveRepoDir(explicit: string | undefined, input: string, started: Da
       throw new Error(`${explicit} is not a studyflow run repository (no studyflow.log in it). `
         + 'Point --repo at an earlier run\'s directory, or at a new one.');
     }
-    return path.resolve(explicit);
+    return path.resolve(cwd, explicit);
   }
-  if (existsSync(path.join(path.dirname(input), 'studyflow.log'))) return path.resolve(path.dirname(input));
-  const runs = path.join(homedir(), '.studyflow', 'runs');
+  if (existsSync(path.join(path.dirname(input), 'studyflow.log'))) return path.resolve(cwd, path.dirname(input));
   const stamp = runStamp(started);
   let candidate = path.join(runs, stamp);
   for (let attempt = 2; existsSync(candidate); attempt += 1) candidate = path.join(runs, `${stamp}${attempt}`);
@@ -124,14 +143,14 @@ export async function runLocal(run: LocalRun): Promise<number> {
 async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number> {
   const { model } = run;
   const author = run.author === undefined ? undefined : authorOf(run.author);
-  const started = new Date();
+  const started = new Date(run.machine.clock());
   const stamp = runStamp(started);
-  const dir = resolveRepoDir(run.repo, run.input, started);
+  const dir = resolveRepoDir(run.repo, run.input, started, run);
   const runId = path.basename(dir);
-  const log = new RunLog(run.quiet ?? false, run.debug ?? false);
+  const log = new RunLog(run.quiet ?? false, run.debug ?? false, run.machine.clock);
   log.start(dir);
   const who = author && signature(author);
-  const repo = new RunRepo(dir, log.event, author);
+  const repo = new RunRepo(dir, log.event, run.env, author);
   // A run interrupted mid-commit leaves git's lock behind; nothing else commits into a run repository.
   rmSync(path.join(dir, '.git', 'index.lock'), { force: true });
   repo.open();
@@ -144,7 +163,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
 
   const index = modelIndexOf(model);
   const elements = [...index.walked.values()].map(({ element }) => element);
-  const sources = [...new Set([path.resolve(path.dirname(run.input)), ...(run.inputs ?? []).map((input) => path.resolve(input)), process.cwd()])];
+  const sources = [...new Set([path.resolve(run.cwd, path.dirname(run.input)), ...(run.inputs ?? []).map((input) => path.resolve(run.cwd, input)), run.cwd])];
   const options = Object.fromEntries((run.options ?? []).map((option) => {
     const at = option.indexOf('=');
     return at < 0 ? [option, true] : [option.slice(0, at), option.slice(at + 1)];
@@ -169,7 +188,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   const concealed = await concealedSeeds(plan, given);
 
   // The runners, once the study is read: its `dependencies` go into every script runner's environment.
-  const commands = discoverRunners(run.skillRoots, plan.study.dependencies);
+  const commands = discoverRunners(run.skillRoots, plan.study.dependencies, run.env);
   for (const spec of run.runners ?? []) {
     const at = spec.indexOf('=');
     if (at < 1 || at === spec.length - 1) throw new Error(`--runner wants NAME=COMMAND, got '${spec}'`);
@@ -241,7 +260,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
     mkdirSync(cache, { recursive: true });
     writeFileSync(path.join(cache, 'plan.json'), JSON.stringify(plan, null, 1));
   }
-  for (const [name, command] of commands) runners.push(new PartialRunner(name, command as RunnerCommand, dir, log, { timeout: run.stepTimeout, startTimeout: run.startTimeout, local: run.sdk }));
+  for (const [name, command] of commands) runners.push(new PartialRunner(name, command as RunnerCommand, dir, log, { timeout: run.stepTimeout, startTimeout: run.startTimeout, local: run.sdk, env: run.env, pid: run.pid, ask: run.ask }));
   // Every runner is asked at once; a claim is settled in the order the runners were found.
   const answers = await Promise.all(runners.map(async (runner) => ({ runner, answer: await runner.claims() })));
   for (const { runner, answer } of answers) {
@@ -278,10 +297,10 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
 
   // Under `--clock virtual` the timers wait on a clock that jumps ahead whenever the walk is idle, and what the run
   // records is timed by it: when each step began, how long a rest lasted, when each event happened.
-  const clock = virtual ? new VirtualClock(MACHINE.clock, (at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
+  const clock = virtual ? new VirtualClock(run.machine.clock, (at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
   const machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'> = clock
-    ? { ...MACHINE, clock: () => clock.now(), stopwatch: () => clock.now(), wait: (ms, signal, at) => clock.wait(ms, signal, at) }
-    : MACHINE;
+    ? { ...run.machine, clock: () => clock.now(), stopwatch: () => clock.now(), wait: (ms, signal, at) => clock.wait(ms, signal, at) }
+    : run.machine;
   const stamped = (): string => timelineTimestamp(new Date(machine.clock()));
 
   // The walk and what it may reuse are made below, from the host that serves them.
@@ -373,14 +392,14 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   if (virtual) log.event('clock.virtual', '  the timers run on a virtual clock: it jumps ahead to the next one whenever the walk is idle');
 
   const stop = (): void => walk.abort(new Error('stopped by the person running it'));
-  process.once('SIGINT', stop);
+  const heard = run.interrupted(stop);
   try {
     await walk.run();
   } catch (error) {
     log.event('run.failed', `  ${(error as Error)?.name ?? 'Error'}: ${(error as Error)?.message ?? error}`, { level: 'error' }, (error as Error)?.stack);
     walk.steps.status = 'error';
   } finally {
-    process.off('SIGINT', stop);
+    heard();
     clock?.stop();
   }
   // The runners end before the cache they were given goes.
@@ -432,7 +451,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
 
   if (!run.debug) rmSync(cache, { recursive: true, force: true });
   const { status } = walk.steps;
-  log.event('run.finished', `  → ${dir}/ (${status}) in ${(Date.now() - started.getTime()).toFixed(1)}ms`, { level: status === 'ok' ? 'info' : 'error' });
+  log.event('run.finished', `  → ${dir}/ (${status}) in ${(run.machine.clock() - started.getTime()).toFixed(1)}ms`, { level: status === 'ok' ? 'info' : 'error' });
   const ended = stamped();
   keep({ event: 'finished', at: ended, status });
   repo.commit(`finished ${studyId} (${status})`, trailers, ended);

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
 
 import { Command, InvalidArgumentError } from 'commander';
 
@@ -14,6 +15,7 @@ import { ocel } from '@cli/ocel';
 import { homeOf } from '@cli/home';
 import { addSkill, installedSchemas, installedSkills, removeSkill } from '@cli/skills';
 import { schemaMetamodel } from '@cli/studyfile';
+import { MACHINE } from '@core/engine/machine';
 import { ui } from '@desktop/ui';
 import { chromium } from '@desktop/window';
 import type { RunOptions } from '@cli/run';
@@ -165,7 +167,27 @@ program
   .option('--allocation-seed <gateway=seed>', 'the seed of a random gateway that conceals its allocation (its seedDigest), held against that digest; `GATEWAY=@FILE` reads it from a file, out of the shell history. The executed copy reveals it; repeatable', collect)
   .action(async (input: string, options: RunOptions) => {
     const { run } = await import('@cli/run');
-    await run(input, options, await metamodel());
+    await run(input, options, await metamodel(), {
+      env: process.env,
+      cwd: process.cwd(),
+      pid: process.pid,
+      runs: home.runs,
+      skills: home.skills,
+      machine: MACHINE,
+      interrupted: (stop) => {
+        process.once('SIGINT', stop);
+        return () => process.off('SIGINT', stop);
+      },
+      // A question a runner has for the person running the study, where there is a terminal to ask at.
+      ask: !process.stdin.isTTY ? undefined : async (question) => {
+        const terminal = createInterface({ input: process.stdin, output: process.stderr });
+        try {
+          return await terminal.question(`${question} `);
+        } finally {
+          terminal.close();
+        }
+      },
+    });
   });
 
 program
