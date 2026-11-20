@@ -71,12 +71,16 @@ function formatOf(id: ExportFormatId): ExportFormat | undefined {
 
 /**
  * Pick the previous session's file back up, but only when the canvas was restored along with it. Without the restored
- * diagram this is a fresh blank canvas, and a link would point saving at a file this diagram never came from.
- * Permission has reset to `prompt` unless the app is installed, so a restored link usually waits for a click to
- * write. `?open=` replaces the canvas and links its own file, so nothing earlier is picked back up.
+ * diagram this is a fresh blank canvas, and a link would point saving at a file this diagram never came from: the
+ * link an earlier load left is let go. Permission has reset to `prompt` unless the app is installed, so a restored
+ * link usually waits for a click to write. `?open=` replaces the canvas and links its own file, so nothing earlier is
+ * picked back up.
  */
 async function pickLinkBackUp(editor: Editor, restored: boolean): Promise<void> {
-  if (!restored || openParam() || !supportsFileSystemAccess()) return;
+  if (!restored || openParam() || !supportsFileSystemAccess()) {
+    editor.link.unlink();
+    return;
+  }
   const file = await editor.link.restore(formatOf);
   // A linked file is one the New dialog offers again.
   if (file) void rememberRecentFile(file.handle);

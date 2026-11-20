@@ -301,4 +301,33 @@ test.describe('A linked file, once the page is loaded again', () => {
       expect(await fileTitle(page).getAttribute('data-file-state')).toBe(state);
     });
   }
+
+  test('is let go when the canvas did not come back with it, so no later study is saved into it', async ({ page }) => {
+    // No copy is kept in this browser: a reload opens a new study, which is not that file's.
+    await page.addInitScript((key) => {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ diagramAutoSave: 'off', showInspector: true }));
+    }, STORAGE_KEYS.settings);
+    await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
+    await gotoModeler(page, { pickers: true });
+    await browseForDiagram(page);
+    await expect(fileTitle(page)).toContainText('kept.bpmn');
+
+    await page.reload();
+    await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
+    await expect(fileTitle(page)).toContainText('Untitled');
+
+    // A copy kept from here on is of the new study, and a reload brings that study back alone.
+    await runPaletteCommand(page, /^Settings/);
+    await page.getByRole('combobox', { name: 'Auto-save' }).selectOption('local');
+    await page.keyboard.press('Escape');
+    await renameStudy(page, 'another');
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram)).toContain('another');
+    await page.reload();
+    await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
+    await expect(studyName(page)).toHaveValue('another');
+    // Waited out past the reading of the kept link, because "not yet" and "never" look the same at first.
+    await page.waitForTimeout(1000);
+    await expect(fileTitle(page)).toContainText('Untitled');
+    await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'browser');
+  });
 });
