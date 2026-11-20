@@ -11,15 +11,9 @@ export const ROOT = import.meta.dirname
 export const VERSION: string = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf-8')).version
 export const define = { 'import.meta.env.APP_VERSION': JSON.stringify(VERSION) }
 
-/** Workspace packages are consumed as TypeScript source: the same table as tsconfig.json `paths`. */
-export const aliases = [
-  { find: '@core', replacement: resolve(ROOT, 'packages/core/src') },
-  { find: '@canvas', replacement: resolve(ROOT, 'packages/canvas/src') },
-  { find: '@modeler', replacement: resolve(ROOT, 'packages/modeler/src') },
-  { find: '@runner', replacement: resolve(ROOT, 'packages/runtime-browser/src') },
-  { find: '@runtime-local', replacement: resolve(ROOT, 'packages/runtime-local/src') },
-  { find: '@cli', replacement: resolve(ROOT, 'packages/cli/src') },
-  { find: '@desktop', replacement: resolve(ROOT, 'packages/desktop') },
-  { find: '@skills', replacement: resolve(ROOT, 'skills') },
-  { find: '#assets', replacement: resolve(ROOT, 'assets') },
-]
+/** Workspace packages are consumed as TypeScript source, at the paths tsconfig.json gives them (`paths`, each
+ * `<name>/*` to one folder): read from it, so a path is written once. The file is plain JSON for that. */
+const { paths } = JSON.parse(readFileSync(resolve(ROOT, 'tsconfig.json'), 'utf-8')).compilerOptions as { paths: Record<string, [string]> }
+export const aliases = Object.entries(paths).map(([name, [folder]]) => (
+  { find: name.replace(/\/\*$/, ''), replacement: resolve(ROOT, folder.replace(/\/\*$/, '')) }
+))
