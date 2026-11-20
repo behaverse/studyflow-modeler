@@ -7,6 +7,7 @@
 import { Canvas, renderSvg } from '@canvas/index.ts';
 import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
 import { parseStudy } from '@core/document';
+import { FileLink, type LinkStore } from '@modeler/diagram/link';
 import { resolveIcon } from '@modeler/draw/icons';
 import { EventBus } from '@modeler/editor/bus';
 import TokenSimulator from '@modeler/simulation/TokenSimulator';
@@ -17,6 +18,8 @@ export type MountEditorOptions = {
   container: HTMLElement;
   /** The study the editor opens on. */
   study: Study;
+  /** Where the editor's link to a file is kept across loads of the page. */
+  linkStore: LinkStore;
 };
 
 /** Room left between the diagram and the app's chrome, in CSS pixels. */
@@ -44,6 +47,8 @@ export function mountEditor(options: MountEditorOptions): Editor {
   // The app's drawing options, for the canvas and for a picture of it.
   const drawing: CanvasOptions = { iconResolver: (key, element) => resolveIcon(study.model.metamodel.catalog, key, element) };
   const canvas = new Canvas(options.container, study, { ...drawing, insets: () => coveredEdges(options.container) });
+
+  const link = new FileLink(study, options.linkStore);
 
   // The app's bus. The canvas's and the study's events are forwarded onto it under the topics the app's modules listen for.
   const bus = new EventBus();
@@ -84,10 +89,12 @@ export function mountEditor(options: MountEditorOptions): Editor {
     toSvg: (svg) => renderSvg(study, { ...drawing, document: options.container.ownerDocument, scope: canvas.scope, ...svg }),
     study,
     canvas,
+    link,
     events: bus,
     simulation,
     destroy: () => {
       simulator.dispose();
+      link.dispose();
       unsubscribeSettings();
       stopHearing();
       for (const stop of stopHearingCanvas) stop();

@@ -5,16 +5,9 @@
 import { useCallback, useRef, type ChangeEvent } from 'react';
 import { notify } from '@modeler/app/noticeStore';
 import { executeCommand } from '@modeler/commandBus';
-import {
-  DIAGRAM_OPEN_ACCEPT,
-  ensureWritePermission,
-  linkOpenedFile,
-  pickFileToOpen,
-  readFile,
-  rememberOpenedFile,
-  supportsFileSystemAccess,
-} from '@modeler/diagram/fileHandle';
-import { forgetRecentFile, type RecentFile } from '@modeler/diagram/recentFiles';
+import { DIAGRAM_OPEN_ACCEPT, pickFileToOpen, supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
+import { ensureWritePermission, readFile } from '@modeler/diagram/link';
+import { forgetRecentFile, rememberRecentFile, type RecentFile } from '@modeler/diagram/recentFiles';
 import { servedFileHandle } from '@modeler/diagram/servedFile';
 import { IMPORTABLE_FORMATS, OPENABLE_EXTENSIONS, OPENERS, importableFormatFor } from '@modeler/diagram/formats';
 import type { Editor } from '@modeler/editor/port';
@@ -52,8 +45,16 @@ export async function openDiagramFile(
   try {
     const content = isBinaryDiagram(file.name) ? await file.arrayBuffer() : await file.text();
     await executeCommand(modeler, { type: 'OpenDiagram', filename: file.name, content });
-    if (handle) linkOpenedFile(handle, file);
-    else rememberOpenedFile(file.name);
+    // An extension with no encoder has nothing to write the file back with: the study is left in no file.
+    const format = importableFormatFor(file.name);
+    if (handle && format) {
+      // The next save writes back into it. The file is as the canvas read it: an edit from here on is an unsaved one.
+      modeler.link.set({ file: { handle, name: handle.name, format, seenModified: file.lastModified } });
+      // A linked file is one the New dialog offers again.
+      void rememberRecentFile(handle);
+    } else if (!handle && format) {
+      modeler.link.set({ opened: { name: file.name, format } });
+    }
     return true;
   } catch (err: any) {
     notify('error', err?.message || OPEN_FAILURE_MESSAGE);

@@ -58,28 +58,19 @@ export function appendTrailEntry(model: StudyModel, stamp: TrailStamp): TrailRec
   return record;
 }
 
-const lastStampedAt = new WeakMap<object, number>();
-
-export function resetTrailStamping(modeler: Editor): void {
-  // An import moves the revision without an edit, so the baseline re-anchors to it: a
-  // reopened trail-carrying document nobody edits is left untouched.
-  lastStampedAt.set(modeler, modeler.study.revision);
-}
-
-/** The study was read again in place, which moved its revision on from `before` with no edit: a baseline that stood
- * at `before` moves with it, and one behind it stays behind. */
-export function carryTrailStamping(modeler: Editor, before: number): void {
-  if ((lastStampedAt.get(modeler) ?? 0) === before) lastStampedAt.set(modeler, modeler.study.revision);
-}
-
+/**
+ * Stamp the study's trail for a file about to be written, once per fact: `created` on a study with no trail, `modified`
+ * when it was edited since its last stamp. The revision at the last stamp is the link's (`stampedRevision`), which an
+ * open re-anchors: an import moves the revision without an edit, so a reopened trail-carrying document nobody edits
+ * is left untouched.
+ */
 export function stampTrailForExport(
   modeler: Editor,
   identity: { who?: string; tool: string },
 ): TrailRecord | undefined {
   const { revision } = modeler.study;
   const trail = readTrail(modeler.study.model);
-  // A never-reset baseline is the counter's starting value (0): fresh port, no edits.
-  const edited = revision !== (lastStampedAt.get(modeler) ?? 0);
+  const edited = revision !== modeler.link.stampedRevision;
   if (trail.length > 0 && !edited) return undefined;
 
   // The stamp amends the study's last undo step, so a save adds no step of its own: an undo takes the stamp back
@@ -94,6 +85,6 @@ export function stampTrailForExport(
     });
   });
   // The stamp is itself a commit: the baseline is the revision after it, so it never counts as an edit.
-  if (entry) lastStampedAt.set(modeler, modeler.study.revision);
+  if (entry) modeler.link.set({ stampedRevision: modeler.study.revision });
   return entry;
 }

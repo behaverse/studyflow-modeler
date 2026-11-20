@@ -10,7 +10,7 @@ import type { Editor } from '@modeler/editor/port';
  */
 export function attachPastedImageNotice(modeler: Editor): () => void {
   const onChanged = ({ added }: { added: readonly string[] }): void => {
-    if (keepsPastedImages(defaultSaveFormat()) || !added.some((id) => isPastedImage(modeler.study.element(id)))) return;
+    if (keepsPastedImages(defaultSaveFormat(modeler)) || !added.some((id) => isPastedImage(modeler.study.element(id)))) return;
     notify('info', 'Only a .studyflow.png keeps a pasted image: use Save As and choose PNG to keep this one.');
   };
   modeler.events.on('ElementsChanged', onChanged);

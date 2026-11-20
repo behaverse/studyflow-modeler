@@ -11,7 +11,10 @@ import { connectCommandBus } from '@modeler/commandBus';
 import { clearAutosavedDiagram, getSettings, loadAutosavedDiagram } from '@modeler/settings/store';
 import { attachAutosave } from '@modeler/diagram/autosave';
 import { attachPastedImageNotice } from '@modeler/diagram/pastedImageNotice';
-import { restoreLink } from '@modeler/diagram/fileHandle';
+import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
+import { getExportFormat, type ExportFormat, type ExportFormatId } from '@modeler/diagram/formats';
+import { browserLinkStore } from '@modeler/diagram/handleStore';
+import { rememberRecentFile } from '@modeler/diagram/recentFiles';
 import { notify } from '@modeler/app/noticeStore';
 import { openDiagramFile } from '@modeler/open/openFile';
 import { servedFile, servedFileHandle } from '@modeler/diagram/servedFile';
@@ -52,10 +55,32 @@ async function openFromUrl(editor: Editor): Promise<void> {
  * autosaved diagram if it opens, else a new one. */
 async function bootEditor(container: HTMLElement, autosaved: string | undefined): Promise<Editor> {
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
-  return mountEditor({ container, study: await openStudy(autosaved, metamodel) });
+  return mountEditor({ container, study: await openStudy(autosaved, metamodel), linkStore: browserLinkStore });
 }
 
 const onWarning = (warning: string) => console.warn('Canvas import warning:', warning);
+
+/** The format a stored link names, or nothing for one this build no longer writes. */
+function formatOf(id: ExportFormatId): ExportFormat | undefined {
+  try {
+    return getExportFormat(id);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Pick the previous session's file back up, but only when the canvas was restored along with it. Without the restored
+ * diagram this is a fresh blank canvas, and a link would point saving at a file this diagram never came from.
+ * Permission has reset to `prompt` unless the app is installed, so a restored link usually waits for a click to
+ * write. `?open=` replaces the canvas and links its own file, so nothing earlier is picked back up.
+ */
+async function pickLinkBackUp(editor: Editor, restored: boolean): Promise<void> {
+  if (!restored || openParam() || !supportsFileSystemAccess()) return;
+  const file = await editor.link.restore(formatOf);
+  // A linked file is one the New dialog offers again.
+  if (file) void rememberRecentFile(file.handle);
+}
 
 /** The autosaved diagram if it opens, else a new one. */
 async function openStudy(autosaved: string | undefined, metamodel: Metamodel): Promise<Study> {
@@ -103,14 +128,7 @@ export function Modeler({ onReady }: { onReady: (editor: Editor) => void }) {
           editor?.destroy?.();
           return;
         }
-        // Picks the previous session's file back up, but only when the canvas was restored along
-        // with it. Without the restored diagram this is a fresh blank canvas, and a link would
-        // point saving at a file this diagram never came from. Permission has reset to `prompt`
-        // unless the app is installed, so a restored link usually waits for a click to write.
-        // `?open=` replaces the canvas and links its own file, so nothing earlier is picked back up.
-        if (initialXml && !openParam()) {
-          restoreLink().catch((err) => console.warn('Could not restore the linked file.', err));
-        }
+        pickLinkBackUp(editor, !!initialXml).catch((err) => console.warn('Could not restore the linked file.', err));
         takeUp(editor);
         setLoading(false);
         openFromUrl(editor);

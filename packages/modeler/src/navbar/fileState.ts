@@ -3,7 +3,7 @@
  * it. A function of the link and the few settings and browser traits that change the answer, with no DOM, so a unit
  * spec reads every state from a table.
  */
-import type { LinkSnapshot } from '@modeler/diagram/fileHandle';
+import type { LinkSnapshot } from '@modeler/diagram/link';
 import { MOD_LABEL } from '@modeler/constants';
 import { ICONS } from '@modeler/icons';
 

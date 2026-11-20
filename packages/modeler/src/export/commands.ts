@@ -4,7 +4,7 @@ import { buildExportModel } from '@modeler/export/model';
 import { dataUrlToBytes, embedPastedImagesIntoPng, embedStudyflowIntoPng } from '@core/document/png';
 import { embedPastedImagesIntoTiff, embedStudyflowIntoTiff, encodeTiff, protocolDigest } from '@core/document';
 import { notify } from '@modeler/app/noticeStore';
-import { DEFAULT_DPI, openedPrintSize, pixelsAcross, widthOnPaper, type PrintSize } from '@modeler/export/printSize';
+import { DEFAULT_DPI, pixelsAcross, widthOnPaper, type PrintSize } from '@modeler/export/printSize';
 import { dropUnresolvedIcons, embedBpmnIntoSvg, exportSize, exportToPng, exportToRaster } from '@modeler/export/svgEmbedding';
 import { stampTrailForExport } from '@modeler/provenance/trail';
 import { getStoredUserEmail } from '@modeler/settings/store';
@@ -65,7 +65,7 @@ export function figureSize(modeler: Editor): { width: number; height: number } {
  * the diagram's own width at 0.2 mm a unit, at 300 dpi.
  */
 export function defaultPrintSize(modeler: Editor, figure = figureSize(modeler)): PrintSize {
-  return openedPrintSize() ?? { widthMm: widthOnPaper(figure.width), dpi: DEFAULT_DPI };
+  return modeler.link.printSize ?? { widthMm: widthOnPaper(figure.width), dpi: DEFAULT_DPI };
 }
 
 /**

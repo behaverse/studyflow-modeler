@@ -15,7 +15,6 @@ import { useModeler } from '@modeler/app/useModeler';
 import type { Editor } from '@modeler/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/simulation/useIsSimulating';
 import { MOD_LABEL } from '@modeler/constants';
-import { getLinkedFileName, subscribeLink } from '@modeler/diagram/fileHandle';
 import { saveLinkedFile } from '@modeler/diagram/save';
 import { commandPalette as cp } from '@modeler/commandPalette/styles';
 import { buildElementEntries, buildPaletteCommands } from '@modeler/commandPalette/menu';
@@ -67,7 +66,7 @@ export function CommandPalette({ ref }: Props) {
   const isSimulating = useIsSimulating(modeler);
   const isPaused = useIsSimulationPaused(modeler);
   // A string selector, so the palette does not re-render through every save state transition.
-  const linkedFileName = useSyncExternalStore(subscribeLink, getLinkedFileName, getLinkedFileName);
+  const linkedFileName = useSyncExternalStore(modeler.link.subscribe, () => modeler.link.get().file?.name);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);

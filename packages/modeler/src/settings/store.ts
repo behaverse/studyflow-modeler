@@ -9,7 +9,7 @@ import {
   type WriteResult,
 } from '@core/storage';
 import { notify } from '@modeler/app/noticeStore';
-import { unlinkFile } from '@modeler/diagram/fileHandle';
+import { browserLinkStore } from '@modeler/diagram/handleStore';
 import { forgetRecentFiles } from '@modeler/diagram/recentFiles';
 
 type DiagramAutoSave = 'off' | 'local';
@@ -111,7 +111,7 @@ export function getStorageEstimate(): { keys: number; bytes: number } {
 export function clearAllLocalData(): void {
   clearOwnedKeys();
   // The handles of the linked file and of the recent ones live in IndexedDB, which `clearOwnedKeys` cannot reach.
-  unlinkFile();
+  void browserLinkStore.forget();
   void forgetRecentFiles();
   current = { ...DEFAULT_SETTINGS };
   emit();

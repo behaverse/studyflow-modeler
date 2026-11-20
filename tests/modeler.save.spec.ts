@@ -2,8 +2,9 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './e2e';
 
 import { embedStudyflowIntoPng, extractStudyflowFromPng } from '@core/document/png';
+import { STORAGE_KEYS } from '@core/storage';
 
-import { browseForDiagram, exampleText, fileTitle, gotoModeler, renameStudy, runPaletteCommand, setSelectedElementName } from './utils';
+import { browseForDiagram, exampleText, fileTitle, gotoModeler, renameStudy, runPaletteCommand, setSelectedElementName, studyName } from './utils';
 
 /** A BPMN file of one start event. */
 const DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -81,6 +82,31 @@ async function installFakeDisk(page: Page, name: string, content: string): Promi
         disk.content = '';
         return makeHandle();
       },
+    });
+  }, { name, content });
+}
+
+/**
+ * One file of the page's own private file system behind the open picker: a real handle, which the browser keeps across
+ * a reload, where the fake disk's is an object no reload survives.
+ */
+async function installKeptFile(page: Page, name: string, content: string): Promise<void> {
+  await page.addInitScript(({ name, content }) => {
+    Object.defineProperty(window, 'showOpenFilePicker', {
+      configurable: true,
+      value: async () => {
+        const handle = await (await navigator.storage.getDirectory()).getFileHandle(name, { create: true });
+        if ((await handle.getFile()).size === 0) {
+          const writable = await handle.createWritable();
+          await writable.write(Uint8Array.from(atob(content), (c) => c.charCodeAt(0)));
+          await writable.close();
+        }
+        return [handle];
+      },
+    });
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      configurable: true,
+      value: async () => { throw new DOMException('nowhere to save in this test', 'AbortError'); },
     });
   }, { name, content });
 }
@@ -246,4 +272,33 @@ test.describe('Saving back into the opened file', () => {
     await page.keyboard.press('ControlOrMeta+s');
     expect((await download).suggestedFilename()).toBe('fallback.bpmn');
   });
+});
+
+test.describe('A linked file, once the page is loaded again', () => {
+  // [what the link says then, the file, its bytes, the link's state]: the canvas comes back from the copy in this
+  // browser, and the link says how the file stands to it.
+  const CASES: [what: string, name: string, content: string, state: string][] = [
+    ['is in step with the canvas when it took the edit', 'kept.bpmn', DIAGRAM_B64, 'clean'],
+    ['is behind the canvas when it waits for a save, as an image does', 'kept.studyflow.png', DIAGRAM_PNG_B64, 'dirty'],
+  ];
+  for (const [what, name, content, state] of CASES) {
+    test(what, async ({ page }) => {
+      await installKeptFile(page, name, content);
+      await gotoModeler(page, { pickers: true });
+      await browseForDiagram(page);
+      await expect(fileTitle(page)).toContainText(name);
+
+      await renameStudy(page, 'renamed');
+      await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram)).toContain('renamed');
+      await expect(fileTitle(page)).toHaveAttribute('data-file-state', state);
+
+      await page.reload();
+      await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
+      await expect(studyName(page)).toHaveValue('renamed');
+      await expect(fileTitle(page)).toContainText(name);
+      // Read once, as the link comes back: a wrong state is put right a moment later by the watch on the file, which
+      // reads the file again, and until then the nav bar says the file changed underneath.
+      expect(await fileTitle(page).getAttribute('data-file-state')).toBe(state);
+    });
+  }
 });

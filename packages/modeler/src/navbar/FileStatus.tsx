@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { CloseButton, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { useModeler } from '@modeler/app/useModeler';
-import { getLink, subscribeLink, supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
+import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import { saveLinkedFile } from '@modeler/diagram/save';
 import { autoSavable } from '@modeler/diagram/formats';
 import { getSettings, subscribeSettings } from '@modeler/settings/store';
@@ -33,7 +33,7 @@ function StatusWords({ status }: { status: Status }) {
 export function FileStatus() {
   const modeler = useModeler();
   const { openDialog } = useDialogs();
-  const link = useSyncExternalStore(subscribeLink, getLink, getLink);
+  const link = useSyncExternalStore(modeler.link.subscribe, modeler.link.get);
   const keepsCopy = useSyncExternalStore(subscribeSettings, keepsBrowserCopy);
   const writes = useSyncExternalStore(subscribeSettings, writesToFile);
   const { place, name, status, detail, actions, lastSaved } = describeFile({

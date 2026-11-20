@@ -1,4 +1,4 @@
-import { changedOnDisk, getLink, readFile } from '@modeler/diagram/fileHandle';
+import { changedOnDisk, readFile } from '@modeler/diagram/link';
 import { startReview } from '@modeler/review/commands';
 import { getReview } from '@modeler/review/store';
 import type { Editor } from '@modeler/editor/port';
@@ -19,13 +19,13 @@ export function attachReviewWatch(modeler: Editor, busy: () => boolean): () => v
 
   const look = async (): Promise<void> => {
     if (looking || getReview() || busy() || document.visibilityState !== 'visible') return;
-    const { file, state } = getLink();
+    const { file, state } = modeler.link.get();
     if (!file || state === 'saving' || state === 'blocked') return;
     looking = true;
     try {
       const onDisk = await readFile(file.handle);
       // Asked again after the read: a write of the canvas's own may have landed meanwhile.
-      const now = getLink();
+      const now = modeler.link.get();
       if (!onDisk || now.file?.handle !== file.handle || now.state === 'saving' || !changedOnDisk(now.file, onDisk)) {
         settling = undefined;
         return;

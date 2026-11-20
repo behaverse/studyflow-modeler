@@ -7,7 +7,7 @@ import { Study, type ChangedIds } from '@canvas/index.ts';
 import { notify } from '@modeler/app/noticeStore';
 import { holdAutosave } from '@modeler/diagram/autosave';
 import { studyText } from '@modeler/diagram/commands';
-import { markDiskVersion, type LinkedFile } from '@modeler/diagram/fileHandle';
+import type { LinkedFile } from '@modeler/diagram/link';
 import { describeChanges } from '@modeler/review/changes';
 import { getReview, setReview, type Review } from '@modeler/review/store';
 import type { Editor } from '@modeler/editor/port';
@@ -33,7 +33,7 @@ function end(modeler: Editor, review: Review, link: { inSync: boolean } | undefi
   mark(modeler, review, false);
   modeler.canvas.setEditable(true);
   setReview(undefined);
-  if (link) markDiskVersion(review.modified, link);
+  if (link) modeler.link.diskVersion(review.modified, link);
   holdAutosave(false);
 }
 
@@ -64,7 +64,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
   } catch (err) {
     holdAutosave(false);
     // Passed by: the link moves on to it, so it is not read again, and the next save writes the canvas's version.
-    markDiskVersion(onDisk.lastModified, { inSync: false });
+    modeler.link.diskVersion(onDisk.lastModified, { inSync: false });
     notify('error', `${file.name} changed on disk, but it could not be read: ${err instanceof Error ? err.message : String(err)}`);
     return;
   }
@@ -72,11 +72,13 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
   const changes = describeChanges(ids, before, study);
   if (changes.length === 0) {
     holdAutosave(false);
-    markDiskVersion(onDisk.lastModified, { inSync: true });
+    modeler.link.diskVersion(onDisk.lastModified, { inSync: true });
     return;
   }
 
   const review: Review = { file: file.name, modified: onDisk.lastModified, changes };
+  // The canvas holds the file's version while it is looked at: the edit that brought it is none the file lacks.
+  modeler.link.diskVersion(onDisk.lastModified, { inSync: true });
   modeler.canvas.select([]);
   modeler.canvas.setEditable(false);
   mark(modeler, review, true);

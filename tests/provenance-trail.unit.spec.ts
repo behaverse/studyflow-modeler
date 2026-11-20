@@ -4,12 +4,16 @@ import { Study } from '@canvas/index.ts';
 import { xmlToStudy } from '@core/document';
 import type { StudyModel } from '@core/model/index';
 import { studyText } from '@core/model/yaml';
+import { FileLink, type LinkStore } from '@modeler/diagram/link';
 import type { Editor } from '@modeler/editor/port';
-import { readTrail, resetTrailStamping, stampTrailForExport, trailTimestamp } from '@modeler/provenance/trail';
+import { readTrail, stampTrailForExport, trailTimestamp } from '@modeler/provenance/trail';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
 
 /** The study's own records, on its root, stamped once per fact so re-rendering stays byte-stable. */
+
+/** A link kept nowhere: stamping reads and writes the revision of the last stamp on it. */
+const NOWHERE: LinkStore = { read: async () => undefined, write: async () => true, forget: async () => {} };
 
 /** Shipped examples may already carry a trail (rendering stamps them); build premises from one with none. */
 async function untrailed(name: string): Promise<StudyModel> {
@@ -25,7 +29,7 @@ test.describe('provenance trail', () => {
   test('a stamp joins the step it follows, so a save is no undo step of its own: one undo takes back the edit and its stamp', async () => {
     const model = await untrailed('drawn_loop');
     const study = await Study.open(studyText(model.study, model.metamodel), { metamodel: freshMetamodel() });
-    const modeler = { study } as unknown as Editor;
+    const modeler = { study, link: new FileLink(study, NOWHERE) } as unknown as Editor;
     // Saved as opened: the stamp is part of the load, nothing to undo.
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })?.action).toBe('created');
     expect([readTrail(study.model).length, study.canUndo]).toEqual([1, false]);
@@ -42,14 +46,14 @@ test.describe('provenance trail', () => {
     // A partial mock: stamping reads the study model, and decides off the study's revision counter, one bump per
     // change. `edit()` is that bump.
     let revision = 0;
-    const modeler = {
-      study: {
-        get revision() { return revision; },
-        root: { id: 'Root' },
-        model,
-        amend: (_id: string, write: (element: unknown, model: StudyModel) => void) => { write(model.primaryRoot(), model); revision += 1; return { ok: true }; },
-      },
-    } as unknown as Editor;
+    const study = {
+      get revision() { return revision; },
+      on: () => () => {},
+      root: { id: 'Root' },
+      model,
+      amend: (_id: string, write: (element: unknown, model: StudyModel) => void) => { write(model.primaryRoot(), model); revision += 1; return { ok: true }; },
+    };
+    const modeler = { study, link: new FileLink(study as never, NOWHERE) } as unknown as Editor;
     const edit = () => { revision += 1; };
 
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })?.action).toBe('created');
@@ -66,9 +70,9 @@ test.describe('provenance trail', () => {
     expect(readTrail(model)).toHaveLength(2);
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })).toBeUndefined();
 
-    // Reopened: the import moves the revision, and the baseline with it, so a trail-carrying document nobody edits is left untouched.
+    // Reopened: the import moves the revision, and an open moves the baseline with it, so a trail-carrying document nobody edits is left untouched.
     edit();
-    resetTrailStamping(modeler);
+    modeler.link.set({ stampedRevision: revision });
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })).toBeUndefined();
     expect(readTrail(model)).toHaveLength(2);
   });

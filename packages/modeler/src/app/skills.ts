@@ -6,7 +6,6 @@
 import { parseStudy } from '@core/document';
 import { loadSchemas, SCHEMA_NAMES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
-import { carryTrailStamping } from '@modeler/provenance/trail';
 import { getSettings } from '@modeler/settings/store';
 import type { Editor } from '@modeler/editor/port';
 
@@ -32,5 +31,5 @@ export async function loadEnabledSchemas(modeler: Editor): Promise<void> {
   const before = study.revision;
   await study.load(await parseStudy(study.toYaml({ pastedImages: true }), metamodel), study.pastedImages());
   // The study is the same one, read again: reading it moved its revision, and no edit did.
-  carryTrailStamping(modeler, before);
+  modeler.link.carry(before);
 }

@@ -1,14 +1,12 @@
 import new_diagram from '#assets/new_diagram.studyflow.yaml?raw';
 import { looksLikeXml } from '@core/document';
 import { filenameStem } from '@modeler/diagram/file';
-import { markOpened, unlinkFile } from '@modeler/diagram/fileHandle';
 import { importableFormatFor, openerFor } from '@modeler/diagram/formats';
 import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/document/png';
 import { extractStudyflowFromSvg } from '@core/document/svg';
 import { extractPastedImagesFromTiff, extractStudyflowFromTiff, tiffResolution, tiffSize } from '@core/document/tiff';
 import { notify } from '@modeler/app/noticeStore';
-import { rememberOpenedPrintSize, type PrintSize } from '@modeler/export/printSize';
-import { resetTrailStamping } from '@modeler/provenance/trail';
+import type { PrintSize } from '@modeler/export/printSize';
 import type { Editor } from '@modeler/editor/port';
 
 export type ResetZoomCommand = {
@@ -47,19 +45,19 @@ async function openText(
   onWarning?: (message: string) => void,
   pastedImages?: ReadonlyMap<string, Uint8Array>,
 ): Promise<void> {
+  const { link, study } = modeler;
   // Whatever was linked described the canvas being replaced. Carrying the link across would point
-  // auto-save at that file and overwrite it with an unrelated diagram; `runOpenDiagram` links
-  // again once it knows which file the new canvas actually came from.
-  unlinkFile();
+  // auto-save at that file and overwrite it with an unrelated diagram; whoever opened a file links
+  // again once the new canvas is up (`open/openFile.ts`).
+  link.unlink();
   // Whatever print size the last TIFF declared described the canvas being replaced.
-  rememberOpenedPrintSize(undefined);
+  link.set({ printSize: undefined });
 
   await modeler.open(text, onWarning, pastedImages);
-  // `open` starts the undo history over, so the trail bookkeeping restarts with it.
-  resetTrailStamping(modeler);
-  // The canvas is now exactly what was opened, whichever path got here. `runOpenDiagram` marks
+  // The canvas is now exactly what was opened, whichever path got here: nothing to write, and, `open` having
+  // started the undo history over, nothing edited since the trail's last stamp. `runOpenDiagram` says the first
   // again after its rename, which is the one edit that is part of opening rather than after it.
-  markOpened();
+  link.set({ savedRevision: study.revision, stampedRevision: study.revision });
 }
 
 
@@ -116,7 +114,7 @@ export async function runOpenDiagram(modeler: Editor, command: OpenDiagramComman
   // Anything the reader could not place will be missing from the next save, so report it, as `studyflow validate` does.
   const warnings: string[] = [];
   await openText(modeler, studyText(modeler, command.filename, command.content), (message) => { warnings.push(message); }, pastedImagesIn(command.filename, command.content));
-  rememberOpenedPrintSize(printSizeOf(command.filename, command.content));
+  modeler.link.set({ printSize: printSizeOf(command.filename, command.content) });
   if (warnings.length > 0) {
     notify('warning', [`Reading ${command.filename} raised warnings:`, ...warnings].join('\n'), { keep: true });
   }
@@ -131,5 +129,5 @@ export async function runOpenDiagram(modeler: Editor, command: OpenDiagramComman
   if (!root.name) modeler.study.set({ id: root.id, attribute: 'name', value: filenameStem(command.filename) });
 
   // Everything up to here is the file, not an edit of it, so auto-save has nothing to write yet.
-  markOpened();
+  modeler.link.set({ savedRevision: modeler.study.revision });
 }

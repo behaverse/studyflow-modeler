@@ -218,6 +218,7 @@ function formatBytes(n: number): string {
 
 function PrivacySection() {
   const { reset } = useSettings();
+  const modeler = useContext(ModelerContext);
   const [estimate, setEstimate] = useState(() => getStorageEstimate());
 
   const storageHelp = useMemo(
@@ -239,6 +240,8 @@ function PrivacySection() {
             onClick={() => {
               if (window.confirm('Clear all local data, including settings and the saved study? This cannot be undone.')) {
                 clearAllLocalData();
+                // The open study stays on the canvas, in no file: its link is among what was cleared.
+                modeler?.link.unlink();
                 setEstimate(getStorageEstimate());
               }
             }}

@@ -36,7 +36,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   // No picker means no choosing where the file lands, so a download is the only local destination.
   const canSaveToFile = supportsFileSystemAccess();
   const [destination, setDestination] = useState('local');
-  const [formatId, setFormatId] = useState<ExportFormatId>(() => defaultSaveFormat().id);
+  const [formatId, setFormatId] = useState<ExportFormatId>(() => defaultSaveFormat(modeler).id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,7 +48,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
     : 'This browser can only put files in the downloads folder';
 
   const format = getExportFormat(formatId);
-  const filename = saveFilename(diagramName ?? 'diagram', format);
+  const filename = saveFilename(modeler, diagramName ?? 'diagram', format);
 
   // A TIFF needs its size on paper.
   const size = usePrintSize(modeler, isOpen && formatId === 'tif');

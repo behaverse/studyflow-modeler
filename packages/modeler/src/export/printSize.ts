@@ -12,12 +12,3 @@ export const widthOnPaper = (units: number): number => Math.round(units * MM_PER
 
 /** The pixels a width on paper takes at `dpi`. */
 export const pixelsAcross = (widthMm: number, dpi: number): number => Math.max(1, Math.round((widthMm / 25.4) * dpi));
-
-/** The print size of the TIFF the canvas was opened from, so a save writes it back at its own size; none after another open. */
-let opened: PrintSize | undefined;
-
-export function rememberOpenedPrintSize(size: PrintSize | undefined): void {
-  opened = size;
-}
-
-export const openedPrintSize = (): PrintSize | undefined => opened;

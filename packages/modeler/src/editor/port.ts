@@ -5,6 +5,7 @@
  */
 
 import type { Canvas, Study } from '@canvas/index.ts';
+import type { FileLink } from '@modeler/diagram/link';
 import type { EventBus } from '@modeler/editor/bus';
 
 export type { Canvas, EventBus };
@@ -32,6 +33,8 @@ export interface Editor {
   study: Study;
   /** The view: its selection, scope and camera, by id. */
   canvas: Canvas;
+  /** The file the study saves into, and how that file stands to the canvas. */
+  link: FileLink;
   /** The app's bus: the canvas's and the study's events, forwarded, and the commands. */
   events: EventBus;
   simulation: EditorSimulation;
