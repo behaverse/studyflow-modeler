@@ -4,7 +4,7 @@
  */
 import type { ExportFormat } from '@modeler/diagram/formats';
 import * as yaml from 'js-yaml';
-import { getCatalog, type AttributeSpec } from '@core/notation';
+import type { AttributeSpec } from '@core/notation';
 import type { ExportedElement, ExportModel } from '@modeler/export/model';
 
 const EXPORT_NS = 'https://behaverse.org/schemas/studyflow/';
@@ -22,13 +22,13 @@ const BUILTIN_RANGES: Record<string, string> = {
   Double: 'double',
 };
 
-function rangeOf(spec: AttributeSpec): string {
+/** The LinkML range of `spec`: its scalar type, or `dataType`, the data element type it ranges over (`ExportedElement.dataTypes`). */
+function rangeOf(spec: AttributeSpec, dataType: string | undefined): string {
   if (spec.isEnum) return 'string';
   const builtin = BUILTIN_RANGES[spec.type];
   if (builtin) return builtin;
 
-  const target = getCatalog().getType(spec.type);
-  if (target && getCatalog().hasTag(target.name, 'data-element')) return target.ns.localName;
+  if (dataType) return dataType;
 
   if (/^(uri|url)$/i.test(spec.ns.localName)) return 'uri';
   return 'string';
@@ -85,7 +85,7 @@ function buildClass(element: ExportedElement): Record<string, unknown> {
   const attributes: Record<string, unknown> = {};
   for (const spec of element.specs) {
     const name = spec.ns.localName;
-    const attribute: Record<string, unknown> = { range: rangeOf(spec) };
+    const attribute: Record<string, unknown> = { range: rangeOf(spec, element.dataTypes[name]) };
     if (spec.isMany) attribute.multivalued = true;
     const description = spec.description?.trim();
     if (description) attribute.description = description;

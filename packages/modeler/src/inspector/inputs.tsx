@@ -17,7 +17,6 @@ import {
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { t } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
-import { getCatalog } from '@core/notation';
 import { PLACEHOLDER } from '@core/model/state';
 import { feelSyntaxError } from '@core/expression/feel';
 import { parseChecklistLines, serializeChecklistLines, type ChecklistLine } from '@core/document';
@@ -98,8 +97,9 @@ function toArray(raw: any): string[] {
 /** An enum list: one checkbox per literal, kept in the schema's order; values the schema does not name are kept too. */
 export function EnumListInput({ attrDef }: Props) {
   const { value: values, commit } = useAttributeState<string[]>(attrDef, toArray);
+  const { catalog } = useInspectedModel().metamodel;
   const name = attrDef.ns.name;
-  const options = toOptions(getCatalog().enumOf(attrDef.type)?.literals);
+  const options = toOptions(catalog.enumOf(attrDef.type)?.literals);
 
   return (
     <>
@@ -290,8 +290,9 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
 
 export function EnumInput({ attrDef }: Props) {
   const { value, commit } = useAttributeState<string>(attrDef, (raw) => raw || '');
+  const { catalog } = useInspectedModel().metamodel;
   const name = attrDef.ns.name;
-  const literalValues = toOptions(getCatalog().enumOf(attrDef.type)?.literals);
+  const literalValues = toOptions(catalog.enumOf(attrDef.type)?.literals);
   const allowsCustom = attrDef.meta?.allowCustom === true;
   const Picker = allowsCustom ? EditableEnumCombobox : PlainEnumSelect;
 

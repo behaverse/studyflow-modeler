@@ -1,4 +1,3 @@
-import { getCatalog } from '@core/notation';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 
 export type StateProperty = {
@@ -8,8 +7,8 @@ export type StateProperty = {
   itemType: string;
 };
 
-function builtinItemTypes(): string[] {
-  return (getCatalog().enumOf('studyflow:ItemTypeEnum')?.literals ?? [])
+function builtinItemTypes(model: StudyModel): string[] {
+  return (model.metamodel.catalog.enumOf('studyflow:ItemTypeEnum')?.literals ?? [])
     .map((literal) => String(literal.value));
 }
 
@@ -22,7 +21,7 @@ function getDeclaredItemTypes(model: StudyModel): string[] {
 }
 
 export function itemTypeOptions(model: StudyModel): string[] {
-  const builtins = builtinItemTypes();
+  const builtins = builtinItemTypes(model);
   const declared = getDeclaredItemTypes(model)
     .filter((type) => !builtins.includes(type))
     .sort((a, b) => a.localeCompare(b));

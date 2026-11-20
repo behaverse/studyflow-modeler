@@ -203,7 +203,7 @@ export function PopupMenus() {
     // The Add panel's elements, filed the same way, trimmed to what the editor accepts in this element's place, and
     // without the element's own type, which would change nothing.
     const currentDefinition = eventDefinitionTypeOf(study.element(source.id));
-    const offered = addEntries().filter((entry) => (
+    const offered = addEntries(study.model.metamodel.catalog).filter((entry) => (
       !entry.template
       && !(entry.bpmnType === source.type && entry.extensionType === source.extension
         && eventDefinitionTypeOf(entry.attributes as never) === currentDefinition)

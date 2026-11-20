@@ -3,9 +3,10 @@ import { expect, test } from '@playwright/test';
 import { type TypeEntry } from '@core/notation';
 import { KINDS, TEMPLATES, addEntries, byKind, isAddable, type AddEntry } from '@modeler/palette/catalog';
 import { matchesTerms, wordsOf } from '@modeler/popup/search';
+import { freshMetamodel } from '@tests/schemas';
 
-// Installs the shipped catalog, which the skills' half of the list reads.
-import '@tests/schemas';
+/** The shipped schemas' catalog, which the skills' half of the list reads. */
+const { catalog } = freshMetamodel();
 
 /**
  * The one list of what the modeler adds, which the tools' flyouts, the Add panel, the pins and the Change menu read,
@@ -32,7 +33,7 @@ const type = (name: string, over: Partial<TypeEntry> = {}): TypeEntry => ({
 const find = (entries: AddEntry[], id: string): AddEntry => entries.find((entry) => entry.id === id)!;
 
 test('the list is BPMN\'s own kind by kind, then the skills\' types and templates, each filed under a kind', () => {
-  const entries = addEntries();
+  const entries = addEntries(catalog);
   // Every row can be acted on, and its id is unique: a pin and an e2e spec name it.
   expect(entries.every((entry) => !!entry.bpmnType && !!entry.id && !!entry.label)).toBe(true);
   expect(new Set(entries.map((entry) => entry.id)).size).toBe(entries.length);
@@ -64,7 +65,7 @@ test('the list is BPMN\'s own kind by kind, then the skills\' types and template
 });
 
 test('a search finds a row by the start of its words: its label\'s, its type\'s, its skill\'s, its kind\'s', () => {
-  const entries = addEntries();
+  const entries = addEntries(catalog);
   const found = (query: string): string[] => entries
     .filter((entry) => matchesTerms(`${entry.label} ${entry.keywords}`, wordsOf(query)))
     .map((entry) => entry.id);

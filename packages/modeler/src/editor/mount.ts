@@ -45,7 +45,7 @@ function coveredEdges(container: HTMLElement): Insets {
 export function mountEditor(options: MountEditorOptions): Editor {
   const { study } = options;
   // The app's drawing options, for the canvas and for a picture of it.
-  const drawing: CanvasOptions = { iconResolver: resolveIcon };
+  const drawing: CanvasOptions = { iconResolver: (key, element) => resolveIcon(study.model.metamodel.catalog, key, element) };
   const canvas = new Canvas(options.container, study, { ...drawing, insets: () => coveredEdges(options.container) });
   const model: EditorModel = { metamodel: () => options.metamodel };
 

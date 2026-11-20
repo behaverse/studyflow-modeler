@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { getCatalog, hasCatalog } from '@core/notation';
+import type { TypeCatalog } from '@core/notation';
 import { SKILLS, schemasOfSkill } from '@core/notation/loader';
 import type { SkillManifest } from '@core/notation/skill';
 import type { Metamodel } from '@core/model/metamodel';
@@ -108,13 +108,13 @@ export const SKILL_CANVAS_VIEWS: CanvasView[] = LOADED.flatMap((module) => modul
 
 /**
  * The reporting documents of the skills in use, in the skills' order: a skill that ships a schema offers its own
- * while that schema is loaded (Settings, Extensions), so switching the skill off takes its documents away with its
- * elements; one that ships none always offers them.
+ * while `catalog`, the open study's, holds that schema (Settings, Extensions), so switching the skill off takes its
+ * documents away with its elements; one that ships none always offers them.
  */
-export function reportingDocuments(): ReportingDocument[] {
+export function reportingDocuments(catalog: TypeCatalog): ReportingDocument[] {
   const inUse = ({ skill }: { skill: SkillManifest }): boolean => {
     const prefixes = schemasOfSkill(skill.name).map((model) => model.prefix);
-    return prefixes.length === 0 || (hasCatalog() && prefixes.some((prefix) => getCatalog().schemaFor(prefix) !== undefined));
+    return prefixes.length === 0 || prefixes.some((prefix) => catalog.schemaFor(prefix) !== undefined);
   };
   return BY_SKILL.filter(inUse).flatMap(({ module }) => module.documents ?? []);
 }

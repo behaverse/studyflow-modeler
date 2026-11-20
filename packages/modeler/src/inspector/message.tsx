@@ -1,5 +1,4 @@
 import { t } from '@modeler/i18n';
-import { getCatalog } from '@core/notation';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { HelpTooltip } from '@modeler/inspector/widgets';
@@ -16,7 +15,7 @@ export function MessageSection({ element }: { element: any }) {
   const modeler = useModeler();
   const model = useInspectedModel();
   if (!element || model.host(element) !== 'bpmn:MessageFlow') return null;
-  const structures = [{ name: 'unnamed', value: '' }, ...toOptions(getCatalog().enumOf('MessageStructureEnum')?.literals)];
+  const structures = [{ name: 'unnamed', value: '' }, ...toOptions(model.metamodel.catalog.enumOf('MessageStructureEnum')?.literals)];
 
   return (
     <div className={s.field} data-testid="message-section">

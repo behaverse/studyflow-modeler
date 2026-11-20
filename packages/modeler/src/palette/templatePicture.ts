@@ -7,7 +7,7 @@
 
 import { Study, renderSvg } from '@canvas/index.ts';
 import { isExpandable } from '@core/document/outline';
-import { StudyModel } from '@core/model/index';
+import { StudyModel, type Element } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { readStudy } from '@core/model/yaml';
 import { resolveIcon } from '@modeler/draw/icons';
@@ -22,7 +22,8 @@ function draw(template: string, metamodel: Metamodel): string | undefined {
   const made = study.add({ template, at: { x: 0, y: 0 } });
   const record = made.id === undefined ? undefined : study.get(made.id);
   if (!made.ok || record?.kind !== 'node') return undefined;
-  const svg = renderSvg(study, { iconResolver: resolveIcon, document, ...(isExpandable(record.type) ? { scope: record.id } : {}) });
+  const iconResolver = (key: string, element?: Element) => resolveIcon(metamodel.catalog, key, element);
+  const svg = renderSvg(study, { iconResolver, document, ...(isExpandable(record.type) ? { scope: record.id } : {}) });
   return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 }
 

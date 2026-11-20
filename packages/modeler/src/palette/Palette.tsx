@@ -8,7 +8,6 @@
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type MouseEvent as ReactMouseEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { addEntries, type AddEntry } from '@modeler/palette/catalog';
-import { useCatalogVersion } from '@modeler/app/skills';
 import { PALETTE_GROUPS } from '@modeler/palette/groups';
 import { usePinned } from '@modeler/palette/pins';
 import { usePaletteDrag, type PaletteDragHandlers } from '@modeler/palette/usePaletteDrag';
@@ -56,11 +55,9 @@ function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDra
 
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
-  // Read once: the catalog is installed before the modeler mounts, and turning a skill off reloads the app.
-  // Read again when a skill turned on replaces the catalog.
-  const catalog = useCatalogVersion();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `catalog` stands in for the catalog
-  const entries = useMemo(() => addEntries(), [catalog]);
+  // The open study's: a skill turned on opens the study in a new editor, on a metamodel with another catalog.
+  const { catalog } = modeler.study.model.metamodel;
+  const entries = useMemo(() => addEntries(catalog), [catalog]);
   const pinnedIds = usePinned();
   const pinned = useMemo(
     () => pinnedIds.flatMap((id) => entries.find((entry) => entry.id === id) ?? []),

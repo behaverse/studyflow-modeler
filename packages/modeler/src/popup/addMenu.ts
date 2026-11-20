@@ -75,7 +75,7 @@ function placeholderFor(to: AddTo, what: 'elements' | 'templates'): string {
 
 /** The panel for `to`, with `pinned` (the pinned entries' ids) marked, opened at `anchor`. */
 export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], anchor: PopupPosition): PopupMenuModel {
-  const entries = addEntries().filter((entry) => {
+  const entries = addEntries(modeler.study.model.metamodel.catalog).filter((entry) => {
     if (to.kind === 'element') return follows(modeler, to.id, entry);
     // On a flow: a step the flow can run through, which takes a flow in and lets one out.
     if (to.kind === 'flow') return passesThrough(entry) && follows(modeler, to.from, entry);

@@ -1,7 +1,7 @@
 import type { IconDef } from '@canvas/index.ts';
 import { BPMN } from '@core/constants';
 import { extensionTypeOf, heldAttribute, type Element } from '@core/model/index';
-import { getCatalog } from '@core/notation';
+import type { TypeCatalog } from '@core/notation';
 import { ICONS } from '@modeler/icons';
 
 /** The glyph a BPMN type draws when neither a template nor its extension type names one (`resolveIcon`); markers belong in MARKER_ICONS. */
@@ -55,16 +55,17 @@ const iconFor = (icon: string): IconDef => (/^data:image\//i.test(icon) ? { href
 /**
  * The app's glyph pipeline as the canvas's icon resolver: a marker name or a BPMN
  * local name in, a resolved glyph out. `null` means "this type has no glyph". The live canvas, its pictures (Save As,
- * the Manuscript), the New dialog's cards and the Add panel's template pictures all draw with it.
+ * the Manuscript), the New dialog's cards and the Add panel's template pictures all draw with it, each with the
+ * `catalog` of the study it draws, which says what icon a schema type has.
  */
-export function resolveIcon(iconKey: string, element?: Element): IconDef | null | undefined {
+export function resolveIcon(catalog: TypeCatalog, iconKey: string, element?: Element): IconDef | null | undefined {
   const marker = MARKER_ICONS[iconKey];
   if (marker) return iconFor(marker);
   if (iconKey.startsWith('iconify ') || iconKey.startsWith('i-')) return iconFor(iconKey);
   if (element) {
     const templateIcon = heldAttribute(element, 'icon');
     const extensionType = extensionTypeOf(element);
-    const extEntry = extensionType ? getCatalog().getType(extensionType) : undefined;
+    const extEntry = catalog.getType(extensionType);
     const bpmnFallback = iconKey === 'DataObjectReference' ? undefined : BPMN_ICON_OVERRIDES[`bpmn:${iconKey}`];
     const icon = templateIcon || extEntry?.iconClass || bpmnFallback;
     if (typeof icon === 'string' && icon) return iconFor(icon);

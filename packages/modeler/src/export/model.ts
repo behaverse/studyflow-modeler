@@ -1,4 +1,4 @@
-import { getCatalog, type AttributeSpec, type TypeTag } from '@core/notation';
+import type { AttributeSpec, TypeCatalog, TypeTag } from '@core/notation';
 import { idOf, isElement, yamlText, type Element, type StudyModel, type Value } from '@core/model/index';
 import { isDataOperationIn } from '@core/model/parameters';
 import { exportDiagramName } from '@modeler/diagram/name';
@@ -15,6 +15,8 @@ export type ExportedElement = {
   /** Declared attributes that carry a value, keyed by local name. */
   attributes: Record<string, unknown>;
   specs: AttributeSpec[];
+  /** The data element type an attribute ranges over, where it does (a table's `schema`), by the attribute's local name. */
+  dataTypes: Record<string, string>;
   /** The tags of both its BPMN type and its schema type (`meta.tags`). */
   typeTags: readonly TypeTag[];
   isDataElement: boolean;
@@ -63,12 +65,14 @@ function readElement(model: StudyModel, element: Element): ExportedElement {
   const id = element.id ?? '';
   const host = model.host(element);
   const extensionType = model.extensionType(element);
-  const typeTags = typeTagsOf(host, extensionType);
+  const { catalog } = model.metamodel;
+  const typeTags = typeTagsOf(catalog, host, extensionType);
   const isDataOperation = isDataOperationIn(model, element);
 
   const attributes: Record<string, unknown> = {};
   const specs: AttributeSpec[] = [];
-  for (const spec of declaredAttributes(host, extensionType)) {
+  const dataTypes: Record<string, string> = {};
+  for (const spec of declaredAttributes(catalog, host, extensionType)) {
     const key = spec.ns.localName;
     if (!key) continue;
     const value = model.attributeOrDefault(element, key);
@@ -76,6 +80,8 @@ function readElement(model: StudyModel, element: Element): ExportedElement {
     if (Array.isArray(value) && value.length === 0) continue;
     attributes[key] = toSerializable(value);
     specs.push(spec);
+    const ranged = catalog.getType(spec.type);
+    if (ranged && catalog.hasTag(ranged.name, 'data-element')) dataTypes[key] = ranged.ns.localName;
   }
   const documentation = listIn(element.documentation)
     .map((entry) => (isElement(entry) ? entry.text : entry))
@@ -88,6 +94,7 @@ function readElement(model: StudyModel, element: Element): ExportedElement {
     documentation: documentation.length > 0 ? documentation.join('\n\n') : undefined,
     attributes,
     specs,
+    dataTypes,
     typeTags,
     isDataElement: typeTags.includes('data-element'),
     isDataOperation,
@@ -101,8 +108,7 @@ const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? va
 const isId = (id: string | null): id is string => typeof id === 'string' && id !== '';
 
 /** A wrapper element carries tags under both its BPMN host type and the schema type it wraps. */
-function typeTagsOf(host: string, extensionType: string | undefined): TypeTag[] {
-  const catalog = getCatalog();
+function typeTagsOf(catalog: TypeCatalog, host: string, extensionType: string | undefined): TypeTag[] {
   const tags = new Set<TypeTag>();
   for (const name of [host, extensionType]) {
     for (const tag of catalog.getType(name ?? '')?.tags ?? []) tags.add(tag);
@@ -110,8 +116,7 @@ function typeTagsOf(host: string, extensionType: string | undefined): TypeTag[] 
   return [...tags];
 }
 
-function declaredAttributes(host: string, extensionType: string | undefined): AttributeSpec[] {
-  const catalog = getCatalog();
+function declaredAttributes(catalog: TypeCatalog, host: string, extensionType: string | undefined): AttributeSpec[] {
   const specs = [...catalog.instanceAttributesOf(host)];
   const seen = new Set(specs.map((spec) => spec.ns.localName));
   for (const spec of extensionType ? catalog.instanceAttributesOf(extensionType) : []) {

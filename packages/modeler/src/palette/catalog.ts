@@ -4,7 +4,7 @@
  * element has one name, one icon and one kind wherever it shows.
  */
 
-import { bpmnSelfAndAncestors, getCatalog, hasCatalog, humanizeLabel, type TypeEntry } from '@core/notation';
+import { bpmnSelfAndAncestors, humanizeLabel, type TypeCatalog, type TypeEntry } from '@core/notation';
 import { toLocalName } from '@core/naming';
 import { PALETTE_BPMN_ICONS, PALETTE_GROUPS, getPaletteIconForBpmnType } from '@modeler/palette/groups';
 
@@ -64,10 +64,10 @@ function iconFor(bpmnType: string): string | undefined {
 }
 
 /**
- * Every entry: BPMN's own, kind by kind, then each enabled skill's types and templates, in the order the skills load.
- * Read afresh by each caller: turning a skill off in Settings replaces the catalog.
+ * Every entry: BPMN's own, kind by kind, then the types and templates of each skill in `catalog`, the open study's, in
+ * the order the skills load.
  */
-export function addEntries(): AddEntry[] {
+export function addEntries(catalog: TypeCatalog): AddEntry[] {
   const own = PALETTE_GROUPS.flatMap((group) => group.items.map((item): AddEntry => ({
     id: `create-${item.label.replace(/\s+/g, '-')}`,
     label: item.label,
@@ -78,10 +78,7 @@ export function addEntries(): AddEntry[] {
     ...(item.extensionType ? { extensionType: item.extensionType } : {}),
     ...(item.attributes ? { attributes: item.attributes } : {}),
   })));
-  // The catalog is downloaded at boot; asked before that, the list is BPMN's own rather than an exception.
-  if (!hasCatalog()) return own;
-
-  return [...own, ...getCatalog().schemas.flatMap((schema) => {
+  return [...own, ...catalog.schemas.flatMap((schema) => {
     const skill = { prefix: schema.prefix, name: schema.name, required: schema.required };
     const types = schema.types.filter(isAddable).map((type): AddEntry => {
       // A type no kind takes is filed under its skill's name, after the kinds.

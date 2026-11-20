@@ -8,5 +8,5 @@ import { resolveIcon } from '@modeler/draw/icons';
  * holds none.
  */
 export function drawPreview(model: StudyModel, doc: Document): string {
-  return renderSvg(Study.of(model), { iconResolver: resolveIcon, document: doc });
+  return renderSvg(Study.of(model), { iconResolver: (key, element) => resolveIcon(model.metamodel.catalog, key, element), document: doc });
 }

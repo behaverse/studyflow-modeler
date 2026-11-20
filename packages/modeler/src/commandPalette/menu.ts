@@ -44,7 +44,7 @@ const MENU_GROUP = 'Studyflow Menu';
 
 export function buildPaletteCommands(deps: PaletteCommandDeps): PaletteCommand[] {
   const { modeler, isSimulating, isPaused, openSettings, openDialog, linkedFileName } = deps;
-  const documents = reportingDocuments();
+  const documents = reportingDocuments(modeler.study.model.metamodel.catalog);
 
   return [
     // The app's own commands, whose home is the app menu: found here by name, not listed until something is typed.

@@ -1,6 +1,6 @@
 import { getAttributeSpec } from '@core/element';
 import { isExtensionPrefix, readAttribute, type Element, type StudyModel } from '@core/model/index';
-import { getCatalog, UNDECLARED_CATEGORY_ORDER, type AttributeSpec } from '@core/notation';
+import { UNDECLARED_CATEGORY_ORDER, type AttributeSpec, type TypeCatalog } from '@core/notation';
 import { toLocalName } from '@core/naming';
 import { supportsLoopCharacteristics } from '@modeler/inspector/loopCharacteristics';
 import { isScopeContainer } from '@modeler/inspector/stateProperties';
@@ -21,12 +21,12 @@ export function isAttributeVisible(model: StudyModel, attrDef: AttributeSpec | u
 }
 
 /** The tabs an attribute files under: the ones it names, else its schema's default (`TypeCatalog.defaultCategoryOf`). */
-export function categoriesOf(attrDef: AttributeSpec): string[] {
-  return attrDef.meta?.categories ?? [getCatalog().defaultCategoryOf(attrDef.ns?.prefix)];
+export function categoriesOf(catalog: TypeCatalog, attrDef: AttributeSpec): string[] {
+  return attrDef.meta?.categories ?? [catalog.defaultCategoryOf(attrDef.ns?.prefix)];
 }
 
-function declaredCategories(): Map<string, { order: number; synthetic: boolean }> {
-  return new Map(getCatalog().categories().map((category) => [
+function declaredCategories(catalog: TypeCatalog): Map<string, { order: number; synthetic: boolean }> {
+  return new Map(catalog.categories().map((category) => [
     category.name,
     { order: category.order, synthetic: category.synthetic },
   ]));
@@ -48,7 +48,8 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   const byCategory: Record<string, AttributeSpec[]> = {};
   const host = model.host(element);
   const extensionType = model.extensionType(element);
-  const extAttrDefs = extensionType ? getCatalog().instanceAttributesOf(extensionType) : [];
+  const { catalog } = model.metamodel;
+  const extAttrDefs = extensionType ? catalog.instanceAttributesOf(extensionType) : [];
   const seen = new Set<string>();
 
   const overridden = new Set(
@@ -58,8 +59,8 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   );
 
   const identity = [
-    getAttributeSpec(model.metamodel.catalog, host, 'bpmn:id'),
-    getAttributeSpec(model.metamodel.catalog, host, 'bpmn:name'),
+    getAttributeSpec(catalog, host, 'bpmn:id'),
+    getAttributeSpec(catalog, host, 'bpmn:name'),
   ].filter((d): d is AttributeSpec => Boolean(d));
 
   const collect = (attrDefs: readonly AttributeSpec[], predicate: (attrDef: AttributeSpec) => boolean) => {
@@ -71,7 +72,7 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
       if (seen.has(key)) return;
       seen.add(key);
 
-      categoriesOf(attrDef).forEach((category: string) => {
+      categoriesOf(catalog, attrDef).forEach((category: string) => {
         (byCategory[category] ??= []).push(attrDef);
       });
     });
@@ -82,7 +83,7 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   // Schema-declared attributes render; plain BPMN natives don't.
   const isDeclared = (attrDef: AttributeSpec) => isExtensionPrefix(attrDef.ns?.prefix) || !!attrDef.redefines;
 
-  collect(getCatalog().instanceAttributesOf(host), (attrDef: AttributeSpec) =>
+  collect(catalog.instanceAttributesOf(host), (attrDef: AttributeSpec) =>
     !overridden.has(attrDef.ns?.localName ?? attrDef.name)
     && !isIdentity(attrDef)
     && isDeclared(attrDef)
@@ -100,7 +101,7 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
     attrDefs.sort((a, b) => orderOf(a) - orderOf(b));
   }
 
-  const declared = declaredCategories();
+  const declared = declaredCategories(catalog);
 
   return Object.fromEntries(
     Object.entries(byCategory)

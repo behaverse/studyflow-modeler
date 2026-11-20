@@ -1,10 +1,10 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { useContext, useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal } from '@modeler/ui/Modal';
 import { SCHEMAS, SCHEMA_LOAD_FAILURES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
-import { loadedSchemas, turnOnSchemas, useCatalogVersion } from '@modeler/app/skills';
+import { ModelerContext } from '@modeler/app/contexts';
+import { turnOnSchemas } from '@modeler/app/skills';
 import { notify } from '@modeler/app/noticeStore';
-import { schemaDiagnostics } from '@core/notation';
 import { ICONS } from '@modeler/icons';
 import { URLS } from '@modeler/constants';
 import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
@@ -117,8 +117,9 @@ function EditorSection() {
   );
 }
 
-function diagnosticsFor(prefix: string): string[] {
-  return schemaDiagnostics().filter((diagnostic) => diagnostic.startsWith(`[${prefix} `) || diagnostic.startsWith(`[${prefix}]`));
+/** Those of `diagnostics`, what compiling the loaded schemas found wrong, that are about the schema `prefix`. */
+function diagnosticsFor(diagnostics: readonly string[], prefix: string): string[] {
+  return diagnostics.filter((diagnostic) => diagnostic.startsWith(`[${prefix} `) || diagnostic.startsWith(`[${prefix}]`));
 }
 
 function ExtensionsSection() {
@@ -126,9 +127,10 @@ function ExtensionsSection() {
   const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
   // A set turned on loads now; one turned off stays loaded until a reload, since reading the study without it would
   // drop its elements.
-  const catalog = useCatalogVersion();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `catalog` stands in for what is loaded
-  const leaving = useMemo(() => loadedSchemas().filter((prefix) => disabled.has(prefix)), [disabled, catalog]);
+  // What is loaded is what the open study's metamodel holds: nothing before the modeler has booted.
+  const catalog = useContext(ModelerContext)?.study.model.metamodel.catalog;
+  const loaded = useMemo(() => catalog?.schemas.map((schema) => schema.prefix) ?? [], [catalog]);
+  const leaving = useMemo(() => loaded.filter((prefix) => disabled.has(prefix)), [loaded, disabled]);
   const [turningOn, setTurningOn] = useState<string>();
 
   // A required schema's switch is disabled, and it is never stored as off.
@@ -139,7 +141,7 @@ function ExtensionsSection() {
     update({ disabledSchemas: SCHEMAS.filter((sc) => !sc.required && next.has(sc.prefix)).map((sc) => sc.prefix) });
     if (!on) return;
     setTurningOn(prefix);
-    turnOnSchemas([prefix])
+    turnOnSchemas(loaded, [prefix])
       .catch((err) => notify('error', `Could not load it: ${err instanceof Error ? err.message : String(err)}`))
       .finally(() => setTurningOn(undefined));
   }
@@ -174,7 +176,7 @@ function ExtensionsSection() {
       ))}
 
       {SCHEMAS.map((schema) => {
-        const diagnostics = diagnosticsFor(schema.prefix);
+        const diagnostics = diagnosticsFor(catalog?.diagnostics ?? [], schema.prefix);
         const help = schema.description;
         return (
           <Row

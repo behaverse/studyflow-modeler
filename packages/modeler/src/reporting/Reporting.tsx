@@ -29,7 +29,8 @@ function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | 
  */
 export function ReportingDialog({ isOpen, onClose }: Props) {
   const modeler = useModeler();
-  const documents = useMemo(() => (isOpen ? reportingDocuments() : []), [isOpen]);
+  const { catalog } = modeler.study.model.metamodel;
+  const documents = useMemo(() => (isOpen ? reportingDocuments(catalog) : []), [isOpen, catalog]);
   const [picked, setPicked] = useState<string | undefined>();
   const current = documents.find((document) => document.id === picked) ?? documents[0];
   const figure = useMemo(() => (isOpen && current ? drawn(modeler, current) : undefined), [isOpen, current, modeler]);

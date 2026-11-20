@@ -1,5 +1,6 @@
 import { xmlToStudy } from '@core/document';
 import { StudyModel, type Element } from '@core/model/index';
+import type { Metamodel } from '@core/model/metamodel';
 import { readStudy } from '@core/model/yaml';
 import { buildExportModel, type ExportModel } from '@modeler/export/model';
 import { freshMetamodel } from './schemas';
@@ -10,6 +11,8 @@ import { exampleXml } from './utils';
 
 export type FakeModelerOptions = {
   diagramName?: string;
+  /** The metamodel the elements are read with: the shipped schemas', a new one, unless given. */
+  metamodel?: Metamodel;
 };
 
 /**
@@ -30,7 +33,7 @@ function fakeModeler(model: StudyModel, { diagramName }: FakeModelerOptions = {}
 
 /** The interchange exporters' input: the semantic model of a process holding `elements`, as a file spells them. */
 export function fakeExportModel(elements: Element[], options: FakeModelerOptions = {}): ExportModel {
-  const metamodel = freshMetamodel();
+  const metamodel = options.metamodel ?? freshMetamodel();
   const doc = { id: 'D', definitions: { targetNamespace: 'http://bpmn.io/schema/bpmn' }, Process_1: { type: 'bpmn:Process', flowElements: elements } };
   return buildExportModel(fakeModeler(new StudyModel(readStudy(structuredClone(doc), metamodel, () => {}), metamodel), options));
 }

@@ -15,7 +15,6 @@
  *   intervention and is followed up all the same;
  * - a count is how often a token reached the element or followed the flow (`state._meta.reached`), 0 before any run.
  */
-import { getCatalog, hasCatalog } from '@core/notation';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { resolvePlaceholdersIn, resolveStateIn } from '@core/model/state';
 import { sentenceCase, withoutCount } from '@skills/reporting-guidelines/modeler/svg';
@@ -76,8 +75,7 @@ const isTimer = (element: Element): boolean => definitionsOf(element).includes('
 const isErrorEnd = (element: Element): boolean => definitionsOf(element).includes('bpmn:ErrorEventDefinition');
 
 function schemaTypeOf(model: StudyModel, element: Element) {
-  const type = model.extensionType(element);
-  return type && hasCatalog() ? getCatalog().getType(type) : undefined;
+  return model.metamodel.catalog.getType(model.extensionType(element));
 }
 
 /** Whether `element`'s schema type has `tag` (`meta.tags`), its own or inherited. */

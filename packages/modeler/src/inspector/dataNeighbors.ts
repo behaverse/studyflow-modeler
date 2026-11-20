@@ -1,4 +1,4 @@
-import { getCatalog, isBpmnSubtypeOf } from '@core/notation';
+import { isBpmnSubtypeOf } from '@core/notation';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 
 const DATA_BPMN_TYPES = [
@@ -12,7 +12,7 @@ const DATA_BPMN_TYPES = [
 
 function isDataElement(model: StudyModel, element: Element): boolean {
   if (DATA_BPMN_TYPES.some((t) => model.isA(element, t))) return true;
-  const bpmnType = getCatalog().bpmnTypeOf(model.extensionType(element));
+  const bpmnType = model.metamodel.catalog.bpmnTypeOf(model.extensionType(element));
   return !!bpmnType && DATA_BPMN_TYPES.some((t) => isBpmnSubtypeOf(bpmnType, t));
 }
 
