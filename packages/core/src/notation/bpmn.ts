@@ -1,3 +1,41 @@
+/**
+ * BPMN's own types: the package definitions bpmn-moddle ships (BPMN 2.0, its diagram interchange in bpmndi, dc and di,
+ * and the two colour vocabularies bpmn.io reads and writes, bioc and color), and what each type derives from. With the
+ * skills' schemas they are every package a study's metamodel reads (`metamodelOf`).
+ */
+import bioc from 'bpmn-moddle/resources/bpmn-io/json/bioc.json';
+import bpmn from 'bpmn-moddle/resources/bpmn/json/bpmn.json';
+import bpmndi from 'bpmn-moddle/resources/bpmn/json/bpmndi.json';
+import dc from 'bpmn-moddle/resources/bpmn/json/dc.json';
+import di from 'bpmn-moddle/resources/bpmn/json/di.json';
+
+import type { PackageDef } from '@core/model/metamodel';
+
+/** bpmn-moddle's "BPMN in Color" package, which it defines in its code rather than as a resource. */
+const color: PackageDef = {
+  name: 'BPMN in Color',
+  uri: 'http://www.omg.org/spec/BPMN/non-normative/color/1.0',
+  prefix: 'color',
+  types: [
+    { name: 'ColoredLabel', extends: ['bpmndi:BPMNLabel'], properties: [{ name: 'color', isAttr: true, type: 'String' }] },
+    {
+      name: 'ColoredShape',
+      extends: ['bpmndi:BPMNShape'],
+      properties: [{ name: 'background-color', isAttr: true, type: 'String' }, { name: 'border-color', isAttr: true, type: 'String' }],
+    },
+    { name: 'ColoredEdge', extends: ['bpmndi:BPMNEdge'], properties: [{ name: 'border-color', isAttr: true, type: 'String' }] },
+  ],
+  enumerations: [],
+  associations: [],
+};
+
+const PACKAGES = [bpmn, bpmndi, dc, di, bioc, color] as PackageDef[];
+
+/** BPMN's packages, a copy per call: a metamodel registers what it is given as its own. */
+export function bpmnPackages(): PackageDef[] {
+  return structuredClone(PACKAGES);
+}
+
 /** Static slice of the BPMN 2.0 metamodel, diagram interchange included: each chain is most-derived first and excludes the type itself. */
 export const BPMN_ANCESTORS: Record<string, string[]> = {
   'bpmn:Task': ['bpmn:Activity', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],

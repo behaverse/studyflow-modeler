@@ -15,7 +15,7 @@ import { liftState, lowerState } from '@core/document/state';
 import { StudyModel } from '@core/model/index';
 import { choreographyToProcessIn, headlessPlaneToProcessIn } from '@core/model/choreography';
 import type { Metamodel } from '@core/model/metamodel';
-import { bpmnPackages } from '@core/model/packages';
+import { bpmnPackages } from '@core/notation/bpmn';
 import { readStudy, writtenStudy } from '@core/model/yaml';
 
 const BPMN_PREFIXES = new Set(bpmnPackages().map((pkg) => pkg.prefix));
