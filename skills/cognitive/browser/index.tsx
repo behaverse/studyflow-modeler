@@ -1,4 +1,6 @@
-// The cognitive skill's screens in the browser runtime: each registers itself when imported.
-import '@skills/cognitive/browser/instruction';
-import '@skills/cognitive/browser/questionnaire';
-import '@skills/cognitive/browser/rest';
+// The cognitive skill's screens in the browser runtime.
+import { instruction } from '@skills/cognitive/browser/instruction';
+import { questionnaire } from '@skills/cognitive/browser/questionnaire';
+import { rest } from '@skills/cognitive/browser/rest';
+
+export const nodes = [instruction, questionnaire, rest];

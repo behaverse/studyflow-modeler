@@ -1,54 +1,61 @@
 import { checkEntryExit } from '@core/checks/entry-exit';
-import { parseSkillManifest } from '@core/notation/skill';
+import { SKILLS } from '@core/notation/loader';
 import { validateUnwalked } from '@runner/unwalked';
+import type { RunObserver } from '@runner/observers';
 import type { Studyflow } from '@runner/studyflow';
 import type { AnyNodeDefinition, LogFn, ValidationIssue } from '@runner/nodes/types';
-import { findByFlowNode, getRegisteredNodes } from '@runner/nodes/registry';
+import { findByFlowNode } from '@runner/nodes/registry';
 
-// Auto-discovery: each `<kind>/index.tsx` here self-registers as a side effect of being imported.
-import.meta.glob('./*/index.tsx', { eager: true });
+/** What a node module exports: the screens it defines, and what watches a run, if anything does. */
+type NodeModule = { nodes?: AnyNodeDefinition[]; observers?: RunObserver[] };
 
-// The skills' modules: whatever each `SKILL.md` names as `runtimes.browser`, in its `browser/` folder, imported so it
-// registers itself the same way.
-const manifests = import.meta.glob('@skills/*/SKILL.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const modules = import.meta.glob('@skills/*/browser/**/*.tsx');
+// The built-in kinds: each `<kind>/index.tsx` here.
+const builtIn = import.meta.glob<NodeModule>('./*/index.tsx', { eager: true });
+// The skills' modules, in their `browser/` folders: the one a `SKILL.md` names as `runtimes.browser` is the skill's.
+const skillModules = import.meta.glob<NodeModule>('@skills/*/browser/**/*.tsx');
 
-export const skillModulesLoaded: Promise<void> = (async () => {
-  for (const [path, source] of Object.entries(manifests)) {
-    const skill = parseSkillManifest(source, path.split('/').at(-2));
+/** The screens the page has and the observers of its runs. */
+export type Nodes = { nodes: readonly AnyNodeDefinition[]; observers: readonly RunObserver[] };
+
+/** Every screen and observer in reach: the built-in kinds', then each skill's, in the skills' order. Two screens of one
+ * type are refused. */
+export async function loadNodes(): Promise<Nodes> {
+  const modules = Object.values(builtIn);
+  for (const skill of SKILLS) {
     const entry = skill.runtimes?.browser;
     if (typeof entry !== 'string') continue;
-    const key = Object.keys(modules).find((candidate) => candidate.endsWith(`/${skill.name}/${entry}`));
+    const key = Object.keys(skillModules).find((candidate) => candidate.endsWith(`/${skill.name}/${entry}`));
     if (!key) {
       console.error(`[studyflow skill] ${skill.name}/SKILL.md names runtimes.browser ${entry}, but there is no such module`);
       continue;
     }
-    await modules[key]();
+    modules.push(await skillModules[key]());
   }
-})();
-
-export { registerNode, findByFlowNode } from '@runner/nodes/registry';
-
-export function findByType(type: string): AnyNodeDefinition | undefined {
-  return getRegisteredNodes().find((n) => n.type === type);
+  const nodes = modules.flatMap((module) => module.nodes ?? []);
+  const twice = nodes.find((node, index) => nodes.findIndex((other) => other.type === node.type) !== index);
+  if (twice) throw new Error(`Two screens take '${twice.type}' steps: one node type, one definition.`);
+  return { nodes, observers: modules.flatMap((module) => module.observers ?? []) };
 }
 
-export async function validate(studyflow: Studyflow, log: LogFn): Promise<ValidationIssue[]> {
-  await skillModulesLoaded;
+export function findByType(nodes: readonly AnyNodeDefinition[], type: string): AnyNodeDefinition | undefined {
+  return nodes.find((n) => n.type === type);
+}
+
+export async function validate(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], log: LogFn): Promise<ValidationIssue[]> {
   // The consent form a page fetches and the code it hands are what `studyflow validate` checks too.
   const entryExit = checkEntryExit(studyflow.model).map(({ elementId, severity, message }) => ({ nodeId: elementId, severity, message }));
-  const issues: ValidationIssue[] = [...entryExit, ...validateUnwalked(studyflow)];
+  const issues: ValidationIssue[] = [...entryExit, ...validateUnwalked(studyflow, nodes)];
 
   // The context a definition prepares (a build manifest, say) goes to its own validators only.
   const contexts = new Map<AnyNodeDefinition, unknown>();
-  for (const def of getRegisteredNodes()) {
+  for (const def of nodes) {
     const context = def.prepare ? await def.prepare(studyflow, log) : undefined;
     contexts.set(def, context);
     issues.push(...(def.validateStudyflow?.(studyflow, context) ?? []));
   }
 
   for (const node of studyflow.flowNodes.values()) {
-    const def = findByFlowNode(node);
+    const def = findByFlowNode(nodes, node);
     if (def?.validateNode) issues.push(...def.validateNode(node, studyflow, contexts.get(def)));
   }
   return issues;

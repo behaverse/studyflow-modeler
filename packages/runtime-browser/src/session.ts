@@ -2,6 +2,7 @@ import { Graph, MACHINE, Walk, type Handback, type Host, type Message, type Plan
 import { evaluateFeel } from '@core/expression/feel';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import type { Job } from '@runner/jobs';
+import type { AnyNodeDefinition } from '@runner/nodes/types';
 import type { Studyflow } from '@runner/studyflow';
 
 export type SessionContext = {
@@ -53,6 +54,8 @@ export class Session {
   sessionId?: string;
 
   private readonly walk: Walk;
+  /** The screens the page has. */
+  private readonly nodes: readonly AnyNodeDefinition[];
   private readonly jobs = new Map<string, Job>();
   /** The screens of the timer events, each shown while the walk waits for its time. */
   private readonly waits = new Map<string, Job>();
@@ -71,8 +74,10 @@ export class Session {
   private turn: Promise<unknown> = Promise.resolve();
   private refuse: (reason: string) => void = () => undefined;
 
-  constructor(studyflow: Studyflow, context: SessionContext = {}) {
+  /** `nodes` are the screens the page has: each step's is found among them. */
+  constructor(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], context: SessionContext = {}) {
     this.studyflow = studyflow;
+    this.nodes = nodes;
     this.agentId = context.agentId;
     this.sessionId = context.sessionId;
     this.onDiagnostic = context.onDiagnostic;
@@ -84,7 +89,7 @@ export class Session {
     for (const node of studyflow.flowNodes.values()) {
       // A sub-process ends where its end event is: the screen that closes a session is the study's own end.
       if (node.type === 'bpmn:EndEvent' && !processes.includes(elements[node.id]?.parent ?? '')) continue;
-      const definition = findByFlowNode(node);
+      const definition = findByFlowNode(nodes, node);
       // A step with no screen of its own that exchanges messages does so through the walk, not a Continue button.
       const exchanged = graph.exchange(elements[node.id]);
       if (definition && 'fallback' in definition.match && exchanged.outgoing.length + exchanged.incoming.length > 0) continue;
@@ -203,7 +208,7 @@ export class Session {
     const { model } = this.studyflow;
     const element = model.get(pool) ?? { type: 'bpmn:Participant', id: pool };
     const node = { id: pool, type: 'bpmn:Participant', element, model, parameters: {}, outgoing: [], incoming: [] };
-    const job = findByFlowNode(node)?.toJob(node) as Job | null | undefined;
+    const job = findByFlowNode(this.nodes, node)?.toJob(node) as Job | null | undefined;
     if (!job) throw new Error(`the page has no screen to answer a message to '${element.name || pool}'`);
     return { ...job, message } as unknown as Job;
   }

@@ -8,9 +8,9 @@ import { readParticipant, readSubjectId } from '@runner/subject';
 import { Studyflow } from '@runner/studyflow';
 import { Aborted, Session } from '@runner/session';
 import type { Job } from '@runner/jobs';
-import { findByType, skillModulesLoaded, validate } from '@runner/nodes';
+import { findByType, loadNodes, validate, type Nodes } from '@runner/nodes';
 import type { LogKind, NodeProps, ValidationIssue } from '@runner/nodes/types';
-import { getRunObservers, type RunObserver } from '@runner/observers';
+import type { RunObserver } from '@runner/observers';
 
 export const layout = {
   page: 'flex flex-col h-screen',
@@ -57,13 +57,15 @@ type NodeOutcome =
   | { kind: 'abort'; reason: string };
 
 type NodeRendererProps = {
+  /** The screens the page has. */
+  nodes: Nodes['nodes'];
   job: Job;
   session: Session;
   log: (kind: LogKind, message: string) => void;
   onResolve: (outcome: NodeOutcome) => void;
 };
 
-function NodeRenderer({ job, session, log, onResolve }: NodeRendererProps) {
+function NodeRenderer({ nodes, job, session, log, onResolve }: NodeRendererProps) {
   const resolvedRef = useRef(false);
 
   const resolveOnce = useCallback((outcome: NodeOutcome) => {
@@ -75,7 +77,7 @@ function NodeRenderer({ job, session, log, onResolve }: NodeRendererProps) {
   const complete = useCallback(() => resolveOnce({ kind: 'complete' }), [resolveOnce]);
   const abort = useCallback((reason: string) => resolveOnce({ kind: 'abort', reason }), [resolveOnce]);
 
-  const def = findByType(job.type);
+  const def = findByType(nodes, job.type);
 
   useEffect(() => {
     if (!def) resolveOnce({ kind: 'abort', reason: `the browser runner has no screen for '${job.type}' steps` });
@@ -115,6 +117,9 @@ export function Runner() {
     return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params) };
   }, []);
 
+  // The screens and the run observers, the built-in ones and the skills', loaded once for the page.
+  const [loading] = useState(loadNodes);
+  const [loaded, setLoaded] = useState<Nodes | null>(null);
   const [seed, setSeed] = useState<number | undefined>();
   const [xml, setXml] = useState<string | null>(null);
   const [phase, setPhase] = useState('idle');
@@ -150,10 +155,13 @@ export function Runner() {
     }
   }, []);
 
-  // The switches the skills watching a run offer, once their modules have registered.
+  // The switches the skills watching a run offer, once their modules have loaded.
   useEffect(() => {
-    void skillModulesLoaded.then(() => setToggles(getRunObservers().flatMap((observer) => observer.toggle ?? [])));
-  }, []);
+    void loading.then((found) => {
+      setLoaded(found);
+      setToggles(found.observers.flatMap((observer) => observer.toggle ?? []));
+    });
+  }, [loading]);
 
   const onLogScroll = useCallback((e: React.UIEvent<HTMLOListElement>) => {
     const el = e.currentTarget;
@@ -205,13 +213,13 @@ export function Runner() {
         setPhase('loading');
         const schemas = await loadAllSchemas();
         const studyflow = await Studyflow.parse(xml, schemas, parameters);
-        // The session picks each step's screen as it starts, so the skills' screens must have registered by then.
-        await skillModulesLoaded;
+        // The session picks each step's screen as it starts, among those the page has.
+        const { nodes, observers } = await loading;
         const { values, overridden, undeclared, unbound } = studyflow.parameters;
         // A subject id names the run in the record.
         const agentId = readSubjectId(parameters) ?? `anon-${crypto.randomUUID().slice(0, 8)}`;
         const participant = readParticipant(parameters);
-        const session = new Session(studyflow, {
+        const session = new Session(studyflow, nodes, {
           seed: studyflow.seed,
           participant,
           agentId,
@@ -240,7 +248,7 @@ export function Runner() {
         const them = unbound.length === 1 ? 'it' : 'them';
         const issues: ValidationIssue[] = unbound.length > 0
           ? [{ message: `This study expects ${unbound.join(', ')} to be set, and this link does not set ${them}. Add ${them} to the address, e.g. &${unbound[0]}=...` }]
-          : await validate(studyflow, addLog);
+          : await validate(studyflow, nodes, addLog);
         for (const issue of issues) {
           addLog(issue.severity === 'warning' ? 'skip' : 'error', named(issue));
         }
@@ -253,7 +261,7 @@ export function Runner() {
 
         // The skills watching the run start with it; the first to name the run names it.
         let runId: string | undefined;
-        for (const observer of getRunObservers()) {
+        for (const observer of observers) {
           const named = await observer.start({ studyId: studyflow.studyId, agentId, log: addLog });
           observersRef.current.push(observer);
           runId ??= named?.runId;
@@ -294,7 +302,7 @@ export function Runner() {
         if (handoffId) clearDiagramHandoff(handoffId);
       }
     })();
-  }, [xml, addLog, handleResolve, handoffId, parameters]);
+  }, [xml, addLog, handleResolve, handoffId, parameters, loading]);
 
   // A link that names a study it cannot load says why, below; only a link that names none asks for a file.
   if (!xml && !source) return <Help onFileLoaded={setXml} />;
@@ -303,9 +311,10 @@ export function Runner() {
     <div className={layout.page}>
       <main className={layout.body}>
         <div className={layout.stage}>
-          {currentJob ? (
+          {currentJob && loaded ? (
             <NodeRenderer
               key={shown}
+              nodes={loaded.nodes}
               job={currentJob}
               session={session!}
               log={addLog}

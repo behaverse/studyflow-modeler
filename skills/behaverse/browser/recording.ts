@@ -1,4 +1,4 @@
-import { registerRunObserver } from '@runner/observers';
+import type { RunObserver } from '@runner/observers';
 import { setRecordEvents, shouldRecordEvents } from '@skills/behaverse/account';
 import { createSession, finishSession, loadDataServerConfig, type DataServerConfig, type SessionHandle } from '@skills/behaverse/browser/dataServer';
 import { createEventRecorder, type EventRecorder } from '@skills/behaverse/browser/events';
@@ -11,7 +11,7 @@ let config: DataServerConfig = loadDataServerConfig();
 let handle: SessionHandle | null = null;
 let recorder: EventRecorder | null = null;
 
-registerRunObserver({
+export const recording: RunObserver = {
   async start({ studyId, agentId, log }) {
     config = loadDataServerConfig(studyId);
     handle = await createSession(config, { agentId });
@@ -40,4 +40,4 @@ registerRunObserver({
     recorder = null;
   },
   toggle: { label: 'Record events', get: shouldRecordEvents, set: setRecordEvents },
-});
+};

@@ -2,7 +2,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { validateInstruction } from '@skills/cognitive/browser/instruction/validation';
 
 declare module '@runner/jobs' {
@@ -34,7 +34,7 @@ function Instruction({ job, complete }: NodeProps<InstructionJob>) {
   );
 }
 
-registerNode({
+export const instruction = defineNode({
   type: 'instruction',
   match: { extensionType: 'cognitive:Instruction' },
   toJob: (node) => ({ type: 'instruction', node, content: readString(node, 'content') ?? '' }),

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { getRegisteredNodes, registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { Studyflow } from '@runner/studyflow';
 import { validateUnwalked } from '@runner/unwalked';
 import type { FlowNode } from '@runner/flow';
@@ -10,15 +10,13 @@ import { loadSchemaModels, schemaPackages } from '@tests/schemas';
 const packages: Record<string, any> = schemaPackages(loadSchemaModels());
 
 // A screen of its own for an instruction, the generic step every other task falls back to, and the screen a timer
-// event's wait shows (a spec sharing this worker may have registered them already).
-const registered = new Set(getRegisteredNodes().map((node) => node.type));
-if (!registered.has('instruction')) registerNode({ type: 'instruction', match: { extensionType: 'cognitive:Instruction' }, toJob: (node: FlowNode) => ({ type: 'instruction', node, content: '' }), Component: () => null });
-if (!registered.has('task')) registerNode({ type: 'task', match: { fallback: 'task' }, toJob: (node: FlowNode) => ({ type: 'task', node }), Component: () => null });
-if (!registered.has('timer')) registerNode({ type: 'timer', match: { bpmnType: 'bpmn:IntermediateCatchEvent' }, toJob: (node: FlowNode) => ({ type: 'timer', node }), Component: () => null });
-// A questionnaire's screen that asks a model on its band itself, and plays no other program; it reads its briefing,
-// and gives its step a result.
-if (!registered.has('questionnaire')) {
-  registerNode({
+// event's wait shows; and a questionnaire's screen that asks a model on its band itself, and plays no other program: it
+// reads its briefing, and gives its step a result.
+const NODES = [
+  defineNode({ type: 'instruction', match: { extensionType: 'cognitive:Instruction' }, toJob: (node: FlowNode) => ({ type: 'instruction', node, content: '' }), Component: () => null }),
+  defineNode({ type: 'task', match: { fallback: 'task' }, toJob: (node: FlowNode) => ({ type: 'task', node }), Component: () => null }),
+  defineNode({ type: 'timer', match: { bpmnType: 'bpmn:IntermediateCatchEvent' }, toJob: (node: FlowNode) => ({ type: 'timer', node }), Component: () => null }),
+  defineNode({
     type: 'questionnaire',
     match: { extensionType: 'cognitive:Questionnaire' },
     toJob: (node: FlowNode) => ({ type: 'questionnaire', node }),
@@ -26,8 +24,8 @@ if (!registered.has('questionnaire')) {
     playsBand: (node: FlowNode) => (node.element.participantRef as Value[]).map(idOf).includes('Model'),
     reads: () => ['Briefing'],
     answers: true,
-  });
-}
+  }),
+];
 
 /** A rest, as its type mints it: its timer is how long it lasts. */
 const REST = `type: cognitive:Rest
@@ -97,11 +95,11 @@ test('a message flow the page carries runs; one to a pool no one in the page pla
     ['from a gateway that weighs its conditions', '{ name: Model }', 'type: cognitive:EligibilityGateway', []],
   ];
   for (const [label, model, sender, says] of CASES) {
-    const found = validateUnwalked(await study(model, sender)).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
+    const found = validateUnwalked(await study(model, sender), NODES).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
     expect(found, label).toEqual(says);
   }
   // The warning about a step no screen takes says what happens to it.
-  const [passed] = validateUnwalked(await study('{ name: Model }', 'type: cognitive:Rest'));
+  const [passed] = validateUnwalked(await study('{ name: Model }', 'type: cognitive:Rest'), NODES);
   expect(passed.message).toBe('This runtime has no screen for a cognitive:Rest: the run passes over this step without one.');
 });
 
@@ -137,7 +135,7 @@ test('the exchange a task\'s band stands for is carried when the task\'s screen 
     ['a device, which no one in the page plays', 'Device', ['error Device_to_Survey', 'error Device_to_Survey', 'error Survey_to_Device', 'error Survey_to_Device']],
   ];
   for (const [label, taker, says] of CASES) {
-    const found = validateUnwalked(await banded(taker)).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
+    const found = validateUnwalked(await banded(taker), NODES).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
     expect(found, label).toEqual(says);
   }
 });
@@ -196,10 +194,10 @@ test('a screen is warned of the data edges the page leaves unfilled: not the Par
     ['a data output kept at a `uri`: the result is held for the run, and saved nowhere', ARCHIVES, ['warning Archive']],
   ];
   for (const [label, edges, says] of CASES) {
-    const found = validateUnwalked(await surveying(edges)).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
+    const found = validateUnwalked(await surveying(edges), NODES).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
     expect(found, label).toEqual(says);
   }
   // The warning names the data and where it is kept.
-  const [kept] = validateUnwalked(await surveying(ARCHIVES));
+  const [kept] = validateUnwalked(await surveying(ARCHIVES), NODES);
   expect(kept.message).toBe('\'Scores\' is kept at scores.jsonl, which this runtime neither loads nor saves. The local runtime carries it (`studyflow run --runtime local`).');
 });

@@ -2,7 +2,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { WaitPanel, type Waiting } from '@runner/nodes/WaitPanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -24,9 +24,9 @@ function Timer({ job }: NodeProps<TimerJob>) {
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'timer',
   match: { bpmnType: 'bpmn:IntermediateCatchEvent' },
   toJob: (node) => ({ type: 'timer', node }),
   Component: Timer,
-});
+})];

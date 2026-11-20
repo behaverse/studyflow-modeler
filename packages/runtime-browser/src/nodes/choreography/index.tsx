@@ -5,7 +5,7 @@ import { bandsOf } from '@core/model/choreography';
 import { documentationOf } from '@core/model/index';
 import { readString } from '@runner/flow';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -58,7 +58,7 @@ function Choreography({ job, complete }: NodeProps<ChoreographyJob>) {
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'choreography',
   match: { bpmnType: 'bpmn:ChoreographyTask' },
   toJob: (node) => {
@@ -66,4 +66,4 @@ registerNode({
     return { type: 'choreography', node, topParticipant: top, bottomParticipant: bottom, initiator };
   },
   Component: Choreography,
-});
+})];

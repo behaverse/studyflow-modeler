@@ -6,8 +6,8 @@ It hosts the walk (`packages/core/src/engine`, the engine the local runtime host
 step one of its node modules has a screen for is handed to that screen, and the walk goes on when the screen is
 done. A timer event is the walk's own: it waits for the time, and the page shows the wait meanwhile, the time left
 counting down. Its own node modules under `src/nodes/` execute the core vocabulary (start, end, task, message,
-choreography, timer); every skill's `runtimes.browser` module is imported
-at startup and registers itself the same way.
+choreography, timer); every skill's `runtimes.browser` module exports its
+screens the same way, and the page loads them all once (`src/nodes/README.md`).
 
 Pools talk as they do in a local run. A pool with no process whose actor is human (a pool that says no
 `actorType` is human) is the person at the page: each message the study sends it is a screen (`src/nodes/message/`)

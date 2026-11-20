@@ -3,7 +3,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import {
   readImplementation,
   resolveImplementation,
@@ -105,10 +105,10 @@ function Task({ job, log, complete }: NodeProps<TaskJob>) {
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'task',
   match: { fallback: 'task' },
   toJob: (node) => ({ type: 'task', node }),
   Component: Task,
   validateStudyflow: validateImplementations,
-});
+})];

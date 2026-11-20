@@ -3,7 +3,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import {
   readCompletionCodeType,
   resolveCompletionCode,
@@ -102,7 +102,7 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'end',
   match: { bpmnType: 'bpmn:EndEvent' },
   toJob: (node) => ({
@@ -113,4 +113,4 @@ registerNode({
     completionCode: readString(node, 'completionCode'),
   }),
   Component: End,
-});
+})];

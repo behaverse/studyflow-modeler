@@ -15,9 +15,9 @@ import { TrialTally } from '@skills/behaverse/browser/blocks';
 import { EVENT } from '@skills/behaverse/browser/events';
 import { getBehaverseTaskPayload, playsBand, readsOf, withRunIdentity } from '@skills/behaverse/browser/parser';
 import { fetchManifest, validateBehaverseNode } from '@skills/behaverse/browser/validation';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 // A run is recorded on the Behaverse Data Server when its runner's switch says so.
-import '@skills/behaverse/browser/recording';
+import { recording } from '@skills/behaverse/browser/recording';
 
 /** The Unity stage: the task's iframe, under a cover until Unity says it is ready. */
 const stage = {
@@ -149,7 +149,10 @@ async function prepare(studyflow: Studyflow, log: LogFn): Promise<Manifest | und
   }
 }
 
-registerNode<BehaverseJob, Manifest>({
+/** The run, recorded on the Behaverse Data Server while "Record events" is on. */
+export const observers = [recording];
+
+export const nodes = [defineNode<BehaverseJob, Manifest>({
   type: 'behaverse',
   match: { extensionType: BEHAVERSE_TASK_TYPE },
   // Boots a Unity build; debug shows the task's name instead.
@@ -162,4 +165,4 @@ registerNode<BehaverseJob, Manifest>({
   answers: true,
   prepare,
   validateNode: (node, _studyflow, manifest) => manifest ? validateBehaverseNode(node, manifest) : [],
-});
+})];

@@ -3,7 +3,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { getInstrument, type InstrumentDefinition } from '@skills/cognitive/browser/questionnaire/instruments';
 import { validateQuestionnaire } from '@skills/cognitive/browser/questionnaire/validation';
 
@@ -137,7 +137,7 @@ function Questionnaire({ job, session, log, complete }: NodeProps<QuestionnaireJ
   );
 }
 
-registerNode({
+export const questionnaire = defineNode({
   type: 'questionnaire',
   // Renders a full instrument; debug shows its name instead.
   heavy: true,

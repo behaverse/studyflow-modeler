@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { timelineOf, trialOf, type JsPsychTrial } from '@skills/jspsych/browser/trial';
 
 /* A step whose `implementation` is `jspsych://<plugin>@<version>` plays that jsPsych plugin with the Parameters wired
@@ -76,7 +76,7 @@ function JsPsych({ job, session, log, complete, abort }: NodeProps<JsPsychJob>) 
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'jspsych',
   heavy: true,
   match: { scheme: 'jspsych' },
@@ -91,4 +91,4 @@ registerNode({
     const trial = trialOf(readString(node, 'implementation'));
     return 'error' in trial ? [{ nodeId: node.id, message: trial.error }] : [];
   },
-});
+})];

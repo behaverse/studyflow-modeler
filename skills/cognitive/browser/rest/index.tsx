@@ -3,7 +3,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { WaitPanel, type Waiting } from '@runner/nodes/WaitPanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -57,7 +57,7 @@ function Rest({ job }: NodeProps<RestJob>) {
   );
 }
 
-registerNode({
+export const rest = defineNode({
   type: 'rest',
   match: { extensionType: 'cognitive:Rest' },
   toJob: (node) => ({ type: 'rest', node, eyes: readString(node, 'eyes') ?? 'open' }),

@@ -1,7 +1,7 @@
 
 import { expect, test } from '@playwright/test';
 
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { stateOf } from '@core/engine';
 import { Aborted, Session } from '@runner/session';
 import { Studyflow } from '@runner/studyflow';
@@ -13,38 +13,40 @@ import { loadSchemaModels, schemaPackages } from '@tests/schemas';
 
 const packages: Record<string, any> = schemaPackages(loadSchemaModels());
 
-// Real node modules are `.tsx` views discovered by a Vite glob; register stand-ins, the walk is under test.
+// Real node modules are `.tsx` views discovered by a Vite glob; these stand in for them, the walk is under test.
 const nothing = () => null;
-registerNode({
-  type: 'start',
-  match: { bpmnType: 'bpmn:StartEvent' },
-  toJob: (node: FlowNode) => ({ type: 'start', node }),
-  Component: nothing,
-});
-registerNode({
-  type: 'end',
-  match: { bpmnType: 'bpmn:EndEvent' },
-  toJob: (node: FlowNode) => ({ type: 'end', node, completionCodeType: 'none' as const }),
-  Component: nothing,
-});
-registerNode({
-  type: 'task',
-  match: { fallback: 'task' },
-  toJob: (node: FlowNode) => ({ type: 'task', node }),
-  Component: nothing,
-});
-registerNode({
-  type: 'message',
-  match: { bpmnType: 'bpmn:Participant' },
-  toJob: (node: FlowNode) => ({ type: 'message', node, message: null }),
-  Component: nothing,
-});
-registerNode({
-  type: 'timer',
-  match: { bpmnType: 'bpmn:IntermediateCatchEvent' },
-  toJob: (node: FlowNode) => ({ type: 'timer', node }),
-  Component: nothing,
-});
+const NODES = [
+  defineNode({
+    type: 'start',
+    match: { bpmnType: 'bpmn:StartEvent' },
+    toJob: (node: FlowNode) => ({ type: 'start', node }),
+    Component: nothing,
+  }),
+  defineNode({
+    type: 'end',
+    match: { bpmnType: 'bpmn:EndEvent' },
+    toJob: (node: FlowNode) => ({ type: 'end', node, completionCodeType: 'none' as const }),
+    Component: nothing,
+  }),
+  defineNode({
+    type: 'task',
+    match: { fallback: 'task' },
+    toJob: (node: FlowNode) => ({ type: 'task', node }),
+    Component: nothing,
+  }),
+  defineNode({
+    type: 'message',
+    match: { bpmnType: 'bpmn:Participant' },
+    toJob: (node: FlowNode) => ({ type: 'message', node, message: null }),
+    Component: nothing,
+  }),
+  defineNode({
+    type: 'timer',
+    match: { bpmnType: 'bpmn:IntermediateCatchEvent' },
+    toJob: (node: FlowNode) => ({ type: 'timer', node }),
+    Component: nothing,
+  }),
+];
 
 const load = (yaml: string) => Studyflow.parse(yaml, structuredClone(packages));
 
@@ -116,7 +118,7 @@ const NESTED = `${HEAD}Study:
 test.describe('scoped state', () => {
   test('a read resolves outward, a write lands on the declaring scope, and an undeclared write is kept but reported', async () => {
     const studyflow = await load(NESTED);
-    const session = new Session(studyflow);
+    const session = new Session(studyflow, NODES);
 
     session.setVariable('arm', 'treatment');
 
@@ -158,7 +160,7 @@ ${boundary}    Play: { type: Task }
   /** The steps shown, refusing `Consent`; what the run says goes to `said`, as it goes to the page's log. */
   const said: string[] = [];
   const refusing = async (study: string): Promise<string[]> => {
-    const session = new Session(await load(study), { onDiagnostic: (message) => said.push(message) });
+    const session = new Session(await load(study), NODES, { onDiagnostic: (message) => said.push(message) });
     const shown: string[] = [];
     for await (const job of session.traverse()) {
       shown.push(job.node.id);
@@ -198,7 +200,7 @@ test('a screen whose step a timer ends is dropped: the page is told, and the nex
     F1: Start -> Slow
     F2: Slow -> Done
     F3: TooSlow -> TimedOut
-`), { onExpired: () => expire() });
+`), NODES, { onExpired: () => expire() });
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     shown.push(job.node.id);
@@ -221,7 +223,7 @@ test('a timer event is the walk\'s to wait: its screen is told when the wait end
     End: { type: EndEvent }
     F1: Start -> Break
     F2: Break -> End
-`), { onExpired: () => expire() });
+`), NODES, { onExpired: () => expire() });
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     shown.push(job.node.id);
@@ -303,7 +305,7 @@ Study:
 
   test('a session yields each step a node has a screen for, and keeps the state the walk leaves; initial values seed the scopes', async () => {
     const studyflow = await load(REACH);
-    const session = new Session(studyflow);
+    const session = new Session(studyflow, NODES);
     expect(session.getVariables().total).toBe(0);
 
     const visited = await visits(session);
@@ -329,7 +331,7 @@ Study:
     const studyflow = await load(`${REACH}state:\n  _meta: { reached: { Gate: 2 } }\n  Total: 10\n`);
     expect(studyflow.state._meta.reached).toEqual({ Gate: 2 });
 
-    const session = new Session(studyflow);
+    const session = new Session(studyflow, NODES);
     expect(session.getVariables().total).toBe(10);
     const visited = await visits(session);
 
@@ -368,7 +370,7 @@ S:
     End: { type: EndEvent }
     F1: Start -> Ask
     F2: Ask -> End
-`));
+`), NODES);
   const shown: string[] = [];
   for await (const job of session.traverse()) {
     const { message } = job as { message?: { content: unknown } };
@@ -401,6 +403,6 @@ test('the steps of parallel paths take turns on screen, and the join waits for b
     F5: Right -> Join
     F6: Join -> After
     F7: After -> End
-`));
+`), NODES);
   expect(await visits(session)).toEqual(['Start', 'Left', 'Right', 'After', 'End']);
 });

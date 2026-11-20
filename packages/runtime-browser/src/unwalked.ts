@@ -3,7 +3,7 @@ import { PARAMETERS } from '@core/model/parameters';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import { peopleOf } from '@runner/session';
 import type { Studyflow } from '@runner/studyflow';
-import type { ValidationIssue } from '@runner/nodes/types';
+import type { AnyNodeDefinition, ValidationIssue } from '@runner/nodes/types';
 
 /**
  * The parts of the notation a page cannot carry. They are refused before the first screen, so the study is never
@@ -22,9 +22,9 @@ import type { ValidationIssue } from '@runner/nodes/types';
  *
  * A timer event is never handed to its screen, which only shows the walk's wait: it is the walk's, as in a local
  * run. So is every gateway. A step of a schema's type that no screen takes is warned about too: the run passes over
- * it without a screen.
+ * it without a screen. `nodes` are the screens the page has.
  */
-export function validateUnwalked(studyflow: Studyflow): ValidationIssue[] {
+export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const locally = 'The local runtime carries it (`studyflow run --runtime local`).';
   const { model } = studyflow;
@@ -39,7 +39,7 @@ export function validateUnwalked(studyflow: Studyflow): ValidationIssue[] {
   for (const element of Object.values(elements)) {
     const label = element.name || element.id;
     const node = studyflow.flowNodes.get(element.id);
-    const screen = node && findByFlowNode(node);
+    const screen = node && findByFlowNode(nodes, node);
     const handed = screen && !waitsForTime(node) ? screen : undefined;
     if (node && handed && !('fallback' in handed.match && talks(element.id))) {
       // The Parameters wired into a step are bound before the walk, and a screen may read other wired data itself.
@@ -68,7 +68,7 @@ export function validateUnwalked(studyflow: Studyflow): ValidationIssue[] {
   for (const flow of Object.values(elements).filter((element) => element.type === 'messageFlow')) {
     // A screen that plays the pool on its step's band holds the whole exchange the band stands for.
     const banded = studyflow.flowNodes.get(flow.attributes.band ?? '');
-    if (banded && findByFlowNode(banded)?.playsBand?.(banded)) continue;
+    if (banded && findByFlowNode(nodes, banded)?.playsBand?.(banded)) continue;
     for (const end of [flow.attributes.sourceRef, flow.attributes.targetRef]) {
       const element = end ? elements[end] : undefined;
       if (!element) continue;
@@ -77,7 +77,7 @@ export function validateUnwalked(studyflow: Studyflow): ValidationIssue[] {
         issues.push({ nodeId: flow.id, message: `'${label}' is a pool no one in the page plays, so no one answers what ${flow.id} carries. ${locally}` });
       }
       const node = studyflow.flowNodes.get(element.id);
-      const screen = node && findByFlowNode(node);
+      const screen = node && findByFlowNode(nodes, node);
       if (screen && !('fallback' in screen.match) && !waitsForTime(node)) {
         issues.push({ nodeId: flow.id, message: `'${label}' is a screen, and a screen does not exchange messages along ${flow.id}. ${locally}` });
       }

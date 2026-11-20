@@ -4,7 +4,7 @@ import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
-import { registerNode } from '@runner/nodes/registry';
+import { defineNode } from '@runner/nodes/registry';
 import { viewOf } from '@runner/nodes/message/view';
 
 declare module '@runner/jobs' {
@@ -70,9 +70,9 @@ function MessageScreen({ job, session, complete }: NodeProps<MessageJob>) {
   );
 }
 
-registerNode({
+export const nodes = [defineNode({
   type: 'message',
   match: { bpmnType: 'bpmn:Participant' },
   toJob: (node) => ({ type: 'message', node, message: null }),
   Component: MessageScreen,
-});
+})];
