@@ -93,7 +93,7 @@ export function mountEditor(options: MountEditorOptions): Editor {
     canRedo: () => study.canRedo,
     open: async (text, onWarning, pastedImages) => study.load(await parseStudy(text, options.metamodel, { onWarning }), pastedImages),
     saveXML,
-    toSvg: (svg) => renderSvg(study, { ...drawing, scope: canvas.scope, ...svg }),
+    toSvg: (svg) => renderSvg(study, { ...drawing, document: options.container.ownerDocument, scope: canvas.scope, ...svg }),
     study,
     canvas,
     events: bus,

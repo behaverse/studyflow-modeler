@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { renderSvg, type Canvas, type IconDef } from '@canvas/index.ts';
+import type { Canvas, IconDef } from '@canvas/index.ts';
 import { canvasInternals } from '@canvas/Canvas.ts';
 import { CHROME } from '@canvas/render/labels.ts';
 import { LINE_HEIGHT } from '@canvas/study/text.ts';
@@ -11,7 +11,7 @@ import { metamodelOf } from '@core/model/packages';
 import { buildCatalog, getCatalog, setCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 
-import { canvasOn, graphicsOf, loadYaml, node } from './canvasHarness';
+import { canvasOn, graphicsOf, loadYaml, node, pictureOf } from './canvasHarness';
 import { loadSchemaModels, schemaPackages } from '@tests/schemas';
 
 /**
@@ -81,7 +81,7 @@ test('the resolver\'s answer decides how a type glyph is drawn, and whether at a
     const canvas = load(resolver);
     expect(iconKeys(canvas, 'Task_1'), label).toEqual(drawn ? ['UserTask'] : []);
     if (drawn) expect(graphics(canvas, 'Task_1').querySelector(drawn), label).not.toBeNull();
-    if (exported) expect(renderSvg(canvas.study, { iconResolver: resolver }), label).toContain(exported);
+    if (exported) expect(pictureOf(canvas.study, { iconResolver: resolver }), label).toContain(exported);
     // The answer is per key: the loop marker, asked for separately, is drawn whatever the type's answer was.
     expect(iconKeys(canvas, 'Task_2'), label).toContain('loop');
   }
@@ -98,7 +98,7 @@ test('a marker glyph goes through the same resolver, stamped with its key, in th
   // document opened anywhere paints the glyph.
   expect(path.namespaceURI).toBe('http://www.w3.org/2000/svg');
   expect(path.getAttribute('fill')).toBe(INK.muted);
-  expect(renderSvg(canvas.study, { iconResolver: () => GLYPH_DEF })).not.toContain('currentColor');
+  expect(pictureOf(canvas.study, { iconResolver: () => GLYPH_DEF })).not.toContain('currentColor');
 });
 
 // --- a name among the glyphs -------------------------------------------------------

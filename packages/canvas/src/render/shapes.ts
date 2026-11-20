@@ -10,7 +10,7 @@ import { isDataOperation } from '@core/model/parameters.ts';
 
 import type { SceneNode } from '@canvas/study/scene.ts';
 import { isCollapsed } from '@canvas/study/tree.ts';
-import { append, create } from '@canvas/render/svg.ts';
+import { appendNew } from '@canvas/render/svg.ts';
 
 /** The bottom-centre markers an activity draws, in BPMN's order. A pool's own marker is `participantInstances`. */
 export function activityMarkers(node: SceneNode): string[] {
@@ -63,90 +63,90 @@ export function drawEvent(parent: SVGElement, w: number, h: number, style: Shape
   const dash = dashed ? '4,3' : null;
   // An end event is the same disc as a start event, drawn with a heavy ring.
   const ring = kind === 'end' ? STROKE_WIDTH * 2.5 : STROKE_WIDTH;
-  const outer = append(parent, create('circle', {
+  const outer = appendNew(parent, 'circle', {
     cx, cy, r: kind === 'end' ? r - (ring - STROKE_WIDTH) / 2 : r,
     fill: style.fill, stroke: style.stroke, 'stroke-width': ring, 'stroke-dasharray': dash,
-  }));
+  });
   if (kind !== 'start' && kind !== 'end') {
-    append(parent, create('circle', {
+    appendNew(parent, 'circle', {
       cx, cy, r: Math.max(0, r - 4), fill: 'none', stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-dasharray': dash,
-    }));
+    });
   }
   return outer;
 }
 
 export function drawTask(parent: SVGElement, w: number, h: number, style: ShapeStyle, thick = false): SVGElement {
-  return append(parent, create('rect', {
+  return appendNew(parent, 'rect', {
     x: 0, y: 0, width: w, height: h, rx: CORNER_RADIUS, ry: CORNER_RADIUS,
     fill: style.fill, stroke: style.stroke, 'stroke-width': thick ? STROKE_WIDTH * 2 : STROKE_WIDTH,
-  }));
+  });
 }
 
 export function drawDiamond(parent: SVGElement, w: number, h: number, style: ShapeStyle): SVGElement {
   const cx = w / 2;
   const cy = h / 2;
-  return append(parent, create('polygon', {
+  return appendNew(parent, 'polygon', {
     points: `${cx},0 ${w},${cy} ${cx},${h} 0,${cy}`,
     fill: style.fill, stroke: style.stroke, 'stroke-width': STROKE_WIDTH,
     'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-  }));
+  });
 }
 
 export function drawDataObject(parent: SVGElement, w: number, h: number, style: ShapeStyle): SVGElement {
   const fold = dataObjectFold(w, h);
-  const body = append(parent, create('path', {
+  const body = appendNew(parent, 'path', {
     d: `M0,0 L${w - fold},0 L${w},${fold} L${w},${h} L0,${h} Z`,
     fill: style.fill, stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-linejoin': 'round',
-  }));
-  append(parent, create('path', {
+  });
+  appendNew(parent, 'path', {
     d: `M${w - fold},0 L${w - fold},${fold} L${w},${fold}`,
     fill: 'none', stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-linejoin': 'round',
-  }));
+  });
   return body;
 }
 
 export function drawDataStore(parent: SVGElement, w: number, h: number, style: ShapeStyle): SVGElement {
   const rx = w / 2;
   const ry = dataStoreRim(h);
-  const body = append(parent, create('path', {
+  const body = appendNew(parent, 'path', {
     d: `M0,${ry} A${rx},${ry} 0 0 0 ${w},${ry} L${w},${h - ry} A${rx},${ry} 0 0 1 0,${h - ry} Z`,
     fill: style.fill, stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-linejoin': 'round',
-  }));
-  append(parent, create('path', {
+  });
+  appendNew(parent, 'path', {
     d: `M0,${ry} A${rx},${ry} 0 0 0 ${w},${ry} A${rx},${ry} 0 0 0 0,${ry} Z`,
     fill: 'none', stroke: style.stroke, 'stroke-width': STROKE_WIDTH,
-  }));
+  });
   return body;
 }
 
 export function drawGroup(parent: SVGElement, w: number, h: number, style: ShapeStyle): SVGElement {
-  return append(parent, create('rect', {
+  return appendNew(parent, 'rect', {
     x: 0, y: 0, width: w, height: h, rx: CORNER_RADIUS, ry: CORNER_RADIUS,
     fill: 'none', stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-dasharray': '6,4',
-  }));
+  });
 }
 
 export function drawTextAnnotation(parent: SVGElement, w: number, h: number, style: ShapeStyle): SVGElement {
   const arm = Math.min(w * 0.4, 10);
-  return append(parent, create('path', {
+  return appendNew(parent, 'path', {
     d: `M${arm},0 L0,0 L0,${h} L${arm},${h}`,
     fill: 'none', stroke: style.stroke, 'stroke-width': STROKE_WIDTH, 'stroke-linejoin': 'round',
-  }));
+  });
 }
 
 /** A pasted image, whole and in its own shape however its box is drawn. */
 export function drawPastedImage(parent: SVGElement, w: number, h: number, href: string): SVGElement {
-  return append(parent, create('image', { x: 0, y: 0, width: w, height: h, href, preserveAspectRatio: 'xMidYMid meet' }));
+  return appendNew(parent, 'image', { x: 0, y: 0, width: w, height: h, href, preserveAspectRatio: 'xMidYMid meet' });
 }
 
 /** A pool: its frame and the band its name runs up; drawn `collapsed`, BPMN's black box, the frame alone. */
 export function drawParticipant(parent: SVGElement, w: number, h: number, style: ShapeStyle, collapsed = false): SVGElement {
-  const rect = append(parent, create('rect', {
+  const rect = appendNew(parent, 'rect', {
     x: 0, y: 0, width: w, height: h, rx: 4, ry: 4, fill: style.fill, stroke: style.stroke, 'stroke-width': STROKE_WIDTH,
-  }));
+  });
   if (collapsed) return rect;
   const band = Math.min(PARTICIPANT_BAND, w);
-  append(parent, create('line', { x1: band, y1: 0, x2: band, y2: h, stroke: style.stroke, 'stroke-width': STROKE_WIDTH }));
+  appendNew(parent, 'line', { x1: band, y1: 0, x2: band, y2: h, stroke: style.stroke, 'stroke-width': STROKE_WIDTH });
   return rect;
 }
 

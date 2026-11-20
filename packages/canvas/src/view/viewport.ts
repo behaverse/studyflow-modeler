@@ -25,10 +25,11 @@ type Box = { x: number; y: number; width: number; height: number };
 const MIN_SCALE = 0.05;
 const MAX_SCALE = 20;
 
-/** The host's UI scale (root font size / 16), which caps how far a fit magnifies. */
-function uiScale(): number {
-  if (typeof document === 'undefined') return 1;
-  const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+/** The UI scale of the page `doc` is (its root font size / 16), which caps how far a fit magnifies. */
+function uiScale(doc: Document): number {
+  const view = doc.defaultView;
+  if (!view) return 1;
+  const root = parseFloat(view.getComputedStyle(doc.documentElement).fontSize);
   return Number.isFinite(root) && root > 0 ? root / 16 : 1;
 }
 
@@ -196,7 +197,7 @@ export class Viewport {
     const width = Math.max(1, bounds.width);
     const height = Math.max(1, bounds.height);
     const free = this.free();
-    const scale = Math.min(free.width / (width + padding * 2), free.height / (height + padding * 2), uiScale());
+    const scale = Math.min(free.width / (width + padding * 2), free.height / (height + padding * 2), uiScale(this.root.ownerDocument));
     // The whole view at that scale, placed so the bounds sit centred in the free part.
     this.moveTo({
       x: bounds.x + width / 2 - (free.left + free.width / 2) / scale,

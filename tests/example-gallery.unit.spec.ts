@@ -50,8 +50,7 @@ test.describe('shipped examples', () => {
   });
 
   test('a YAML example\'s card draws the main canvas, with the glyphs the canvas draws', async () => {
-    installDocument();
-    const svg = drawPreview(modelOf('sklearn_pipeline'));
+    const svg = drawPreview(modelOf('sklearn_pipeline'), installDocument());
 
     expect(svg).toContain('data-element-id="select_model"');
     expect(svg).not.toContain('data-element-id="cross_validate"');

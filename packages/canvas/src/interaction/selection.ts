@@ -4,7 +4,7 @@
  */
 
 import type { Point, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
-import { append, clear, create } from '@canvas/render/svg.ts';
+import { append, appendNew, clear, create } from '@canvas/render/svg.ts';
 import type { ResizeHandle } from '@canvas/study/drag.ts';
 import { flowMiddle } from '@canvas/study/text.ts';
 
@@ -264,7 +264,7 @@ export class Selection {
       for (const [name, value] of Object.entries(attrs)) existing.setAttribute(name, String(value));
       return;
     }
-    const outline = create('rect', { class: OUTLINE_CLASS, ...attrs });
+    const outline = create(this.layer.ownerDocument, 'rect', { class: OUTLINE_CLASS, ...attrs });
     if (g.firstChild) g.insertBefore(outline, g.firstChild);
     else append(g, outline);
   }
@@ -281,21 +281,21 @@ export class Selection {
 
   private drawInsert(edge: SceneEdge): void {
     const { x, y } = flowMiddle(edge.waypoints);
-    const g = create('g', { class: 'sf-insert', 'data-overlay-for': edge.id, 'data-insert': edge.id, transform: `translate(${x}, ${y})` });
-    append(g, create('circle', { class: 'sf-insert-hit', r: INSERT_HIT_RADIUS }));
-    append(g, create('circle', { class: 'sf-insert-visual', r: INSERT_RADIUS }));
-    append(g, create('path', { class: 'sf-insert-plus', d: 'M -4 0 H 4 M 0 -4 V 4' }));
+    const g = create(this.layer.ownerDocument, 'g', { class: 'sf-insert', 'data-overlay-for': edge.id, 'data-insert': edge.id, transform: `translate(${x}, ${y})` });
+    appendNew(g, 'circle', { class: 'sf-insert-hit', r: INSERT_HIT_RADIUS });
+    appendNew(g, 'circle', { class: 'sf-insert-visual', r: INSERT_RADIUS });
+    appendNew(g, 'path', { class: 'sf-insert-plus', d: 'M -4 0 H 4 M 0 -4 V 4' });
     append(this.layer, g);
   }
 
   private drawHandles(target: Resizable): void {
     if (!this.canResize(target) || this.handlesSuppressed(target.id)) return;
-    const g = create('g', { class: 'sf-handles', 'data-overlay-for': target.id }) as SVGGElement;
+    const g = create(this.layer.ownerDocument, 'g', { class: 'sf-handles', 'data-overlay-for': target.id }) as SVGGElement;
     for (const handle of RESIZE_HANDLES) {
       const [cx, cy] = handleAnchor(target, handle);
-      const h = create('g', { class: `sf-handle sf-handle-${handle}`, 'data-handle': handle, transform: `translate(${cx}, ${cy})` });
-      append(h, create('rect', { class: 'sf-handle-visual', x: -HANDLE_SIZE / 2, y: -HANDLE_SIZE / 2, width: HANDLE_SIZE, height: HANDLE_SIZE, rx: 1.5 }));
-      append(h, create('rect', { class: 'sf-handle-hit', x: -HANDLE_HIT_SIZE / 2, y: -HANDLE_HIT_SIZE / 2, width: HANDLE_HIT_SIZE, height: HANDLE_HIT_SIZE }));
+      const h = create(this.layer.ownerDocument, 'g', { class: `sf-handle sf-handle-${handle}`, 'data-handle': handle, transform: `translate(${cx}, ${cy})` });
+      appendNew(h, 'rect', { class: 'sf-handle-visual', x: -HANDLE_SIZE / 2, y: -HANDLE_SIZE / 2, width: HANDLE_SIZE, height: HANDLE_SIZE, rx: 1.5 });
+      appendNew(h, 'rect', { class: 'sf-handle-hit', x: -HANDLE_HIT_SIZE / 2, y: -HANDLE_HIT_SIZE / 2, width: HANDLE_HIT_SIZE, height: HANDLE_HIT_SIZE });
       append(g, h);
     }
     append(this.layer, g);
@@ -303,11 +303,11 @@ export class Selection {
 
   private drawBendpoints(edge: SceneEdge): void {
     if (edge.waypoints.length < 2) return;
-    const g = create('g', { class: 'sf-bendpoints', 'data-overlay-for': edge.id }) as SVGGElement;
+    const g = create(this.layer.ownerDocument, 'g', { class: 'sf-bendpoints', 'data-overlay-for': edge.id }) as SVGGElement;
     edge.waypoints.forEach((p, index) => {
-      const point = create('g', { class: 'sf-bendpoint', 'data-waypoint': index, transform: `translate(${p.x}, ${p.y})` });
-      append(point, create('circle', { class: 'sf-bendpoint-visual', r: BENDPOINT_RADIUS }));
-      append(point, create('circle', { class: 'sf-bendpoint-hit', r: BENDPOINT_HIT_RADIUS }));
+      const point = create(this.layer.ownerDocument, 'g', { class: 'sf-bendpoint', 'data-waypoint': index, transform: `translate(${p.x}, ${p.y})` });
+      appendNew(point, 'circle', { class: 'sf-bendpoint-visual', r: BENDPOINT_RADIUS });
+      appendNew(point, 'circle', { class: 'sf-bendpoint-hit', r: BENDPOINT_HIT_RADIUS });
       append(g, point);
     });
     append(this.layer, g);

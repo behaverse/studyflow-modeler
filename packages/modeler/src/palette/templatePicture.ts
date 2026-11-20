@@ -22,7 +22,7 @@ function draw(template: string, metamodel: Metamodel): string | undefined {
   const made = study.add({ template, at: { x: 0, y: 0 } });
   const record = made.id === undefined ? undefined : study.get(made.id);
   if (!made.ok || record?.kind !== 'node') return undefined;
-  const svg = renderSvg(study, { iconResolver: resolveIcon, ...(isExpandable(record.type) ? { scope: record.id } : {}) });
+  const svg = renderSvg(study, { iconResolver: resolveIcon, document, ...(isExpandable(record.type) ? { scope: record.id } : {}) });
   return URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 }
 

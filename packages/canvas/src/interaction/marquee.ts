@@ -4,7 +4,7 @@
  */
 
 import type { Selection } from '@canvas/interaction/selection.ts';
-import { append, create, remove } from '@canvas/render/svg.ts';
+import { appendNew, remove } from '@canvas/render/svg.ts';
 import { nodesIntersecting, normalizeRect } from '@canvas/study/hit.ts';
 import type { Bounds, Point, Scene, SceneNode } from '@canvas/study/scene.ts';
 
@@ -24,7 +24,7 @@ export class Marquee {
    * selection there is. */
   draw(a: Point, b: Point, scene: Scene | undefined, scope: SceneNode | undefined, add: boolean): void {
     const rect = between(a, b);
-    if (!this.rect) this.rect = append(this.overlays, create('rect', { class: 'sf-marquee' })) as SVGRectElement;
+    if (!this.rect) this.rect = appendNew(this.overlays, 'rect', { class: 'sf-marquee' }) as SVGRectElement;
     for (const [name, value] of Object.entries(rect)) this.rect.setAttribute(name, String(value));
     if (!scene) return;
     const enclosed = nodesIntersecting(scene, rect, scope);

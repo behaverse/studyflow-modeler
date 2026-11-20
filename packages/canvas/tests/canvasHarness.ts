@@ -4,7 +4,7 @@
  * A canvas spec needs the same three things before it can assert anything: the
  * metamodel of the shipped schemas, with their catalog installed (`@tests/schemas`), a
  * DOM to mint SVG into (jsdom: a canvas draws in its container's document, and a
- * picture drawn without one in the document {@link installDocument} sets), and a
+ * picture in the document it is handed, {@link installDocument}'s through {@link pictureOf}), and a
  * pointer shim, because a `Canvas` listens for real `pointerdown`/`pointermove`/`pointerup`
  * events in screen coordinates while a test only knows diagram coordinates. Then it
  * reads what it did: a scene element by id, a drawing in the layout the study writes,
@@ -19,10 +19,9 @@
 
 import { JSDOM } from 'jsdom';
 
-import { Canvas, Study } from '@canvas/index.ts';
+import { Canvas, Study, renderSvg } from '@canvas/index.ts';
 import { canvasInternals } from '@canvas/Canvas.ts';
 import type { LabelEditing } from '@canvas/interaction/labelEditing.ts';
-import { setDocument } from '@canvas/render/svg.ts';
 import type { Rules } from '@canvas/study/rules.ts';
 import type { Scene } from '@canvas/study/scene.ts';
 import { studyInternals } from '@canvas/study/Study.ts';
@@ -33,17 +32,15 @@ import { freshMetamodel, studyModel } from '@tests/schemas';
 
 let jsdom: JSDOM | undefined;
 
-/**
- * The jsdom `Document` specs mint SVG nodes in, installed as the one a picture is drawn in
- * when nothing else says. Idempotent: one document backs every spec in a worker, and calling
- * it again re-points the global at that document, so a spec that installs its own DOM cannot
- * strand a later one.
- */
+/** The jsdom `Document` specs mint SVG nodes in: one backs every spec in a worker. */
 export function installDocument(): Document {
   jsdom ??= new JSDOM('<!doctype html><html><body></body></html>');
-  const doc = jsdom.window.document as unknown as Document;
-  setDocument(doc);
-  return doc;
+  return jsdom.window.document as unknown as Document;
+}
+
+/** A picture of `study`, minted in the specs' document. */
+export function pictureOf(study: Study, options: Omit<Parameters<typeof renderSvg>[1], 'document'> = {}): string {
+  return renderSvg(study, { ...options, document: installDocument() });
 }
 
 /** A fixture's canvas, in the shape every spec uses. */

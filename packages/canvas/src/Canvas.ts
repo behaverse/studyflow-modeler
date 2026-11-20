@@ -23,7 +23,7 @@ import { shapeOf } from '@canvas/study/templates.ts';
 import { boundsOf, isCollapsed, isHidden, zRankOf } from '@canvas/study/tree.ts';
 import { categoryOf, isExpandable } from '@core/document/outline.ts';
 import { edgeDashArray, ensureArrowMarkers, markerEndFor, previewEdge, Renderer, type RendererOptions } from '@canvas/render/renderer.ts';
-import { append, create, remove, setDocument, translation } from '@canvas/render/svg.ts';
+import { append, create, remove, translation } from '@canvas/render/svg.ts';
 import { routableEnd, routeFor } from '@canvas/study/orthogonal.ts';
 import { CONNECTION, type RuleElement, type Rules } from '@canvas/study/rules.ts';
 import { Layers } from '@canvas/view/layers.ts';
@@ -149,8 +149,7 @@ export class Canvas {
     this.study = study;
     this.snapToGrid = options.snapToGrid ?? true;
     this.isEditable = options.editable ?? true;
-    setDocument(container.ownerDocument);
-    this.root = create('svg', { class: 'sf-canvas', width: '100%', height: '100%', preserveAspectRatio: 'xMidYMid meet' }) as SVGSVGElement;
+    this.root = create(container.ownerDocument, 'svg', { class: 'sf-canvas', width: '100%', height: '100%', preserveAspectRatio: 'xMidYMid meet' }) as SVGSVGElement;
     this.root.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     append(this.container, this.root);
     injectCanvasStyles(container.ownerDocument);
@@ -165,7 +164,7 @@ export class Canvas {
       });
       this.resizeObserver.observe(this.container);
     }
-    this.renderer = new Renderer(options);
+    this.renderer = new Renderer(container.ownerDocument, options);
     this.rules = studyInternals(study).rules;
     this.selectionSet = new Selection({
       layer: this.layers.getLayer('selection'),
@@ -521,7 +520,7 @@ export class Canvas {
   layer(name: string, index = 0): SVGGElement {
     let layer = this.customLayers.get(name);
     if (!layer) {
-      layer = create('g', { class: `sf-layer sf-layer-${name}`, 'data-layer': name }) as SVGGElement;
+      layer = create(this.root.ownerDocument, 'g', { class: `sf-layer sf-layer-${name}`, 'data-layer': name }) as SVGGElement;
       this.customLayers.set(name, layer);
     }
     if (!layer.parentNode) this.layers.attachCustom(layer, index);
@@ -850,11 +849,11 @@ export class Canvas {
     const prototype = prototypeOf(shape, draftOf(this.scene.model, shape));
     if (!this.rules.canAppendType(source, prototype.type)) return undefined;
     const bounds = boundsFor(prototype, appendSpot(this.scene, source, prototype, prototype.type));
-    const preview = create('g', { class: 'sf-preview sf-append-preview' }) as SVGGElement;
+    const preview = create(this.root.ownerDocument, 'g', { class: 'sf-preview sf-append-preview' }) as SVGGElement;
     const probe: RuleElement = { type: prototype.type, element: prototype.element, parent: source.parent };
     const spec = this.rules.canConnect(source, probe);
     const type = spec ? spec.type : CONNECTION.sequenceFlow;
-    const line = previewEdge(routeFor(type, routableEnd(source), { ...bounds, type: prototype.type }), 'sf-append-preview-line', {
+    const line = previewEdge(this.root.ownerDocument, routeFor(type, routableEnd(source), { ...bounds, type: prototype.type }), 'sf-append-preview-line', {
       dash: edgeDashArray(type),
       markerEnd: markerEndFor(type),
     });

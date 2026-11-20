@@ -162,14 +162,14 @@ export class Connect {
   private drawPreview(points: readonly Point[], status: Status, type?: string): void {
     remove(this.preview);
     this.preview = undefined;
-    const line = previewEdge(points, 'sf-connect-preview-line', {
+    const line = previewEdge(this.options.layer.ownerDocument, points, 'sf-connect-preview-line', {
       dash: status === 'ok' ? null : '4,3',
       markerEnd: status === 'ok' ? markerEndFor(type ?? CONNECTION.sequenceFlow) : null,
       markerStart: status === 'ok' ? markerStartFor(type ?? CONNECTION.sequenceFlow) : null,
     });
     this.setRootStatus(status);
     if (!line) return;
-    this.preview = svgCreate('g', { class: 'sf-preview sf-connect-preview', 'data-status': status }) as SVGGElement;
+    this.preview = svgCreate(this.options.layer.ownerDocument, 'g', { class: 'sf-preview sf-connect-preview', 'data-status': status }) as SVGGElement;
     append(this.preview, line);
     append(this.options.layer, this.preview);
   }

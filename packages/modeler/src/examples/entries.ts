@@ -79,6 +79,6 @@ function card(entry: ExampleEntry, yaml: string, metamodel: Metamodel): ExampleE
     return undefined;
   }
   const metadata = exampleMetadata(model, entry.title);
-  const svg = drawPreview(model);
+  const svg = drawPreview(model, document);
   return { ...entry, ...metadata, thumb: URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })) };
 }

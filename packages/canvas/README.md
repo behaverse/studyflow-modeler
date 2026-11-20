@@ -42,7 +42,7 @@ A view also draws two links the file does not hold, worked out from what it show
 
 ## renderSvg
 
-`renderSvg(study, { scope, document, iconResolver })` is a picture of what a view drilled into `scope` shows, framed on it, with none of the editor's chrome: a gallery card, an export. Outside a browser, hand it a `document` (jsdom's).
+`renderSvg(study, { document, scope, iconResolver })` is a picture of what a view drilled into `scope` shows, framed on it, with none of the editor's chrome: a gallery card, an export. It is minted in the `document` it is handed: the page's, or jsdom's outside a browser.
 
 ## The element
 

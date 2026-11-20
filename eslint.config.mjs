@@ -32,6 +32,13 @@ const SIDE_EFFECT_IMPORT = {
   message: 'An import that names nothing runs a module for its side effects. Export what the importer needs, and import that.',
 };
 
+// A module keeps no state of its own: what changes is a field of the object that owns it, or an argument. (A `WeakMap`
+// keyed by an argument, a memo, is a `const`.)
+const MODULE_STATE = {
+  selector: 'Program > VariableDeclaration[kind="let"], Program > ExportNamedDeclaration > VariableDeclaration[kind="let"]',
+  message: 'A module holds no state: make it a field of the object that owns it, or pass it in.',
+};
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -90,6 +97,15 @@ export default [
           { group: ['@modeler/*'], message: 'runner/ may not import from modeler/. Move shared code into packages/core/.' },
         ],
       }],
+    },
+  },
+
+  // The canvas draws in the document it is handed: a view in its container's, a picture in the one `renderSvg` is
+  // given. So two pages (a frame, jsdom beside a browser) never share one.
+  {
+    files: ['packages/canvas/src/**/*.ts'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'document', message: 'The canvas draws in the document it is handed: a container\'s `ownerDocument`, or the one a picture is given.' }],
     },
   },
 
@@ -171,6 +187,10 @@ export default [
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT] },
+  },
+  {
+    files: ['packages/canvas/src/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],

@@ -54,7 +54,7 @@ import {
   type EventKind,
   type ShapeStyle,
 } from '@canvas/render/shapes.ts';
-import { append, attr, create, group, remove } from '@canvas/render/svg.ts';
+import { append, appendNew, attr, create, group, remove } from '@canvas/render/svg.ts';
 import { INK } from '@canvas/view/theme.ts';
 
 const THICK_ACTIVITY = new Set<string>([BPMN.CallActivity, 'bpmn:Transaction']);
@@ -187,8 +187,11 @@ export class Renderer {
   private drawingScene = false;
   /** The groups of the links drawn last that the file does not hold. */
   private implied: SVGGElement[] = [];
+  /** The document it draws in: what it mints before it has a parent to draw it into. */
+  private readonly doc: Document;
 
-  constructor(options: RendererOptions = {}) {
+  constructor(doc: Document, options: RendererOptions = {}) {
+    this.doc = doc;
     this.iconResolver = options.iconResolver;
   }
 
@@ -237,7 +240,7 @@ export class Renderer {
   drawImplied(layer: SVGElement): void {
     for (const g of this.implied) remove(g);
     const ranked = (this.scene ? impliedLinks(this.scene, this.scope) : [])
-      .map((link) => ({ g: drawImpliedLink(link), rank: 2 * Math.max(depthOf(link.source), depthOf(link.target)) }))
+      .map((link) => ({ g: drawImpliedLink(this.doc, link), rank: 2 * Math.max(depthOf(link.source), depthOf(link.target)) }))
       .sort((a, b) => a.rank - b.rank);
     // The layer is in paint order, so one pass puts each link before the first group that paints above it.
     let next = 0;
@@ -290,7 +293,7 @@ export class Renderer {
   }
 
   drawShape(node: SceneNode): SVGGElement {
-    const g = group(node.x, node.y, {
+    const g = group(this.doc, node.x, node.y, {
       class: 'sf-shape',
       'data-element-id': node.id,
       'data-element-type': node.type,
@@ -329,7 +332,7 @@ export class Renderer {
           this.drawChoreography(g, node, style, name);
           const band = choreographyBandHeight(node.height);
           const middle = { ...node, height: node.height - 2 * band } as SceneNode;
-          const inner = append(g, group(0, band));
+          const inner = append(g, group(this.doc, 0, band));
           this.drawTypeGlyph(inner, middle, iconColor, style.stroke, isOneRow(middle, name, this.glyphReach(node)));
           this.drawOverlayIcons(g, node, iconColor);
         } else {
@@ -378,13 +381,13 @@ export class Renderer {
   }
 
   drawEdge(edge: SceneEdge): SVGGElement {
-    const g = group(0, 0, {
+    const g = group(this.doc, 0, 0, {
       class: 'sf-connection',
       'data-element-id': edge.id,
       'data-element-type': edge.type,
       display: isHidden(edge, this.scope) ? 'none' : null,
     });
-    append(g, linePath('sf-connection-line', edge.type, edge.waypoints, edge.stroke, {
+    append(g, linePath(this.doc, 'sf-connection-line', edge.type, edge.waypoints, edge.stroke, {
       jumps: this.drawingScene ? [] : this.jumpsOf(edge), element: edge.element, isDefault: isDefaultFlow(edge),
     }));
     return g;
@@ -441,7 +444,7 @@ export class Renderer {
   }
 
   drawLabelElement(label: SceneLabel): SVGGElement {
-    const g = drawLabel(label, this.nameOf(label.element), label.owner.stroke ?? INK.muted);
+    const g = drawLabel(this.doc, label, this.nameOf(label.element), label.owner.stroke ?? INK.muted);
     if (isHidden(label, this.scope)) g.setAttribute('display', 'none');
     return g;
   }
@@ -561,7 +564,7 @@ export class Renderer {
       return;
     }
     const line = (d: string): void => {
-      append(g, create('path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round' }));
+      appendNew(g, 'path', { d, fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linecap': 'round' });
     };
     switch (node.type) {
       case BPMN.ExclusiveGateway:
@@ -571,14 +574,14 @@ export class Renderer {
         line(`M${cx - 8},${cy} L${cx + 8},${cy} M${cx},${cy - 8} L${cx},${cy + 8}`);
         break;
       case BPMN.InclusiveGateway:
-        append(g, create('circle', { cx, cy, r: 8, fill: 'none', stroke: color, 'stroke-width': 2 }));
+        appendNew(g, 'circle', { cx, cy, r: 8, fill: 'none', stroke: color, 'stroke-width': 2 });
         break;
       case BPMN.ComplexGateway:
         line(`M${cx - 7},${cy} L${cx + 7},${cy} M${cx},${cy - 7} L${cx},${cy + 7} M${cx - 5},${cy - 5} L${cx + 5},${cy + 5} M${cx + 5},${cy - 5} L${cx - 5},${cy + 5}`);
         break;
       case BPMN.EventBasedGateway:
-        append(g, create('circle', { cx, cy, r: 9, fill: 'none', stroke: color, 'stroke-width': 1.5 }));
-        append(g, create('circle', { cx, cy, r: 6, fill: 'none', stroke: color, 'stroke-width': 1.5 }));
+        appendNew(g, 'circle', { cx, cy, r: 9, fill: 'none', stroke: color, 'stroke-width': 1.5 });
+        appendNew(g, 'circle', { cx, cy, r: 6, fill: 'none', stroke: color, 'stroke-width': 1.5 });
         break;
       default:
         break;
@@ -611,7 +614,7 @@ export class Renderer {
     const centre = Math.min(PARTICIPANT_BAND, node.width) / 2;
     const y = node.height - MARKER_SIZE - LINE_HEIGHT - BAND_MARKER_GAP;
     drawIcon(g, 'parallel', centre - MARKER_SIZE / 2, y, MARKER_SIZE, color, this.iconResolver, node.element);
-    append(g, textLine(`×${instances}`, centre, y + MARKER_SIZE + LINE_HEIGHT / 2,
+    append(g, textLine(this.doc, `×${instances}`, centre, y + MARKER_SIZE + LINE_HEIGHT / 2,
       { fontSize: FONT.band, color: inkOf(node), weight: WEIGHT.internal }));
     return MARKER_SIZE + LINE_HEIGHT + 2 * BAND_MARKER_GAP;
   }
@@ -625,7 +628,7 @@ export class Renderer {
     const x = (node.width - width) / 2;
     const y = node.height - MARKER_SIZE - BAND_MARKER_GAP;
     drawIcon(g, 'parallel', x, y, MARKER_SIZE, color, this.iconResolver, node.element);
-    append(g, textLine(count, x + width - textWidth(count, FONT.band) / 2, y + MARKER_SIZE / 2,
+    append(g, textLine(this.doc, count, x + width - textWidth(count, FONT.band) / 2, y + MARKER_SIZE / 2,
       { fontSize: FONT.band, color: inkOf(node), weight: WEIGHT.internal }));
   }
 
@@ -642,7 +645,7 @@ export class Renderer {
     const lines = wrap(content, width + 8, FONT.annotation, 20);
     const at = alignedX(ANNOTATION_PADDING, width, node.font?.align ?? 'left');
     const style = styled({ fontSize: FONT.annotation, color, anchor: at.anchor, family: NOTE_FONT }, node.font);
-    lines.forEach((line, i) => append(g, textLine(line, at.x, ANNOTATION_PADDING + (i + 0.5) * LINE_HEIGHT, style)));
+    lines.forEach((line, i) => append(g, textLine(this.doc, line, at.x, ANNOTATION_PADDING + (i + 0.5) * LINE_HEIGHT, style)));
   }
 
   /** The name, rotated up the title band and centred in the length the band's marker leaves it. */
@@ -651,7 +654,7 @@ export class Renderer {
     const x = PARTICIPANT_BAND / 2;
     const room = node.height - markerRoom;
     const y = room / 2;
-    const text = textLine(markerRoom > 0 ? fit(name, room, FONT.internal) : name, x, y,
+    const text = textLine(this.doc, markerRoom > 0 ? fit(name, room, FONT.internal) : name, x, y,
       styled({ fontSize: FONT.internal, color, weight: WEIGHT.internal }, node.font));
     attr(text, { transform: `rotate(-90, ${x}, ${y})`, 'dominant-baseline': 'central' });
     append(g, text);
@@ -667,31 +670,31 @@ export class Renderer {
     const topFill = bands.initiator === 'top' ? INK.fill : receivingFill;
     const bottomFill = bands.initiator === 'bottom' ? INK.fill : receivingFill;
 
-    append(g, create('rect', { x: 0, y: 0, rx: CORNER_RADIUS, ry: CORNER_RADIUS, width, height, fill, stroke: 'none' }));
-    append(g, create('path', { d: bandPath(width, bandHeight, height, 'top'), fill: topFill, stroke: 'none', 'data-band': 'top' }));
-    append(g, create('path', { d: bandPath(width, bandHeight, height, 'bottom'), fill: bottomFill, stroke: 'none', 'data-band': 'bottom' }));
+    appendNew(g, 'rect', { x: 0, y: 0, rx: CORNER_RADIUS, ry: CORNER_RADIUS, width, height, fill, stroke: 'none' });
+    appendNew(g, 'path', { d: bandPath(width, bandHeight, height, 'top'), fill: topFill, stroke: 'none', 'data-band': 'top' });
+    appendNew(g, 'path', { d: bandPath(width, bandHeight, height, 'bottom'), fill: bottomFill, stroke: 'none', 'data-band': 'bottom' });
     for (const y of [bandHeight, height - bandHeight]) {
-      append(g, create('line', { x1: 0, y1: y, x2: width, y2: y, stroke, 'stroke-width': 1 }));
+      appendNew(g, 'line', { x1: 0, y1: y, x2: width, y2: y, stroke, 'stroke-width': 1 });
     }
-    append(g, create('rect', {
+    appendNew(g, 'rect', {
       x: 0, y: 0, rx: CORNER_RADIUS, ry: CORNER_RADIUS, width, height, fill: 'none', stroke, 'stroke-width': STROKE_WIDTH,
-    }));
+    });
     // The names on the bands are the task's text too, so its stroke and font paint them as they paint its name.
     drawBandText(g, bands.top, width / 2, bandHeight / 2, width, inkOf(node), FONT.band, WEIGHT.external, node.font);
     drawBandText(g, bands.bottom, width / 2, height - bandHeight / 2, width, inkOf(node), FONT.band, WEIGHT.external, node.font);
     if (name) {
-      const inner = append(g, group(0, bandHeight));
+      const inner = append(g, group(this.doc, 0, bandHeight));
       drawInternalLabel(inner, { ...node, height: height - 2 * bandHeight } as SceneNode, name, inkOf(node), this.glyphReach(node));
     }
   }
 }
 
-/** The line a flow of `type` is drawn as along `waypoints`: its dashes and markers, hopping `jumps`. */
+/** The line a flow of `type` is drawn as along `waypoints`, minted in `doc`: its dashes and markers, hopping `jumps`. */
 function linePath(
-  cssClass: string, type: string, waypoints: readonly Point[], stroke: string | undefined,
+  doc: Document, cssClass: string, type: string, waypoints: readonly Point[], stroke: string | undefined,
   { jumps = [], element, isDefault = false }: { jumps?: readonly (readonly Span[])[]; element?: Element; isDefault?: boolean } = {},
 ): SVGPathElement {
-  return create('path', {
+  return create(doc, 'path', {
     class: cssClass,
     d: roundedPathData(waypoints, EDGE_CORNER_RADIUS, jumps),
     'data-waypoints': waypoints.map((p) => `${p.x},${p.y}`).join(' '),
@@ -710,9 +713,9 @@ function linePath(
  * A link the file does not hold: the line of the flow it stands for, joining the ends it names, with no id and out of
  * the pointer's way.
  */
-function drawImpliedLink(link: ImpliedLink): SVGGElement {
-  const g = group(0, 0, { class: 'sf-implied', 'data-source': link.source.id, 'data-target': link.target.id, 'pointer-events': 'none' });
-  append(g, linePath('sf-implied-line', link.type, link.waypoints, link.stroke));
+function drawImpliedLink(doc: Document, link: ImpliedLink): SVGGElement {
+  const g = group(doc, 0, 0, { class: 'sf-implied', 'data-source': link.source.id, 'data-target': link.target.id, 'pointer-events': 'none' });
+  append(g, linePath(doc, 'sf-implied-line', link.type, link.waypoints, link.stroke));
   return g;
 }
 
@@ -794,30 +797,31 @@ export function markerStartFor(type: string, isDefault = false): string | null {
 
 export function ensureArrowMarkers(defs: SVGDefsElement): void {
   if (defs.querySelector('#sf-arrow-sequence')) return;
-  defs.appendChild(makeArrow('sf-arrow-sequence', true));
-  defs.appendChild(makeArrow('sf-arrow-message', false));
-  defs.appendChild(makeArrow('sf-arrow-open', false));
-  const slash = marker('sf-marker-default', 0, 5);
-  append(slash, create('path', { d: 'M3,2 L7,8', fill: 'none', stroke: 'context-stroke', 'stroke-width': 1.5 }));
+  const doc = defs.ownerDocument;
+  defs.appendChild(makeArrow(doc, 'sf-arrow-sequence', true));
+  defs.appendChild(makeArrow(doc, 'sf-arrow-message', false));
+  defs.appendChild(makeArrow(doc, 'sf-arrow-open', false));
+  const slash = marker(doc, 'sf-marker-default', 0, 5);
+  appendNew(slash, 'path', { d: 'M3,2 L7,8', fill: 'none', stroke: 'context-stroke', 'stroke-width': 1.5 });
   defs.appendChild(slash);
   // BPMN's message flow starts with a hollow circle. Its paint is an attribute, like every other colour the
   // renderer draws: an exported SVG carries no stylesheet, and a CSS variable there would fill it black.
-  const circle = marker('sf-marker-message-start', 1.5, 5);
-  append(circle, create('circle', { cx: 5, cy: 5, r: 3, fill: INK.fill, stroke: 'context-stroke', 'stroke-width': 1 }));
+  const circle = marker(doc, 'sf-marker-message-start', 1.5, 5);
+  appendNew(circle, 'circle', { cx: 5, cy: 5, r: 3, fill: INK.fill, stroke: 'context-stroke', 'stroke-width': 1 });
   defs.appendChild(circle);
 }
 
-function marker(id: string, refX: number, refY: number): SVGMarkerElement {
-  return create('marker', {
+function marker(doc: Document, id: string, refX: number, refY: number): SVGMarkerElement {
+  return create(doc, 'marker', {
     id, markerWidth: 10, markerHeight: 10, refX, refY, orient: 'auto', markerUnits: 'userSpaceOnUse',
   }) as SVGMarkerElement;
 }
 
-function makeArrow(id: string, filled: boolean): SVGMarkerElement {
-  const m = marker(id, 8, 5);
-  append(m, create('path', {
+function makeArrow(doc: Document, id: string, filled: boolean): SVGMarkerElement {
+  const m = marker(doc, id, 8, 5);
+  appendNew(m, 'path', {
     d: 'M1,2 L9,5 L1,8 Z', fill: filled ? 'context-stroke' : 'none', stroke: 'context-stroke', 'stroke-width': 1, 'stroke-linejoin': 'round',
-  }));
+  });
   return m;
 }
 
@@ -827,10 +831,10 @@ export interface PreviewStyle {
   markerStart?: string | null;
 }
 
-/** A transient line for a gesture preview, or `undefined` when `points` is not a line. */
-export function previewEdge(points: readonly Point[], cssClass: string, style: PreviewStyle = {}): SVGPathElement | undefined {
+/** A transient line for a gesture preview, minted in `doc`, or `undefined` when `points` is not a line. */
+export function previewEdge(doc: Document, points: readonly Point[], cssClass: string, style: PreviewStyle = {}): SVGPathElement | undefined {
   if (points.length < 2) return undefined;
-  return create('path', {
+  return create(doc, 'path', {
     class: `sf-preview-line ${cssClass}`,
     d: roundedPathData(points),
     'data-waypoints': points.map((p) => `${p.x},${p.y}`).join(' '),

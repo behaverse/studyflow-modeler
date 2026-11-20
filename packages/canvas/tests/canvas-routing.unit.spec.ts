@@ -13,7 +13,7 @@ import {
 } from '@canvas/study/orthogonal.ts';
 import type { Point } from '@canvas/study/scene.ts';
 
-import { centre, click, dragBy, edge, installDocument, loadYaml, node, sceneOf, type Loaded } from './canvasHarness';
+import { centre, click, dragBy, edge, loadYaml, node, sceneOf, type Loaded } from './canvasHarness';
 
 /**
  * Routing and docking. `route()` draws an orthogonal path of at most five points
@@ -22,8 +22,6 @@ import { centre, click, dragBy, edge, installDocument, loadYaml, node, sceneOf, 
  * rectangle for the rest, never the centre and never outside. The geometry takes plain
  * bounds (`SceneNode` satisfies them), so most of this needs no document.
  */
-
-installDocument();
 
 // --- shape fixtures ----------------------------------------------------------
 

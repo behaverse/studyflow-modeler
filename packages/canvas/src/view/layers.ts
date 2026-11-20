@@ -1,6 +1,6 @@
 /** The `<g>` layer stack inside the root: elements, overlays, selection, then host layers on top. */
 
-import { append, create, remove } from '@canvas/render/svg.ts';
+import { append, appendNew, remove } from '@canvas/render/svg.ts';
 
 const LAYER_ORDER = ['elements', 'overlays', 'selection'] as const;
 export type LayerName = (typeof LAYER_ORDER)[number];
@@ -15,9 +15,9 @@ export class Layers {
 
   constructor(root: SVGSVGElement) {
     this.root = root;
-    this.defs = append(root, create('defs')) as SVGDefsElement;
+    this.defs = appendNew(root, 'defs') as SVGDefsElement;
     for (const name of LAYER_ORDER) {
-      const g = append(root, create('g', { class: `sf-layer sf-layer-${name}`, 'data-layer': name })) as SVGGElement;
+      const g = appendNew(root, 'g', { class: `sf-layer sf-layer-${name}`, 'data-layer': name }) as SVGGElement;
       this.layers.set(name, g);
     }
   }

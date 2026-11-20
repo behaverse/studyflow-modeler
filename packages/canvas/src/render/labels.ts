@@ -59,8 +59,9 @@ export function alignedX(x: number, width: number, align: TextAlign): { x: numbe
   return { x: x + width / 2, anchor: 'middle' };
 }
 
-export function textLine(content: string, x: number, y: number, style: TextStyle): SVGTextElement {
-  const el = create('text', {
+/** One line of text at `(x, y)`, minted in `doc`. */
+export function textLine(doc: Document, content: string, x: number, y: number, style: TextStyle): SVGTextElement {
+  const el = create(doc, 'text', {
     class: LABEL_CLASS,
     x,
     y,
@@ -85,7 +86,7 @@ function drawLines(
   firstY: number,
   style: TextStyle,
 ): void {
-  lines.forEach((line, i) => append(container, textLine(line, x, firstY + i * LINE_HEIGHT, style)));
+  lines.forEach((line, i) => append(container, textLine(container.ownerDocument, line, x, firstY + i * LINE_HEIGHT, style)));
 }
 
 // --- internal labels (drawn inside the shape) --------------------------------
@@ -206,9 +207,9 @@ function labelLines(label: Pick<SceneLabel, 'width'>, name: string): string[] {
 
 const LABEL_ELEMENT_CLASS = 'sf-external-label';
 
-/** Draw a label element's `<g>`, translated to its box, text centred inside. */
-export function drawLabel(label: SceneLabel, name: string, color: string): SVGGElement {
-  const g = create('g', {
+/** Draw a label element's `<g>` in `doc`, translated to its box, text centred inside. */
+export function drawLabel(doc: Document, label: SceneLabel, name: string, color: string): SVGGElement {
+  const g = create(doc, 'g', {
     class: LABEL_ELEMENT_CLASS,
     'data-element-id': label.id,
     'data-element-type': label.type,
@@ -236,5 +237,5 @@ export function drawBandText(
   font?: Font,
 ): void {
   if (!content) return;
-  append(container, textLine(fit(content, maxWidth, fontSize), cx, cy, styled({ fontSize, color, weight }, font)));
+  append(container, textLine(container.ownerDocument, fit(content, maxWidth, fontSize), cx, cy, styled({ fontSize, color, weight }, font)));
 }

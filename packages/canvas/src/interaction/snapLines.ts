@@ -4,7 +4,7 @@
  */
 
 import type { GridAxes, Movable } from '@canvas/study/drag.ts';
-import { append, create, remove } from '@canvas/render/svg.ts';
+import { appendNew, remove } from '@canvas/render/svg.ts';
 import type { Bounds, Point, Scene, SceneNode } from '@canvas/study/scene.ts';
 import { collectSnapTargets, snapMove, snapPoint, type SnapTargets } from '@canvas/interaction/snapping.ts';
 import type { Viewport } from '@canvas/view/viewport.ts';
@@ -85,10 +85,10 @@ export class SnapLines {
       return;
     }
     const box = this.viewport.getViewbox();
-    if (!this.lines) this.lines = append(this.overlays, create('g', { class: 'sf-snap-lines' })) as SVGGElement;
+    if (!this.lines) this.lines = appendNew(this.overlays, 'g', { class: 'sf-snap-lines' }) as SVGGElement;
     while (this.lines.firstChild) this.lines.removeChild(this.lines.firstChild);
-    if (x !== undefined) append(this.lines, create('line', { class: 'sf-snap-line', x1: x, y1: box.y, x2: x, y2: box.y + box.height }));
-    if (y !== undefined) append(this.lines, create('line', { class: 'sf-snap-line', x1: box.x, y1: y, x2: box.x + box.width, y2: y }));
+    if (x !== undefined) appendNew(this.lines, 'line', { class: 'sf-snap-line', x1: x, y1: box.y, x2: x, y2: box.y + box.height });
+    if (y !== undefined) appendNew(this.lines, 'line', { class: 'sf-snap-line', x1: box.x, y1: y, x2: box.x + box.width, y2: y });
   }
 
   private hide(): void {

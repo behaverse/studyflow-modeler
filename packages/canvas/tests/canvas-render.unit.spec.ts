@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { renderSvg, type Canvas } from '@canvas/index.ts';
+import type { Canvas } from '@canvas/index.ts';
 import { INK } from '@canvas/view/theme.ts';
 import { BPMN } from '@core/constants.ts';
 import { xmlToStudy } from '@core/document';
@@ -9,7 +9,7 @@ import { edgeDashArray } from '@canvas/render/renderer.ts';
 import { LINE_HEIGHT } from '@canvas/study/text.ts';
 import { choreographyBandHeight, PARTICIPANT_BAND } from '@core/document/outline.ts';
 
-import { boundsOf, canvasOn, edge, graphicsOf, hitAt, installDocument, loadCanvas, loadYaml, node, svgOf, waypointsOf } from './canvasHarness';
+import { boundsOf, canvasOn, edge, graphicsOf, hitAt, loadCanvas, loadYaml, node, pictureOf, svgOf, waypointsOf } from './canvasHarness';
 import { freshMetamodel, studyModel } from '@tests/schemas';
 import { exampleNames, exampleXml } from '@tests/utils';
 
@@ -19,10 +19,6 @@ import { exampleNames, exampleXml } from '@tests/utils';
  * connection path per `BPMNEdge` through its `di:waypoint`. The tests after that pin
  * what a type draws that its DI does not say.
  */
-
-// A single jsdom document backs every render; the canvas is presentation-agnostic
-// and only needs a DOM to mint SVG nodes into.
-installDocument();
 
 /** The point a path's opening `M` names. */
 function pathStart(d: string): { x: number; y: number } {
@@ -64,7 +60,7 @@ for (const name of exampleNames) {
     // (a) A full render, and a picture of it, do not throw.
     const warnings: string[] = [];
     const canvas = canvasOn(model, { onWarning: (w: string) => warnings.push(w) });
-    const svg = renderSvg(canvas.study);
+    const svg = pictureOf(canvas.study);
     expect(svg, `${name}: produces an SVG string`).toContain('<svg');
     expect(svg.length, `${name}: SVG is non-empty`).toBeGreaterThan(0);
 
@@ -548,7 +544,7 @@ test('a drawn label shows the run state its placeholders name; the model keeps t
   expect(model.get('Tally_Ref')!.name).toBeUndefined();
 
   // A picture shows what the view shows (the caption wraps after its first word).
-  expect(renderSvg(canvas.study)).toContain('>(n=3)</text>');
+  expect(pictureOf(canvas.study)).toContain('>(n=3)</text>');
 });
 
 /**
@@ -710,10 +706,10 @@ test('a picture draws what a view shows: an expanded container\'s contents, a co
   const { canvas } = loadYaml(SUBPROCESS_YAML);
   const drawn = (svg: string): string[] => [...svg.matchAll(/data-element-id="([^"]+)"/g)].map(([, id]) => id).sort();
 
-  expect(drawn(renderSvg(canvas.study))).toEqual(
+  expect(drawn(pictureOf(canvas.study))).toEqual(
     ['Collapsed', 'Expanded', 'First', 'Inner_Flow', 'Into_Expanded', 'Record', 'Record_label', 'Second', 'Start', 'Writes'],
   );
-  expect(drawn(renderSvg(canvas.study, { scope: 'Collapsed' }))).toEqual(['Hidden']);
+  expect(drawn(pictureOf(canvas.study, { scope: 'Collapsed' }))).toEqual(['Hidden']);
 });
 
 /** A resolver that answers every marker key, so markers draw as real SVG. */
@@ -974,7 +970,7 @@ test('an association to a step inside a closed sub-process is drawn to the sub-p
   const { canvas } = loadYaml(CLOSED_YAML);
   const drawn = ['Battery -> Trials', 'Settings -> Battery'];
   expect(linksIn(svgOf(canvas))).toEqual(drawn);
-  expect(linksIn(renderSvg(canvas.study)), 'a picture draws them too').toEqual(drawn);
+  expect(linksIn(pictureOf(canvas.study)), 'a picture draws them too').toEqual(drawn);
   // Nothing the study holds: its flows are the file's, and the pointer finds nothing on a link.
   expect(canvas.study.list({ kind: 'edge' }).map(({ id }) => id).sort()).toEqual(['First_Reads', 'Second_Reads', 'Second_Writes']);
   const [from, to] = linkLine(canvas, 'Settings', 'Battery').getAttribute('data-waypoints')!.split(' ').map((point) => point.split(',').map(Number));

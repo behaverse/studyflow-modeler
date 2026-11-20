@@ -1,44 +1,14 @@
 /**
- * Tiny SVG DOM helpers, so the canvas needs no rendering dependency: `create`, `attr`,
+ * Tiny SVG DOM helpers, so the canvas needs no rendering dependency: `create`, `appendNew`, `attr`,
  * `append`, `transform`, `clear` and `remove` cover everything the drawers do.
  *
  * SVG elements must be created in the SVG namespace; `foreignObject` children live
- * in the HTML namespace. The active {@link Document} defaults to the global one; a
- * canvas sets its container's ({@link setDocument}), and `renderSvg` the one it is
- * handed ({@link withDocument}). No other browser-only global is touched at module load.
+ * in the HTML namespace. An element is minted in the {@link Document} it will be drawn in, which the caller hands
+ * over: `appendNew` takes it from the parent, `create` is told. No module keeps a current one, so two canvases in two
+ * documents (a page and its iframe, a browser's and jsdom's) never mint in each other's.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-
-let activeDoc: Document | undefined =
-  typeof document !== 'undefined' ? document : undefined;
-
-/** Override the {@link Document} used to mint elements (for a non-global DOM). */
-export function setDocument(doc: Document): void {
-  activeDoc = doc;
-}
-
-/** Mint elements in `doc` while `draw` runs, then go back to the document before. */
-export function withDocument<T>(doc: Document, draw: () => T): T {
-  const before = activeDoc;
-  activeDoc = doc;
-  try {
-    return draw();
-  } finally {
-    activeDoc = before;
-  }
-}
-
-/** The {@link Document} used to mint elements; throws with a clear hint if none is set. */
-export function ownerDocument(): Document {
-  if (!activeDoc) {
-    throw new Error(
-      '@behaverse/studyflow-canvas: no DOM Document available. '
-        + 'Run in a DOM environment, or hand renderSvg a document.',
-    );
-  }
-  return activeDoc;
-}
 
 /** Attribute values accepted by {@link attr}; numbers are stringified. */
 export type AttrValue = string | number | boolean | null | undefined;
@@ -55,23 +25,36 @@ export function attr<E extends Element>(element: E, attrs: Record<string, AttrVa
   return element;
 }
 
-/** Create an SVG element of `name`, optionally applying `attrs`. */
+/** Create an SVG element of `name` in `doc`, optionally applying `attrs`: one that is not drawn into its parent yet. */
 export function create<K extends keyof SVGElementTagNameMap>(
+  doc: Document,
   name: K,
   attrs?: Record<string, AttrValue>,
 ): SVGElementTagNameMap[K];
-export function create(name: string, attrs?: Record<string, AttrValue>): SVGElement;
-export function create(name: string, attrs?: Record<string, AttrValue>): SVGElement {
-  const element = ownerDocument().createElementNS(SVG_NS, name) as SVGElement;
+export function create(doc: Document, name: string, attrs?: Record<string, AttrValue>): SVGElement;
+export function create(doc: Document, name: string, attrs?: Record<string, AttrValue>): SVGElement {
+  const element = doc.createElementNS(SVG_NS, name) as SVGElement;
   if (attrs) attr(element, attrs);
   return element;
 }
 
-/** Create an HTML element (for `foreignObject` content). */
+/** Create an SVG element of `name` as the last child of `parent`, in the document `parent` is in. */
+export function appendNew<K extends keyof SVGElementTagNameMap>(
+  parent: Element,
+  name: K,
+  attrs?: Record<string, AttrValue>,
+): SVGElementTagNameMap[K];
+export function appendNew(parent: Element, name: string, attrs?: Record<string, AttrValue>): SVGElement;
+export function appendNew(parent: Element, name: string, attrs?: Record<string, AttrValue>): SVGElement {
+  return append(parent, create(parent.ownerDocument, name, attrs));
+}
+
+/** Create an HTML element in `doc` (for `foreignObject` content). */
 export function createHtml<K extends keyof HTMLElementTagNameMap>(
+  doc: Document,
   name: K,
 ): HTMLElementTagNameMap[K] {
-  return ownerDocument().createElement(name);
+  return doc.createElement(name);
 }
 
 export function append<E extends Node>(parent: Node, child: E): E {
@@ -99,9 +82,9 @@ export function translation(element: Element): { x: number; y: number } {
   return match ? { x: Number(match[1]), y: Number(match[2]) } : { x: 0, y: 0 };
 }
 
-/** Create a `<g>` translated to `(x, y)`, optionally carrying `attrs`. */
-export function group(x = 0, y = 0, attrs?: Record<string, AttrValue>): SVGGElement {
-  const g = create('g', attrs) as SVGGElement;
+/** Create a `<g>` in `doc`, translated to `(x, y)`, optionally carrying `attrs`. */
+export function group(doc: Document, x = 0, y = 0, attrs?: Record<string, AttrValue>): SVGGElement {
+  const g = create(doc, 'g', attrs) as SVGGElement;
   if (x || y) transform(g, x, y);
   return g;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { renderSvg, type Canvas } from '@canvas/index.ts';
+import type { Canvas } from '@canvas/index.ts';
 import type { SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 import { LINE_HEIGHT, labelMinSize } from '@canvas/study/text.ts';
 
@@ -20,6 +20,7 @@ import {
   loadCanvas,
   loadYaml,
   node,
+  pictureOf,
   pointerDown,
   pointerMove,
   pointerUp,
@@ -90,8 +91,6 @@ Process_1:
     DO_1:
       type: DataObject
 `;
-
-installDocument();
 
 /** `point` sits on the outline of `box`. */
 const onOutline = (box: { x: number; y: number; width: number; height: number }, point: { x: number; y: number }): boolean => {
@@ -959,7 +958,7 @@ test('style restyles the caption and the font survives the round trip', async ()
 test('a picture of the study leaves out the editor\'s chrome, and is framed on the drawing', async () => {
   const { canvas } = load();
   click(canvas, centre(node(canvas, 'Task_1')));
-  const svg = renderSvg(canvas.study);
+  const svg = pictureOf(canvas.study);
   expect(svg).toContain('data-element-id="Task_1"');
   expect(svg).not.toContain('sf-outline');
   expect(svg).not.toContain('selected');
