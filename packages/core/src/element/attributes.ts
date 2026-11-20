@@ -1,4 +1,4 @@
-import { getCatalog, type AttributeSpec } from '@core/notation';
+import type { AttributeSpec, TypeCatalog } from '@core/notation';
 import { toLocalName } from '@core/naming';
 
 const BPMN_NATIVE_SPECS: Record<string, AttributeSpec> = {
@@ -17,10 +17,10 @@ const BPMN_NATIVE_SPECS: Record<string, AttributeSpec> = {
   },
 };
 
-/** The spec of the attribute `name` an element of `type` takes. */
-export function getAttributeSpec(type: string | undefined, name: string | undefined): AttributeSpec | undefined {
+/** The spec of the attribute `name` an element of `type` takes: what `catalog`'s schemas declare, else BPMN's own id and name. */
+export function getAttributeSpec(catalog: TypeCatalog, type: string | undefined, name: string | undefined): AttributeSpec | undefined {
   if (!name) return undefined;
-  const spec = getCatalog().attributeOf(type, name);
+  const spec = catalog.attributeOf(type, name);
   if (spec) return spec;
   const local = toLocalName(name);
   return local ? BPMN_NATIVE_SPECS[local] : undefined;

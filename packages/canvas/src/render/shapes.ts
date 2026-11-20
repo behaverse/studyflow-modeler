@@ -7,19 +7,21 @@ import { extensionTypeOf, heldAttribute } from '@core/model/index.ts';
 import { categoryOf, dataObjectFold, dataStoreRim, PARTICIPANT_BAND } from '@core/document/outline.ts';
 import { isElement, type Element } from '@core/model/index.ts';
 import { isDataOperation } from '@core/model/parameters.ts';
+import type { TypeCatalog } from '@core/notation/index.ts';
 
 import type { SceneNode } from '@canvas/study/scene.ts';
 import { isCollapsed } from '@canvas/study/tree.ts';
 import { appendNew } from '@canvas/render/svg.ts';
 
-/** The bottom-centre markers an activity draws, in BPMN's order. A pool's own marker is `participantInstances`. */
-export function activityMarkers(node: SceneNode): string[] {
+/** The bottom-centre markers an activity draws, in BPMN's order; `catalog` says which schema types are instruments, which a
+ * function marker leaves alone. A pool's own marker is `participantInstances`. */
+export function activityMarkers(catalog: TypeCatalog, node: SceneNode): string[] {
   if (categoryOf(node.type) !== 'task') return [];
   const element = node.element;
   const markers: string[] = [];
   const checklist = heldAttribute(element, 'checklist');
   if (typeof checklist === 'string' && checklist.trim()) markers.push('checklist');
-  if (isDataOperation(extensionTypeOf(element), heldAttribute(element, 'implementation'))) markers.push('function');
+  if (isDataOperation(catalog, extensionTypeOf(element), heldAttribute(element, 'implementation'))) markers.push('function');
   if (isCollapsed(node)) markers.push('subprocess');
   if (node.type === 'bpmn:AdHocSubProcess') markers.push('adhoc');
   if (element.isForCompensation === true) markers.push('compensation');

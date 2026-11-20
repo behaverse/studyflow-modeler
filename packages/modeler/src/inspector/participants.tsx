@@ -132,7 +132,7 @@ export function ActorKindSection({ element }: { element: any }) {
   const modeler = useModeler();
   const model = useInspectedModel();
   if (!element || model.host(element) !== 'bpmn:Participant' || model.extensionType(element)) return null;
-  const kinds = [{ name: kindLabel(undefined), value: '' }, ...participantKinds().map((k) => ({ name: k.label, value: k.id }))];
+  const kinds = [{ name: kindLabel(undefined), value: '' }, ...participantKinds(model.metamodel.catalog).map((k) => ({ name: k.label, value: k.id }))];
   return (
     <Field className={s.field}>
       <Label className={s.label}>

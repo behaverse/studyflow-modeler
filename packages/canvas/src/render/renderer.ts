@@ -11,7 +11,7 @@ import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType 
 import { readAttribute, type Element, type StudyModel } from '@core/model/index.ts';
 import { attributeOverridesIn } from '@core/model/parameters.ts';
 import { toLocalName } from '@core/naming.ts';
-import { getCatalog, hasCatalog } from '@core/notation/index.ts';
+import { getCatalog, hasCatalog, type TypeCatalog } from '@core/notation/index.ts';
 
 import { bandsOf, isTypedChoreography } from '@canvas/study/choreography.ts';
 import { normalizeColor } from '@canvas/study/color.ts';
@@ -67,9 +67,9 @@ const EDGE_TYPES = new Set<string>([
  * bottom-centre markers and the lane reaches its bottom edge, else nothing. Only a sub-process asks
  * for it; a pool marks its multiplicity in its title band, which no lane covers.
  */
-function footRoom(node: SceneNode): number {
+function footRoom(catalog: TypeCatalog, node: SceneNode): number {
   const owner = node.parent;
-  if (node.type !== BPMN.Lane || !owner || activityMarkers(owner).length === 0) return 0;
+  if (node.type !== BPMN.Lane || !owner || activityMarkers(catalog, owner).length === 0) return 0;
   return node.y + node.height >= owner.y + owner.height - 1 ? CHROME.foot : 0;
 }
 
@@ -368,7 +368,7 @@ export class Renderer {
           break;
         }
         // A lane is painted after the container it divides, so it stops above that container's marker row.
-        drawParticipant(g, node.width, node.height - footRoom(node), style);
+        drawParticipant(g, node.width, node.height - footRoom(this.model.metamodel.catalog, node), style);
         this.drawParticipantLabel(g, node, name, inkOf(node), this.drawBandMarker(g, node, iconColor));
         break;
       }
@@ -484,9 +484,9 @@ export class Renderer {
     const badges = resolver && !inBand ? overlayIconsOf(this.model, node.element).filter((badge) => resolver(badge)).length : 0;
     const run = (count: number, size: number): number => count * size + (count - 1) * OVERLAY_ICON_GAP;
     const right = badges > 0 ? OVERLAY_ICON_INSET + run(badges, OVERLAY_ICON_SIZE) : 0;
-    const markers = activityMarkers(node).length;
+    const markers = activityMarkers(this.model.metamodel.catalog, node).length;
     const row = markers > 0 ? (right > 0 ? right + OVERLAY_ICON_GAP : OVERLAY_ICON_INSET) + run(markers, MARKER_SIZE) : right;
-    return { left: typed ? TYPE_ICON_REACH : 0, right, row };
+    return { left: typed ? TYPE_ICON_REACH : 0, right, row, foot: markers > 0 ? CHROME.foot : 0 };
   }
 
   /** Whether a boundary event leaves its activity running when it happens (`cancelActivity: false`). An error
@@ -590,7 +590,7 @@ export class Renderer {
 
   /** Bottom-centre activity markers, in the row `CHROME.foot` keeps clear; on one `row` with the name, at its right end, left of the badges. */
   private drawMarkers(g: SVGGElement, node: SceneNode, color: string, row: boolean): void {
-    const markers = activityMarkers(node);
+    const markers = activityMarkers(this.model.metamodel.catalog, node);
     if (markers.length === 0) return;
     const gap = 4;
     const y = row ? (node.height - MARKER_SIZE) / 2 : node.height - MARKER_SIZE - 4;

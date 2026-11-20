@@ -338,7 +338,7 @@ export class Study {
       const named = band && 'participant' in band ? model.get(band.participant) : undefined;
       if (band && 'participant' in band && (!named || model.host(named) !== 'bpmn:Participant')) return refused(`no participant '${band.participant}'`);
     }
-    const kinds = new Set(participantKinds().map((kind) => kind.id));
+    const kinds = new Set(participantKinds(model.metamodel.catalog).map((kind) => kind.id));
     for (const kind of Object.values(change.kinds ?? {})) {
       if (kind && !kinds.has(kind)) return refused(`no participant kind '${kind}': ${[...kinds].join(', ') || 'no schema declares one'}`);
     }

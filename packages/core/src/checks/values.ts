@@ -1,5 +1,4 @@
 import type { Issue } from '@core/checks';
-import { getCatalog, hasCatalog } from '@core/notation';
 import type { StudyModel } from '@core/model/index';
 
 /** The schema's scalar types a value is checked against, by what reads as one. */
@@ -16,8 +15,7 @@ const SCALARS: Record<string, { test: RegExp; is: string }> = {
  * others too; a `{placeholder}` is read at run time.
  */
 export function checkValues(model: StudyModel): Issue[] {
-  if (!hasCatalog()) return [];
-  const catalog = getCatalog();
+  const { catalog } = model.metamodel;
   const issues: Issue[] = [];
   for (const element of model.all()) {
     const id = model.ownerOf(element);

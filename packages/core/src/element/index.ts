@@ -1,6 +1,6 @@
 /** Facts about an element that follow from its type's name: the data associations, an event's definition, a schema's defaults and attributes. */
 import type { Element } from '@core/model/index';
-import { getCatalog } from '@core/notation';
+import type { TypeCatalog } from '@core/notation';
 
 export { getAttributeSpec } from '@core/element/attributes';
 
@@ -29,7 +29,7 @@ export function eventDefinitionTypeOf(event: Partial<Element> | undefined): stri
   return first && typeof first === 'object' && !Array.isArray(first) && typeof first.type === 'string' ? first.type : undefined;
 }
 
-/** The defaults a schema type declares, by their qualified names (`cognitive:platform`). */
-export function getDefaults(typeName: string): Record<string, any> {
-  return { ...getCatalog().defaultsOf(typeName) };
+/** The defaults the schema type `typeName` declares in `catalog`, by their qualified names (`cognitive:platform`). */
+export function getDefaults(catalog: TypeCatalog, typeName: string): Record<string, any> {
+  return { ...catalog.defaultsOf(typeName) };
 }

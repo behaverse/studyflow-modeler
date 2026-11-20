@@ -1,4 +1,3 @@
-import { getCatalog, hasCatalog } from '@core/notation';
 import { PROPERTY_VALUE } from '@core/engine/graph';
 import type { Timer } from '@core/engine/timer';
 import { expressionOf as modelExpression, idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -294,7 +293,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   if (actor && typeof actor.memoryWindow === 'number') digest.memoryWindow = actor.memoryWindow;
   if (host === 'bpmn:SubProcess' && (element.memory === 'conversation' || element.memory === 'window' || element.memory === 'none')) digest.memory = element.memory;
   const extensionType = model.extensionType(element);
-  const strategy = extensionType && hasCatalog() ? getCatalog().getType(extensionType)?.meta?.strategy : undefined;
+  const strategy = model.metamodel.catalog.getType(extensionType)?.meta?.strategy;
   if (typeof strategy === 'string') digest.branching = strategy;
   return digest;
 }

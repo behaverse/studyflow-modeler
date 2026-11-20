@@ -33,7 +33,7 @@ export function attributesOf(model: StudyModel, element: Element): AttributeReco
   // The extension keeps an attribute it redefines: the BPMN type's own spelling of it is left out.
   const redefined = new Set(extension.map((spec) => spec.redefinedName ?? localNameOf(spec)));
   const declared = (spec: AttributeSpec): boolean => isExtensionPrefix(spec.ns?.prefix) || !!spec.redefines;
-  const name = getAttributeSpec(host, 'bpmn:name');
+  const name = getAttributeSpec(catalog, host, 'bpmn:name');
   const specs = [
     ...(name && (model.property(element, 'name') || element.name !== undefined) ? [name] : []),
     ...catalog.instanceAttributesOf(host).filter((spec) => declared(spec) && !redefined.has(localNameOf(spec))),

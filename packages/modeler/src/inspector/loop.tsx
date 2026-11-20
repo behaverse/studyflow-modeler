@@ -70,7 +70,7 @@ export function LoopSection() {
   };
 
   const conditionDef = loopCharacteristics
-    ? getAttributeSpec(loopCharacteristics.type, 'loopCondition')
+    ? getAttributeSpec(model.metamodel.catalog, loopCharacteristics.type, 'loopCondition')
     : undefined;
 
   return (

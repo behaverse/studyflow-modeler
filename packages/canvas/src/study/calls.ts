@@ -150,5 +150,6 @@ export function extensionMisfit({ type, extension }: NewShape): string | undefin
 export function declares(model: StudyModel, element: Element, name: string): boolean {
   const extension = model.extensionType(element);
   const local = name.includes(':') ? name.slice(name.indexOf(':') + 1) : name;
-  return !!getAttributeSpec(model.host(element), name) || !!(extension && getAttributeSpec(extension, name)) || !!model.property(element, local);
+  const { catalog } = model.metamodel;
+  return !!getAttributeSpec(catalog, model.host(element), name) || !!(extension && getAttributeSpec(catalog, extension, name)) || !!model.property(element, local);
 }

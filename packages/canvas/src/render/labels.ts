@@ -7,7 +7,6 @@ import type { Font, TextAlign } from '@canvas/study/font.ts';
 import type { Bounds, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/study/text.ts';
 import { categoryOf } from '@core/document/outline.ts';
-import { activityMarkers } from '@canvas/render/shapes.ts';
 import { append, create } from '@canvas/render/svg.ts';
 
 export const LABEL_FONT = '"IBM Plex Sans", Helvetica, sans-serif';
@@ -108,9 +107,11 @@ export interface GlyphReach {
   right: number;
   /** The badges and the markers, when they stand on one row with the name. */
   row: number;
+  /** The marker row at the shape's foot: `CHROME.foot` where it draws markers, which the name stays above. */
+  foot: number;
 }
 
-export const NO_GLYPHS: GlyphReach = { left: 0, right: 0, row: 0 };
+export const NO_GLYPHS: GlyphReach = { left: 0, right: 0, row: 0, foot: 0 };
 
 /** How a shape's name is set, in the shape's frame. */
 interface Caption {
@@ -126,8 +127,8 @@ interface Caption {
 }
 
 /** The lowest a shape's name reaches: the shape's foot, or the marker row when it draws one. */
-function floorOf(node: SceneNode): number {
-  return activityMarkers(node).length > 0 ? node.height - CHROME.foot : node.height;
+function floorOf(node: SceneNode, reach: GlyphReach): number {
+  return node.height - reach.foot;
 }
 
 /**
@@ -155,7 +156,7 @@ function captionOf(node: SceneNode, name: string, reach: GlyphReach): Caption {
     const set = node.font?.align ?? (reach.left > 0 ? 'left' : 'center');
     return { lines: beside, top: (height - beside.length * LINE_HEIGHT) / 2, x, width: span, align: set, row: true };
   };
-  const floor = floorOf(node);
+  const floor = floorOf(node, reach);
   const head = aside > 0 ? CHROME.head : 0;
   if (name && floor - head < LINE_HEIGHT) return oneRow();
   const centred = (count: number): number => Math.max(0, Math.min((height - count * LINE_HEIGHT) / 2, floor - count * LINE_HEIGHT));
@@ -194,7 +195,7 @@ export function internalLabelRegion(node: SceneNode, name = '', reach = NO_GLYPH
   if (node.isExpanded === true) return { x: 0, y: 0, width, height: TOP_STRIP, align };
   if (row) return { x, y: 0, width: span, height, align };
   const centre = top + (Math.max(1, lines.length) * LINE_HEIGHT) / 2;
-  const half = Math.min(centre, floorOf(node) - centre);
+  const half = Math.min(centre, floorOf(node, reach) - centre);
   return { x: 0, y: centre - half, width, height: 2 * half, align };
 }
 

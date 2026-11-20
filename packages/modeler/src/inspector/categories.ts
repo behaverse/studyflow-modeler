@@ -58,8 +58,8 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   );
 
   const identity = [
-    getAttributeSpec(host, 'bpmn:id'),
-    getAttributeSpec(host, 'bpmn:name'),
+    getAttributeSpec(model.metamodel.catalog, host, 'bpmn:id'),
+    getAttributeSpec(model.metamodel.catalog, host, 'bpmn:name'),
   ].filter((d): d is AttributeSpec => Boolean(d));
 
   const collect = (attrDefs: readonly AttributeSpec[], predicate: (attrDef: AttributeSpec) => boolean) => {

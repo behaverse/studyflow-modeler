@@ -6,7 +6,7 @@
 import * as yaml from 'js-yaml';
 
 import { idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
-import { getCatalog, hasCatalog } from '@core/notation';
+import type { TypeCatalog } from '@core/notation';
 
 export const PARAMETERS = 'studyflow:Parameters';
 
@@ -140,12 +140,12 @@ export function wiredPropertiesIn(model: StudyModel, element: Element): { name: 
 
 /** Derived, not stored: an activity of `extensionType` that names `implementation`, unless it is an instrument; the
  * canvas marks it, and the exporters read it. */
-export function isDataOperation(extensionType: string | undefined, implementation: unknown): boolean {
-  if (extensionType && hasCatalog() && getCatalog().hasTag(extensionType, 'instrument')) return false;
+export function isDataOperation(catalog: TypeCatalog, extensionType: string | undefined, implementation: unknown): boolean {
+  if (extensionType && catalog.hasTag(extensionType, 'instrument')) return false;
   return typeof implementation === 'string' && implementation.trim() !== '';
 }
 
 /** Whether `element` is a data operation ({@link isDataOperation}). */
 export function isDataOperationIn(model: StudyModel, element: Element): boolean {
-  return isDataOperation(model.extensionType(element), model.attributeOrDefault(element, 'implementation'));
+  return isDataOperation(model.metamodel.catalog, model.extensionType(element), model.attributeOrDefault(element, 'implementation'));
 }

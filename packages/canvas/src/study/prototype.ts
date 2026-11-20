@@ -108,7 +108,7 @@ export function mintTyped(model: StudyModel, type: string, attributes: Record<st
   const definition = declared?.meta?.eventDefinition;
   if (definition && !('eventDefinitions' in attributes)) element.eventDefinitions = [structuredClone(definition) as Element];
   // The defaults are named as the schema declares them (`cognitive:eyes`); the study holds them by local name.
-  for (const [qualified, value] of Object.entries(getDefaults(extension))) {
+  for (const [qualified, value] of Object.entries(getDefaults(model.metamodel.catalog, extension))) {
     const name = qualified.slice(qualified.indexOf(':') + 1);
     if (!(name in attributes)) model.setAttribute(element, name, value as Value);
   }

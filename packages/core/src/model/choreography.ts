@@ -5,7 +5,7 @@
  * another tool's choreography as the process a study is.
  */
 import { idOf, isElement, isMapping, type Element, type StudyModel } from '@core/model/index';
-import { getCatalog } from '@core/notation';
+import type { TypeCatalog } from '@core/notation';
 import type { Ids } from '@core/model/items';
 import { wiredIn } from '@core/model/parameters';
 import { foldTyped, isHeadlessCollaboration } from '@core/model/yaml';
@@ -225,9 +225,8 @@ export type ParticipantKind = {
   value?: string;
 };
 
-/** Every kind the loaded schemas declare, in catalog order. */
-export function participantKinds(): ParticipantKind[] {
-  const catalog = getCatalog();
+/** Every kind `catalog`'s schemas declare, in its order. */
+export function participantKinds(catalog: TypeCatalog): ParticipantKind[] {
   return catalog.allTypes().flatMap((type) => {
     const key = type.meta?.actorKind;
     if (typeof key !== 'string' || type.isAbstract || type.bpmnType !== 'bpmn:Participant') return [];
@@ -255,7 +254,7 @@ const typingsOf = (model: StudyModel, participant: Element): Element[] =>
 /** The participant's kind from its type: the type it carries and, among that type's kinds, the one its attribute picks (its default when unset). */
 export function participantKind(model: StudyModel, participant: Element | undefined): ParticipantKind | undefined {
   if (!participant) return undefined;
-  const kinds = participantKinds();
+  const kinds = participantKinds(model.metamodel.catalog);
   for (const typed of typingsOf(model, participant)) {
     const ofType = kinds.filter((kind) => kind.type.toLowerCase() === typed.type.toLowerCase());
     if (ofType.length === 0) continue;
@@ -284,7 +283,7 @@ export function setParticipantKind(model: StudyModel, participant: Element | und
     untype(model, participant);
     return;
   }
-  const kind = participantKinds().find((candidate) => candidate.id === id);
+  const kind = participantKinds(model.metamodel.catalog).find((candidate) => candidate.id === id);
   if (!kind) return;
   const current = typingsOf(model, participant).find((typed) => typed.type.toLowerCase() === kind.type.toLowerCase());
   if (current && kind.attribute) { // the same type, another of its kinds
@@ -352,7 +351,7 @@ export function setBandsIn(model: StudyModel, task: Element, ids: Ids, change: {
   for (const band of ['top', 'bottom'] as const) {
     const kind = change.kinds?.[band];
     if (kind === undefined) continue;
-    if (kind && !participantKinds().some((candidate) => candidate.id === kind)) throw new Error(`no participant kind '${kind}'`);
+    if (kind && !participantKinds(model.metamodel.catalog).some((candidate) => candidate.id === kind)) throw new Error(`no participant kind '${kind}'`);
     const [top, bottom] = ensureParticipantsIn(model, task, ids);
     setParticipantKind(model, band === 'top' ? top : bottom, kind);
   }
