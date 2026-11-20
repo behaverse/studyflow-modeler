@@ -8,7 +8,7 @@ import { Canvas, renderSvg } from '@canvas/index.ts';
 import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
 import { FileLink, type LinkStore } from '@modeler/diagram/link';
 import { resolveIcon } from '@modeler/draw/icons';
-import { EventBus } from '@modeler/editor/bus';
+import { CommandBus } from '@modeler/editor/bus';
 import TokenSimulator from '@modeler/simulation/TokenSimulator';
 import { getSettings, subscribeSettings } from '@modeler/settings/store';
 import type { Editor, EditorSimulation } from '@modeler/editor/port';
@@ -50,27 +50,16 @@ export function mountEditor(options: MountEditorOptions): Editor {
 
   const link = new FileLink(study, options.linkStore);
 
-  // The app's bus. The canvas's and the study's events are forwarded onto it under the topics the app's modules listen for.
-  const bus = new EventBus();
+  // The app's commands. The canvas cannot import the app, so what it asks of it (a menu to open) it asks as an
+  // event, sent on as a command.
+  const commands = new CommandBus();
   const stopHearingCanvas = [
-    canvas.on('select', (ids) => bus.fire('SelectionChanged', { newSelection: ids })),
-    canvas.on('scope', (scope) => bus.fire('RootSet', { scope })),
-    canvas.on('appendMenu', (ids) => void bus.send({ type: 'OpenAppendMenu', ids }).catch(() => undefined)),
-    canvas.on('addMenu', (at) => void bus.send({ type: 'OpenAddMenu', at }).catch(() => undefined)),
-    canvas.on('insertMenu', ({ edge, at }) => void bus.send({ type: 'OpenInsertMenu', edge, at }).catch(() => undefined)),
+    canvas.on('appendMenu', (ids) => void commands.send({ type: 'OpenAppendMenu', ids }).catch(() => undefined)),
+    canvas.on('addMenu', (at) => void commands.send({ type: 'OpenAddMenu', at }).catch(() => undefined)),
+    canvas.on('insertMenu', ({ edge, at }) => void commands.send({ type: 'OpenInsertMenu', edge, at }).catch(() => undefined)),
   ];
 
-
-  // Forwards the study's changes, after the canvas has drawn them (and fired `RootSet`). An edit fires
-  // `ElementsChanged` with the ids it touched. A load, an undo or a redo replaces the document, so it fires
-  // `ImportDone` and every listener re-reads. Everything but a load fires `HistoryChanged`.
-  const stopHearing = study.on('change', ({ cause, added, changed, removed }) => {
-    if (cause === 'edit') bus.fire('ElementsChanged', { added, changed, removed });
-    else bus.fire('ImportDone', { error: null, warnings: [] });
-    if (cause !== 'load') bus.fire('HistoryChanged', {});
-  });
-
-  const simulator = new TokenSimulator({ events: bus, study, canvas });
+  const simulator = new TokenSimulator({ study, canvas });
   const simulation: EditorSimulation = {
     toggle: () => simulator.toggle(),
     isActive: () => simulator.isActive(),
@@ -78,6 +67,7 @@ export function mountEditor(options: MountEditorOptions): Editor {
     resume: () => simulator.resume(),
     step: () => simulator.step(),
     isPaused: () => simulator.isPaused(),
+    subscribe: (listener) => simulator.subscribe(listener),
   };
 
   const applySettings = (): void => canvas.setSnapToGrid(getSettings().snapToGrid);
@@ -90,16 +80,15 @@ export function mountEditor(options: MountEditorOptions): Editor {
     canvas,
     link,
     review: new ReviewState(),
-    events: bus,
+    commands,
     simulation,
     destroy: () => {
       simulator.dispose();
       link.dispose();
       unsubscribeSettings();
-      stopHearing();
       for (const stop of stopHearingCanvas) stop();
       canvas.destroy();
-      bus.clear();
+      commands.clear();
     },
   };
 }

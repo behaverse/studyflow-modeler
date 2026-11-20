@@ -1,15 +1,15 @@
 /**
- * The editor the app holds: the study and the canvas on it, plus the app services around them (the bus, simulation).
+ * The editor the app holds: the study and the canvas on it, plus the app services around them (its commands, simulation).
  * Built by `editor/mount.ts`. What the study says of itself (its revision, its undo history, its text, its metamodel)
  * is asked of the study.
  */
 
 import type { Canvas, Study } from '@canvas/index.ts';
 import type { FileLink } from '@modeler/diagram/link';
-import type { EventBus } from '@modeler/editor/bus';
+import type { CommandBus } from '@modeler/editor/bus';
 import type { ReviewState } from '@modeler/review/store';
 
-export type { Canvas, EventBus };
+export type { Canvas, CommandBus };
 
 export interface EditorSimulation {
   toggle(): void;
@@ -19,6 +19,8 @@ export interface EditorSimulation {
   resume(): void;
   step(): void;
   isPaused(): boolean;
+  /** Hear the simulation start, stop, pause and resume; answers what stops the hearing. */
+  subscribe(listener: () => void): () => void;
 }
 
 export interface Editor {
@@ -32,8 +34,8 @@ export interface Editor {
   link: FileLink;
   /** The version written into the linked file elsewhere that stands on the canvas for review, when one does. */
   review: ReviewState;
-  /** The app's bus: the canvas's and the study's events, forwarded, and the commands. */
-  events: EventBus;
+  /** The app's commands on this editor (`commandBus.ts`). */
+  commands: CommandBus;
   simulation: EditorSimulation;
   destroy(): void;
 }

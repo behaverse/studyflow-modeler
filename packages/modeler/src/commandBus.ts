@@ -29,26 +29,23 @@ type CommandResult<C extends ControllerCommand> = {
   [K in RunKey]: C extends Parameters<Handlers[K]>[1] ? Awaited<ReturnType<Handlers[K]>> : never;
 }[RunKey];
 
-/**
- * Sends `command` on the editor's bus (`events.send`). Events such as `ElementsChanged` travel on the same bus, so
- * a finished command is announced there as `CommandDone`.
- */
+/** Sends `command` on the editor's bus, which runs it with its type's handler and answers with the result. */
 export async function executeCommand<C extends ControllerCommand>(modeler: Editor, command: C): Promise<CommandResult<C>> {
-  return modeler.events.send<CommandResult<C>>(command);
+  return modeler.commands.send<CommandResult<C>>(command);
 }
 
 /**
- * Registers every `runX` as the only listener on topic `X`, so `events.send({ type: 'X' })` runs it. The canvas
- * cannot import `@modeler/*`, so it reaches an app command this way: it sends `OpenAppendMenu` and `OpenAddMenu` on
- * the bus it already holds.
+ * Makes every `runX` the handler of the commands of type `X`, so `commands.send({ type: 'X' })` runs it. The canvas
+ * cannot import `@modeler/*`, so it reaches an app command this way: the editor sends `OpenAppendMenu`, `OpenAddMenu`
+ * and `OpenInsertMenu` for it (`editor/mount.ts`).
  *
- * Called once at boot (`app/Modeler.tsx`). The editor's `destroy()` clears the bus, and these subscriptions with it.
+ * Called once at boot (`app/boot.ts`). The editor's `destroy()` clears the bus, and these handlers with it.
  */
 export function connectCommandBus(modeler: Editor): void {
   for (const feature of FEATURES) {
     for (const name of Object.keys(feature)) {
       if (!name.startsWith('run')) continue;
-      modeler.events.on(name.slice(3), (command: unknown) => (feature as any)[name](modeler, command));
+      modeler.commands.handle(name.slice(3), (command: unknown) => (feature as any)[name](modeler, command));
     }
   }
 }

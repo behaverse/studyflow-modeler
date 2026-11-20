@@ -1,77 +1,34 @@
 /**
- * The editor's event bus, held as `Editor.events`. `editor/mount.ts` forwards the canvas's and the study's events
- * onto it (`SelectionChanged`, `RootSet`, `ElementsChanged`, `ImportDone`, `HistoryChanged`), and commands travel on
- * it too. Listeners run in subscription order.
+ * The editor's command bus, held as `Editor.commands`. A command is a message `{ type, ... }` that the one handler of
+ * its type runs: `commandBus.ts` makes each feature's `runX` the handler of `X`, and anything holding the bus may send
+ * one, the canvas's events among them (`editor/mount.ts`). It carries nothing else: what the canvas and the study have
+ * to say, they say to whoever subscribes to them.
  */
 
-/**
- * A bus listener. The payload's shape depends on the topic; see the emitters.
- *
- * `fire` hands back the value a listener returns. A command type (`'Undo'`, `'SetColor'`) is a topic with exactly
- * one listener, whose return value is the command's result; send it with {@link EventBus.send}.
- */
-export type EventListener<P = unknown> = (payload: P) => unknown;
+/** A command: its `type`, and whatever its handler reads. */
+export type Command = { type: string } & Record<string, unknown>;
 
-/** The message a listener receives, for a command or an event: the payload, with the topic as `type`. */
-export type Message<P = unknown> = P & { type: string };
+/** What runs the commands of one type; what it returns is the command's result. */
+export type CommandHandler = (command: any) => unknown;
 
-export class EventBus {
-  private readonly topics = new Map<string, EventListener<never>[]>();
+export class CommandBus {
+  private readonly handlers = new Map<string, CommandHandler>();
 
-  on<P = unknown>(topic: string, listener: EventListener<P>): void {
-    const subs = this.topics.get(topic) ?? [];
-    subs.push(listener as EventListener<never>);
-    this.topics.set(topic, subs);
+  /** Make `run` the handler of the commands of `type`. A type has one handler. */
+  handle(type: string, run: CommandHandler): void {
+    if (this.handlers.has(type)) throw new Error(`Command '${type}' already has a handler`);
+    this.handlers.set(type, run);
   }
 
-  off<P = unknown>(topic: string, listener: EventListener<P>): void {
-    const subs = this.topics.get(topic);
-    if (!subs) return;
-    const next = subs.filter((s) => s !== (listener as EventListener<never>));
-    if (next.length) this.topics.set(topic, next);
-    else this.topics.delete(topic);
+  /** Run `command` with its type's handler, and answer with what the handler returns. */
+  async send<R = unknown>(command: Command): Promise<R> {
+    const run = this.handlers.get(command.type);
+    if (!run) throw new Error(`Command '${command.type}' has no handler`);
+    return (await run(command)) as R;
   }
 
-  /**
-   * Fires `topic`: calls its listeners in subscription order and returns the last value one of them returned
-   * (`undefined` when none did, as for every notification topic).
-   *
-   * A listener receives one message, `{ type: topic, ...payload }`, the shape a command has too, so it can read
-   * `event.type` off any message. A missing payload is delivered as `{ type }`.
-   */
-  fire<R = unknown, P = unknown>(topic: string, payload?: P): R | undefined {
-    const subs = this.topics.get(topic);
-    if (!subs || subs.length === 0) return undefined;
-    const message = { type: topic, ...(payload ?? {}) } as Message<P>;
-    let answer: unknown;
-    // Copy so listeners may (de)subscribe during dispatch.
-    for (const listener of subs.slice()) {
-      const returned = (listener as EventListener<Message<P>>)(message);
-      if (returned !== undefined) answer = returned;
-    }
-    return answer as R | undefined;
-  }
-
-  /**
-   * Runs the command `{ type, ... }` by calling the one listener on topic `type`, then announces `CommandDone`, or
-   * `CommandFailed` when it throws. A feature registers a command with `bus.on('SetColor', run)`, as it would a
-   * listener, and anything holding the bus may send it.
-   */
-  async send<R = unknown>(command: { type: string } & Record<string, unknown>): Promise<R> {
-    const subs = this.topics.get(command.type) ?? [];
-    if (subs.length !== 1) throw new Error(`Command '${command.type}' needs exactly one handler, has ${subs.length}`);
-    try {
-      const result = (await (subs[0] as EventListener<Message>)(command)) as R;
-      this.fire('CommandDone', { command, result });
-      return result;
-    } catch (error) {
-      this.fire('CommandFailed', { command, error });
-      throw error;
-    }
-  }
-
-  /** Drop every subscription (used on teardown). */
+  /** Drop every handler (on teardown). */
   clear(): void {
-    this.topics.clear();
+    this.handlers.clear();
   }
 }

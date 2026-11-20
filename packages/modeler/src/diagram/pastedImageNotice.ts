@@ -9,10 +9,8 @@ import type { Editor } from '@modeler/editor/port';
  * without a word, so waiting for a save to say so could be waiting until the image is gone.
  */
 export function attachPastedImageNotice(modeler: Editor): () => void {
-  const onChanged = ({ added }: { added: readonly string[] }): void => {
-    if (keepsPastedImages(defaultSaveFormat(modeler)) || !added.some((id) => isPastedImage(modeler.study.element(id)))) return;
+  return modeler.study.on('change', ({ cause, added }) => {
+    if (cause !== 'edit' || keepsPastedImages(defaultSaveFormat(modeler)) || !added.some((id) => isPastedImage(modeler.study.element(id)))) return;
     notify('info', 'Only a .studyflow.png keeps a pasted image: use Save As and choose PNG to keep this one.');
-  };
-  modeler.events.on('ElementsChanged', onChanged);
-  return () => modeler.events.off('ElementsChanged', onChanged);
+  });
 }

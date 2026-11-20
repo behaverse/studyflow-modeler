@@ -281,7 +281,7 @@ export class Canvas {
     return studyInternals(this.study).scene;
   }
 
-  /** Draw the study afresh, as a view that has just opened it: nothing selected, drilled into `scope` or nothing, fitted; `RootSet` says what it shows. */
+  /** Draw the study afresh, as a view that has just opened it: nothing selected, drilled into `scope` or nothing, fitted; the `scope` event says what it shows. */
   private drawStudy(scope?: SceneNode): void {
     this.resetInteraction();
     this.selectionSet.forget();

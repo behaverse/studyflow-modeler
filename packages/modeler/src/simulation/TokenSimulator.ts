@@ -9,16 +9,15 @@
 
 import { MACHINE, Walk, dryHost, planOf, type Plan } from '@core/engine';
 import { isBpmnSubtypeOf } from '@core/notation';
-import type { Canvas, EventBus } from '@modeler/editor/port';
+import type { Canvas } from '@modeler/editor/port';
 import type { Point, Study } from '@canvas/index.ts';
 import { computeSegLengths, dedupePoints, samplePolyline, smootherstep, tokenAnchor } from '@modeler/simulation/polyline';
 
 export interface SimulationHost {
-  events: Pick<EventBus, 'on' | 'off' | 'fire'>;
   /** The study the tokens walk. */
-  study: Pick<Study, 'get' | 'model'>;
+  study: Pick<Study, 'get' | 'model' | 'on'>;
   /** The canvas they are drawn on, which also says whether the view shows them. */
-  canvas: Pick<Canvas, 'layer' | 'draws' | 'scope'>;
+  canvas: Pick<Canvas, 'layer' | 'draws' | 'scope' | 'on'>;
 }
 
 const TOKEN_RADIUS = 8;
@@ -59,8 +58,6 @@ const TOKEN_LOOKS: { color: string; shape: Shape }[] = [
   { color: '#4caf50', shape: diamond },
   { color: '#2196f3', shape: star },
 ];
-
-export const TOGGLE_SIMULATION_EVENT = 'TokenSimulationToggle';
 
 const TOKEN_LAYER = 'token-simulation';
 const TOKEN_LAYER_INDEX = 1000;
@@ -113,16 +110,29 @@ export default class TokenSimulator {
   private stepPlayed = 0;
   private arrived = false;
 
+  /** Who hears the simulation start, stop, pause and resume. */
+  private readonly listeners = new Set<() => void>();
+  private readonly stopHearing: (() => void)[];
+
   constructor(host: SimulationHost) {
     this.host = host;
-    this.host.events.on('RootSet', this.handleRootSet);
-    this.host.events.on('ImportDone', this.handleImport);
+    this.stopHearing = [
+      host.canvas.on('scope', this.handleScope),
+      // Another document on the canvas: a load, an undo or a redo.
+      host.study.on('change', ({ cause }) => { if (cause !== 'edit') this.handleImport(); }),
+    ];
   }
 
   dispose(): void {
     this.stop();
-    this.host.events.off('RootSet', this.handleRootSet);
-    this.host.events.off('ImportDone', this.handleImport);
+    for (const stop of this.stopHearing) stop();
+    this.listeners.clear();
+  }
+
+  /** Hear the simulation start, stop, pause and resume; answers what stops the hearing. */
+  subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
   }
 
   isActive(): boolean {
@@ -207,7 +217,7 @@ export default class TokenSimulator {
   }
 
   private announce(): void {
-    this.host.events.fire(TOGGLE_SIMULATION_EVENT, { active: this.active, paused: this.isPaused() });
+    for (const listener of [...this.listeners]) listener();
   }
 
   /** A new document: every token refers to elements that are gone, so start over. */
@@ -221,7 +231,7 @@ export default class TokenSimulator {
 
   /** A drill-down: tokens keep walking (the coordinate space is shared) and only their visibility changes; the next
    * runs start where the view is. */
-  private handleRootSet = (): void => {
+  private handleScope = (): void => {
     if (!this.active) return;
     for (const token of this.tokens()) this.syncVisibility(token);
     if (!this.paused) this.spawnRun();
