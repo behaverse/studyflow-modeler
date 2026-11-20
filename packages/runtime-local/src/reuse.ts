@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { GATEWAY_TYPES, type Graph } from '@core/engine/graph';
 import type { Note, PlanElement, Reuse } from '@core/engine';
+import { PLACEHOLDER } from '@core/model/state';
 import { KeptOutOfHistory, type ElementRecord, type RunRepo } from '@runtime-local/prov';
 
 /**
@@ -78,7 +79,8 @@ export class Records implements Reuse {
     const texts = element.inputs.flatMap((input) => (input.transformation ? [input.transformation] : []));
     if (element.additionalArguments) {
       texts.push(element.additionalArguments);
-      for (const cited of element.additionalArguments.matchAll(/\{\s*([^\W\d][\w-]*)/g)) sources.add(cited[1]);
+      // What a placeholder cites, by its head: `{Play.trials}` reads Play.
+      for (const [, cited] of element.additionalArguments.matchAll(PLACEHOLDER)) sources.add(cited.split('.')[0]);
     }
     return { sources, text: texts.join(' ') };
   }
