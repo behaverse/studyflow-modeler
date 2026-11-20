@@ -1,5 +1,5 @@
 """One check for what the runner plays, what it sends, and what it records; run it with
-`python3 skills/agentic/test_local.py`."""
+`PYTHONPATH=packages/runtime-local/python python3 skills/agentic/test_local.py`."""
 
 import importlib.util
 import io
@@ -13,7 +13,7 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location("agentic", Path(__file__).with_name("local.py"))
 agentic = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(agentic)
-import runner  # noqa: E402 - the SDK the runner put on the path
+import runner  # noqa: E402 - the SDK, on PYTHONPATH
 
 
 def actor(**attributes):

@@ -38,10 +38,9 @@ from typing import Any
 
 import trials  # beside this file: a jsPsych trial as the actor is sent it and as the run records it
 
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-from runner import Cancelled, Step, serve  # noqa: E402 - the runner SDK, beside the local runtime
-import chromium  # noqa: E402 - the SDK's Chromium, headless here
-from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # noqa: E402 - the SDK's exchange and records
+from runner import Cancelled, Step, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
+import chromium  # the SDK's Chromium, headless here
+from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # the SDK's exchange and records
 
 SCHEME = "jspsych://"
 # The messages a trial goes out as and its response comes back as, a message flow's `structureRef`.

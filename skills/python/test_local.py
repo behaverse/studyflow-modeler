@@ -1,5 +1,5 @@
 """One check for the python runner's arguments, pins, records, outputs, seed and codecs; run it with
-`python3 skills/python/test_local.py`."""
+`PYTHONPATH=packages/runtime-local/python python3 skills/python/test_local.py`."""
 
 import sys
 from pathlib import Path

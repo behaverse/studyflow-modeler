@@ -3,6 +3,8 @@ import { globSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { RUNNER_SDK } from './utils';
+
 /** A skill's Python runner may carry an assert-based self-check (`skills/<name>/test_*.py`), and so does the runner SDK
  * (`packages/runtime-local/python`); each runs here, so CI runs it too. */
 
@@ -24,6 +26,7 @@ for (const file of [...globSync('skills/*/test_*.py'), ...globSync('packages/run
   test(file, () => {
     test.skip(!python, 'neither uv nor python3 is on PATH');
     const [command, args] = python!;
-    expect(() => execFileSync(command, [...args, file], { stdio: 'pipe' })).not.toThrow();
+    // A runner imports the SDK from its PYTHONPATH, as the local runtime sets it.
+    expect(() => execFileSync(command, [...args, file], { stdio: 'pipe', env: { ...process.env, PYTHONPATH: RUNNER_SDK } })).not.toThrow();
   });
 }

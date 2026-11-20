@@ -1,4 +1,4 @@
-"""One check for the runner's claims and the state it reads and writes; run it with `python3 skills/reachy/test_local.py`."""
+"""One check for the runner's claims and the state it reads and writes; run it with `PYTHONPATH=packages/runtime-local/python python3 skills/reachy/test_local.py`."""
 
 import importlib.util
 import sys

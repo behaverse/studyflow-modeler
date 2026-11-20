@@ -3,10 +3,8 @@
 A runner is one process for the whole run. The local runtime starts it, asks it once which elements it takes, and
 then hands it one element at a time, as JSON-RPC 2.0 on its stdin and stdout, one message a line:
 
-    import os, sys
-    from pathlib import Path
-    sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-    from runner import serve
+    import sys
+    from runner import serve     # this folder, which the local runtime puts on a runner's PYTHONPATH
 
     def claims(plan):            # the ids of the elements this runner takes
         return [eid for eid, e in plan["elements"].items() if e["attributes"].get("implementation", "").startswith("echo://")]
@@ -34,8 +32,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from feel import PLACEHOLDER, evaluate  # noqa: E402 - the local runtime's FEEL, and a `{name}` citation as it reads one
+from feel import PLACEHOLDER, evaluate  # the local runtime's FEEL, beside this module, and a `{name}` citation as it reads one
 
 PROTOCOL = 3
 

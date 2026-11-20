@@ -1,6 +1,6 @@
 """Self-check of what a jsPsych trial is to the actor and to the record (trials.py): the builds a reference plays, the
 timeline the Parameters make, what a trial offers and what each option presses, the message, the response a reply makes,
-and the record. Run it with `python3 skills/jspsych/test_trials.py`."""
+and the record. Run it with `PYTHONPATH=packages/runtime-local/python python3 skills/jspsych/test_trials.py`."""
 
 import importlib.util
 import json

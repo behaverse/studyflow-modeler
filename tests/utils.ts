@@ -21,6 +21,10 @@ for (const rel of globSync('*/examples/*.studyflow.yaml', { cwd: SKILLS_DIR })) 
 /** Example names, sorted: the corpus every example-wide suite iterates. */
 export const exampleNames: string[] = [...examplePaths.keys()].sort();
 
+/** The runner SDK's folder, which the local runtime puts on a Python runner's `PYTHONPATH`: a spec that starts a
+ * runner itself, or the CLI without the SDK beside it, gives the process this. */
+export const RUNNER_SDK = path.join(process.cwd(), 'packages/runtime-local/python');
+
 /** The example's file; `setInputFiles` opens it as the app would. */
 export function examplePath(name: string): string {
   const file = examplePaths.get(name);

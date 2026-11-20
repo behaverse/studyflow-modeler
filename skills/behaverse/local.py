@@ -46,10 +46,9 @@ from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import unquote
 
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-from runner import Cancelled, Step, serve  # noqa: E402 - the runner SDK, beside the local runtime
-import chromium  # noqa: E402 - the SDK's Chromium, for the stage
-from exchange import (  # noqa: E402 - the SDK's exchange along message flows, and the records it stamps
+from runner import Cancelled, Step, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
+import chromium  # the SDK's Chromium, for the stage
+from exchange import (  # the SDK's exchange along message flows, and the records it stamps
     Exchange, data_inputs, element_process, exchange_flows, message_partners, opened_this_run, pool_participants,
     record_context, records_uri)
 

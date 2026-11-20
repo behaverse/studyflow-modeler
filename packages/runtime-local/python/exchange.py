@@ -6,8 +6,7 @@ names, where a step's records go, and the stamp each record carries. A skill nam
 as a message flow's `messageRef` → `itemRef` → `structureRef` names them (`structures`, the one sent and the one that
 answers it), such as a task's trial and its response.
 
-    sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or ...)   # the SDK's folder, as for `runner`
-    import exchange
+    import exchange   # beside `runner`, on the PYTHONPATH the local runtime gives a runner
 """
 
 from __future__ import annotations

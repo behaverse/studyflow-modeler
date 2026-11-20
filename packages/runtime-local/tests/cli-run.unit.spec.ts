@@ -11,6 +11,7 @@ import { xmlToStudy } from '@core/document';
 import { stateOf } from '@core/engine';
 import type { Element } from '@core/model/index';
 import { freshMetamodel, studyModel, xmlOf } from '@tests/schemas';
+import { RUNNER_SDK } from '@tests/utils';
 
 /** The local runtime (packages/runtime-local): what a run leaves in its repository, what a re-run reuses of it, and the
  * hand-off to partial runners. How the study is walked is pinned by packages/core/tests/engine.unit.spec.ts. */
@@ -22,8 +23,8 @@ const BIN = (() => {
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', out, '--logLevel', 'error'], { stdio: 'pipe' });
   return path.join(out, 'studyflow.mjs');
 })();
-// No skill is beside the built copy either, so a runner is told where the SDK is.
-const ENV = { ...process.env, STUDYFLOW_HOME: path.dirname(BIN), STUDYFLOW_LOCAL: path.resolve(__dirname, '../python') };
+// No skill is beside the built copy either, nor the SDK, so a runner is given it as the local runtime would.
+const ENV = { ...process.env, STUDYFLOW_HOME: path.dirname(BIN), PYTHONPATH: RUNNER_SDK };
 const PYTHON = path.resolve(__dirname, '../../../skills/python/local.py');
 
 function hasUv(): boolean {
@@ -583,7 +584,6 @@ P:
 function writeRunner(file: string, claims: string, body: string[]): void {
   fs.writeFileSync(file, [
     'import json, os, shutil, sys, time',
-    "sys.path.insert(0, os.environ['STUDYFLOW_LOCAL'])",
     'from runner import serve',
     'def execute(step):',
     ...body.map((line) => `    ${line}`),

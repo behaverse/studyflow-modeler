@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
 import { JSDOM } from 'jsdom';
 
 import { evaluateFeel } from '@core/expression/feel';
+import { RUNNER_SDK } from '@tests/utils';
 
 /** `skills/jspsych/local.py`, the jspsych skill's local runner, without a browser or the walk: its stage page runs in
  * jsdom, where the real jsPsych and its html-keyboard-response plugin, served from node_modules, play an AX-CPT, and the
@@ -85,7 +86,7 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
   const plan = path.join(dir, 'plan.json');
   fs.writeFileSync(plan, JSON.stringify(PLAN));
   const port = 20000 + Math.floor(Math.random() * 20000);
-  const child = spawn('uv', ['run', '--script', RUNNER, '--modules', MODULES, '--port', String(port), '--no-browser', '--timeout', '90'], { stdio: 'pipe' });
+  const child = spawn('uv', ['run', '--script', RUNNER, '--modules', MODULES, '--port', String(port), '--no-browser', '--timeout', '90'], { stdio: 'pipe', env: { ...process.env, PYTHONPATH: RUNNER_SDK } });
   let stderr = '';
   child.stderr.on('data', (chunk) => { stderr += chunk; });
   const exited = new Promise<number>((resolve) => child.on('exit', (code) => resolve(code ?? -1)));

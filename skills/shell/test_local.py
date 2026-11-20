@@ -1,4 +1,4 @@
-"""One check for the shell runner's argument building and hand-off; run it with `python3 skills/shell/test_local.py`."""
+"""One check for the shell runner's argument building and hand-off; run it with `PYTHONPATH=packages/runtime-local/python python3 skills/shell/test_local.py`."""
 
 import sys
 from pathlib import Path
@@ -21,7 +21,7 @@ assert shell.claimed({"elements": {"plain": say, "robot": {**say, "extensions": 
 # with an error fails the step.
 import tempfile  # noqa: E402
 
-from runner import Step  # noqa: E402 - the SDK, on the path since `local` was imported
+from runner import Step  # noqa: E402 - the SDK, on PYTHONPATH
 
 with tempfile.TemporaryDirectory() as folder:
     (Path(folder) / "made.txt").write_text("")

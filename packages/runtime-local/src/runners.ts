@@ -151,7 +151,7 @@ export class PartialRunner {
   private readonly timeout: number | undefined;
   /** Seconds it has to answer `initialize` (`--start-timeout`). */
   private readonly startTimeout: number;
-  /** The runner SDK's folder, where a runner finds it (`STUDYFLOW_LOCAL`). */
+  /** The runner SDK's folder, put first on its `PYTHONPATH`: where a runner written in Python imports `runner` from. */
   private readonly local: string | undefined;
   /** The environment its process starts with, and the id of the walk's own process, which it is told. */
   private readonly env: NodeJS.ProcessEnv;
@@ -204,10 +204,11 @@ export class PartialRunner {
   private open(): Promise<Record<string, any>> {
     const cache = path.join(this.dir, '.cache');
     // The walk's own pid, so whatever a runner leaves running for the study can follow the walk; unbuffered, so a
-    // Python runner's lines come as it writes them.
+    // Python runner's lines come as it writes them; and the SDK ahead of whatever else its PYTHONPATH names.
+    const pythonPath = [this.local, this.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
     const child = this.child = spawn(this.argv[0], this.argv.slice(1), {
       cwd: this.cwd,
-      env: { ...this.env, STUDYFLOW_RUN_PID: String(this.pid), PYTHONUNBUFFERED: '1', ...(this.local ? { STUDYFLOW_LOCAL: this.local } : {}) },
+      env: { ...this.env, STUDYFLOW_RUN_PID: String(this.pid), PYTHONUNBUFFERED: '1', ...(pythonPath ? { PYTHONPATH: pythonPath } : {}) },
       stdio: ['pipe', 'pipe', 'inherit'],
     });
     const ended = (error: Error): void => {

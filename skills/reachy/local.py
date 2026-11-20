@@ -53,9 +53,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Callable
 
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-import feel  # noqa: E402 - the local runtime's FEEL, packages/runtime-local/python/feel.py
-import runner  # noqa: E402 - and its runner SDK
+import feel  # the local runtime's FEEL, packages/runtime-local/python/feel.py
+import runner  # and its runner SDK
 
 REACHY = "https://w3id.org/studyflow/reachy"
 

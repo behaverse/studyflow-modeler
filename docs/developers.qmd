@@ -50,9 +50,7 @@ types:
 In a local run, the walk hands each step to the *runner* that claims it. A runner in Python is two functions:
 
 ```python
-import os, sys
-from pathlib import Path
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
+import sys
 from runner import serve
 
 def claims(plan):            # the ids of the elements this runner takes

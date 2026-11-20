@@ -14,14 +14,10 @@ simulated actor of the task's own skill (a Behaverse task's `behaverse:Simulated
 
 from __future__ import annotations
 
-import os
 import random
-import sys
-from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-from runner import Step, serve  # noqa: E402 - the runner SDK, beside the local runtime
+from runner import Step, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
 
 STUDYFLOW = "http://behaverse.org/schemas/studyflow/v1"
 RANDOM = "simulate://random"

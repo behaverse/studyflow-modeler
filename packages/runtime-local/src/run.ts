@@ -32,7 +32,7 @@ export type LocalRun = {
   /** The folders that hold skills, in the order a name is looked for: the shipped ones (the checkout's `skills/`, or
    * `libexec/skills` as installed), those installed with `studyflow skill add`, then each `STUDYFLOW_SKILLS` directory. */
   skillRoots: string[];
-  /** The runner SDK's folder (`runner.py`, `feel.py`), which a runner finds through `STUDYFLOW_LOCAL`. */
+  /** The runner SDK's folder (`runner.py`, `feel.py`), which each runner is given on its `PYTHONPATH`. */
   sdk?: string;
   /** The protocol's digest (core's `protocolDigest`), recorded as the run's `plan`. */
   digest: string;

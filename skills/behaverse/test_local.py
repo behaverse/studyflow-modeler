@@ -1,5 +1,5 @@
 """One check for the block counts, the payload, who answers a task, what the runner claims, the stage's command line
-and a stopped task; run it with `python3 skills/behaverse/test_local.py`. The exchange along message flows and the
+and a stopped task; run it with `PYTHONPATH=packages/runtime-local/python python3 skills/behaverse/test_local.py`. The exchange along message flows and the
 records' file and stamp are the runner SDK's, checked by packages/runtime-local/python/test_exchange.py."""
 
 import importlib.util

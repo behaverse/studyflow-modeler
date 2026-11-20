@@ -1,6 +1,6 @@
 """Self-check of the jspsych skill's local runner (local.py): what it claims, where it takes the jsPsych builds from, the
 browser it opens, what it refuses before a timeline starts, how a session asks and records each trial, and what the
-trials came to. Run it with `python3 skills/jspsych/test_local.py`; tests/jspsych-local.unit.spec.ts plays a timeline
+trials came to. Run it with `PYTHONPATH=packages/runtime-local/python python3 skills/jspsych/test_local.py`; tests/jspsych-local.unit.spec.ts plays a timeline
 through it."""
 
 import argparse

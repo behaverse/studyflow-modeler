@@ -7,6 +7,8 @@ import { createInterface } from 'node:readline';
 import { expect, test } from '@playwright/test';
 import { JSDOM } from 'jsdom';
 
+import { RUNNER_SDK } from '@tests/utils';
+
 /** `skills/behaverse/local.py`: the behaverse skill's local runner (Unity WebGL), without Unity or the walk. The
  * stage page's script runs in jsdom for one trial and the rest of its protocol is exercised by hand, as the page would,
  * and so is the walk's (packages/runtime-local/CONTRACT.md). */
@@ -66,7 +68,7 @@ test('claims its tasks, serves the build and the stage, relays what the page rep
   fs.writeFileSync(path.join(build, 'Build', 'WebGL.wasm.unityweb'), 'wasm');
 
   const run = { dir, cache: path.join(dir, '.cache') };
-  const start = (...args: string[]) => spawn('uv', ['run', '--script', RUNNER, ...args], { stdio: 'pipe', env: { ...process.env, UNITY_BUILD_PATH: '' } });
+  const start = (...args: string[]) => spawn('uv', ['run', '--script', RUNNER, ...args], { stdio: 'pipe', env: { ...process.env, UNITY_BUILD_PATH: '', PYTHONPATH: RUNNER_SDK } });
 
   // Without a build it says so when asked what it takes, before any other pool's runner starts its work.
   const lacking = start('--build', path.join(dir, 'none'));

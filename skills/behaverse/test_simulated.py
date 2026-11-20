@@ -1,6 +1,6 @@
 """Self-check of the simulated Behaverse build and the simulated actor (simulated.py): the trials the build presents, as
 the message the Unity build's runner sends, how it scores them, the records it writes and its block counts; and how the
-actor reads a trial and answers it by what the study plants. Run it with `python3 skills/behaverse/test_simulated.py`;
+actor reads a trial and answers it by what the study plants. Run it with `PYTHONPATH=packages/runtime-local/python python3 skills/behaverse/test_simulated.py`;
 a scripted responder stands in for the pool that answers the build."""
 
 import json

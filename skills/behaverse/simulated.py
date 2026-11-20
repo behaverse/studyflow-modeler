@@ -26,8 +26,8 @@ from typing import Any, Callable
 import yaml
 
 import local as behaverse  # the Unity build's runner, beside this file
-from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # noqa: E402 - the SDK, which local.py puts on the path
-from runner import Cancelled, fill  # noqa: E402 - the runner SDK
+from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # the SDK
+from runner import Cancelled, fill  # the runner SDK
 
 # The keys a block may have beside its `Parameters`; anything else would change the trials in a way this build does not.
 BLOCK_KEYS = {"Name", "Parameters", "Trials", "TrialOrder", "ExitRules", "MinAccuracyRequired", "MaxRepeats", "Adapt",

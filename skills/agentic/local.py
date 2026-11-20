@@ -20,15 +20,13 @@ import mimetypes
 import os
 import random
 import re
-import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
 
-sys.path.insert(0, os.environ.get("STUDYFLOW_LOCAL") or str(Path(__file__).resolve().parents[2] / "packages" / "runtime-local" / "python"))
-from runner import Step, fill, serve  # noqa: E402 - the runner SDK, beside the local runtime
-from exchange import delivered_once  # noqa: E402
+from runner import Step, fill, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
+from exchange import delivered_once
 
 STUDYFLOW = "http://behaverse.org/schemas/studyflow/v1"
 AGENTIC = "https://w3id.org/studyflow/agentic"
