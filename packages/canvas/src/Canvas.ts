@@ -323,9 +323,9 @@ export class Canvas {
     for (const listener of [...(this.listeners.get(event) ?? [])]) (listener as (value: CanvasEvents[E]) => void)(value);
   }
 
-  /** The ids of the selected elements, captions among them. */
-  get selection(): string[] {
-    return this.selectionSet.get().map((element) => element.id);
+  /** The ids of the selected elements, captions among them: the same array until the selection changes. */
+  get selection(): readonly string[] {
+    return this.selectionSet.ids;
   }
 
   /** Select the elements `ids` names: one, several, or none with `null`; an id the view holds nothing for is skipped. */

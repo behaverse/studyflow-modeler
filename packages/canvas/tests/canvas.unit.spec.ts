@@ -388,6 +388,8 @@ test('click selects, Shift+click toggles, and an empty click clears', async () =
   const gateway = node(canvas, 'Gateway_1');
   click(canvas, centre(task));
   expect(canvas.selection).toEqual([task.id]);
+  // One array until the selection changes: a host tells by identity that it has not.
+  expect(canvas.selection).toBe(canvas.selection);
   pointerDown(canvas, centre(gateway), { shiftKey: true });
   pointerUp(canvas, centre(gateway), { shiftKey: true });
   expect(canvas.selection).toEqual([task.id, gateway.id]);

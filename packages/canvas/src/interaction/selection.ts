@@ -15,7 +15,7 @@ export interface SelectionOptions {
   layer: SVGGElement;
   getGraphics: (id: string) => SVGGElement | undefined;
   /** The selection changed, to these ids. */
-  onChange: (ids: string[]) => void;
+  onChange: (ids: readonly string[]) => void;
   canResize: (target: Resizable) => boolean;
   /** Whether a step may be inserted on this flow: the hovered one shows a + at its middle when it may. */
   canInsert: (edge: SceneEdge) => boolean;
@@ -50,11 +50,13 @@ export interface WaypointHit {
 export class Selection {
   private readonly layer: SVGGElement;
   private readonly getGraphics: (id: string) => SVGGElement | undefined;
-  private readonly onChange: (ids: string[]) => void;
+  private readonly onChange: (ids: readonly string[]) => void;
   private readonly canResize: (target: Resizable) => boolean;
   private readonly canInsert: (edge: SceneEdge) => boolean;
   private readonly resolve: (value: SceneElement | string) => SceneElement | undefined;
   private selected: SceneElement[] = [];
+  /** The ids of `selected`: one array until the selection changes, so a reader can tell by identity that it has not. */
+  private selectedIds: readonly string[] = [];
   private hovered?: SceneEdge;
   private previewed: SceneElement[] = [];
   private readonly markers = new Map<string, Set<string>>();
@@ -70,6 +72,11 @@ export class Selection {
 
   get(): SceneElement[] {
     return this.selected.slice();
+  }
+
+  /** The ids of the selected elements, the same array until the selection changes. */
+  get ids(): readonly string[] {
+    return this.selectedIds;
   }
 
   isSelected(element: SceneElement | string): boolean {
@@ -242,9 +249,10 @@ export class Selection {
     for (const el of old) this.getGraphics(el.id)?.classList.remove('selected');
     for (const el of next) this.getGraphics(el.id)?.classList.add('selected');
     this.selected = next;
+    this.selectedIds = next.map((element) => element.id);
     for (const el of next) this.applyOutline(el);
     this.drawOverlay();
-    this.onChange(next.map((element) => element.id));
+    this.onChange(this.selectedIds);
   }
 
   /** A rounded rect just outside the element, drawn once and toggled by class. */
