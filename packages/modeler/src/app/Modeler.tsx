@@ -52,7 +52,7 @@ async function openFromUrl(editor: Editor): Promise<void> {
  * autosaved diagram if it opens, else a new one. */
 async function bootEditor(container: HTMLElement, autosaved: string | undefined): Promise<Editor> {
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
-  return mountEditor({ container, study: await openStudy(autosaved, metamodel), metamodel });
+  return mountEditor({ container, study: await openStudy(autosaved, metamodel) });
 }
 
 const onWarning = (warning: string) => console.warn('Canvas import warning:', warning);
@@ -99,11 +99,10 @@ export function Modeler({ onReady }: { onReady: (editor: Editor) => void }) {
     const stopReopening = onSkillsChanged(async (metamodel) => {
       const current = created;
       if (!current || cancelled) return undefined;
-      const { xml } = await current.saveXML();
-      const study = await Study.open(xml, { metamodel, onWarning });
+      const study = await Study.open(await current.study.toXml(), { metamodel, onWarning });
       detach?.();
       current.destroy?.();
-      const editor = mountEditor({ container: containerRef.current!, study, metamodel });
+      const editor = mountEditor({ container: containerRef.current!, study });
       takeUp(editor);
       return editor;
     });

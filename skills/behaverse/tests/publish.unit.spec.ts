@@ -11,7 +11,7 @@ test('publishing posts the study under its name, encoded as one path segment, an
     return new Response(JSON.stringify({ data: { preview_url: 'https://example.org/preview' } }));
   }) as typeof fetch;
   try {
-    const modeler = { saveXML: async () => ({ xml: '<definitions/>' }) } as unknown as Editor;
+    const modeler = { study: { toXml: async () => '<definitions/>' } } as unknown as Editor;
     const result = await publishStudy(modeler, 'pilot 2/b?', 'k');
     expect(result).toEqual({ previewUrl: 'https://example.org/preview' });
     expect(posted.map(({ url }) => url)).toEqual(['https://api.behaverse.org/v1/studies/pilot%202%2Fb%3F/flow']);

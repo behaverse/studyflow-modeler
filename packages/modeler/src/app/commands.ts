@@ -6,11 +6,11 @@ export type UndoCommand = { type: 'Undo' };
 export type RedoCommand = { type: 'Redo' };
 
 export function runUndo(modeler: Editor, _command: UndoCommand): void {
-  modeler.undo();
+  modeler.study.undo();
 }
 
 export function runRedo(modeler: Editor, _command: RedoCommand): void {
-  modeler.redo();
+  modeler.study.redo();
 }
 
 /** Carries no seed: the runner takes the study's own, and runs unseeded when the study pins none. */
@@ -42,7 +42,7 @@ export async function runOpenRunner(modeler: Editor, command: OpenRunnerCommand)
 
   let xml: string;
   try {
-    ({ xml } = await modeler.saveXML());
+    xml = await modeler.study.toXml();
   } catch (err) {
     target.close();
     throw err;

@@ -25,7 +25,7 @@ test.describe('provenance trail', () => {
   test('a stamp joins the step it follows, so a save is no undo step of its own: one undo takes back the edit and its stamp', async () => {
     const model = await untrailed('drawn_loop');
     const study = await Study.open(studyText(model.study, model.metamodel), { metamodel: freshMetamodel() });
-    const modeler = { study, revision: () => study.revision } as unknown as Editor;
+    const modeler = { study } as unknown as Editor;
     // Saved as opened: the stamp is part of the load, nothing to undo.
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })?.action).toBe('created');
     expect([readTrail(study.model).length, study.canUndo]).toEqual([1, false]);
@@ -43,8 +43,8 @@ test.describe('provenance trail', () => {
     // change. `edit()` is that bump.
     let revision = 0;
     const modeler = {
-      revision: () => revision,
       study: {
+        get revision() { return revision; },
         root: { id: 'Root' },
         model,
         amend: (_id: string, write: (element: unknown, model: StudyModel) => void) => { write(model.primaryRoot(), model); revision += 1; return { ok: true }; },

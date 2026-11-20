@@ -50,8 +50,8 @@ export function attachAutosave(modeler: Editor): () => void {
     // without the pasted images, so a study holding any keeps no copy here.
     if (localIsOn() && modeler.study.pastedImages().size > 0) clearAutosavedDiagram();
     else if (localIsOn()) {
-      modeler.saveXML()
-        .then(({ xml }: { xml: string }) => {
+      modeler.study.toXml()
+        .then((xml) => {
           if (xml) saveAutosavedDiagram(xml);
         })
         .catch(reportAutosaveFailure);

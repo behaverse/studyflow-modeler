@@ -98,7 +98,7 @@ export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], a
       ...(entry.skill ? { tag: entry.skill.name } : {}),
       // Templates are few, and their cards name their skill: only elements are narrowed by one.
       ...(entry.template
-        ? { picture: () => templatePicture(entry.template!, modeler.model.metamodel()) }
+        ? { picture: () => templatePicture(entry.template!, modeler.study.model.metamodel) }
         : { filter: entry.skill?.prefix ?? OWN.id }),
       title: entry.description ? `${entry.label}: ${entry.description}` : entry.label,
       pin: { pinned: pinned.includes(entry.id), toggle: () => togglePin(entry.id) },

@@ -57,8 +57,7 @@ export function ProvenanceView() {
   // Room for every lane plus a pending-branch stub curving right of the last one.
   const gutter = (laneCount + 1) * LANE_W;
 
-  const canUndo = modeler.canUndo();
-  const canRedo = modeler.canRedo();
+  const { canUndo, canRedo } = modeler.study;
 
   const invalidate = async (r: ProvenanceRecord) => {
     await executeCommand(modeler, {

@@ -107,7 +107,7 @@ export function studyText(modeler: Editor, filename: string, content: string | A
   if (!opener) return text;
   return opener.toStudyflow(text, {
     name: filenameStem(filename),
-    metamodel: modeler.model.metamodel(),
+    metamodel: modeler.study.model.metamodel,
     warn: (message) => notify('warning', message),
   });
 }

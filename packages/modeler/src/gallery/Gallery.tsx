@@ -161,7 +161,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
     if (!isOpen) return;
     let cancelled = false;
 
-    loadExampleEntries(modeler.model.metamodel()).then((read) => {
+    loadExampleEntries(modeler.study.model.metamodel).then((read) => {
       if (!cancelled) setEntries(read);
     });
     recentFiles().then((read) => {

@@ -7,19 +7,16 @@
 import { Canvas, renderSvg } from '@canvas/index.ts';
 import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
 import { parseStudy } from '@core/document';
-import type { Metamodel } from '@core/model/metamodel';
 import { resolveIcon } from '@modeler/draw/icons';
 import { EventBus } from '@modeler/editor/bus';
 import TokenSimulator from '@modeler/simulation/TokenSimulator';
 import { getSettings, subscribeSettings } from '@modeler/settings/store';
-import type { Editor, EditorModel, EditorSimulation } from '@modeler/editor/port';
+import type { Editor, EditorSimulation } from '@modeler/editor/port';
 
 export type MountEditorOptions = {
   container: HTMLElement;
-  /** The study the editor opens on, read by `metamodel`. */
+  /** The study the editor opens on. */
   study: Study;
-  /** The metamodel of the schemas enabled in Settings. */
-  metamodel: Metamodel;
 };
 
 /** Room left between the diagram and the app's chrome, in CSS pixels. */
@@ -47,7 +44,6 @@ export function mountEditor(options: MountEditorOptions): Editor {
   // The app's drawing options, for the canvas and for a picture of it.
   const drawing: CanvasOptions = { iconResolver: (key, element) => resolveIcon(study.model.metamodel.catalog, key, element) };
   const canvas = new Canvas(options.container, study, { ...drawing, insets: () => coveredEdges(options.container) });
-  const model: EditorModel = { metamodel: () => options.metamodel };
 
   // The app's bus. The canvas's and the study's events are forwarded onto it under the topics the app's modules listen for.
   const bus = new EventBus();
@@ -58,8 +54,6 @@ export function mountEditor(options: MountEditorOptions): Editor {
     canvas.on('addMenu', (at) => void bus.send({ type: 'OpenAddMenu', at }).catch(() => undefined)),
     canvas.on('insertMenu', ({ edge, at }) => void bus.send({ type: 'OpenInsertMenu', edge, at }).catch(() => undefined)),
   ];
-
-  const saveXML = async (): Promise<{ xml: string }> => ({ xml: await study.toXml() });
 
 
   // Forwards the study's changes, after the canvas has drawn them (and fired `RootSet`). An edit fires
@@ -86,18 +80,11 @@ export function mountEditor(options: MountEditorOptions): Editor {
   const unsubscribeSettings = subscribeSettings(applySettings);
 
   return {
-    revision: () => study.revision,
-    undo: () => study.undo(),
-    redo: () => study.redo(),
-    canUndo: () => study.canUndo,
-    canRedo: () => study.canRedo,
-    open: async (text, onWarning, pastedImages) => study.load(await parseStudy(text, options.metamodel, { onWarning }), pastedImages),
-    saveXML,
+    open: async (text, onWarning, pastedImages) => study.load(await parseStudy(text, study.model.metamodel, { onWarning }), pastedImages),
     toSvg: (svg) => renderSvg(study, { ...drawing, document: options.container.ownerDocument, scope: canvas.scope, ...svg }),
     study,
     canvas,
     events: bus,
-    model,
     simulation,
     destroy: () => {
       simulator.dispose();

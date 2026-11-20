@@ -1,18 +1,13 @@
 /**
- * The editor the app holds: the canvas and its study, plus the app services around
- * them (the document model, simulation). Built by `editor/mount.ts`.
+ * The editor the app holds: the study and the canvas on it, plus the app services around them (the bus, simulation).
+ * Built by `editor/mount.ts`. What the study says of itself (its revision, its undo history, its text, its metamodel)
+ * is asked of the study.
  */
 
 import type { Canvas, Study } from '@canvas/index.ts';
-import type { Metamodel } from '@core/model/metamodel';
 import type { EventBus } from '@modeler/editor/bus';
 
 export type { Canvas, EventBus };
-
-export interface EditorModel {
-  /** The metamodel of the schemas enabled in Settings. */
-  metamodel(): Metamodel;
-}
 
 export interface EditorSimulation {
   toggle(): void;
@@ -25,20 +20,12 @@ export interface EditorSimulation {
 }
 
 export interface Editor {
-  /** The study's revision: up by one on every change, an edit, an undo, a redo or an import. */
-  revision(): number;
-  /** The study's undo history. */
-  undo(): void;
-  redo(): void;
-  canUndo(): boolean;
-  canRedo(): boolean;
   /**
-   * Put the study `text` spells, a `.studyflow.yaml` or BPMN XML, in place of this one; the history starts over.
-   * `onWarning` hears what reading it could not place; `pastedImages` are the bytes of the images it names.
+   * Put the study `text` spells, a `.studyflow.yaml` or BPMN XML, in place of this one, read with this one's
+   * metamodel; the history starts over. `onWarning` hears what reading it could not place; `pastedImages` are the
+   * bytes of the images it names.
    */
   open(text: string, onWarning?: (message: string) => void, pastedImages?: ReadonlyMap<string, Uint8Array>): Promise<void>;
-  /** The document as a BPMN XML file holds it (the study's `toXml`). */
-  saveXML(): Promise<{ xml: string }>;
   /** The canvas's drawing as a standalone SVG, drawn afresh, without the editor's chrome; with its pasted images when asked. */
   toSvg(options?: { pastedImages?: boolean }): string;
   /** The document, and every write on it: one command, one `edit`, one undo step. */
@@ -47,7 +34,6 @@ export interface Editor {
   canvas: Canvas;
   /** The app's bus: the canvas's and the study's events, forwarded, and the commands. */
   events: EventBus;
-  model: EditorModel;
   simulation: EditorSimulation;
   destroy(): void;
 }

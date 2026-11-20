@@ -3,7 +3,7 @@ import { API_BASE } from '@skills/behaverse/account';
 
 /** The study, as BPMN XML, posted to the Behaverse server under `studyName`: the link to its preview. */
 export async function publishStudy(modeler: Editor, studyName: string, apiKey: string): Promise<{ previewUrl?: string }> {
-  const { xml } = await modeler.saveXML();
+  const xml = await modeler.study.toXml();
 
   const response = await fetch(`${API_BASE}/v1/studies/${encodeURIComponent(studyName)}/flow`, {
     method: 'POST',

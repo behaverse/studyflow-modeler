@@ -63,14 +63,14 @@ const lastStampedAt = new WeakMap<object, number>();
 export function resetTrailStamping(modeler: Editor): void {
   // An import moves the revision without an edit, so the baseline re-anchors to it: a
   // reopened trail-carrying document nobody edits is left untouched.
-  lastStampedAt.set(modeler, modeler.revision());
+  lastStampedAt.set(modeler, modeler.study.revision);
 }
 
 export function stampTrailForExport(
   modeler: Editor,
   identity: { who?: string; tool: string },
 ): TrailRecord | undefined {
-  const revision = modeler.revision();
+  const { revision } = modeler.study;
   const trail = readTrail(modeler.study.model);
   // A never-reset baseline is the counter's starting value (0): fresh port, no edits.
   const edited = revision !== (lastStampedAt.get(modeler) ?? 0);
@@ -88,6 +88,6 @@ export function stampTrailForExport(
     });
   });
   // The stamp is itself a commit: the baseline is the revision after it, so it never counts as an edit.
-  if (entry) lastStampedAt.set(modeler, modeler.revision());
+  if (entry) lastStampedAt.set(modeler, modeler.study.revision);
   return entry;
 }
