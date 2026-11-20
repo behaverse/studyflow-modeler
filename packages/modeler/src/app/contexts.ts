@@ -3,7 +3,7 @@ import type { Editor } from '@modeler/editor/port';
 
 const noop = () => {};
 
-/** The editor, once booted; App renders nothing that reads it before then. */
+/** The editor the app was rendered with (`app/boot.ts`); read through `useModeler`. */
 export const ModelerContext = createContext<Editor | undefined>(undefined);
 
 export const SettingsViewContext = createContext<{

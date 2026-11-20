@@ -38,7 +38,7 @@ export function Storyboard() {
   const { model } = modeler.study;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands in for the study
   const session = useMemo(() => sessionOf(model), [model, version]);
-  const { catalog } = useMetamodel(modeler)!;
+  const { catalog } = useMetamodel(modeler);
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const iconOf = (step: SessionStep): string | undefined =>
     entries.find((entry) => step.extension && entry.extensionType === step.extension)?.icon

@@ -57,7 +57,7 @@ function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDra
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
   // The open study's: a skill turned on reads the study again, on a metamodel with another catalog.
-  const { catalog } = useMetamodel(modeler)!;
+  const { catalog } = useMetamodel(modeler);
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const pinnedIds = usePinned();
   const pinned = useMemo(

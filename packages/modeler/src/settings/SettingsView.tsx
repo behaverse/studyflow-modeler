@@ -1,8 +1,8 @@
-import { useContext, useMemo, useState, useSyncExternalStore } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal } from '@modeler/ui/Modal';
 import { SCHEMAS, SCHEMA_LOAD_FAILURES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
-import { ModelerContext } from '@modeler/app/contexts';
+import { useModeler } from '@modeler/app/useModeler';
 import { loadEnabledSchemas } from '@modeler/app/skills';
 import { useMetamodel } from '@modeler/editor/hooks';
 import { notify } from '@modeler/app/noticeStore';
@@ -128,10 +128,10 @@ function ExtensionsSection() {
   const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
   // A set turned on loads now; one turned off stays loaded until a reload, since reading the study without it would
   // drop its elements.
-  // What is loaded is what the open study is read with: nothing before the modeler has booted.
-  const modeler = useContext(ModelerContext);
-  const catalog = useMetamodel(modeler)?.catalog;
-  const loaded = useMemo(() => catalog?.schemas.map((schema) => schema.prefix) ?? [], [catalog]);
+  // What is loaded is what the open study is read with.
+  const modeler = useModeler();
+  const { catalog } = useMetamodel(modeler);
+  const loaded = useMemo(() => catalog.schemas.map((schema) => schema.prefix), [catalog]);
   const leaving = useMemo(() => loaded.filter((prefix) => disabled.has(prefix)), [loaded, disabled]);
   const [turningOn, setTurningOn] = useState<string>();
 
@@ -141,8 +141,7 @@ function ExtensionsSection() {
     if (on) next.delete(prefix);
     else next.add(prefix);
     update({ disabledSchemas: SCHEMAS.filter((sc) => !sc.required && next.has(sc.prefix)).map((sc) => sc.prefix) });
-    // Before the modeler has booted there is no study to load it into: the boot reads the setting.
-    if (!on || !modeler) return;
+    if (!on) return;
     setTurningOn(prefix);
     loadEnabledSchemas(modeler)
       .catch((err) => notify('error', `Could not load it: ${err instanceof Error ? err.message : String(err)}`))
@@ -179,7 +178,7 @@ function ExtensionsSection() {
       ))}
 
       {SCHEMAS.map((schema) => {
-        const diagnostics = diagnosticsFor(catalog?.diagnostics ?? [], schema.prefix);
+        const diagnostics = diagnosticsFor(catalog.diagnostics, schema.prefix);
         const help = schema.description;
         return (
           <Row
@@ -218,7 +217,7 @@ function formatBytes(n: number): string {
 
 function PrivacySection() {
   const { reset } = useSettings();
-  const modeler = useContext(ModelerContext);
+  const modeler = useModeler();
   const [estimate, setEstimate] = useState(() => getStorageEstimate());
 
   const storageHelp = useMemo(
@@ -241,7 +240,7 @@ function PrivacySection() {
               if (window.confirm('Clear all local data, including settings and the saved study? This cannot be undone.')) {
                 clearAllLocalData();
                 // The open study stays on the canvas, in no file: its link is among what was cleared.
-                modeler?.link.unlink();
+                modeler.link.unlink();
                 setEstimate(getStorageEstimate());
               }
             }}
