@@ -20,6 +20,11 @@ const BPMN_JS_SERVICES = {
   message: 'core/ is the domain layer: it may not name a bpmn-js service, even as `any`. Accept a port (see `AttributeUpdater`) and let the caller pass the adapter.',
 };
 
+// The walk and the checks read no clock and draw no number of their own: a host hands the walk both, and
+// core/engine/machine.ts is the one file that names the machine's.
+const HOSTS_OWN = 'The engine takes time and chance from its host (Host.clock, stopwatch, random, wait); the machine\'s own are named in engine/machine.ts alone.';
+const NO_ARG_DATE = { selector: 'NewExpression[callee.name="Date"][arguments.length=0]', message: HOSTS_OWN };
+
 export default [
   // `.claude/worktrees` holds other checkouts of this repo, each linted in its own.
   { ignores: ['dist', '**/dist', 'docs', 'playwright-report', 'test-results', 'coverage', '.claude'] },
@@ -137,6 +142,19 @@ export default [
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
     rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE] },
+  },
+  {
+    files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
+    ignores: ['packages/core/src/engine/machine.ts'],
+    rules: {
+      'no-restricted-properties': ['error',
+        { object: 'Date', property: 'now', message: HOSTS_OWN },
+        { object: 'performance', property: 'now', message: HOSTS_OWN },
+        { object: 'Math', property: 'random', message: HOSTS_OWN },
+      ],
+      'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, NO_ARG_DATE],
+    },
   },
   {
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
