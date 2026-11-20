@@ -66,6 +66,12 @@ export function resetTrailStamping(modeler: Editor): void {
   lastStampedAt.set(modeler, modeler.study.revision);
 }
 
+/** The study was read again in place, which moved its revision on from `before` with no edit: a baseline that stood
+ * at `before` moves with it, and one behind it stays behind. */
+export function carryTrailStamping(modeler: Editor, before: number): void {
+  if ((lastStampedAt.get(modeler) ?? 0) === before) lastStampedAt.set(modeler, modeler.study.revision);
+}
+
 export function stampTrailForExport(
   modeler: Editor,
   identity: { who?: string; tool: string },

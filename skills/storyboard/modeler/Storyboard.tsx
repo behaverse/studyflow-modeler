@@ -9,6 +9,7 @@
 import { Fragment, useMemo, type MouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
+import { useMetamodel } from '@modeler/editor/hooks';
 import { executeCommand } from '@modeler/commandBus';
 import { useSelection } from '@modeler/composer/hooks';
 import { InlineInspector } from '@modeler/inspector/InlineInspector';
@@ -37,7 +38,7 @@ export function Storyboard() {
   const { model } = modeler.study;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands in for the study
   const session = useMemo(() => sessionOf(model), [model, version]);
-  const { catalog } = model.metamodel;
+  const { catalog } = useMetamodel(modeler)!;
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const iconOf = (step: SessionStep): string | undefined =>
     entries.find((entry) => step.extension && entry.extensionType === step.extension)?.icon

@@ -1,25 +1,14 @@
 /**
- * Skills turned on while the modeler runs: the schemas loaded again with them, as a new metamodel, and the study read
- * again on it by the app's editor (`Modeler.tsx` listens). Turning a skill off waits for a reload: the study read again
- * without it would drop its elements.
+ * The skills the Settings leave on, and loading one turned on while the modeler runs. Turning a skill off waits for a
+ * reload: the study read again without it would drop its elements.
  */
 
-import type { Metamodel } from '@core/model/metamodel';
+import { parseStudy } from '@core/document';
 import { loadSchemas, SCHEMA_NAMES } from '@core/notation/loader';
-import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
-import { getSettings, setSettings } from '@modeler/settings/store';
+import { installedSchemas } from '@modeler/app/installedSchemas';
+import { carryTrailStamping } from '@modeler/provenance/trail';
+import { getSettings } from '@modeler/settings/store';
 import type { Editor } from '@modeler/editor/port';
-
-/** Reads the study again on `metamodel`, in a new editor, which it returns. */
-type Reopen = (metamodel: Metamodel) => Promise<Editor | undefined>;
-
-let reopen: Reopen | undefined;
-
-/** The app's editor, which reads its study again on a new metamodel. */
-export function onSkillsChanged(handler: Reopen): () => void {
-  reopen = handler;
-  return () => { if (reopen === handler) reopen = undefined; };
-}
 
 /** The shipped schemas the Settings leave on: what the boot loads. */
 export function enabledSchemas(): string[] {
@@ -28,13 +17,20 @@ export function enabledSchemas(): string[] {
 }
 
 /**
- * Turn the schemas `prefixes` on, beside those `loaded` now (the open study's metamodel's): kept in the Settings,
- * loaded, and the study read again with them. Returns the editor that now holds the study when that is a new one.
+ * Load the schemas the Settings now leave on that the open study is not read with yet: the study as it stands, the
+ * images pasted on it with it, is read again on a metamodel that has them, in place, so the editor and its canvas
+ * stay. Nothing happens when the study has them all.
  */
-export async function turnOnSchemas(loaded: readonly string[], prefixes: readonly string[]): Promise<Editor | undefined> {
-  setSettings({ disabledSchemas: getSettings().disabledSchemas.filter((prefix) => !prefixes.includes(prefix)) });
-  if (prefixes.every((prefix) => loaded.includes(prefix))) return undefined;
+export async function loadEnabledSchemas(modeler: Editor): Promise<void> {
+  const { study } = modeler;
+  const loaded = study.model.metamodel.catalog.schemas.map((schema) => schema.prefix);
+  const enabled = enabledSchemas();
+  if (enabled.every((prefix) => loaded.includes(prefix))) return;
   // What is loaded stays loaded: a schema turned off since the boot leaves at the next reload, not now.
-  const wanted = SCHEMA_NAMES.filter((prefix) => loaded.includes(prefix) || enabledSchemas().includes(prefix));
-  return reopen?.(loadSchemas(wanted, await fetchInstalledSchemas()));
+  const wanted = SCHEMA_NAMES.filter((prefix) => loaded.includes(prefix) || enabled.includes(prefix));
+  const metamodel = loadSchemas(wanted, installedSchemas().map(({ model }) => model));
+  const before = study.revision;
+  await study.load(await parseStudy(study.toYaml({ pastedImages: true }), metamodel), study.pastedImages());
+  // The study is the same one, read again: reading it moved its revision, and no edit did.
+  carryTrailStamping(modeler, before);
 }

@@ -219,3 +219,17 @@ export async function runStudyflow(page: Page, id: string, xml: string): Promise
   );
   await page.goto(`/run/?diagram=${id}&seed=42`);
 }
+
+/** A clipboard holding only a PNG, made in the page as a screenshot would be, fired as a paste at the canvas. */
+export async function pastePng(page: Page, width: number, height: number): Promise<void> {
+  await page.getByTestId('modeler-canvas').locator('svg[tabindex]').evaluate(async (svg, size) => {
+    const canvas = Object.assign(document.createElement('canvas'), size);
+    const context = canvas.getContext('2d')!;
+    context.fillStyle = '#c0392b';
+    context.fillRect(0, 0, size.width, size.height);
+    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((made) => resolve(made!), 'image/png'));
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File([blob], 'image.png', { type: 'image/png' }));
+    svg.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+  }, { width, height });
+}

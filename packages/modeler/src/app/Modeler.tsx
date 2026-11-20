@@ -6,7 +6,7 @@ import type { Metamodel } from '@core/model/metamodel';
 import { loadSchemas } from '@core/notation/loader';
 import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
 import { mountEditor } from '@modeler/editor/mount';
-import { enabledSchemas, onSkillsChanged } from '@modeler/app/skills';
+import { enabledSchemas } from '@modeler/app/skills';
 import { connectCommandBus } from '@modeler/commandBus';
 import { clearAutosavedDiagram, getSettings, loadAutosavedDiagram } from '@modeler/settings/store';
 import { attachAutosave } from '@modeler/diagram/autosave';
@@ -95,18 +95,6 @@ export function Modeler({ onReady }: { onReady: (editor: Editor) => void }) {
       onReady(editor);
     };
 
-    // A skill turned on: the study as it stands, read again on the new metamodel, in a new editor on the same canvas.
-    const stopReopening = onSkillsChanged(async (metamodel) => {
-      const current = created;
-      if (!current || cancelled) return undefined;
-      const study = await Study.open(await current.study.toXml(), { metamodel, onWarning });
-      detach?.();
-      current.destroy?.();
-      const editor = mountEditor({ container: containerRef.current!, study });
-      takeUp(editor);
-      return editor;
-    });
-
     const initialXml = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
     bootEditor(containerRef.current!, initialXml)
       .then((editor: Editor) => {
@@ -136,7 +124,6 @@ export function Modeler({ onReady }: { onReady: (editor: Editor) => void }) {
 
     return () => {
       cancelled = true;
-      stopReopening();
       detach?.();
       created?.destroy?.();
     };

@@ -3,7 +3,7 @@ import { expect, test } from './e2e';
 
 import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/document/png';
 
-import { addPaletteElement, exportDiagram, gotoModeler, labelEditor, pressOnCanvas, readDownload, readDownloadText, studyName } from './utils';
+import { addPaletteElement, exportDiagram, gotoModeler, labelEditor, pastePng, pressOnCanvas, readDownload, readDownloadText, studyName } from './utils';
 
 /**
  * Copy and paste, end to end: the canvas answers the browser's clipboard events with `.studyflow.yaml` text. What a
@@ -48,20 +48,6 @@ test('a copied task pastes under the pointer, selected, and a duplicate lands be
   await pressOnCanvas(page, 'ControlOrMeta+z');
   await expect(tasks).toHaveCount(2);
 });
-
-/** A clipboard holding only a PNG, made in the page as a screenshot would be, fired as a paste at the canvas. */
-async function pastePng(page: Page, width: number, height: number): Promise<void> {
-  await page.getByTestId('modeler-canvas').locator('svg[tabindex]').evaluate(async (svg, size) => {
-    const canvas = Object.assign(document.createElement('canvas'), size);
-    const context = canvas.getContext('2d')!;
-    context.fillStyle = '#c0392b';
-    context.fillRect(0, 0, size.width, size.height);
-    const blob = await new Promise<Blob>((resolve) => canvas.toBlob((made) => resolve(made!), 'image/png'));
-    const clipboardData = new DataTransfer();
-    clipboardData.items.add(new File([blob], 'image.png', { type: 'image/png' }));
-    svg.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
-  }, { width, height });
-}
 
 test('a pasted PNG shows, is saved in a .studyflow.png, opens again from it, and stays out of every other file', async ({ page }) => {
   await gotoModeler(page);

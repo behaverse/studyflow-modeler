@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type MouseEvent as ReactMouseEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
+import { useMetamodel } from '@modeler/editor/hooks';
 import { addEntries, type AddEntry } from '@modeler/palette/catalog';
 import { PALETTE_GROUPS } from '@modeler/palette/groups';
 import { usePinned } from '@modeler/palette/pins';
@@ -55,8 +56,8 @@ function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDra
 
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
-  // The open study's: a skill turned on opens the study in a new editor, on a metamodel with another catalog.
-  const { catalog } = modeler.study.model.metamodel;
+  // The open study's: a skill turned on reads the study again, on a metamodel with another catalog.
+  const { catalog } = useMetamodel(modeler)!;
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const pinnedIds = usePinned();
   const pinned = useMemo(

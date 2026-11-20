@@ -3,7 +3,8 @@ import { Modal } from '@modeler/ui/Modal';
 import { SCHEMAS, SCHEMA_LOAD_FAILURES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
 import { ModelerContext } from '@modeler/app/contexts';
-import { turnOnSchemas } from '@modeler/app/skills';
+import { loadEnabledSchemas } from '@modeler/app/skills';
+import { useMetamodel } from '@modeler/editor/hooks';
 import { notify } from '@modeler/app/noticeStore';
 import { ICONS } from '@modeler/icons';
 import { URLS } from '@modeler/constants';
@@ -127,8 +128,9 @@ function ExtensionsSection() {
   const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
   // A set turned on loads now; one turned off stays loaded until a reload, since reading the study without it would
   // drop its elements.
-  // What is loaded is what the open study's metamodel holds: nothing before the modeler has booted.
-  const catalog = useContext(ModelerContext)?.study.model.metamodel.catalog;
+  // What is loaded is what the open study is read with: nothing before the modeler has booted.
+  const modeler = useContext(ModelerContext);
+  const catalog = useMetamodel(modeler)?.catalog;
   const loaded = useMemo(() => catalog?.schemas.map((schema) => schema.prefix) ?? [], [catalog]);
   const leaving = useMemo(() => loaded.filter((prefix) => disabled.has(prefix)), [loaded, disabled]);
   const [turningOn, setTurningOn] = useState<string>();
@@ -139,9 +141,10 @@ function ExtensionsSection() {
     if (on) next.delete(prefix);
     else next.add(prefix);
     update({ disabledSchemas: SCHEMAS.filter((sc) => !sc.required && next.has(sc.prefix)).map((sc) => sc.prefix) });
-    if (!on) return;
+    // Before the modeler has booted there is no study to load it into: the boot reads the setting.
+    if (!on || !modeler) return;
     setTurningOn(prefix);
-    turnOnSchemas(loaded, [prefix])
+    loadEnabledSchemas(modeler)
       .catch((err) => notify('error', `Could not load it: ${err instanceof Error ? err.message : String(err)}`))
       .finally(() => setTurningOn(undefined));
   }
