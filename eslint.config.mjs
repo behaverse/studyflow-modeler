@@ -129,14 +129,17 @@ export default [
   },
 
   // A view writes only through the study: its verbs, and `settle` for what a gesture moved in place. The mutator is
-  // study/'s own.
+  // study/'s own, and so is keeping a caption in step with its owner.
   {
     files: ['packages/canvas/src/**/*.ts'],
     ignores: ['packages/canvas/src/study/**'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [{ group: ['@canvas/study/mutator.ts'], message: 'A view writes through the study (its verbs, settle), never the mutator.' }],
-        paths: [{ name: '@canvas/study/Study.ts', importNames: ['studyMutator'], message: 'A view writes through the study (its verbs, settle), never the mutator.' }],
+        paths: [
+          { name: '@canvas/study/Study.ts', importNames: ['studyMutator'], message: 'A view writes through the study (its verbs, settle), never the mutator.' },
+          { name: '@canvas/study/labels.ts', importNames: ['syncLabel', 'mintLabel', 'dropLabel'], message: 'A view reads an element\'s caption (`element.label`); the study keeps it in step.' },
+        ],
       }],
     },
   },

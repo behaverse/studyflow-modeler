@@ -16,7 +16,7 @@ import { ZOOM_STEP } from '@canvas/interaction/pan.ts';
 import { hitTest, obstaclesIn, type HitOptions } from '@canvas/study/hit.ts';
 import { LabelEditing } from '@canvas/interaction/labelEditing.ts';
 import { EDITING_MARKER, OUTLINE_OFFSET, Selection } from '@canvas/interaction/selection.ts';
-import { labelIdOf, syncLabel } from '@canvas/study/labels.ts';
+import { labelIdOf } from '@canvas/study/labels.ts';
 import { studyInternals, type Study, type StudyResult } from '@canvas/study/Study.ts';
 import { type Bounds, type Point, type Scene, type SceneEdge, type SceneElement, type SceneNode } from '@canvas/study/scene.ts';
 import { shapeOf } from '@canvas/study/templates.ts';
@@ -683,7 +683,6 @@ export class Canvas {
    * of them; then refresh the selection chrome.
    */
   private redrawElements(elements: readonly SceneElement[]): void {
-    const scene = this.scene;
     const seen = new Set<string>();
     for (const element of elements) {
       if (seen.has(element.id)) continue;
@@ -694,7 +693,7 @@ export class Canvas {
         this.selectionSet.restoreMarkers(element.id);
         continue;
       }
-      const label = syncLabel(scene, element);
+      const label = element.label;
       if (!this.renderer.redraw(element)) continue;
       this.selectionSet.restoreMarkers(element.id);
       if (!label) {

@@ -8,6 +8,7 @@
 import { isContainerNode, obstaclesIn, type HitOptions } from '@canvas/study/hit.ts';
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { drawnNameOf } from '@canvas/study/elements.ts';
+import { syncLabel } from '@canvas/study/labels.ts';
 import { attachedTo, planeOf, visibleEndpointOf, withDescendants } from '@canvas/study/tree.ts';
 import { labelHeightFor, labelMinSize } from '@canvas/study/text.ts';
 import { cropPoint } from '@core/document/outline.ts';
@@ -229,7 +230,7 @@ export class Drag {
     const changed = state.kind === 'move'
       ? this.applyMove(state, dx, dy)
       : state.kind === 'resize' ? this.applyResize(state, dx, dy) : this.applyWaypoint(state, dx, dy);
-    this.redraw(changed);
+    this.show(changed);
     return changed;
   }
 
@@ -296,8 +297,15 @@ export class Drag {
     const changed = state.kind === 'move'
       ? restoreMove(state)
       : state.kind === 'resize' ? restoreResize(state) : restoreWaypoint(state);
-    this.redraw(changed);
+    this.show(changed);
     return changed;
+  }
+
+  /** Bring the captions of what a frame moved in step with it, then have the view draw the frame. */
+  private show(changed: SceneElement[]): void {
+    const scene = this.getScene();
+    for (const element of changed) if (element.kind !== 'label') syncLabel(scene, element);
+    this.redraw(changed);
   }
 
   private maybeSnap(value: number, axis: 'x' | 'y'): number {
