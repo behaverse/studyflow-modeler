@@ -5,9 +5,9 @@
  *
  * It reads `canvas.scopePath` and moves with `canvas.setScope()` (drilldown/commands.ts),
  * and renders nothing at the document root, where the trail is one crumb long. Navigation
- * writes nothing: no command, no undo step. `RootSet` tells the trail it moved, the same
- * topic an import fires, so an import collapses the bar by itself; an edit re-reads its
- * names, so a rename shows at once.
+ * writes nothing: no command, no undo step. The canvas says when its scope moved, which it
+ * also does after a load, so a load collapses the bar by itself; a change of the study re-reads
+ * the names, so a rename shows at once.
  */
 
 import { useCallback, useEffect, useState, Fragment } from 'react';
@@ -23,14 +23,8 @@ export function Breadcrumbs({ className = '' }: { className?: string }) {
   useEffect(() => {
     const sync = (): void => setCrumbs(planeCrumbs(modeler));
     sync();
-    modeler.events.on('RootSet', sync);
-    modeler.events.on('ImportDone', sync);
-    modeler.events.on('ElementsChanged', sync);
-    return () => {
-      modeler.events.off('RootSet', sync);
-      modeler.events.off('ImportDone', sync);
-      modeler.events.off('ElementsChanged', sync);
-    };
+    const stops = [modeler.canvas.on('scope', sync), modeler.study.on('change', sync)];
+    return () => stops.forEach((stop) => stop());
   }, [modeler]);
 
   const go = useCallback((crumb: Crumb) => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { InspectorContext } from '@modeler/inspector/hooks';
 import { CategoryTabs } from '@modeler/inspector/CategoryTabs';
@@ -8,7 +8,7 @@ import { clampPanelWidth, defaultPanelWidth, fromStoredWidth, toStoredWidth } fr
 import { loadInspectorWidth, saveInspectorWidth } from '@modeler/settings/store';
 import { publishInspectorWidth } from '@modeler/inspector/visibility';
 import { inspector as s } from '@modeler/inspector/styles';
-import { useReview } from '@modeler/editor/hooks';
+import { useReview, useRevision, useScope, useSelection } from '@modeler/editor/hooks';
 import type { ReviewChange } from '@modeler/review/store';
 import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/editor/port';
@@ -61,30 +61,11 @@ function inspected(editor: Editor, selection: readonly string[]): string {
  * how many elements the canvas has selected.
  */
 function useInspected(editor: Editor): { element: Element | undefined; selected: number } {
-  const [id, setId] = useState<string>(() => inspected(editor, editor.canvas.selection));
-  const [selected, setSelected] = useState(() => editor.canvas.selection.length);
-  const [, bumpVersion] = useReducer((version) => version + 1, 0);
-
-  useEffect(() => {
-    const onRootSet = () => { setId(inspected(editor, [])); setSelected(0); };
-    const onSelectionChanged = (e: any) => {
-      const selection: readonly string[] = e.newSelection ?? [];
-      setId(inspected(editor, selection));
-      setSelected(selection.length);
-    };
-
-    editor.events.on('SelectionChanged', onSelectionChanged);
-    editor.events.on('RootSet', onRootSet);
-    const stopListening = editor.study.on('change', bumpVersion);
-
-    return () => {
-      editor.events.off('SelectionChanged', onSelectionChanged);
-      editor.events.off('RootSet', onRootSet);
-      stopListening();
-    };
-  }, [editor]);
-
-  return { element: editor.study.element(id), selected };
+  const selection = useSelection(editor);
+  // Read again when the canvas drills in or out, and on every change of the study.
+  useScope(editor);
+  useRevision(editor);
+  return { element: editor.study.element(inspected(editor, selection)), selected: selection.length };
 }
 
 /** The inspector; whether it shows is the app's, whose nav bar holds its toggle. */

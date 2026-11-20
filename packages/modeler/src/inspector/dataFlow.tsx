@@ -1,9 +1,10 @@
 /** The inputs and outputs sections: an activity's data associations and their bindings. Pure helpers in `dataNeighbors.ts`. */
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions, Textarea } from '@headlessui/react';
-import { useEffect, useState, type ChangeEvent } from 'react';
+import type { ChangeEvent } from 'react';
 import { ICONS } from '@modeler/icons';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
+import { useRevision } from '@modeler/editor/hooks';
 import { useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
 import { HelpTooltip } from '@modeler/inspector/widgets';
 import { getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/inspector/dataNeighbors';
@@ -21,12 +22,8 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   const model = useInspectedModel();
   const modeler = useModeler();
 
-  const [, setRevision] = useState(0);
-  useEffect(() => {
-    const bump = () => setRevision((r) => r + 1);
-    modeler.events.on('ElementsChanged', bump);
-    return () => modeler.events.off('ElementsChanged', bump);
-  }, [modeler]);
+  // What an activity reads and writes is drawn on the canvas: read again when the study changes.
+  useRevision(modeler);
 
   if (!element) return null;
   const inScope = getPropertiesInScope(model, element);

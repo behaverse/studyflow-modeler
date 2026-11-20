@@ -5,6 +5,7 @@ import { humanizeLabel } from '@core/notation';
 import { ModeContext } from '@modeler/app/contexts';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
+import { useRevision } from '@modeler/editor/hooks';
 import { ADD_HERE_MENU, APPEND_MENU, COLOR_MENU, INSERT_MENU, REPLACE_MENU, registerPopupMenu, type PopupOptions, type PopupPosition } from '@modeler/editor/popupMenus';
 import { ICONS } from '@modeler/icons';
 import { addEntries, byKind } from '@modeler/palette/catalog';
@@ -49,15 +50,9 @@ export function PopupMenus() {
     editing.current = mode === 'edit';
     if (!editing.current) setOpen((current) => (current && ADDS.includes(current.providerId) ? null : current));
   }, [mode]);
-  /** Bumped on every edit: the style menu stays open, so its toggles must re-read the font. */
-  const [revision, setRevision] = useState(0);
+  /** The style menu stays open over an edit, so its toggles read the font again with the study. */
+  const revision = useRevision(modeler);
   const close = useCallback(() => setOpen(null), []);
-
-  useEffect(() => {
-    const bump = (): void => setRevision((n) => n + 1);
-    modeler.events.on('ElementsChanged', bump);
-    return () => modeler.events.off('ElementsChanged', bump);
-  }, [modeler]);
 
   useEffect(() => {
 
@@ -74,14 +69,13 @@ export function PopupMenus() {
     return () => detach.forEach((off) => off());
   }, [modeler]);
 
-  // Any document replacement invalidates the snapshotted selection.
+  // A drill-down, and any replacement of the document (a load, an undo, a redo), invalidates the snapshotted selection.
   useEffect(() => {
-    modeler.events.on('RootSet', close);
-    modeler.events.on('ImportDone', close);
-    return () => {
-      modeler.events.off('RootSet', close);
-      modeler.events.off('ImportDone', close);
-    };
+    const stops = [
+      modeler.canvas.on('scope', close),
+      modeler.study.on('change', ({ cause }) => { if (cause !== 'edit') close(); }),
+    ];
+    return () => stops.forEach((stop) => stop());
   }, [modeler, close]);
 
   const menu = useMemo<PopupMenuModel | null>(() => {

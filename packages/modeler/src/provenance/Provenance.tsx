@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useReducer, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { ModeContext } from '@modeler/app/contexts';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
@@ -16,7 +16,7 @@ import {
 import { chip, dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import { pressRun } from '@modeler/composer/run';
-import { useSelection } from '@modeler/composer/hooks';
+import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { showElement } from '@modeler/views/hooks';
 import { clearViewScope, closeView, useViews } from '@modeler/views/store';
 import { drawer as v } from '@modeler/views/styles';
@@ -37,11 +37,7 @@ export function ProvenanceView() {
   const selection = useSelection(modeler);
   const { scope } = useViews();
   const { openReplay } = useContext(ModeContext);
-  const [revision, bumpRevision] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    modeler.events.on('HistoryChanged', bumpRevision);
-    return () => modeler.events.off('HistoryChanged', bumpRevision);
-  }, [modeler]);
+  const revision = useRevision(modeler);
 
   const [showReused, setShowReused] = useState(true);
   const allRecords = useMemo(
@@ -67,7 +63,6 @@ export function ProvenanceView() {
       who: getStoredUserEmail(),
       with: `studyflow-modeler/${import.meta.env.APP_VERSION}`,
     });
-    bumpRevision();
   };
 
   // A `run` names a run repository; each document-level `executed` stamp is one run of the study.

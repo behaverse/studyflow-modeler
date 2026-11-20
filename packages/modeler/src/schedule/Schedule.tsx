@@ -1,11 +1,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
-import { useSelection } from '@modeler/composer/hooks';
+import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { OPEN_H, PITCH, ROW_H, ROW_PAD, ancestorsOf, axisTicks, collectScheduleRows, dependencyPath, layoutSchedule, tickLabel, unscheduledSteps } from '@modeler/schedule/rows';
 import { dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import { DEFAULT_FILL, DEFAULT_STROKE } from '@modeler/shape/colors';
-import { showElement, useStudyVersion } from '@modeler/views/hooks';
+import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
 
 /** What an empty schedule offers: a length for every step, to change from there. */
@@ -42,7 +42,7 @@ function textWidth(text: string, font: string): number {
  */
 export function ScheduleView() {
   const modeler = useModeler();
-  const version = useStudyVersion(modeler);
+  const version = useRevision(modeler);
   const selection = useSelection(modeler);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands in for the study
   const rows = useMemo(() => collectScheduleRows(modeler), [modeler, version]);

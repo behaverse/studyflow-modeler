@@ -9,9 +9,8 @@
 import { Fragment, useMemo, type MouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
-import { useMetamodel } from '@modeler/editor/hooks';
+import { useMetamodel, useRevision, useSelection } from '@modeler/editor/hooks';
 import { executeCommand } from '@modeler/commandBus';
-import { useSelection } from '@modeler/composer/hooks';
 import { InlineInspector } from '@modeler/inspector/InlineInspector';
 import { ICONS } from '@modeler/icons';
 import { useInspectorWidth } from '@modeler/inspector/visibility';
@@ -19,7 +18,6 @@ import { addEntries } from '@modeler/palette/catalog';
 import { unscheduledSteps } from '@modeler/schedule/rows';
 import { sessionOf, spokenLength, spokenMinutes, type SessionStep } from '@skills/storyboard/modeler/session';
 import { storyboard as s } from '@skills/storyboard/modeler/styles';
-import { useStudyVersion } from '@modeler/views/hooks';
 import { useViews } from '@modeler/views/store';
 import { DRAWER_HEIGHT } from '@modeler/views/styles';
 
@@ -30,7 +28,7 @@ const BOOKENDS = [BPMN.StartEvent, BPMN.EndEvent, 'bpmn:Gateway'];
 
 export function Storyboard() {
   const modeler = useModeler();
-  const version = useStudyVersion(modeler);
+  const version = useRevision(modeler);
   const selection = useSelection(modeler);
   const inspector = useInspectorWidth();
   const views = useViews();

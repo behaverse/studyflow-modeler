@@ -2,17 +2,6 @@ import { useEffect, useState } from 'react';
 import { planChecks, type Issue } from '@core/checks';
 import type { Editor } from '@modeler/editor/port';
 
-/** The ids selected on the canvas, as they change. */
-export function useSelection(editor: Editor): readonly string[] {
-  const [ids, setIds] = useState<readonly string[]>(() => editor.canvas.selection);
-  useEffect(() => {
-    const onChanged = (e: { newSelection?: readonly string[] }) => setIds(e.newSelection ?? []);
-    editor.events.on('SelectionChanged', onChanged);
-    return () => editor.events.off('SelectionChanged', onChanged);
-  }, [editor]);
-  return ids;
-}
-
 /** A study is blank while it holds no shape but the start event a new study opens with, and no flow. */
 const isBlank = (editor: Editor): boolean =>
   editor.study.list({ kind: 'node' }).length <= 1 && editor.study.list({ kind: 'edge' }).length === 0;

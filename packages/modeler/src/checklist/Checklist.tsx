@@ -3,9 +3,9 @@ import { withTask, withTaskChecked } from '@core/document';
 import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/checklist/groups';
 import { executeCommand } from '@modeler/commandBus';
-import { useSelection } from '@modeler/composer/hooks';
+import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { dialog as d, textField } from '@modeler/ui/styles';
-import { showElement, useStudyVersion } from '@modeler/views/hooks';
+import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
 
 /**
@@ -16,7 +16,7 @@ import { drawer as v } from '@modeler/views/styles';
  */
 export function ChecklistView() {
   const modeler = useModeler();
-  const version = useStudyVersion(modeler);
+  const version = useRevision(modeler);
   const selection = useSelection(modeler);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands in for the study
   const groups = useMemo(() => collectChecklistGroups(modeler), [modeler, version]);

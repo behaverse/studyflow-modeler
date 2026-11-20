@@ -51,16 +51,8 @@ export function ContextPad() {
     // flow's default) must still recompute the entries.
     const sync = (): void => setIds([...modeler.canvas.selection]);
     sync();
-    modeler.events.on('SelectionChanged', sync);
-    modeler.events.on('ElementsChanged', sync);
-    modeler.events.on('RootSet', sync);
-    modeler.events.on('ImportDone', sync);
-    return () => {
-      modeler.events.off('SelectionChanged', sync);
-      modeler.events.off('ElementsChanged', sync);
-      modeler.events.off('RootSet', sync);
-      modeler.events.off('ImportDone', sync);
-    };
+    const stops = [modeler.canvas.on('select', sync), modeler.canvas.on('scope', sync), modeler.study.on('change', sync)];
+    return () => stops.forEach((stop) => stop());
   }, [modeler]);
 
   /** The selection as the study holds it, read afresh on every sync. */

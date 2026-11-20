@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
+import { useRevision } from '@modeler/editor/hooks';
 import {
   applyStatuses,
   assignLanes,
@@ -274,22 +275,16 @@ const scopeName = (r: ProvenanceRecord) =>
  */
 export function ReplayFace({ onClose }: Props) {
   const editor = useModeler();
-  // Opening a study fires no `HistoryChanged`, so we bump a separate version to force a new timeline when the document changes.
+  // Another document on the canvas (a load, an undo, a redo) is another timeline: counted apart from the edits, which
+  // the timeline below reads again on.
   const [docVersion, bumpDocVersion] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    editor.events.on('ImportDone', bumpDocVersion);
-    return () => editor.events.off('ImportDone', bumpDocVersion);
-  }, [editor]);
+  useEffect(() => editor.study.on('change', ({ cause }) => { if (cause !== 'edit') bumpDocVersion(); }), [editor]);
   return <ReplayTimeline key={docVersion} onClose={onClose} />;
 }
 
 function ReplayTimeline({ onClose }: Props) {
   const editor = useModeler();
-  const [revision, bumpRevision] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    editor.events.on('HistoryChanged', bumpRevision);
-    return () => editor.events.off('HistoryChanged', bumpRevision);
-  }, [editor]);
+  const revision = useRevision(editor);
 
   const records = useMemo(
     () => collectProvenance(editor.study.model),
