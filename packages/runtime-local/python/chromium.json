@@ -1,0 +1,4 @@
+{
+  "darwin": ["Google Chrome", "Chromium", "Brave Browser", "Microsoft Edge"],
+  "linux": ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave-browser", "microsoft-edge"]
+}

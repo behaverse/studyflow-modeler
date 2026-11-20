@@ -1,6 +1,9 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
+// The Chromiums looked for, best first, which a runner's own Chromium reads too (the SDK's chromium.py).
+import CHROMIUMS from '../runtime-local/python/chromium.json';
+
 /* The desktop app's window: what `studyflow ui` opens the modeler in, and `npm run dev:desktop` the dev server. */
 
 /** A Chromium on this machine (on `platform`, where `exists` finds a file; on Linux, in one of `dirs`, the PATH's), if
@@ -8,12 +11,12 @@ import path from 'node:path';
  * with the File System Access API that saving back to disk needs. */
 export function chromium(platform: NodeJS.Platform, exists: (file: string) => boolean, dirs: string[]): string | undefined {
   if (platform === 'darwin') {
-    return ['Google Chrome', 'Chromium', 'Brave Browser', 'Microsoft Edge']
+    return CHROMIUMS.darwin
       .map((app) => `/Applications/${app}.app/Contents/MacOS/${app}`)
       .find(exists);
   }
   if (platform === 'linux') {
-    return ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge']
+    return CHROMIUMS.linux
       .flatMap((name) => dirs.map((dir) => path.join(dir, name)))
       .find(exists);
   }

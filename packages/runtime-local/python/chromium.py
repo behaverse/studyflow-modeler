@@ -7,18 +7,16 @@ goes. Without a Chromium, the runner opens the page in a tab of the default brow
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
-APPS = (
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
-    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
-    "google-chrome", "chromium", "chromium-browser",
-)
+# The Chromiums looked for, best first: chromium.json beside this file, which the desktop app's window reads too
+# (packages/desktop/window.ts). An app of macOS by its path, a command of Linux on PATH.
+_NAMED = json.loads(Path(__file__).with_name("chromium.json").read_text(encoding="utf-8"))
+APPS = (*(f"/Applications/{app}.app/Contents/MacOS/{app}" for app in _NAMED["darwin"]), *_NAMED["linux"])
 # Chrome throttles a window it takes to be unseen (occluded, on another Space) or a page in the background to 1 fps and
 # slows its timers, which stretches every timed phase of a task to a second of wall clock; these keep it at full speed.
 UNTHROTTLED = ("--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
