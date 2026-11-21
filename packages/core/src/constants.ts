@@ -140,3 +140,6 @@ export const FRAME_TYPES: ReadonlySet<string> = new Set([BPMN.Participant, BPMN.
 
 /** Namespaces that are not element extensions, so `isExtensionPrefix` rejects them (unrelated to a schema's `required` flag); `prov` is here because a per-element `prov:Activity` is a runner's stamp on the element, not its wrapper. */
 export const NON_EXTENSION_PREFIXES = new Set(['bpmn', 'bpmndi', 'dc', 'di', 'xsi', 'xml', 'prov']);
+
+/** The MIME type of a study's text, its `.studyflow.yaml`: what a picture that carries the text names it by. */
+export const STUDY_MIME_TYPE = 'application/vnd.studyflow+yaml';

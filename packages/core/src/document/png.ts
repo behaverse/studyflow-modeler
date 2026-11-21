@@ -1,6 +1,8 @@
+import { STUDY_MIME_TYPE } from '@core/constants';
+
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** A PNG carries the `.studyflow.yaml` text, in the iTXt chunk its MIME type keys. */
-const KEYWORD = 'application/vnd.studyflow+yaml';
+const KEYWORD = STUDY_MIME_TYPE;
 /**
  * And each image pasted on its canvas in a chunk of its own, the image's id, a NUL, then the bytes of its PNG. The
  * letters of the name say the chunk is ancillary, private and safe to copy, so a tool that keeps what it cannot read

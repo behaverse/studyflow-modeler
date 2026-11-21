@@ -1,3 +1,4 @@
+import { STUDY_MIME_TYPE } from '@core/constants';
 import { isPng } from '@core/document/png';
 
 /*
@@ -51,7 +52,7 @@ const CENTIMETRE = 3;
 /** The study's namespace in the packet, for `studyflow:format`, `studyflow:digest` and `studyflow:study`. */
 const XMP_NAMESPACE = 'http://behaverse.org/schemas/studyflow/xmp/1.0/';
 /** The format of the text `studyflow:study` holds: the MIME type the PNG keys its chunk by. */
-const FORMAT = 'application/vnd.studyflow+yaml';
+const FORMAT = STUDY_MIME_TYPE;
 
 /* --- reading --- */
 
