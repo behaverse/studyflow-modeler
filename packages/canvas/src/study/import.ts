@@ -6,7 +6,7 @@
  */
 
 import { BPMN } from '@core/constants.ts';
-import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType } from '@core/element/index.ts';
+import { isDataAssociationType } from '@core/element/index.ts';
 import type { Drawing, Element, StudyModel, Value } from '@core/model/index.ts';
 import { isFiniteNumber, textToBox, textToPoints } from '@core/model/spelling.ts';
 import { parseFont } from '@canvas/study/font.ts';
@@ -27,9 +27,6 @@ import { labelHeightFor, nodeLabelBox } from '@canvas/study/text.ts';
 export interface ImportOptions {
   onWarning?: (message: string) => void;
 }
-
-const PARTICIPANT_TYPE = BPMN.Participant;
-const LANE_TYPE = BPMN.Lane;
 
 /** A box as a drawing spells it: `x y w h`, or a mapping of the four. */
 export function boxOf(value: Value | undefined): Partial<Bounds> | undefined {
@@ -174,8 +171,8 @@ function resolveEndpoints(model: StudyModel, edge: SceneEdge, drawn: Map<string,
   if (!source || !target) {
     const owner = nodeOf(model.parentOf(edge.element));
     if (owner && owner !== source && owner !== target) {
-      if (edge.type === DATA_INPUT_ASSOCIATION && !target) target = owner;
-      else if (edge.type === DATA_OUTPUT_ASSOCIATION && !source) source = owner;
+      if (edge.type === BPMN.DataInputAssociation && !target) target = owner;
+      else if (edge.type === BPMN.DataOutputAssociation && !source) source = owner;
     }
   }
   if (source) {
@@ -197,12 +194,12 @@ function collectRefContainment(model: StudyModel, elements: readonly Drawable[])
   const claimDepth = new Map<Element, number>();
   for (const { kind, type, element } of elements) {
     if (kind !== 'node') continue;
-    if (type === PARTICIPANT_TYPE) {
+    if (type === BPMN.Participant) {
       const process = refOf(model, element, 'processRef');
       if (process && process !== element) containment.set(process, element);
       continue;
     }
-    if (type !== LANE_TYPE) continue;
+    if (type !== BPMN.Lane) continue;
     const depth = laneNesting(model, element);
     for (const member of idsIn(element.flowNodeRef).map((id) => model.get(id))) {
       if (!member || member === element) continue;
@@ -217,7 +214,7 @@ function collectRefContainment(model: StudyModel, elements: readonly Drawable[])
 
 function laneNesting(model: StudyModel, lane: Element): number {
   let depth = 0;
-  for (let at = model.parentOf(lane); at; at = model.parentOf(at)) if (model.host(at) === LANE_TYPE) depth += 1;
+  for (let at = model.parentOf(lane); at; at = model.parentOf(at)) if (model.host(at) === BPMN.Lane) depth += 1;
   return depth;
 }
 
@@ -240,19 +237,19 @@ function findParentNode(
 
 /** A node drawn inside a lane of its container (a pool, or an expanded sub-process) belongs to that lane even without a `flowNodeRef`. */
 function resolveLaneMembership(elements: readonly Drawable[], parents: Map<Drawable, SceneNode | undefined>): void {
-  const lanes = elements.filter((el): el is SceneNode => el.kind === 'node' && el.type === LANE_TYPE);
+  const lanes = elements.filter((el): el is SceneNode => el.kind === 'node' && el.type === BPMN.Lane);
   if (lanes.length === 0) return;
   const poolOf = (lane: SceneNode): SceneNode | undefined => {
     let cursor = parents.get(lane);
     const guard = new Set<SceneNode>();
-    while (cursor && cursor.type === LANE_TYPE && !guard.has(cursor)) {
+    while (cursor && cursor.type === BPMN.Lane && !guard.has(cursor)) {
       guard.add(cursor);
       cursor = parents.get(cursor);
     }
     return cursor;
   };
   for (const element of elements) {
-    if (element.kind !== 'node' || element.type === LANE_TYPE) continue;
+    if (element.kind !== 'node' || element.type === BPMN.Lane) continue;
     const pool = parents.get(element);
     if (!pool) continue;
     const cx = element.x + element.width / 2;

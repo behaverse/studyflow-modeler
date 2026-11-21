@@ -7,7 +7,7 @@
 import { BPMN } from '@core/constants.ts';
 import { categoryOf, choreographyBandHeight, dataStoreRim, isDataStore, PARTICIPANT_BAND } from '@core/document/outline.ts';
 import { isPastedImage } from '@core/model/pastedImages.ts';
-import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType } from '@core/element/index.ts';
+import { isDataAssociationType } from '@core/element/index.ts';
 import { readAttribute, type Element, type StudyModel } from '@core/model/index.ts';
 import { attributeOverridesIn } from '@core/model/parameters.ts';
 import { toLocalName } from '@core/naming.ts';
@@ -59,7 +59,7 @@ import { INK } from '@canvas/view/theme.ts';
 
 const THICK_ACTIVITY = new Set<string>([BPMN.CallActivity, BPMN.Transaction]);
 const EDGE_TYPES = new Set<string>([
-  BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association, DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION,
+  BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association, BPMN.DataInputAssociation, BPMN.DataOutputAssociation,
 ]);
 
 /**

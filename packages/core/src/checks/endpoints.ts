@@ -3,8 +3,6 @@ import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 
-const DATA = BPMN.ItemAwareElement;
-
 const refs = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
 
 const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value.filter(isElement) : []);
@@ -41,7 +39,7 @@ export function checkEndpoints(model: StudyModel): Issue[] {
     for (const { edge, ref, verb } of edges) {
       const data = model.get(idOf(ref) ?? undefined);
       if (!data) continue;  // an edge with no data element is the reader's to report
-      if (!model.isA(data, DATA)) {
+      if (!model.isA(data, BPMN.ItemAwareElement)) {
         report(edge, `${quoted(node)} ${verb} ${quoted(data)} along a data association, but it is no data element: an order between steps is a sequence flow`);
       } else if (model.isA(data, BPMN.Property) && !scopes.has(model.parentOf(data)!)) {
         const owner = model.parentOf(data);

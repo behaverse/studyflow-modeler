@@ -22,11 +22,9 @@ const OWN: Readonly<Record<string, string>> = {
 };
 
 /** An activity's marker, written under `loopCharacteristics` holding its settings: a standard loop names no type
- * (`true` when it holds nothing), a multi-instance marker names its own. */
-export const STANDARD_LOOP = BPMN.StandardLoopCharacteristics;
-export const MULTI_INSTANCE_LOOP = BPMN.MultiInstanceLoopCharacteristics;
-/** The loop markers, whose keys drop the `loop` their holder already says; a standard loop's condition reads `while`. */
-export const LOOP_MARKERS: ReadonlySet<string> = new Set([STANDARD_LOOP, MULTI_INSTANCE_LOOP]);
+ * (`true` when it holds nothing), a multi-instance marker names its own. Their keys drop the `loop` their holder
+ * already says; a standard loop's condition reads `while`. */
+export const LOOP_MARKERS: ReadonlySet<string> = new Set([BPMN.StandardLoopCharacteristics, BPMN.MultiInstanceLoopCharacteristics]);
 
 /** An event's one definition, written under the key of its kind, holding its main attribute. */
 export const EVENT_KINDS: Readonly<Record<string, { key: string; main?: string }>> = {
@@ -50,7 +48,7 @@ const lower = (text: string): string => text.charAt(0).toLowerCase() + text.slic
 function shortened(type: string, p: PropertyDef): string {
   const name = p.ns.localName;
   if (name in OWN) return OWN[name];
-  if (type === STANDARD_LOOP && name === 'loopCondition') return 'while';
+  if (type === BPMN.StandardLoopCharacteristics && name === 'loopCondition') return 'while';
   let key = name;
   if (LOOP_MARKERS.has(type) && /^loop[A-Z]/.test(key)) key = lower(key.slice(4));
   if (/.Ref$/.test(key)) key = key.slice(0, -3);

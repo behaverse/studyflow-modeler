@@ -10,12 +10,10 @@ import { BPMN } from '@core/constants';
 import { isModdleElement, type Moddle } from '@core/document/moddle';
 import { literalText, PROPERTY_VALUE } from '@core/engine/graph';
 import type { Metamodel } from '@core/model/metamodel';
-import { BPMN_FORMAL_EXPRESSION, DI_NODE_TYPES, expandDiNode, expandInline, isExpressionType, isYamlValueProperty, qualifiesAsInlineValue } from '@core/model/spelling';
+import { DI_NODE_TYPES, expandDiNode, expandInline, isExpressionType, isYamlValueProperty, qualifiesAsInlineValue } from '@core/model/spelling';
 import { isMapping, type Element, type Study } from '@core/model/types';
 import { attachOf, diagramElement, elementList, inferredRoot } from '@core/model/yaml';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
-
-const DOCUMENTATION = BPMN.Documentation;
 
 type Mapping = Record<string, any>;
 
@@ -106,8 +104,8 @@ class ModdleBuilder {
       return list ? this.build({ type: declared, [list.ns.localName]: raw }, declared) : raw;
     }
     if (isMapping(raw)) return 'type' in raw || elementType ? this.build(raw, declared) : raw;
-    if (typeof raw === 'string' && isExpressionType(declared)) return this.build({ type: BPMN_FORMAL_EXPRESSION, body: raw }, declared);
-    if (typeof raw === 'string' && declared === DOCUMENTATION) return this.build({ type: DOCUMENTATION, text: raw }, declared);
+    if (typeof raw === 'string' && isExpressionType(declared)) return this.build({ type: BPMN.FormalExpression, body: raw }, declared);
+    if (typeof raw === 'string' && declared === BPMN.Documentation) return this.build({ type: BPMN.Documentation, text: raw }, declared);
     return raw;
   }
 

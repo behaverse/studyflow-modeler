@@ -5,17 +5,12 @@ import type { TypeCatalog } from '@core/notation';
 
 export { getAttributeSpec } from '@core/element/attributes';
 
-/** The association a data shape feeding an activity is. */
-export const DATA_INPUT_ASSOCIATION = BPMN.DataInputAssociation;
-/** The association an activity producing a data shape is. */
-export const DATA_OUTPUT_ASSOCIATION = BPMN.DataOutputAssociation;
-
 /** Which way the data flows, relative to the activity. */
 export type DataAssociationDirection = 'input' | 'output';
 
 /** Whether `type` is one of the two data-association types. */
 export function isDataAssociationType(type: string): boolean {
-  return type === DATA_INPUT_ASSOCIATION || type === DATA_OUTPUT_ASSOCIATION;
+  return type === BPMN.DataInputAssociation || type === BPMN.DataOutputAssociation;
 }
 
 /** The list property on the activity a direction's associations are filed under. */

@@ -12,7 +12,7 @@
 
 import { BPMN } from '@core/constants.ts';
 import { isDataShape } from '@core/document/outline.ts';
-import { DATA_INPUT_ASSOCIATION, isDataAssociationType } from '@core/element/index.ts';
+import { isDataAssociationType } from '@core/element/index.ts';
 
 import { idsIn } from '@canvas/study/elements.ts';
 import { straightRoute } from '@canvas/study/orthogonal.ts';
@@ -44,7 +44,7 @@ export function impliedLinks(scene: Scene, scope?: SceneNode): ImpliedLink[] {
     if (element.kind === 'edge' && isDataAssociationType(element.type)) {
       const ends = standIn(element, scope, shown);
       if (!ends) continue;
-      const input = element.type === DATA_INPUT_ASSOCIATION;
+      const input = element.type === BPMN.DataInputAssociation;
       link(element.type, input ? ends.data : ends.container, input ? ends.container : ends.data, element.stroke);
     } else if (element.kind === 'node' && shown(element)) {
       const schema = schemaOf(scene, element);
@@ -62,7 +62,7 @@ export function impliedLinks(scene: Scene, scope?: SceneNode): ImpliedLink[] {
 function standIn(
   association: SceneEdge, scope: SceneNode | undefined, shown: (element: SceneElement) => boolean,
 ): { data: SceneNode; container: SceneNode } | undefined {
-  const input = association.type === DATA_INPUT_ASSOCIATION;
+  const input = association.type === BPMN.DataInputAssociation;
   const [data, step] = input ? [association.source, association.target] : [association.target, association.source];
   if (!data || !step || !isDataShape(data.type) || !shown(data) || shown(step)) return undefined;
   const container = visibleEndpointOf(step, scope);

@@ -23,7 +23,7 @@ import {
   shortTypeName,
   splitBinding,
 } from '@core/model/spelling';
-import { EVENT_KINDS, LOOP_MARKERS, STANDARD_LOOP, definitionId, fileKey, isRefLike, modelKey, refId, refValue } from '@core/model/names';
+import { EVENT_KINDS, LOOP_MARKERS, definitionId, fileKey, isRefLike, modelKey, refId, refValue } from '@core/model/names';
 import { BPMN, NON_EXTENSION_PREFIXES } from '@core/constants';
 import { BUILTIN_TYPES, type Descriptor, type Metamodel, type PropertyDef } from '@core/model/metamodel';
 import { isElement, isMapping, type Drawing, type Element, type State, type Study, type Value } from '@core/model/types';
@@ -35,7 +35,6 @@ export const RESERVED_DOC_KEYS = new Set(['id', 'schemas', 'definitions', 'eleme
 
 export type YamlDoc = Record<string, unknown>;
 
-const DOCUMENTATION = BPMN.Documentation;
 const STUDY = 'studyflow:Study';
 const RUN_RECORD = 'prov:Activity';
 /** The target namespace BPMN requires of every document, which a file leaves out unless it names another. */
@@ -105,8 +104,8 @@ function definitionOf(key: string, value: unknown, eventId: unknown): Record<str
 /** An activity's marker as BPMN holds it, from what the file writes under `loopCharacteristics`: `true` a standard
  * loop holding nothing, a mapping naming no type a standard loop's settings, one naming its type as it is. */
 function markerOf(value: unknown): unknown {
-  if (value === true) return { type: STANDARD_LOOP };
-  return isMapping(value) && !('type' in value) ? { type: STANDARD_LOOP, ...value } : value;
+  if (value === true) return { type: BPMN.StandardLoopCharacteristics };
+  return isMapping(value) && !('type' in value) ? { type: BPMN.StandardLoopCharacteristics, ...value } : value;
 }
 
 /** Whether `value`, under a prefixed key, is an entry of that type, or several: a mapping, or a list of mappings. */
@@ -247,7 +246,7 @@ class Reader {
     if (isRefLike(this.metamodel, p)) raw = refId(raw);
     if (p.isMany) {
       const list = Array.isArray(raw) ? raw as unknown[]
-        : typeof raw === 'string' && p.type === DOCUMENTATION ? [raw]
+        : typeof raw === 'string' && p.type === BPMN.Documentation ? [raw]
         : keyedMapToList(raw);
       element[name] = list.map((item) => this.value(expandInlineFlow(item), p.type));
       return;
@@ -272,7 +271,7 @@ class Reader {
   /** An element as the file writes it: an expression or documentation of nothing but its text as the text, a list
    * holder as its list. */
   private simplified(element: Element): Value {
-    const key = isExpressionType(element.type) ? 'body' : element.type === DOCUMENTATION ? 'text' : undefined;
+    const key = isExpressionType(element.type) ? 'body' : element.type === BPMN.Documentation ? 'text' : undefined;
     const text = key ? element[key] : undefined;
     if (typeof text === 'string' && text !== '' && Object.keys(element).every((other) => other === 'type' || other === key)) return text;
     const list = elementList(this.metamodel, element.type);
@@ -676,7 +675,7 @@ class Speller {
     }
     if (key === 'loopCharacteristics' && isElement(value) && LOOP_MARKERS.has(value.type)) {
       // A standard loop names no type, so a multi-instance marker names its own.
-      const body = this.element(value, STANDARD_LOOP);
+      const body = this.element(value, BPMN.StandardLoopCharacteristics);
       out[fileKey(this.metamodel, el.type, key)] = Object.keys(body).length === 0 ? true : body;
       return true;
     }
@@ -705,7 +704,7 @@ class Speller {
 
   private documentation(list: Value[]): unknown {
     if (list.every((item) => typeof item === 'string')) return list.length === 1 ? list[0] : list;
-    return list.map((item) => (typeof item === 'string' ? { text: item } : this.value(item, DOCUMENTATION)));
+    return list.map((item) => (typeof item === 'string' ? { text: item } : this.value(item, BPMN.Documentation)));
   }
 
   private value(value: Value, declared: string | undefined): unknown {
@@ -720,7 +719,7 @@ class Speller {
 
 /** Whether `value`, a property's, is a list of elements, which the file writes keyed by id. */
 function isListOfElements(p: PropertyDef, value: Value): boolean {
-  return !!p.isMany && !p.isReference && p.type !== DOCUMENTATION && Array.isArray(value) && value.some(isElement);
+  return !!p.isMany && !p.isReference && p.type !== BPMN.Documentation && Array.isArray(value) && value.some(isElement);
 }
 
 /** An input's transformation, `parameter = selection`, as its two keys, where the text is just that. */

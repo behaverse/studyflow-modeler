@@ -6,10 +6,8 @@
 import { BPMN } from '@core/constants';
 import type { ModdleElement } from '@core/document/moddle';
 
-const CHOREOGRAPHY_TASK = BPMN.ChoreographyTask;
-
 function isChoreographyTaskBo(el: ModdleElement | null | undefined): boolean {
-  return el?.$type === CHOREOGRAPHY_TASK;
+  return el?.$type === BPMN.ChoreographyTask;
 }
 
 /** Every moddle element `root` holds, itself included, reached through what each contains. */
@@ -85,7 +83,7 @@ export function exchangesToTasks(definitions: any): boolean {
 export function tasksToExchanges(definitions: any): boolean {
   const tasks = [...contained(definitions)].filter((el) => el.$type === BPMN.Task && el.get('exchange') === true);
   for (const task of tasks) {
-    const exchange = retype(definitions, task, CHOREOGRAPHY_TASK, EXCHANGE_OWN);
+    const exchange = retype(definitions, task, BPMN.ChoreographyTask, EXCHANGE_OWN);
     const participants = task.get('participants') ?? [];
     if (participants.length > 0) exchange.set('participantRef', participants);
     if (task.get('initiator')) exchange.set('initiatingParticipantRef', task.get('initiator'));

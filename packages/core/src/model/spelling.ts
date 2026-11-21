@@ -82,11 +82,8 @@ export function keyedMapToList(raw: unknown): unknown[] {
   });
 }
 
-const BPMN_EXPRESSION = BPMN.Expression;
-export const BPMN_FORMAL_EXPRESSION = BPMN.FormalExpression;
-
 export function isExpressionType(typeName: string | undefined): boolean {
-  return typeName === BPMN_FORMAL_EXPRESSION || typeName === BPMN_EXPRESSION;
+  return typeName === BPMN.FormalExpression || typeName === BPMN.Expression;
 }
 
 /* 7. type names: BPMN is the default namespace, so `bpmn:StartEvent` is spelled `StartEvent` */
