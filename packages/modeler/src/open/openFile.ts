@@ -6,6 +6,7 @@
 import { useCallback, useRef, type ChangeEvent } from 'react';
 import { parseStudy } from '@core/document';
 import { notify } from '@modeler/app/noticeStore';
+import { clearAutosavedDiagram } from '@modeler/diagram/draft';
 import { filenameStem } from '@modeler/diagram/file';
 import { DIAGRAM_OPEN_ACCEPT, pickFileToOpen, supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import { ensureWritePermission, readFile } from '@modeler/diagram/link';
@@ -54,8 +55,10 @@ export async function openStudy(modeler: Editor, { filename, content, file, hand
   const model = await parseStudy(studyText(metamodel, filename, content), metamodel, { onWarning: (message) => { warnings.push(message); } });
 
   // Let the file of the study being replaced go: carried across, the link would point auto-save at that file and
-  // overwrite it with an unrelated study.
+  // overwrite it with an unrelated study. The copy of that study this browser keeps goes with it: a reload before the
+  // next copy is kept would bring it back under the new file's link, to be saved into that file.
   link.unlink();
+  clearAutosavedDiagram();
 
   // Load it. The undo history starts over, and nothing is edited since the trail's last stamp.
   await study.load(model, pastedImagesIn(filename, content));

@@ -336,4 +336,23 @@ test.describe('A linked file, once the page is loaded again', () => {
     await expect(fileTitle(page)).toContainText('Untitled');
     await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'browser');
   });
+
+  test('is not picked up over the study it was opened over, when the page is loaded again before a copy of its own is kept', async ({ page }) => {
+    await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
+    await gotoModeler(page, { pickers: true });
+    // A study of this browser's, with its copy kept.
+    await renameStudy(page, 'earlier');
+    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram)).toContain('earlier');
+
+    // The file opened over it, and the page loaded again at once: the copy kept is not yet the file's study.
+    await browseForDiagram(page);
+    await expect(fileTitle(page)).toContainText('kept.bpmn');
+    await page.reload();
+    await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
+    // Waited out past the reading of the kept link.
+    await page.waitForTimeout(1000);
+
+    // The earlier study does not come back under the file's name, where its next edit would be saved into the file.
+    await expect(studyName(page)).not.toHaveValue('earlier');
+  });
 });
