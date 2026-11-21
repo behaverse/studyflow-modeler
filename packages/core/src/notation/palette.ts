@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { toLocalName } from '@core/naming';
 import { isValueType, type SchemaTypeModel } from '@core/notation/moddlePackage';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn';
@@ -13,17 +14,17 @@ export const HIDDEN_SCHEMA_TYPES = new Set([
 
 /** First match wins, so containers must precede Activity. */
 const GROUP_RULES: Array<{ ancestor: string; group: string }> = [
-  { ancestor: 'bpmn:Event', group: 'Events' },
-  { ancestor: 'bpmn:Gateway', group: 'Gateways' },
-  { ancestor: 'bpmn:SubProcess', group: 'Containers' },
-  { ancestor: 'bpmn:Participant', group: 'Containers' },
-  { ancestor: 'bpmn:Group', group: 'Containers' },
-  { ancestor: 'bpmn:Activity', group: 'Activities' },
+  { ancestor: BPMN.Event, group: 'Events' },
+  { ancestor: BPMN.Gateway, group: 'Gateways' },
+  { ancestor: BPMN.SubProcess, group: 'Containers' },
+  { ancestor: BPMN.Participant, group: 'Containers' },
+  { ancestor: BPMN.Group, group: 'Containers' },
+  { ancestor: BPMN.Activity, group: 'Activities' },
   // A choreography task is listed with the activities, as BPMN's own is (`palette/groups.ts`).
-  { ancestor: 'bpmn:ChoreographyActivity', group: 'Activities' },
-  { ancestor: 'bpmn:DataObjectReference', group: 'Data' },
-  { ancestor: 'bpmn:DataStoreReference', group: 'Data' },
-  { ancestor: 'bpmn:ItemAwareElement', group: 'Data' },
+  { ancestor: BPMN.ChoreographyActivity, group: 'Activities' },
+  { ancestor: BPMN.DataObjectReference, group: 'Data' },
+  { ancestor: BPMN.DataStoreReference, group: 'Data' },
+  { ancestor: BPMN.ItemAwareElement, group: 'Data' },
 ];
 
 export function isHiddenFromPalette(

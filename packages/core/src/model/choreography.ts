@@ -4,6 +4,7 @@
  * participant as the actor below. This module also sets who takes the bands and what kind of actor each is, and reads
  * another tool's choreography as the process a study is.
  */
+import { BPMN } from '@core/constants';
 import { idOf, isElement, isMapping, type Element, type StudyModel } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 import type { Ids } from '@core/model/items';
@@ -57,7 +58,7 @@ export function presenterIn(model: StudyModel, task: Element): string {
  * sent to it is one hand-off, and its answer comes back.
  */
 export function isAnsweringPool(model: StudyModel, participant: Element | undefined): boolean {
-  if (!participant || !model.isA(participant, 'bpmn:Participant') || participant.processRef !== undefined) return false;
+  if (!participant || !model.isA(participant, BPMN.Participant) || participant.processRef !== undefined) return false;
   const type = model.extensionType(participant);
   if (!type || !model.metamodel.has(type) || !model.metamodel.isA(type, 'studyflow:Actor')) return false;
   const kind = model.attributeOrDefault(participant, 'actorType');
@@ -84,10 +85,10 @@ export function bandsOf(model: StudyModel, task: Element): { top: string; bottom
  * canvas draws its actors as collapsed pools, the process in a pool of it, once it reads the study.
  */
 function participantHolderIn(model: StudyModel, task: Element, ids: Ids): Element {
-  for (let at = model.parentOf(task); at; at = model.parentOf(at)) if (model.isA(at, 'bpmn:Collaboration')) return at;
-  const existing = model.study.roots.find((root) => model.isA(root, 'bpmn:Collaboration'));
+  for (let at = model.parentOf(task); at; at = model.parentOf(at)) if (model.isA(at, BPMN.Collaboration)) return at;
+  const existing = model.study.roots.find((root) => model.isA(root, BPMN.Collaboration));
   if (existing) return existing;
-  const made: Element = { type: 'bpmn:Collaboration', id: ids.next('Collaboration_'), participants: [] };
+  const made: Element = { type: BPMN.Collaboration, id: ids.next('Collaboration_'), participants: [] };
   model.study.roots.push(made);
   return made;
 }
@@ -95,7 +96,7 @@ function participantHolderIn(model: StudyModel, task: Element, ids: Ids): Elemen
 /** A new participant named `name`, filed with the task's other participants. */
 export function mintParticipantIn(model: StudyModel, task: Element, name: string, ids: Ids): Element {
   const holder = participantHolderIn(model, task, ids);
-  const participant: Element = { type: 'bpmn:Participant', id: ids.next('Participant_'), name };
+  const participant: Element = { type: BPMN.Participant, id: ids.next('Participant_'), name };
   holder.participants = [...(Array.isArray(holder.participants) ? holder.participants : []), participant];
   model.reindex();
   return participant;
@@ -136,11 +137,11 @@ const CHOREOGRAPHY_OWN = new Set(['type', 'id', 'participants', 'messageFlows', 
  */
 export function choreographyToProcessIn(model: StudyModel): boolean {
   const { roots } = model.study;
-  const choreography = roots.find((root) => model.host(root) === 'bpmn:Choreography');
+  const choreography = roots.find((root) => model.host(root) === BPMN.Choreography);
   if (!choreography) return false;
 
-  const declared = model.metamodel.descriptor('bpmn:Process').propertiesByName;
-  const read: Element = { type: 'bpmn:Process', id: choreography.id, isExecutable: false };
+  const declared = model.metamodel.descriptor(BPMN.Process).propertiesByName;
+  const read: Element = { type: BPMN.Process, id: choreography.id, isExecutable: false };
   for (const [key, value] of Object.entries(choreography)) {
     if (!CHOREOGRAPHY_OWN.has(key) && (declared[key] || key.includes(':'))) read[key] = value;
   }
@@ -148,7 +149,7 @@ export function choreographyToProcessIn(model: StudyModel): boolean {
   const process = foldTyped(model.metamodel, read);
   // A study is a process: the choreography's message flows go with its root, and each task keeps its bands.
   for (const element of Array.isArray(process.flowElements) ? process.flowElements : []) {
-    if (isElement(element) && model.host(element) === 'bpmn:ChoreographyTask') delete element.messageFlowRef;
+    if (isElement(element) && model.host(element) === BPMN.ChoreographyTask) delete element.messageFlowRef;
   }
 
   roots.splice(roots.indexOf(choreography), 1, process);
@@ -158,7 +159,7 @@ export function choreographyToProcessIn(model: StudyModel): boolean {
     const taken = new Set(roots.map((root) => root.id));
     let id = `${choreography.id}_participants`;
     for (let n = 2; taken.has(id); n++) id = `${choreography.id}_participants_${n}`;
-    roots.push({ type: 'bpmn:Collaboration', id, participants });
+    roots.push({ type: BPMN.Collaboration, id, participants });
   }
   model.reindex();
   return true;
@@ -229,7 +230,7 @@ export type ParticipantKind = {
 export function participantKinds(catalog: TypeCatalog): ParticipantKind[] {
   return catalog.allTypes().flatMap((type) => {
     const key = type.meta?.actorKind;
-    if (typeof key !== 'string' || type.isAbstract || type.bpmnType !== 'bpmn:Participant') return [];
+    if (typeof key !== 'string' || type.isAbstract || type.bpmnType !== BPMN.Participant) return [];
     const attribute = type.attributes.find((spec) => spec.ns.localName === key);
     const literals = attribute ? catalog.enumOf(attribute.type, type.ns.prefix)?.literals : undefined;
     if (!literals) return [{ id: type.name, label: key, type: type.name }];
@@ -243,7 +244,7 @@ export function participantKinds(catalog: TypeCatalog): ParticipantKind[] {
  * that the canvas has not drawn yet. */
 export function listParticipants(model: StudyModel): Element[] {
   return model.study.roots
-    .filter((root) => model.isA(root, 'bpmn:Collaboration'))
+    .filter((root) => model.isA(root, BPMN.Collaboration))
     .flatMap((holder) => (Array.isArray(holder.participants) ? holder.participants.filter(isElement) : []));
 }
 
@@ -334,7 +335,7 @@ export function setBandsIn(model: StudyModel, task: Element, ids: Ids, change: {
       selectBandParticipant(model, task, ids, band, null);
     } else if ('participant' in wanted) {
       const participant = model.get(wanted.participant);
-      if (!participant || model.host(participant) !== 'bpmn:Participant') throw new Error(`no participant '${wanted.participant}'`);
+      if (!participant || model.host(participant) !== BPMN.Participant) throw new Error(`no participant '${wanted.participant}'`);
       selectBandParticipant(model, task, ids, band, participant);
     } else {
       const [top, bottom] = ensureParticipantsIn(model, task, ids);

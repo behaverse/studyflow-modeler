@@ -69,9 +69,9 @@ const EXCHANGE_OWN = new Set(['participantRef', 'initiatingParticipantRef', 'mes
  * reverses it. Returns whether it changed any.
  */
 export function exchangesToTasks(definitions: any): boolean {
-  const exchanges = [...contained(definitions)].filter((el) => isChoreographyTaskBo(el) && el.$parent?.$type !== 'bpmn:Choreography');
+  const exchanges = [...contained(definitions)].filter((el) => isChoreographyTaskBo(el) && el.$parent?.$type !== BPMN.Choreography);
   for (const exchange of exchanges) {
-    const task = retype(definitions, exchange, 'bpmn:Task', EXCHANGE_OWN);
+    const task = retype(definitions, exchange, BPMN.Task, EXCHANGE_OWN);
     task.set('exchange', true);
     const participants = exchange.get('participantRef') ?? [];
     if (participants.length > 0) task.set('participants', participants);
@@ -83,7 +83,7 @@ export function exchangesToTasks(definitions: any): boolean {
 /** A task the BPMN XML wrote for a choreography task in a process ({@link exchangesToTasks}), known by its mark, back
  * as the choreography task the canvas edits. */
 export function tasksToExchanges(definitions: any): boolean {
-  const tasks = [...contained(definitions)].filter((el) => el.$type === 'bpmn:Task' && el.get('exchange') === true);
+  const tasks = [...contained(definitions)].filter((el) => el.$type === BPMN.Task && el.get('exchange') === true);
   for (const task of tasks) {
     const exchange = retype(definitions, task, CHOREOGRAPHY_TASK, EXCHANGE_OWN);
     const participants = task.get('participants') ?? [];

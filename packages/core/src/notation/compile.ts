@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { splitQName, toLocalName } from '@core/naming';
 import {
   MODDLE_BUILTIN_TYPES,
@@ -26,6 +27,9 @@ import type {
   TypeEntry,
   TypeTag,
 } from '@core/notation/types';
+
+/** The BPMN types a property holds as text the inspector edits: an expression's body, a documentation's. */
+const TEXT_BODIES: ReadonlySet<string> = new Set([BPMN.Expression, BPMN.FormalExpression, BPMN.Documentation]);
 
 export function buildCatalog(models: SchemaModel[]): TypeCatalog {
   const catalog = new TypeCatalog();
@@ -156,7 +160,7 @@ function compileCategories(raw: unknown): CategoryEntry[] {
 
 /** The one tag a type's BPMN attach point implies; every other tag is a skill's to declare in `meta.tags`. */
 function inferTags(bpmnType: string | null): TypeTag[] {
-  return bpmnType && isBpmnSubtypeOf(bpmnType, 'bpmn:ItemAwareElement') ? ['data-element'] : [];
+  return bpmnType && isBpmnSubtypeOf(bpmnType, BPMN.ItemAwareElement) ? ['data-element'] : [];
 }
 
 class Compiler {
@@ -342,7 +346,7 @@ class Compiler {
     // A property holding BPMN elements (data associations, an io specification) is structure the canvas draws,
     // not an attribute the inspector edits; expression and documentation bodies are the inspector's to edit.
     const structural = (p: SchemaPropertyModel): boolean => !p.isAttr && typeof p.type === 'string'
-      && p.type.startsWith('bpmn:') && !['bpmn:Expression', 'bpmn:FormalExpression', 'bpmn:Documentation'].includes(p.type);
+      && p.type.startsWith('bpmn:') && !TEXT_BODIES.has(p.type);
     const own = (found.raw.properties ?? []).filter((p) => !structural(p)).map((p) => this.compileAttribute(found.prefix, p));
 
     this.computingOwnAttrs.delete(qualified);
@@ -391,11 +395,11 @@ class Compiler {
       }
     }
     // BPMN's own children carry their text in a native body property, which no schema declares; fold them so they read and write as flat strings.
-    if (!spec.isAttr && (type === 'bpmn:Expression' || type === 'bpmn:FormalExpression')) {
+    if (!spec.isAttr && (type === BPMN.Expression || type === BPMN.FormalExpression)) {
       spec.bodyProp = 'body';
       spec.bodyType = 'String';
     }
-    if (!spec.isAttr && type === 'bpmn:Documentation') {
+    if (!spec.isAttr && type === BPMN.Documentation) {
       spec.bodyProp = 'text';
       spec.bodyType = 'String';
     }

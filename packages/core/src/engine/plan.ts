@@ -1,4 +1,4 @@
-import { SUB_PROCESS_TYPES } from '@core/constants';
+import { BPMN, SUB_PROCESS_TYPES } from '@core/constants';
 import { PROPERTY_VALUE } from '@core/engine/graph';
 import type { Timer } from '@core/engine/timer';
 import { expressionOf as modelExpression, idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -178,7 +178,7 @@ function extensionIn(model: StudyModel, entry: Element): Extension {
 
 function loopIn(marker: Value | undefined): Loop | undefined {
   if (!isElement(marker)) return undefined;
-  if (marker.type === 'bpmn:StandardLoopCharacteristics') {
+  if (marker.type === BPMN.StandardLoopCharacteristics) {
     return {
       kind: 'standard',
       testBefore: marker.testBefore === true,
@@ -186,7 +186,7 @@ function loopIn(marker: Value | undefined): Loop | undefined {
       condition: expressionIn(marker.loopCondition) ?? null,
     };
   }
-  if (marker.type === 'bpmn:MultiInstanceLoopCharacteristics') {
+  if (marker.type === BPMN.MultiInstanceLoopCharacteristics) {
     const nameOf = (item: Value | undefined): string | null => (isElement(item) && typeof item.name === 'string' ? item.name : null);
     return {
       kind: 'multiInstance',
@@ -270,16 +270,16 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   };
   const definitions = listIn(element.eventDefinitions).filter(isElement);
   const condition = expressionIn(element.conditionExpression)
-    ?? expressionIn(definitions.find((definition) => definition.type === 'bpmn:ConditionalEventDefinition')?.condition);
+    ?? expressionIn(definitions.find((definition) => definition.type === BPMN.ConditionalEventDefinition)?.condition);
   if (condition) digest.condition = condition;
   const loop = loopIn(element.loopCharacteristics);
   if (loop) digest.loop = loop;
   if (definitions.length > 0) digest.events = definitions.map((definition) => tagIn(model, definition.type));
-  const errorRef = idOf(definitions.find((definition) => definition.type === 'bpmn:ErrorEventDefinition')?.errorRef);
+  const errorRef = idOf(definitions.find((definition) => definition.type === BPMN.ErrorEventDefinition)?.errorRef);
   if (errorRef) digest.errorRef = errorRef;
-  const completion = host === 'bpmn:AdHocSubProcess' ? expressionIn(element.completionCondition) : undefined;
+  const completion = host === BPMN.AdHocSubProcess ? expressionIn(element.completionCondition) : undefined;
   if (completion) digest.completion = completion;
-  const timed = definitions.find((definition) => definition.type === 'bpmn:TimerEventDefinition');
+  const timed = definitions.find((definition) => definition.type === BPMN.TimerEventDefinition);
   if (timed) {
     const time = (value: Value | undefined): string | undefined => expressionIn(value)?.body;
     digest.timer = { duration: time(timed.timeDuration), date: time(timed.timeDate), cycle: time(timed.timeCycle) };
@@ -291,7 +291,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   const actor = actorOf(element) ? element : model.entries(element).find(actorOf);
   if (actor?.memory === 'conversation' || actor?.memory === 'window') digest.memory = actor.memory;
   if (actor && typeof actor.memoryWindow === 'number') digest.memoryWindow = actor.memoryWindow;
-  if (host === 'bpmn:SubProcess' && (element.memory === 'conversation' || element.memory === 'window' || element.memory === 'none')) digest.memory = element.memory;
+  if (host === BPMN.SubProcess && (element.memory === 'conversation' || element.memory === 'window' || element.memory === 'none')) digest.memory = element.memory;
   const extensionType = model.extensionType(element);
   const strategy = model.metamodel.catalog.getType(extensionType)?.meta?.strategy;
   if (typeof strategy === 'string') digest.branching = strategy;
@@ -316,7 +316,7 @@ function calledIn(model: StudyModel, processes: Element[]): Set<Element> {
   const visit = (container: Element): void => {
     for (const element of listIn(container.flowElements)) {
       if (!isElement(element)) continue;
-      if (model.host(element) === 'bpmn:CallActivity') {
+      if (model.host(element) === BPMN.CallActivity) {
         const ref = element.calledElement;
         const process = byId.get((typeof ref === 'string' ? ref : idOf(ref)) ?? undefined);
         if (process) called.add(process);
@@ -328,16 +328,19 @@ function calledIn(model: StudyModel, processes: Element[]): Set<Element> {
   return called;
 }
 
+/** What a study defines at its root beside its processes and pools: a message, an item, a data store, an error. */
+const ROOT_DEFINITIONS: ReadonlySet<string> = new Set([BPMN.Message, BPMN.ItemDefinition, BPMN.DataStore, BPMN.Error]);
+
 export function modelIndexOf(model: StudyModel): ModelIndex {
   const roots = model.study.roots;
-  const processes_ = roots.filter((root) => model.host(root) === 'bpmn:Process');
+  const processes_ = roots.filter((root) => model.host(root) === BPMN.Process);
   const flows = (root: Element): Element[] => listIn(root.flowElements).filter(isElement);
   // A process a call activity calls is walked in its place, so it is no pool of its own unless one depicts it.
   const called = calledIn(model, processes_);
-  const depicted = new Set(roots.filter((root) => model.host(root) === 'bpmn:Collaboration')
+  const depicted = new Set(roots.filter((root) => model.host(root) === BPMN.Collaboration)
     .flatMap((collaboration) => listIn(collaboration.participants).filter(isElement).map((participant) => idOf(participant.processRef))));
   const pools = processes_.filter((root) => !called.has(root) || depicted.has(root.id ?? null) || model.studyOf(root));
-  let walkable = pools.filter((root) => flows(root).some((element) => model.host(element) === 'bpmn:SequenceFlow'));
+  let walkable = pools.filter((root) => flows(root).some((element) => model.host(element) === BPMN.SequenceFlow));
   // A study of steps and no flow is walked from its steps, each a path of its own.
   if (walkable.length === 0) walkable = pools.filter((root) => flows(root).length > 0).slice(0, 1);
   if (walkable.length === 0) throw new Error('no process with a sequence flow to walk');
@@ -360,8 +363,8 @@ export function modelIndexOf(model: StudyModel): ModelIndex {
 
   const others = roots.flatMap((definition) => {
     const host = model.host(definition);
-    if (['bpmn:Message', 'bpmn:ItemDefinition', 'bpmn:DataStore', 'bpmn:Error'].includes(host)) return definition.id ? [definition] : [];
-    if (host !== 'bpmn:Collaboration') return [];
+    if (ROOT_DEFINITIONS.has(host)) return definition.id ? [definition] : [];
+    if (host !== BPMN.Collaboration) return [];
     return [...listIn(definition.participants), ...listIn(definition.messageFlows)].filter((child): child is Element => isElement(child) && !!child.id);
   });
   return { processes, called: [...called], root, study: model.studyOf(root) ?? model.studyOf(process), walked, others };
@@ -389,7 +392,7 @@ function bandExchanges(model: StudyModel, walked: ModelIndex['walked'], elements
     extensions: [], additionalArguments: null, ioSlots: {}, inputs: [], outputs: [], participants: [],
   });
   for (const [id, { element }] of walked) {
-    if (ends.has(id) || model.host(element) !== 'bpmn:ChoreographyTask' || !isTypedChoreography(model, element)) continue;
+    if (ends.has(id) || model.host(element) !== BPMN.ChoreographyTask || !isTypedChoreography(model, element)) continue;
     const actor = actorIn(model, element);
     if (!actor?.id || !isAnsweringPool(model, actor)) continue;
     const out = flow(free(`${id}_to_${actor.id}`), id, actor.id, id);
@@ -419,7 +422,7 @@ export function planOf(model: StudyModel, { options = {}, sources = [] }: PlanOp
   for (const other of others) elements[other.id!] = planElement(model, other);
   bandExchanges(model, walked, elements);
 
-  const pool = others.find((other) => model.host(other) === 'bpmn:Participant' && other.processRef === processes[0].id);
+  const pool = others.find((other) => model.host(other) === BPMN.Participant && other.processRef === processes[0].id);
   const seed = study?.seed;
   const nameOf = (element: Element | undefined): string | undefined => (typeof element?.name === 'string' && element.name ? element.name : undefined);
   return {

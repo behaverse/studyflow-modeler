@@ -5,6 +5,7 @@
  */
 import { BpmnModdle } from 'bpmn-moddle';
 
+import { BPMN } from '@core/constants';
 import { exchangesToTasks, tasksToExchanges } from '@core/document/choreography';
 import { studyToDefinitions } from '@core/document/deserialize';
 import { dropForeignElements } from '@core/document/format';
@@ -93,7 +94,7 @@ function declareStructurePrefixes(xml: string, model: StudyModel): string {
   if (!root) return xml;
   const declarations = new Set<string>();
   for (const element of model.study.roots) {
-    if (model.host(element) !== 'bpmn:ItemDefinition' || typeof element.structureRef !== 'string') continue;
+    if (model.host(element) !== BPMN.ItemDefinition || typeof element.structureRef !== 'string') continue;
     const prefix = /^([A-Za-z_][\w.-]*):/.exec(element.structureRef)?.[1];
     const pkg = prefix ? model.metamodel.package(prefix) : undefined;
     if (prefix && pkg?.uri && !root[0].includes(`xmlns:${prefix}=`)) declarations.add(` xmlns:${prefix}="${pkg.uri}"`);

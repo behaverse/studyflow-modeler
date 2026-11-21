@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { isModdleElement } from '@core/document/moddle';
 import { literal, PROPERTY_VALUE } from '@core/engine/graph';
 import type { YamlDoc } from '@core/model/yaml';
@@ -49,7 +50,7 @@ function element(el: any, declaredType?: string): Record<string, unknown> {
 
 /** The document moddle's `definitions` spell, in the long form. */
 export function definitionsToYamlDoc(definitions: any): YamlDoc {
-  const { id, rootElements, diagrams, ...rest } = element(definitions, 'bpmn:Definitions');
+  const { id, rootElements, diagrams, ...rest } = element(definitions, BPMN.Definitions);
   const doc: YamlDoc = { definitions: rest };
   if (id !== undefined) doc.id = id;
   if (rootElements !== undefined) doc.elements = rootElements;

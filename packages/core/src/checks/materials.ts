@@ -32,7 +32,7 @@ function registeredMaterials(model: StudyModel): Material[] {
   };
   for (const element of model.all()) {
     const attributes: Material['attributes'] | undefined = model.isA(element, BPMN.StartEvent) ? ['consentFormUri', 'consentFormDigest']
-      : model.isA(element, 'bpmn:ItemAwareElement') ? ['uri', 'digest'] : undefined;
+      : model.isA(element, BPMN.ItemAwareElement) ? ['uri', 'digest'] : undefined;
     const digest = attributes && text(element, attributes[1]);
     if (!attributes || !digest) continue;
     found.push({ elementId: model.ownerOf(element), label: quoted(element), uri: text(element, attributes[0]), digest, attributes });

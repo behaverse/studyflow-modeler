@@ -1,4 +1,5 @@
 import type { Issue } from '@core/checks';
+import { BPMN } from '@core/constants';
 import { seedDigestOf } from '@core/engine/allocation';
 import { planElement } from '@core/engine/plan';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
@@ -12,7 +13,7 @@ type Concealing = { id: string; label: string; digest: string; algorithm: string
 function concealing(model: StudyModel): Concealing[] {
   const found: Concealing[] = [];
   for (const element of model.all()) {
-    if (!element.id || model.host(element) !== 'bpmn:ExclusiveGateway') continue;
+    if (!element.id || model.host(element) !== BPMN.ExclusiveGateway) continue;
     const plan = planElement(model, element);
     const attributes = plan.extensions[0]?.attributes ?? {};
     const digest = attributes.seedDigest;

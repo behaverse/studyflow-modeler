@@ -3,7 +3,7 @@ import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 
-const DATA = 'bpmn:ItemAwareElement';
+const DATA = BPMN.ItemAwareElement;
 
 const refs = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
 

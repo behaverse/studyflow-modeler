@@ -4,6 +4,7 @@
  */
 import * as yaml from 'js-yaml';
 
+import { BPMN } from '@core/constants';
 import type { Bounds, Point } from '@core/document/outline';
 import { toLocalName } from '@core/naming';
 
@@ -81,8 +82,8 @@ export function keyedMapToList(raw: unknown): unknown[] {
   });
 }
 
-const BPMN_EXPRESSION = 'bpmn:Expression';
-export const BPMN_FORMAL_EXPRESSION = 'bpmn:FormalExpression';
+const BPMN_EXPRESSION = BPMN.Expression;
+export const BPMN_FORMAL_EXPRESSION = BPMN.FormalExpression;
 
 export function isExpressionType(typeName: string | undefined): boolean {
   return typeName === BPMN_FORMAL_EXPRESSION || typeName === BPMN_EXPRESSION;
@@ -224,9 +225,9 @@ export function expandInlineFlow(item: unknown): unknown {
 /** Under an abstract list type, these keys settle the concrete type, so `type:` is not written: an edge's two ends, by
  * the file's names or BPMN's. */
 const IMPLIED_TYPES: Record<string, ReadonlyArray<readonly [readonly string[], string]>> = {
-  'bpmn:FlowElement': [[['source', 'target'], 'bpmn:SequenceFlow'], [['sourceRef', 'targetRef'], 'bpmn:SequenceFlow']],
-  'bpmn:Artifact': [
-    [['source', 'target'], 'bpmn:Association'], [['sourceRef', 'targetRef'], 'bpmn:Association'], [['text'], 'bpmn:TextAnnotation'],
+  [BPMN.FlowElement]: [[['source', 'target'], BPMN.SequenceFlow], [['sourceRef', 'targetRef'], BPMN.SequenceFlow]],
+  [BPMN.Artifact]: [
+    [['source', 'target'], BPMN.Association], [['sourceRef', 'targetRef'], BPMN.Association], [['text'], BPMN.TextAnnotation],
   ],
 };
 

@@ -5,6 +5,7 @@
  * element holding it already says), or a name of its own; a rule never gives a key a name its element already holds for
  * another property, so each key stands for one property of each type and reads back as it.
  */
+import { BPMN } from '@core/constants';
 import { BUILTIN_TYPES, type Metamodel, type PropertyDef } from '@core/model/metamodel';
 
 /** Keys named for what they hold in a study. */
@@ -22,23 +23,23 @@ const OWN: Readonly<Record<string, string>> = {
 
 /** An activity's marker, written under `loopCharacteristics` holding its settings: a standard loop names no type
  * (`true` when it holds nothing), a multi-instance marker names its own. */
-export const STANDARD_LOOP = 'bpmn:StandardLoopCharacteristics';
-export const MULTI_INSTANCE_LOOP = 'bpmn:MultiInstanceLoopCharacteristics';
+export const STANDARD_LOOP = BPMN.StandardLoopCharacteristics;
+export const MULTI_INSTANCE_LOOP = BPMN.MultiInstanceLoopCharacteristics;
 /** The loop markers, whose keys drop the `loop` their holder already says; a standard loop's condition reads `while`. */
 export const LOOP_MARKERS: ReadonlySet<string> = new Set([STANDARD_LOOP, MULTI_INSTANCE_LOOP]);
 
 /** An event's one definition, written under the key of its kind, holding its main attribute. */
 export const EVENT_KINDS: Readonly<Record<string, { key: string; main?: string }>> = {
-  'bpmn:TimerEventDefinition': { key: 'timer', main: 'timeDuration' },
-  'bpmn:MessageEventDefinition': { key: 'message', main: 'messageRef' },
-  'bpmn:ConditionalEventDefinition': { key: 'condition', main: 'condition' },
-  'bpmn:ErrorEventDefinition': { key: 'error', main: 'errorRef' },
-  'bpmn:SignalEventDefinition': { key: 'signal', main: 'signalRef' },
-  'bpmn:EscalationEventDefinition': { key: 'escalation', main: 'escalationRef' },
-  'bpmn:LinkEventDefinition': { key: 'link', main: 'name' },
-  'bpmn:CompensateEventDefinition': { key: 'compensation', main: 'activityRef' },
-  'bpmn:CancelEventDefinition': { key: 'cancel' },
-  'bpmn:TerminateEventDefinition': { key: 'terminate' },
+  [BPMN.TimerEventDefinition]: { key: 'timer', main: 'timeDuration' },
+  [BPMN.MessageEventDefinition]: { key: 'message', main: 'messageRef' },
+  [BPMN.ConditionalEventDefinition]: { key: 'condition', main: 'condition' },
+  [BPMN.ErrorEventDefinition]: { key: 'error', main: 'errorRef' },
+  [BPMN.SignalEventDefinition]: { key: 'signal', main: 'signalRef' },
+  [BPMN.EscalationEventDefinition]: { key: 'escalation', main: 'escalationRef' },
+  [BPMN.LinkEventDefinition]: { key: 'link', main: 'name' },
+  [BPMN.CompensateEventDefinition]: { key: 'compensation', main: 'activityRef' },
+  [BPMN.CancelEventDefinition]: { key: 'cancel' },
+  [BPMN.TerminateEventDefinition]: { key: 'terminate' },
 };
 
 /** The id an event's one definition takes when the file leaves it out. */

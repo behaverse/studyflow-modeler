@@ -2,6 +2,7 @@
  * The study is the root, whichever kind it is: a process, or the collaboration its pools are drawn in. When the root
  * changes kind (the first pool drawn, the last one deleted), the study passes from one to the other.
  */
+import { BPMN } from '@core/constants';
 import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { foldTyped } from '@core/model/yaml';
 
@@ -57,7 +58,7 @@ function giveStudy(model: StudyModel, element: Element, study: Element): void {
  * are what the entry holds.
  */
 export function handOverStudyIn(model: StudyModel, from: Element, to: Element, freshId: string): void {
-  const process = model.host(from) === 'bpmn:Process' ? from : to;
+  const process = model.host(from) === BPMN.Process ? from : to;
   const scope = process.id;
   const id = from.id;
   if (id) renameIds(model, new Map([[id, freshId], ...(to.id ? [[to.id, id] as [string, string]] : [])]));

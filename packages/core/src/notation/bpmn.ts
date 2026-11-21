@@ -9,6 +9,7 @@ import bpmndi from 'bpmn-moddle/resources/bpmn/json/bpmndi.json';
 import dc from 'bpmn-moddle/resources/bpmn/json/dc.json';
 import di from 'bpmn-moddle/resources/bpmn/json/di.json';
 
+import { BPMN } from '@core/constants';
 import type { PackageDef } from '@core/model/metamodel';
 
 /** bpmn-moddle's "BPMN in Color" package, which it defines in its code rather than as a resource. */
@@ -56,7 +57,7 @@ function superTypesIn(packages: readonly PackageDef[]): Map<string, string[]> {
  * way round (a data object's one way, a reference to it the other); here what it holds reads last, so a trait on
  * `bpmn:FlowElement` and one on this reach a data object and a reference to it in the same order.
  */
-const HELD_LAST = 'bpmn:ItemAwareElement';
+const HELD_LAST = BPMN.ItemAwareElement;
 
 /**
  * Every ancestor of `type`, most-derived first: nearest first, where one reached along two paths counts by the
@@ -95,6 +96,6 @@ export function isBpmnSubtypeOf(type: string, ancestor: string): boolean {
 /** The family a BPMN type belongs to (an activity, a choreography activity, an event, a gateway, an artifact). A
  * retype offered in place stays within the family, since one across families rewires what an in-place swap cannot carry. */
 export function bpmnFamilyOf(type: string | undefined): string | undefined {
-  return type ? ['bpmn:Activity', 'bpmn:ChoreographyActivity', 'bpmn:Event', 'bpmn:Gateway', 'bpmn:Artifact']
+  return type ? [BPMN.Activity, BPMN.ChoreographyActivity, BPMN.Event, BPMN.Gateway, BPMN.Artifact]
     .find((family) => isBpmnSubtypeOf(type, family)) : undefined;
 }

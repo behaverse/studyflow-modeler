@@ -1,4 +1,5 @@
 import type { Issue } from '@core/checks';
+import { BPMN } from '@core/constants';
 import { splitBinding } from '@core/model/spelling';
 import { cycleOf, timerDelay } from '@core/engine/timer';
 import { feelSyntaxError } from '@core/expression/feel';
@@ -21,7 +22,7 @@ export function checkExpressions(model: StudyModel): Issue[] {
     if (!expression) return;
     const language = isElement(value) ? value.language : undefined;
     // A data input's transformation is `slot = selection`: the slot (`self`, `*`, a name) is no expression.
-    const text = model.isA(element, 'bpmn:DataInputAssociation') ? splitBinding(expression.body).selection ?? '' : expression.body;
+    const text = model.isA(element, BPMN.DataInputAssociation) ? splitBinding(expression.body).selection ?? '' : expression.body;
     const body = text.trim();
     if (!body) return;
     const error = typeof language === 'string' && language && !language.toLowerCase().includes('feel')
@@ -32,10 +33,10 @@ export function checkExpressions(model: StudyModel): Issue[] {
   for (const element of model.all()) {
     for (const [key, value] of Object.entries(element)) {
       const property = key === 'type' || value === undefined ? undefined : model.propertyAt(element, key);
-      if (value === undefined || !property || property.isReference || TIMER.has(key) || !model.metamodel.isA(property.type, 'bpmn:Expression')) continue;
+      if (value === undefined || !property || property.isReference || TIMER.has(key) || !model.metamodel.isA(property.type, BPMN.Expression)) continue;
       for (const item of Array.isArray(value) ? value : [value]) check(element, item);
     }
-    if (element.type !== 'bpmn:TimerEventDefinition') continue;
+    if (element.type !== BPMN.TimerEventDefinition) continue;
     // A timer's time is an ISO 8601 date, duration or cycle (`P21D`), not FEEL; one citing a `{placeholder}` is read
     // when the walk reaches it.
     const holder = model.parentOf(element);
@@ -52,7 +53,7 @@ export function checkExpressions(model: StudyModel): Issue[] {
     }
     // A boundary event that does not interrupt its activity fires at each repetition of an interval; any other event
     // a token passes once.
-    const beside = !!holder && model.isA(holder, 'bpmn:BoundaryEvent') && (holder.cancelActivity === false || holder.cancelActivity === 'false');
+    const beside = !!holder && model.isA(holder, BPMN.BoundaryEvent) && (holder.cancelActivity === false || holder.cancelActivity === 'false');
     if (timer.cycle !== undefined && timer.duration === undefined && timer.date === undefined && !(beside && cycleOf(timer))) {
       const kept = timerDelay(timer, 0) > 0 ? 'waits for its first firing only' : 'passes a schedule at once';
       issues.push({ severity: 'warning', elementId: event, message: `the timer on ${JSON.stringify(event)} is a cycle, and the walk ${kept}` });

@@ -1,3 +1,5 @@
+import { BPMN } from '@core/constants';
+
 export const STUDY_EXTENSION_TYPE = 'studyflow:Study';
 
 /** Rewrites parsed definitions in place and says whether it changed anything; `onWarning` hears what it drops. */
@@ -24,11 +26,11 @@ export const dropForeignElements: XmlPass = (definitions, onWarning) => {
           continue;
         }
         if (spellable(child)) continue;
-        const owner = el.$type === 'bpmn:ExtensionElements' ? el.$parent : el;
+        const owner = el.$type === BPMN.ExtensionElements ? el.$parent : el;
         onWarning?.(`${owner?.id ?? owner?.$type}: <${child.$type}> is from a namespace no loaded schema declares, and holds more than YAML spells of one; it was dropped`);
         if (Array.isArray(value)) value.splice(value.indexOf(child), 1);
         else el.set(p.name, undefined);
-        if (el.$type === 'bpmn:ExtensionElements' && value.length === 0) el.$parent?.set('extensionElements', undefined);
+        if (el.$type === BPMN.ExtensionElements && value.length === 0) el.$parent?.set('extensionElements', undefined);
         dropped = true;
       }
     }

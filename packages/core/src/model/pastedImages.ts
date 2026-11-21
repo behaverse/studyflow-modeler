@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { idOf, isElement, StudyModel, type Element, type Value } from '@core/model/index';
 
 /**
@@ -13,7 +14,7 @@ export function pastedImageAttributes(id: string): { text: string; textFormat: s
 }
 
 export function isPastedImage(value: Value | undefined): value is Element {
-  return isElement(value) && value.type === 'bpmn:TextAnnotation' && value.textFormat === FORMAT;
+  return isElement(value) && value.type === BPMN.TextAnnotation && value.textFormat === FORMAT;
 }
 
 /** The id of a PNG's bytes: the same image pasted twice is one image, and a copy pasted into another study cannot name
@@ -39,7 +40,7 @@ export function withoutPastedImages(model: StudyModel): StudyModel {
   const dropped = new Set(images);
   const goes = (value: Value): boolean => {
     if (isPastedImage(value)) return true;
-    if (!isElement(value) || value.type !== 'bpmn:Association') return false;
+    if (!isElement(value) || value.type !== BPMN.Association) return false;
     const links = images.has(idOf(value.sourceRef) ?? '') || images.has(idOf(value.targetRef) ?? '');
     if (links && value.id) dropped.add(value.id);
     return links;

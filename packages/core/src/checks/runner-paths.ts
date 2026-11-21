@@ -6,7 +6,7 @@ import { planOf } from '@core/engine/plan';
 import { expressionOf, idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 
 /** The event definitions the walk reads: a message (along the message flows), a timer, an error, a condition, a terminate. */
-const READ_EVENTS = ['bpmn:MessageEventDefinition', 'bpmn:TimerEventDefinition', 'bpmn:ErrorEventDefinition', 'bpmn:ConditionalEventDefinition', 'bpmn:TerminateEventDefinition'];
+const READ_EVENTS = [BPMN.MessageEventDefinition, BPMN.TimerEventDefinition, BPMN.ErrorEventDefinition, BPMN.ConditionalEventDefinition, BPMN.TerminateEventDefinition];
 
 /** An event definition's kind as a sentence names it, where `a` and its local name do not. */
 const KINDS: Record<string, string> = { Escalation: 'an escalation', Compensate: 'a compensation' };
@@ -25,7 +25,7 @@ const KINDS: Record<string, string> = { Escalation: 'an escalation', Compensate:
  */
 export function checkRunnerPaths(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
-  const processes = new Map(model.study.roots.filter((root) => model.isA(root, 'bpmn:Process')).map((root) => [root.id, root]));
+  const processes = new Map(model.study.roots.filter((root) => model.isA(root, BPMN.Process)).map((root) => [root.id, root]));
   const calledBy = (node: Element): Element | undefined => {
     const ref = node.calledElement;
     const id = typeof ref === 'string' ? ref : idOf(ref);
@@ -76,7 +76,7 @@ export function checkRunnerPaths(model: StudyModel): Issue[] {
       }
       const definitions = Array.isArray(node.eventDefinitions) ? node.eventDefinitions.filter(isElement) : [];
       if (model.isA(node, BPMN.BoundaryEvent) && (node.cancelActivity === false || node.cancelActivity === 'false')
-        && definitions.some((definition) => model.isA(definition, 'bpmn:ErrorEventDefinition'))) {
+        && definitions.some((definition) => model.isA(definition, BPMN.ErrorEventDefinition))) {
         issues.push({
           severity: 'warning',
           elementId: node.id,
@@ -118,7 +118,7 @@ export function checkRunnerPaths(model: StudyModel): Issue[] {
     }
   }
   for (const definition of model.all()) {
-    if (!model.isA(definition, 'bpmn:EventDefinition') || READ_EVENTS.some((type) => model.isA(definition, type))) continue;
+    if (!model.isA(definition, BPMN.EventDefinition) || READ_EVENTS.some((type) => model.isA(definition, type))) continue;
     const event = model.parentOf(definition) ?? definition;
     const kind = definition.type.replace(/^.*:/, '').replace(/EventDefinition$/, '');
     const named = KINDS[kind] ?? `a ${kind.toLowerCase()}`;
@@ -164,12 +164,12 @@ function checkEventGateways(model: StudyModel): Issue[] {
  * never is, and an event that does not interrupt ends nothing. */
 function repeatsForever(model: StudyModel, node: Element, boundaries: Element[]): boolean {
   const loop = node.loopCharacteristics;
-  if (!isElement(loop) || loop.type !== 'bpmn:StandardLoopCharacteristics') return false;
+  if (!isElement(loop) || loop.type !== BPMN.StandardLoopCharacteristics) return false;
   if (typeof loop.loopMaximum === 'number' || expressionOf(loop.loopCondition)) return false;
   const definitions = (boundary: Element): Element[] => (Array.isArray(boundary.eventDefinitions) ? boundary.eventDefinitions.filter(isElement) : []);
   const ends = (boundary: Element): boolean => {
-    const error = definitions(boundary).some((definition) => model.isA(definition, 'bpmn:ErrorEventDefinition'));
-    const conditional = definitions(boundary).some((definition) => model.isA(definition, 'bpmn:ConditionalEventDefinition'));
+    const error = definitions(boundary).some((definition) => model.isA(definition, BPMN.ErrorEventDefinition));
+    const conditional = definitions(boundary).some((definition) => model.isA(definition, BPMN.ConditionalEventDefinition));
     return error || (!conditional && boundary.cancelActivity !== false && boundary.cancelActivity !== 'false');
   };
   return !boundaries.some(ends);

@@ -33,7 +33,7 @@ export function checkConnected(model: StudyModel): Issue[] {
     const { flows, nodes } = graphOf(model, container);
     if (flows.length === 0) continue;
     const all = [...nodes.values()];
-    const adHoc = model.isA(container, 'bpmn:AdHocSubProcess');
+    const adHoc = model.isA(container, BPMN.AdHocSubProcess);
     const boundary = ({ node }: GraphNode): boolean => model.isA(node, BPMN.BoundaryEvent);
     const starts = all.filter((graphNode) => (adHoc ? graphNode.incoming.length === 0 && !boundary(graphNode) : model.isA(graphNode.node, BPMN.StartEvent)));
     const ends = all.filter((graphNode) => model.isA(graphNode.node, BPMN.EndEvent) || (adHoc && graphNode.outgoing.length === 0));

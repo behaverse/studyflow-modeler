@@ -24,7 +24,7 @@ import {
   splitBinding,
 } from '@core/model/spelling';
 import { EVENT_KINDS, LOOP_MARKERS, STANDARD_LOOP, definitionId, fileKey, isRefLike, modelKey, refId, refValue } from '@core/model/names';
-import { NON_EXTENSION_PREFIXES } from '@core/constants';
+import { BPMN, NON_EXTENSION_PREFIXES } from '@core/constants';
 import { BUILTIN_TYPES, type Descriptor, type Metamodel, type PropertyDef } from '@core/model/metamodel';
 import { isElement, isMapping, type Drawing, type Element, type State, type Study, type Value } from '@core/model/types';
 
@@ -35,7 +35,7 @@ export const RESERVED_DOC_KEYS = new Set(['id', 'schemas', 'definitions', 'eleme
 
 export type YamlDoc = Record<string, unknown>;
 
-const DOCUMENTATION = 'bpmn:Documentation';
+const DOCUMENTATION = BPMN.Documentation;
 const STUDY = 'studyflow:Study';
 const RUN_RECORD = 'prov:Activity';
 /** The target namespace BPMN requires of every document, which a file leaves out unless it names another. */
@@ -228,7 +228,7 @@ class Reader {
       else out[key] = value;
     }
     if (entries.length > 0) out.extensionElements = entries;
-    if (host === 'bpmn:DataInputAssociation' && typeof out.parameter === 'string') {
+    if (host === BPMN.DataInputAssociation && typeof out.parameter === 'string') {
       out.transformation = typeof out.transformation === 'string' ? `${out.parameter} = ${out.transformation}` : out.parameter;
       delete out.parameter;
     }
@@ -366,7 +366,7 @@ export function canonicalDrawing(metamodel: Metamodel, diType: string, drawing: 
 
 /** How an element of `host` is drawn: a route for a flow, a box for the rest. */
 function diTypeOf(metamodel: Metamodel, host: string): string {
-  const routed = ['bpmn:SequenceFlow', 'bpmn:MessageFlow', 'bpmn:Association', 'bpmn:DataAssociation'];
+  const routed = [BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association, BPMN.DataAssociation];
   return routed.some((type) => metamodel.isA(host, type)) ? 'bpmndi:BPMNEdge' : 'bpmndi:BPMNShape';
 }
 
@@ -385,8 +385,8 @@ export function readStudy(source: string | YamlDoc, metamodel: Metamodel, warn: 
   delete definitions.id;
   // The definitions' content besides their attributes (documentation, imports, extension elements) is read as an
   // element's would be.
-  const holder: Element = { type: 'bpmn:Definitions' };
-  for (const p of metamodel.descriptor('bpmn:Definitions').properties) {
+  const holder: Element = { type: BPMN.Definitions };
+  for (const p of metamodel.descriptor(BPMN.Definitions).properties) {
     const raw = definitions[p.ns.localName];
     if (raw === undefined || raw === null || p.isReference || BUILTIN_TYPES.has(p.type)) continue;
     reader.property(holder, p, raw);
@@ -403,10 +403,10 @@ export function readStudy(source: string | YamlDoc, metamodel: Metamodel, warn: 
   }
   if (Array.isArray(doc.elements)) raws.push(...doc.elements);
   else if (doc.elements) raws.push(...keyedMapToList(doc.elements));
-  const roots = raws.map((raw) => reader.element(expandInlineFlow(raw) as Record<string, unknown>, 'bpmn:RootElement'));
+  const roots = raws.map((raw) => reader.element(expandInlineFlow(raw) as Record<string, unknown>, BPMN.RootElement));
   if (typeof source === 'string') {
     for (const root of roots) {
-      if (metamodel.isA(hostOf(metamodel, root.type), 'bpmn:RootElement')) continue;
+      if (metamodel.isA(hostOf(metamodel, root.type), BPMN.RootElement)) continue;
       warn(`unrecognized element <${root.type}>${root.id ? ` '${root.id}'` : ''} at the top level, which holds only root elements such as a process or a collaboration`);
     }
   }
@@ -482,7 +482,7 @@ function readDiagrams(raws: unknown[], reader: Reader, metamodel: Metamodel, nam
 function impliedFlowLists(study: Study, metamodel: Metamodel): void {
   const visit = (container: Element): void => {
     const children = (container.flowElements as Value[] | undefined) ?? [];
-    const flows = children.filter((child): child is Element => isElement(child) && metamodel.isA(hostOf(metamodel, child.type), 'bpmn:SequenceFlow'));
+    const flows = children.filter((child): child is Element => isElement(child) && metamodel.isA(hostOf(metamodel, child.type), BPMN.SequenceFlow));
     for (const child of children) {
       if (!isElement(child)) continue;
       for (const [key, end] of [['incoming', 'targetRef'], ['outgoing', 'sourceRef']] as const) {
@@ -622,7 +622,7 @@ class Speller {
       else if (key === 'documentation' && Array.isArray(value)) prose.documentation = this.documentation(value);
       else if (!this.kind(el, key, value, attributes)) this.property(type, p, value, isListOfElements(p, value) ? held : attributes);
     }
-    if (type === 'bpmn:DataInputAssociation') splitParameter(attributes);
+    if (type === BPMN.DataInputAssociation) splitParameter(attributes);
     const extensions = entries && entries.length > 0 ? { [fileKey(this.metamodel, type, 'extensionElements')]: this.entries(entries) } : {};
     const out = { ...head, ...attributes, ...extensions, ...prose, ...held };
     if (DI_NODE_TYPES.has(type)) compactDiNode(out);
@@ -765,14 +765,14 @@ function redundantNamespace(metamodel: Metamodel, name: string, value: Value): b
 
 /** A collaboration with no pool, only actors that take bands: it holds participants for the process and draws nothing. */
 export function isHeadlessCollaboration(root: Element): boolean {
-  return root.type === 'bpmn:Collaboration'
+  return root.type === BPMN.Collaboration
     && !((root.participants as Value[] | undefined) ?? []).some((p) => isElement(p) && p.processRef !== undefined);
 }
 
 /** The root a study whose drawing names none draws: the first collaboration with a pool, then the first process, then
  * the first choreography; else the first root with an id. */
 export function inferredRoot(study: Study, metamodel: Metamodel): Element | undefined {
-  for (const type of ['bpmn:Collaboration', 'bpmn:Process', 'bpmn:Choreography']) {
+  for (const type of [BPMN.Collaboration, BPMN.Process, BPMN.Choreography]) {
     const root = study.roots.find((candidate) => metamodel.isA(hostOf(metamodel, candidate.type), type) && !isHeadlessCollaboration(candidate));
     if (root) return root;
   }
@@ -798,8 +798,8 @@ function redundantDiagram(node: Value, study: Study, metamodel: Metamodel): bool
 export function writtenStudy(study: Study, metamodel: Metamodel, warn?: Warn): Study {
   const writer = new Writer(metamodel, heldIds(study), warn);
   const definitions: Record<string, Value> = {};
-  const own = metamodel.descriptor('bpmn:Definitions');
-  const holder: Element = { ...study.definitions, type: 'bpmn:Definitions' };
+  const own = metamodel.descriptor(BPMN.Definitions);
+  const holder: Element = { ...study.definitions, type: BPMN.Definitions };
   for (const p of own.properties) if (p.ns.localName !== 'id') writer.property(definitions, holder, p, p.ns.localName);
   for (const [key, value] of Object.entries(study.definitions)) {
     if (!(key in definitions) && !own.propertiesByName[key] && !redundantNamespace(metamodel, key, value)) definitions[key] = value;
@@ -863,12 +863,12 @@ export function writeStudy(study: Study, metamodel: Metamodel, warn?: Warn): Yam
   const doc: YamlDoc = {};
   if (written.id !== undefined) doc.id = written.id;
   doc.schemas = schemasOf(metamodel, written);
-  const { type: _type, ...definitions } = speller.element({ ...written.definitions, type: 'bpmn:Definitions' }, 'bpmn:Definitions');
+  const { type: _type, ...definitions } = speller.element({ ...written.definitions, type: BPMN.Definitions }, BPMN.Definitions);
   for (const key of Object.keys(definitions)) if (key.startsWith('xmlns:')) delete definitions[key];
   if (definitions.targetNamespace === TARGET_NAMESPACE) delete definitions.targetNamespace;
   if (Object.keys(definitions).length > 0) doc.definitions = definitions;
   const unkeyable: unknown[] = [];
-  const roots = written.roots.map((root) => speller.element(root, 'bpmn:RootElement'));
+  const roots = written.roots.map((root) => speller.element(root, BPMN.RootElement));
   const keyed = keyItemsById(roots);
   if (!keyed) unkeyable.push(...roots);
   else {

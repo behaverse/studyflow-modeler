@@ -1,13 +1,14 @@
 /** Facts about an element that follow from its type's name: the data associations, an event's definition, a schema's defaults and attributes. */
+import { BPMN } from '@core/constants';
 import type { Element } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 
 export { getAttributeSpec } from '@core/element/attributes';
 
 /** The association a data shape feeding an activity is. */
-export const DATA_INPUT_ASSOCIATION = 'bpmn:DataInputAssociation';
+export const DATA_INPUT_ASSOCIATION = BPMN.DataInputAssociation;
 /** The association an activity producing a data shape is. */
-export const DATA_OUTPUT_ASSOCIATION = 'bpmn:DataOutputAssociation';
+export const DATA_OUTPUT_ASSOCIATION = BPMN.DataOutputAssociation;
 
 /** Which way the data flows, relative to the activity. */
 export type DataAssociationDirection = 'input' | 'output';

@@ -2,6 +2,7 @@
  * The item definition a property, a data object or a message flow holds (`cognitive:Trial`, `xsd:integer`): a root of
  * the study made on first use, which a message flow carries through a `bpmn:Message` of its own.
  */
+import { BPMN } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 
 /** Mints ids for the elements an edit adds; each is an id the study does not hold yet. */
@@ -17,9 +18,9 @@ const idPart = (structureRef: string): string => structureRef.replace(/[^\w.-]/g
 
 /** The item definition of `structureRef`, made as a root of the study on first use. */
 export function ensureItemDefinitionIn(model: StudyModel, ids: Ids, structureRef: string): Element {
-  const existing = model.study.roots.find((root) => model.host(root) === 'bpmn:ItemDefinition' && root.structureRef === structureRef);
+  const existing = model.study.roots.find((root) => model.host(root) === BPMN.ItemDefinition && root.structureRef === structureRef);
   if (existing) return existing;
-  const itemDefinition: Element = { type: 'bpmn:ItemDefinition', id: ids.free(`ItemDefinition_${idPart(structureRef)}`), structureRef };
+  const itemDefinition: Element = { type: BPMN.ItemDefinition, id: ids.free(`ItemDefinition_${idPart(structureRef)}`), structureRef };
   model.study.roots.push(itemDefinition);
   model.reindex();
   return itemDefinition;
@@ -40,9 +41,9 @@ export function setMessageItemIn(model: StudyModel, ids: Ids, flow: Element, str
   const { roots } = model.study;
   const previous = idOf(flow.messageRef);
   const itemDefinition = structureRef ? ensureItemDefinitionIn(model, ids, structureRef) : undefined;
-  let message = itemDefinition && roots.find((root) => model.host(root) === 'bpmn:Message' && idOf(root.itemRef) === itemDefinition.id);
+  let message = itemDefinition && roots.find((root) => model.host(root) === BPMN.Message && idOf(root.itemRef) === itemDefinition.id);
   if (itemDefinition && !message) {
-    message = { type: 'bpmn:Message', id: ids.free(`Message_${idPart(structureRef)}`), itemRef: itemDefinition.id };
+    message = { type: BPMN.Message, id: ids.free(`Message_${idPart(structureRef)}`), itemRef: itemDefinition.id };
     roots.push(message);
     model.reindex();
   }

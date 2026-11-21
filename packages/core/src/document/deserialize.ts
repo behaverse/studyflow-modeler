@@ -6,6 +6,7 @@
  * its text, a property's value as the text that reads back as it; a reference as the element it names; the layout as
  * diagram interchange.
  */
+import { BPMN } from '@core/constants';
 import { isModdleElement, type Moddle } from '@core/document/moddle';
 import { literalText, PROPERTY_VALUE } from '@core/engine/graph';
 import type { Metamodel } from '@core/model/metamodel';
@@ -14,7 +15,7 @@ import { isMapping, type Element, type Study } from '@core/model/types';
 import { attachOf, diagramElement, elementList, inferredRoot } from '@core/model/yaml';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 
-const DOCUMENTATION = 'bpmn:Documentation';
+const DOCUMENTATION = BPMN.Documentation;
 
 type Mapping = Record<string, any>;
 
@@ -154,7 +155,7 @@ class ModdleBuilder {
   /** Each node's `incoming` and `outgoing` lists, with the flows that name it: the study leaves out what they say. */
   linkSequenceFlows(): void {
     for (const el of this.byId.values()) {
-      if (!el.$instanceOf?.('bpmn:SequenceFlow') || !el.sourceRef || !el.targetRef) continue;
+      if (!el.$instanceOf?.(BPMN.SequenceFlow) || !el.sourceRef || !el.targetRef) continue;
       const outgoing = el.sourceRef.get?.('outgoing');
       if (Array.isArray(outgoing) && !outgoing.includes(el)) outgoing.push(el);
       const incoming = el.targetRef.get?.('incoming');
@@ -167,7 +168,7 @@ class ModdleBuilder {
 export function studyToDefinitions(study: Study, metamodel: Metamodel, moddle: Moddle): any {
   const builder = new ModdleBuilder(moddle, metamodel, study.definitions);
   const id = study.id === undefined ? {} : { id: study.id };
-  const definitions = builder.build({ type: 'bpmn:Definitions', ...study.definitions, ...id, rootElements: study.roots }, 'bpmn:Definitions');
+  const definitions = builder.build({ type: BPMN.Definitions, ...study.definitions, ...id, rootElements: study.roots }, BPMN.Definitions);
   const diagrams = builder.diagrams(study);
   for (const diagram of diagrams) diagram.$parent = definitions;
   if (diagrams.length > 0) definitions.set('diagrams', diagrams);

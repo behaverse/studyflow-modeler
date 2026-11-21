@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import type { Graph } from '@core/engine/graph';
 import { Cancelled, HandoffError, Interrupted, keepRecord, logAt, type Asker, type Conversation, type Host, type Message, type Talk, type Thread } from '@core/engine/host';
 import type { PlanElement } from '@core/engine/plan';
@@ -169,7 +170,7 @@ export class Post {
   private async serve(pool: PlanElement, flow: PlanElement, message: Message, thread: Thread, step?: string): Promise<void> {
     const { graph, host } = this;
     const name = pool.name || pool.id;
-    const entry = this.steps.begin(pool.id, name, 'bpmn:Participant');
+    const entry = this.steps.begin(pool.id, name, BPMN.Participant);
     entry.message = message.id;
     const conversation = this.conversationOf(pool, thread);
     const by = this.askerOf(pool, thread);

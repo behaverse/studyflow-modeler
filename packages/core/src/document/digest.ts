@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { STUDY_EXTENSION_TYPE } from '@core/document/format';
 import { inlineYamlValue, isExpressionType, isYamlValueProperty } from '@core/model/spelling';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -28,7 +29,7 @@ const ACTOR = 'studyflow:Actor';
 const BINDING = new Set(['actorType', 'implementation', 'documentation']);
 
 /** Where a run puts what it adds to a study that had neither: the Study extension for its `state`, and its holder. */
-const HOLDERS = new Set([STUDY_EXTENSION_TYPE, 'bpmn:ExtensionElements']);
+const HOLDERS = new Set([STUDY_EXTENSION_TYPE, BPMN.ExtensionElements]);
 
 const sorted = (entries: [string, unknown][]): Record<string, unknown> =>
   Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -39,7 +40,7 @@ const sorted = (entries: [string, unknown][]): Record<string, unknown> =>
  * cleared. Moving it to an attribute changed how BPMN holds it, not the protocol, so a run sealed before still matches.
  */
 function addChecklistEntry(entries: [string, unknown][], checklist: string): void {
-  const entry = sorted([['$type', 'bpmn:Documentation'], ['checklist', true], ['text', unticked(checklist)]]);
+  const entry = sorted([['$type', BPMN.Documentation], ['checklist', true], ['text', unticked(checklist)]]);
   const documentation = entries.find(([key]) => key === 'documentation');
   if (documentation) (documentation[1] as unknown[]).push(entry);
   else entries.push(['documentation', [entry]]);
@@ -55,8 +56,8 @@ function addChecklistEntry(entries: [string, unknown][], checklist: string): voi
 function canonicalIn(model: StudyModel, value: Value | undefined, declared: string | undefined, anyActor: boolean): unknown {
   if (Array.isArray(value)) return value.map((item) => canonicalIn(model, item, declared, anyActor));
   if (typeof value === 'string' && declared && model.metamodel.has(declared)) {
-    if (isExpressionType(declared)) return canonicalElementIn(model, { type: 'bpmn:FormalExpression', body: value }, false, anyActor);
-    if (declared === 'bpmn:Documentation') return canonicalElementIn(model, { type: declared, text: value }, false, anyActor);
+    if (isExpressionType(declared)) return canonicalElementIn(model, { type: BPMN.FormalExpression, body: value }, false, anyActor);
+    if (declared === BPMN.Documentation) return canonicalElementIn(model, { type: declared, text: value }, false, anyActor);
   }
   // Where BPMN expects an element, a schema's typed element is that BPMN element; anywhere else (an extension entry) an
   // element is its own type.
@@ -85,7 +86,7 @@ function canonicalElementIn(model: StudyModel, element: Element, entry: boolean,
     let v: unknown = element[key];
     if (key === 'extensionElements') {
       const listed = [...(typed ? [typed] : []), ...(Array.isArray(v) ? v : isElement(v) && Array.isArray(v.values) ? v.values : [])];
-      v = listed.length === 0 ? undefined : canonicalElementIn(model, { type: 'bpmn:ExtensionElements', values: listed }, false, anyActor);
+      v = listed.length === 0 ? undefined : canonicalElementIn(model, { type: BPMN.ExtensionElements, values: listed }, false, anyActor);
       if (v !== undefined) entries.push([key, v]);
       continue;
     }
@@ -114,7 +115,7 @@ function flowsAt(model: StudyModel, element: Element, key: 'incoming' | 'outgoin
   const end = key === 'incoming' ? 'targetRef' : 'sourceRef';
   const siblings = model.parentOf(element)?.flowElements;
   const flows = (Array.isArray(siblings) ? siblings : []).filter((flow): flow is Element => isElement(flow)
-    && model.isA(flow, 'bpmn:SequenceFlow') && flow[end] === element.id && typeof flow.id === 'string');
+    && model.isA(flow, BPMN.SequenceFlow) && flow[end] === element.id && typeof flow.id === 'string');
   const ids = (listed ?? []).map((ref) => idOf(ref)).filter((id): id is string => !!id);
   return [...ids, ...flows.map((flow) => flow.id!).filter((id) => !ids.includes(id))];
 }

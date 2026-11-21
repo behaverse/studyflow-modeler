@@ -38,7 +38,7 @@ export function isDataStore(type: string): boolean {
   return DATA_STORE_TYPES.has(type);
 }
 
-const EXPANDABLE_TYPES: ReadonlySet<string> = new Set([...SUB_PROCESS_TYPES, 'bpmn:SubChoreography', 'bpmn:CallChoreography']);
+const EXPANDABLE_TYPES: ReadonlySet<string> = new Set([...SUB_PROCESS_TYPES, BPMN.SubChoreography, BPMN.CallChoreography]);
 
 /** Whether `type` holds a flow of its own, which a diagram draws open or closed: a sub-process, say. */
 export function isExpandable(type: string): boolean {

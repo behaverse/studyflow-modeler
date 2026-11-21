@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { splitBinding } from '@core/model/spelling';
 
 function combineBinding(slot: string | undefined, selection: string | undefined): string | undefined {
@@ -60,7 +61,7 @@ export function expandIoSpecification(definitions: any): boolean {
       let id = `${activity.id}_in_${idSlug(name)}`;
       for (let n = 2; usedIds.has(id); n += 1) id = `${activity.id}_in_${idSlug(name)}_${n}`;
       usedIds.add(id);
-      const dataInput = model.create('bpmn:DataInput', { id, name });
+      const dataInput = model.create(BPMN.DataInput, { id, name });
       dataInputs.push(dataInput);
       assoc.set('targetRef', dataInput);
       lowerSelection(assoc);
@@ -69,7 +70,7 @@ export function expandIoSpecification(definitions: any): boolean {
     const dataOutputs: any[] = [];
     const implicitOutputs = outputs.filter((assoc: any) => !(assoc.sourceRef?.length));
     if (implicitOutputs.length > 0) {
-      const result = model.create('bpmn:DataOutput', { id: `${activity.id}_result`, name: 'result' });
+      const result = model.create(BPMN.DataOutput, { id: `${activity.id}_result`, name: 'result' });
       dataOutputs.push(result);
       for (const assoc of implicitOutputs) {
         assoc.set('sourceRef', [result]);
@@ -78,15 +79,15 @@ export function expandIoSpecification(definitions: any): boolean {
     }
     if (dataInputs.length === 0 && dataOutputs.length === 0) return;
 
-    const inputSet = model.create('bpmn:InputSet', {
+    const inputSet = model.create(BPMN.InputSet, {
       id: `${activity.id}_inputSet`,
       dataInputRefs: [...dataInputs],
     });
-    const outputSet = model.create('bpmn:OutputSet', {
+    const outputSet = model.create(BPMN.OutputSet, {
       id: `${activity.id}_outputSet`,
       dataOutputRefs: [...dataOutputs],
     });
-    const ioSpecification = model.create('bpmn:InputOutputSpecification', {
+    const ioSpecification = model.create(BPMN.InputOutputSpecification, {
       id: `${activity.id}_io`,
       dataInputs,
       dataOutputs,
@@ -139,7 +140,7 @@ export function inlineIoSpecification(definitions: any): boolean {
       if (fused && assoc.transformation) {
         assoc.transformation.set('body', fused);
       } else if (fused && model) {
-        const expression = model.create('bpmn:FormalExpression', { body: fused });
+        const expression = model.create(BPMN.FormalExpression, { body: fused });
         expression.$parent = assoc;
         assoc.set('transformation', expression);
       } else if (!fused) {
