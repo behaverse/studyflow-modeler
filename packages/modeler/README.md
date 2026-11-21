@@ -41,7 +41,7 @@ What belongs to the open study is a field of the editor (`editor/port.ts`), each
 | --- | --- |
 | `study` | The document, its undo history, its revision and its metamodel. |
 | `canvas` | The selection, the scope and the camera. |
-| `link` (`diagram/link.ts`) | The file the study saves into and how it stands to the canvas (clean, dirty, saving, conflict, blocked, error). Unsaved is the study's revision against the one last written, and the handle survives a reload through IndexedDB (`handleStore.ts`). |
+| `link` (`diagram/link.ts`) | The file the study saves into and how it stands to the canvas (clean, dirty, saving, conflict, blocked, error). Unsaved is the study's revision against the one last written. |
 | `review` (`review/store.ts`) | The version written into the linked file elsewhere that stands on the canvas, which auto-save stands down for. |
 | `simulation` | The token simulator. |
 
@@ -56,4 +56,6 @@ What the whole page shares, and no study owns, is a module's, its state in a `ce
 | `composer/run.ts` | The question Run asks of a plan with problems. |
 | `diagram/recentFiles.ts`, `app/installedSchemas.ts` | The files opened lately; the installed skills' schemas the page was served with. |
 
-Three more things are kept in this browser beside the Settings, each by the feature that reads it: the copy of the study a reload restores (`diagram/draft.ts`), the width the inspector was dragged to (`inspector/panelWidth.ts`) and the user's email (`provenance/user.ts`). The gallery's cards and the templates' pictures are memos kept per metamodel (`examples/entries.ts`, `palette/templatePicture.ts`). Everything else is derived from the document on each render, or is one view's React state.
+A page loaded again comes back from two things auto-save keeps together (`diagram/autosave.ts`): the copy of the study in this browser (`diagram/draft.ts`, localStorage) and the link to its file (`handleStore.ts`, IndexedDB, the one place a browser keeps a file handle). The link kept says how the file stood to that copy and names it by its digest, so the boot picks the link up only with the copy it speaks of: a study never comes back under a file that holds another, marked saved.
+
+Two more things are kept in this browser beside the Settings, each by the feature that reads it: the width the inspector was dragged to (`inspector/panelWidth.ts`) and the user's email (`provenance/user.ts`). The gallery's cards and the templates' pictures are memos kept per metamodel (`examples/entries.ts`, `palette/templatePicture.ts`). Everything else is derived from the document on each render, or is one view's React state.
