@@ -3,8 +3,11 @@
  * study took from the file it was opened from. An editor has one (`Editor.link`).
  *
  * Whether the file is behind the canvas is read off the study's revision (the file holds `savedRevision`), so nothing
- * counts edits beside the study. The link's one write is `set`, which tells who listens and keeps the link for the
- * next load of the page.
+ * counts edits beside the study. The link's one write is `set`, which tells who listens.
+ *
+ * What the page keeps of the link for its next load says how the file stands to one copy of the study, the one this
+ * browser keeps (`diagram/draft.ts`). So it is kept with that copy (`keep`, which auto-save calls), and picked back up
+ * with that copy and no other (`restore`).
  */
 import type { Study } from '@canvas/index.ts';
 import type { ExportFormat, ExportFormatId } from '@modeler/diagram/formats';
@@ -67,13 +70,15 @@ export type Held = {
   printSize?: PrintSize;
 };
 
-/** The link as the page keeps it for its next load. */
+/** The link as the page keeps it for its next load: how the file stood to the copy of the study kept with it. */
 export type StoredLink = {
   handle: FileSystemFileHandle;
   formatId: ExportFormatId;
   seenModified: number;
-  /** Whether the canvas was ahead of the file. */
+  /** Whether that copy was ahead of the file. */
   dirty: boolean;
+  /** The copy it speaks of, by its digest (`copyDigest`). */
+  copy: string;
 };
 
 /** Where a link is kept across loads of the page: IndexedDB in a browser (`handleStore.ts`). */
@@ -182,7 +187,7 @@ export class FileLink {
     return this.held.printSize;
   }
 
-  /** The link's one write: what `patch` names changes, who listens is told, and the link is kept for the next load. */
+  /** The link's one write: what `patch` names changes, and who listens is told. */
   set(patch: Partial<Held>): void {
     this.held = { ...this.held, ...patch };
     this.refresh();
@@ -192,7 +197,34 @@ export class FileLink {
   unlink(): void {
     this.set({ file: null, opened: undefined, standing: undefined });
     // Said to the store whatever this link kept there: a link an earlier load of the page left is not this study's file.
+    this.kept = undefined;
     this.keeping = this.keeping.then(() => this.store.forget()).catch(() => {});
+  }
+
+  /**
+   * Keep the link for the next load of the page, as the file stands to the copy of the study this browser is about to
+   * keep with it: `digest` names that copy, taken of the study at `revision`. Resolves once it is kept, so the copy
+   * can be written after it.
+   *
+   * A study in no file keeps no link. Nor does a copy older than the file, taken before a write that carried a later
+   * revision: the copy after it says how the file stands.
+   */
+  keep({ digest, revision }: { digest: string; revision: number }): Promise<void> {
+    const { file, savedRevision } = this.held;
+    const behind = savedRevision !== undefined && revision < savedRevision;
+    const next: StoredLink | undefined = file && !behind
+      ? { handle: file.handle, formatId: file.format.id, seenModified: file.seenModified, dirty: revision !== savedRevision, copy: digest }
+      : undefined;
+    const kept = this.kept;
+    if (next?.handle !== kept?.handle || next?.formatId !== kept?.formatId || next?.seenModified !== kept?.seenModified
+      || next?.dirty !== kept?.dirty || next?.copy !== kept?.copy) {
+      this.kept = next;
+      this.keeping = this.keeping
+        // A handle the store cannot keep is not remembered, nor is an earlier link left to stand in for it.
+        .then(async () => { if (!next || !(await this.store.write(next))) await this.store.forget(); })
+        .catch(() => {});
+    }
+    return this.keeping.then(() => undefined);
   }
 
   /**
@@ -264,17 +296,26 @@ export class FileLink {
 
   /**
    * Pick the link back up after a reload, without touching the study on the canvas, which the page restored from the
-   * copy in this browser. `formatOf` gives the format a stored id names. Answers the file it linked.
+   * copy in this browser: `copy` is that copy's digest. `formatOf` gives the format a stored id names. Answers the
+   * file it linked.
+   *
+   * The link kept says how the file stood to one copy. With another copy on the canvas (the page was loaded again
+   * between the two being kept, or another page wrote one) how the file stands to it is not known, and the link is
+   * let go: picked up, it would call an older study saved, for its next edit to write over the file.
    *
    * Permission resets to `prompt` on every fresh load unless the app is installed, so the usual outcome is a
    * `blocked` link the user reconnects with one click. A file that changed underneath is a conflict. Else the file
-   * stands to the canvas as it did when the page was left: in step, or behind it.
+   * stands to the canvas as it did when the copy was kept: in step, or behind it.
    */
-  async restore(formatOf: (id: ExportFormatId) => ExportFormat | undefined): Promise<LinkedFile | undefined> {
+  async restore(formatOf: (id: ExportFormatId) => ExportFormat | undefined, copy: string | undefined): Promise<LinkedFile | undefined> {
     // The study as the page restored it: an edit made while the link is read is one the file does not hold.
     const restored = this.study.revision;
     const stored = await this.store.read();
     if (!stored?.handle) return undefined;
+    if (copy === undefined || stored.copy !== copy) {
+      await this.store.forget();
+      return undefined;
+    }
     const format = formatOf(stored.formatId);
     const permission = format ? await ensureWritePermission(stored.handle, { request: false }) : 'denied';
     const onDisk = permission === 'granted' ? await readFile(stored.handle) : undefined;
@@ -285,6 +326,7 @@ export class FileLink {
     const file: LinkedFile = { handle: stored.handle, name: stored.handle.name, format, seenModified: stored.seenModified };
     const standing: Standing | undefined = permission !== 'granted' ? { state: 'blocked' }
       : changedOnDisk(file, onDisk) ? { state: 'conflict', message: changedElsewhere(file.name) } : undefined;
+    this.kept = stored;
     this.set({ file, opened: undefined, standing, savedRevision: stored.dirty ? undefined : restored });
     return file;
   }
@@ -305,7 +347,7 @@ export class FileLink {
     this.listeners.clear();
   }
 
-  /** Read the snapshot again from what is held and the study's revision; tell who listens when it changed, and keep the link. */
+  /** Read the snapshot again from what is held and the study's revision, and tell who listens when it changed. */
   private refresh(): void {
     const { file, opened, standing } = this.held;
     // In no file there is nothing to be behind.
@@ -316,21 +358,5 @@ export class FileLink {
       this.snapshot = { file, state, ...(message ? { message } : {}), ...(opened ? { opened } : {}) };
       for (const listener of [...this.listeners]) listener();
     }
-    this.keep();
-  }
-
-  /** Keep the link for the next load of the page, when what is kept of it changed. */
-  private keep(): void {
-    const { file } = this.held;
-    const next: StoredLink | undefined = file
-      ? { handle: file.handle, formatId: file.format.id, seenModified: file.seenModified, dirty: this.dirty }
-      : undefined;
-    const kept = this.kept;
-    if (next?.handle === kept?.handle && next?.formatId === kept?.formatId && next?.seenModified === kept?.seenModified && next?.dirty === kept?.dirty) return;
-    this.kept = next;
-    this.keeping = this.keeping
-      // A handle the store cannot keep is not remembered, nor is an earlier link left to stand in for it.
-      .then(async () => { if (!next || !(await this.store.write(next))) await this.store.forget(); })
-      .catch(() => {});
   }
 }

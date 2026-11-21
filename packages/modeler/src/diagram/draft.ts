@@ -2,6 +2,7 @@
  * The copy of the study this browser keeps while auto-save's local copy is on (Settings): what a reload restores. It
  * holds the study's text alone, so `diagram/autosave.ts` keeps none of a study holding pasted images.
  */
+import { contentDigest } from '@core/checks/materials';
 import { persisted, STORAGE_KEYS, stringCodec, type WriteResult } from '@core/storage';
 import { cell } from '@modeler/app/cell';
 import { notify } from '@modeler/app/noticeStore';
@@ -21,6 +22,15 @@ function firstTime(failure: Failure): boolean {
 
 export function loadAutosavedDiagram(): string | undefined {
   return autosaveStore.peek() || undefined;
+}
+
+/**
+ * What names a copy to the link kept beside it (`diagram/link.ts`): the digest of its text. None where the browser
+ * gives no digest, an insecure page, which is given no file to link either.
+ */
+export async function copyDigest(xml: string): Promise<string | undefined> {
+  if (!globalThis.crypto?.subtle) return undefined;
+  return contentDigest(new TextEncoder().encode(xml));
 }
 
 export function saveAutosavedDiagram(xml: string): WriteResult {

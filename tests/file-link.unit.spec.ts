@@ -6,9 +6,9 @@ import { FileLink, type LinkStore, type StoredLink } from '@modeler/diagram/link
 import { freshMetamodel } from './schemas';
 
 /**
- * The link between the open study and its file (`diagram/link.ts`), driven as saving drives it. What the nav bar says
- * of each state is `file-state.unit.spec.ts`'s, and a link picked back up after a reload, which needs a browser's
- * handles, `modeler.save.spec.ts`'s.
+ * The link between the open study and its file (`diagram/link.ts`), driven as saving and auto-save drive it. What the
+ * nav bar says of each state is `file-state.unit.spec.ts`'s, and a page loaded again with a browser's own handles
+ * `modeler.save.spec.ts`'s.
  */
 
 const STUDY = `id: Defs
@@ -98,8 +98,44 @@ test('a write takes the edits made before it started and no other: one made whil
   expect(await third).toEqual({ kind: 'saved' });
   expect(file.writes.at(-1)).toContain('name: Three');
   expect([link.get().state, link.dirty]).toEqual(['clean', false]);
-  // What the page keeps for its next load is the file as this write left it.
-  await expect.poll(() => store.kept).toMatchObject({ seenModified: file.modified, dirty: false });
+});
+
+test('the link kept for the next load speaks of one copy of the study, and is picked up with that copy alone', async () => {
+  const metamodel = freshMetamodel();
+  const study = await Study.open(STUDY, { metamodel });
+  const store = memory();
+  const link = new FileLink(study, store);
+  const { file, handle, land } = disk();
+  link.set({ file: { handle, name: handle.name, format: YAML, seenModified: file.modified }, savedRevision: study.revision });
+  // Nothing is kept of the link until a copy of the study is: what is kept says how the file stands to that copy.
+  expect(store.kept).toBeUndefined();
+
+  // A copy holding an edit the file does not is ahead of the file.
+  study.rename({ id: 'Task_1', name: 'Two' });
+  const two = study.revision;
+  await link.keep({ digest: 'two', revision: two });
+  expect(store.kept).toMatchObject({ copy: 'two', dirty: true, seenModified: 1000 });
+
+  // A write carries a later revision into the file. A copy taken before it is older than the file, and no link goes
+  // with it: the link before it would call that copy saved.
+  study.rename({ id: 'Task_1', name: 'Three' });
+  const saved = link.write({ auto: true, encode: () => study.toYaml() });
+  await land();
+  expect(await saved).toEqual({ kind: 'saved' });
+  await link.keep({ digest: 'two, late', revision: two });
+  expect(store.kept).toBeUndefined();
+  // The copy of the revision the file holds is in step with it, as the write left the file.
+  await link.keep({ digest: 'three', revision: study.revision });
+  expect(store.kept).toMatchObject({ copy: 'three', dirty: false, seenModified: file.modified });
+
+  // The page loaded again: the study comes back from a copy, and the link with it when it is the copy the link speaks of.
+  const back = new FileLink(await Study.open(STUDY, { metamodel }), store);
+  expect((await back.restore(() => YAML, 'three'))?.name).toBe(handle.name);
+  expect(back.get().state).toBe('clean');
+  // Another copy came back: the link is let go, for good.
+  const other = new FileLink(await Study.open(STUDY, { metamodel }), store);
+  expect(await other.restore(() => YAML, 'two')).toBeUndefined();
+  expect([other.get().file, store.kept]).toEqual([null, undefined]);
 });
 
 test('a file that changed underneath stops auto-save, said once while it stands; a save a person asks for replaces it', async () => {

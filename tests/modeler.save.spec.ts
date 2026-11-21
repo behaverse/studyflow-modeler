@@ -281,6 +281,26 @@ test.describe('Saving back into the opened file', () => {
 });
 
 test.describe('A linked file, once the page is loaded again', () => {
+  /** The copy of the study this browser keeps. */
+  const copy = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram);
+  /** The link the page keeps for its next load, as IndexedDB holds it (`diagram/handleStore.ts`): how it says the file stands. */
+  const keptLink = (page: Page) => page.evaluate(() => new Promise<{ dirty: boolean } | undefined>((resolve) => {
+    const opening = indexedDB.open('studyflow-modeler');
+    opening.onerror = () => resolve(undefined);
+    opening.onsuccess = () => {
+      const reading = opening.result.transaction('file-links').objectStore('file-links').get('current-diagram');
+      reading.onsuccess = () => resolve(reading.result && { dirty: reading.result.dirty });
+      reading.onerror = () => resolve(undefined);
+    };
+  }));
+  /** What came back after a reload, read once the kept link has been: the study's name, the file the nav bar names, how it stands. */
+  const cameBack = async (page: Page): Promise<{ study: string; title: string; state: string | null }> => {
+    await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
+    // Waited out past the reading of the kept link, because "not yet" and "never" look the same at first.
+    await page.waitForTimeout(1000);
+    return { study: await studyName(page).inputValue(), title: (await fileTitle(page).textContent()) ?? '', state: await fileTitle(page).getAttribute('data-file-state') };
+  };
+
   // [what the link says then, the file, its bytes, the link's state]: the canvas comes back from the copy in this
   // browser, and the link says how the file stands to it.
   const CASES: [what: string, name: string, content: string, state: string][] = [
@@ -295,8 +315,10 @@ test.describe('A linked file, once the page is loaded again', () => {
       await expect(fileTitle(page)).toContainText(name);
 
       await renameStudy(page, 'renamed');
-      await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram)).toContain('renamed');
+      await expect.poll(() => copy(page)).toContain('renamed');
       await expect(fileTitle(page)).toHaveAttribute('data-file-state', state);
+      // The link is kept with the copy, and again as a write into the file lands: the page goes once it says so.
+      await expect.poll(() => keptLink(page)).toEqual({ dirty: state === 'dirty' });
 
       await page.reload();
       await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
@@ -337,22 +359,61 @@ test.describe('A linked file, once the page is loaded again', () => {
     await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'browser');
   });
 
+  // The copy is kept a moment after the file is linked or written. A page loaded again in that moment gets back the
+  // copy kept before, and the link is picked up only with the copy it speaks of.
   test('is not picked up over the study it was opened over, when the page is loaded again before a copy of its own is kept', async ({ page }) => {
     await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
     await gotoModeler(page, { pickers: true });
     // A study of this browser's, with its copy kept.
     await renameStudy(page, 'earlier');
-    await expect.poll(() => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram)).toContain('earlier');
+    await expect.poll(() => copy(page)).toContain('earlier');
 
-    // The file opened over it, and the page loaded again at once: the copy kept is not yet the file's study.
+    // The file opened over it, and the page loaded again at once.
     await browseForDiagram(page);
     await expect(fileTitle(page)).toContainText('kept.bpmn');
     await page.reload();
-    await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
-    // Waited out past the reading of the kept link.
-    await page.waitForTimeout(1000);
 
-    // The earlier study does not come back under the file's name, where its next edit would be saved into the file.
-    await expect(studyName(page)).not.toHaveValue('earlier');
+    // The earlier study is not under the file's name, where its next edit would be saved into the file.
+    const back = await cameBack(page);
+    expect(back.study === 'earlier' && back.title.includes('kept.bpmn'), `"${back.study}" came back in ${back.title}`).toBe(false);
+  });
+
+  test('is let go when the copy that came back is not the one it was kept with, as when another tab kept its own', async ({ page }) => {
+    await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
+    await gotoModeler(page, { pickers: true });
+    await browseForDiagram(page);
+    await expect(fileTitle(page)).toContainText('kept.bpmn');
+    await renameStudy(page, 'renamed');
+    await expect.poll(() => copy(page)).toContain('renamed');
+
+    // Another study's copy takes this one's place: the two pages keep theirs under one key.
+    const another = DIAGRAM.replace('<bpmn:process id="Study_1"', '<bpmn:process id="Study_1" name="another"');
+    await page.evaluate(([key, xml]) => localStorage.setItem(key, xml), [STORAGE_KEYS.autosaveDiagram, another]);
+    await page.reload();
+
+    // That study is back, in no file: the link spoke of the other copy.
+    const back = await cameBack(page);
+    expect([back.study, back.title.includes('kept.bpmn')]).toEqual(['another', false]);
+  });
+
+  test('does not come back saved over a study older than the file: an edit, a save, and the page loaded again at once', async ({ page }) => {
+    await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
+    await gotoModeler(page, { pickers: true });
+    await browseForDiagram(page);
+    await expect(fileTitle(page)).toContainText('kept.bpmn');
+    await renameStudy(page, 'first');
+    await expect.poll(() => copy(page)).toContain('first');
+    await expect(fileTitle(page)).toHaveAttribute('data-file-state', 'clean');
+
+    // The save puts the edit in the file at once.
+    await renameStudy(page, 'second');
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect.poll(() => page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('kept.bpmn')).getFile()).text())).toContain('second');
+    await page.reload();
+
+    // Either the study the file holds is back, or the link does not say the file is in step with what is: an older
+    // study marked saved would be written over the file by its next edit.
+    const back = await cameBack(page);
+    expect(back.study === 'second' || back.state !== 'clean', `"${back.study}" came back in ${back.title}, ${back.state}`).toBe(true);
   });
 });
