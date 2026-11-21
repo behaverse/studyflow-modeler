@@ -1,4 +1,4 @@
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 
 export type StateProperty = {
@@ -9,7 +9,7 @@ export type StateProperty = {
 };
 
 function builtinItemTypes(model: StudyModel): string[] {
-  return (model.metamodel.catalog.enumOf('studyflow:ItemTypeEnum')?.literals ?? [])
+  return (model.metamodel.catalog.enumOf(STUDYFLOW.ItemTypeEnum)?.literals ?? [])
     .map((literal) => String(literal.value));
 }
 

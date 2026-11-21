@@ -6,7 +6,7 @@
 
 import { formatFont } from '@canvas/study/font.ts';
 import type { Scene, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
-import { BPMN } from '@core/constants.ts';
+import { BPMN, BPMNDI } from '@core/constants.ts';
 import { isExpandable } from '@core/document/outline.ts';
 import type { Drawing, Value } from '@core/model/index.ts';
 import { boxToText, pointsToText } from '@core/model/spelling.ts';
@@ -59,5 +59,5 @@ export function drawingOf(scene: Scene, element: SceneNode | SceneEdge): Drawing
   const font = formatFont(element.font);
   if (font) drawing.font = font;
   if (element.label?.pinned) drawing.label = boxToText(element.label);
-  return canonicalDrawing(scene.model.metamodel, element.kind === 'node' ? 'bpmndi:BPMNShape' : 'bpmndi:BPMNEdge', drawing);
+  return canonicalDrawing(scene.model.metamodel, element.kind === 'node' ? BPMNDI.BPMNShape : BPMNDI.BPMNEdge, drawing);
 }

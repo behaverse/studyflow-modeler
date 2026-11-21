@@ -1,4 +1,4 @@
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import { BPMN_ICON_OVERRIDES } from '@modeler/draw/icons';
 import { ICONS } from '@modeler/icons';
 
@@ -31,10 +31,10 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
     label: 'Events',
     icon: ICONS.circle,
     items: [
-      { label: 'Start', bpmnType: BPMN.StartEvent, extensionType: 'studyflow:StartEvent', icon: ICONS.bpmnStartEvent },
-      { label: 'Timer Start', bpmnType: BPMN.StartEvent, extensionType: 'studyflow:StartEvent', icon: ring('Timer', 'start'), attributes: def('Timer') },
-      { label: 'Message Start', bpmnType: BPMN.StartEvent, extensionType: 'studyflow:StartEvent', icon: ring('Message', 'start'), attributes: def('Message') },
-      { label: 'Conditional Start', bpmnType: BPMN.StartEvent, extensionType: 'studyflow:StartEvent', icon: ring('Conditional', 'start'), attributes: def('Conditional') },
+      { label: 'Start', bpmnType: BPMN.StartEvent, extensionType: STUDYFLOW.StartEvent, icon: ICONS.bpmnStartEvent },
+      { label: 'Timer Start', bpmnType: BPMN.StartEvent, extensionType: STUDYFLOW.StartEvent, icon: ring('Timer', 'start'), attributes: def('Timer') },
+      { label: 'Message Start', bpmnType: BPMN.StartEvent, extensionType: STUDYFLOW.StartEvent, icon: ring('Message', 'start'), attributes: def('Message') },
+      { label: 'Conditional Start', bpmnType: BPMN.StartEvent, extensionType: STUDYFLOW.StartEvent, icon: ring('Conditional', 'start'), attributes: def('Conditional') },
       { label: 'Intermediate', bpmnType: BPMN.IntermediateThrowEvent, icon: ICONS.bpmnIntermediateEvent },
       { label: 'Timer Catch', bpmnType: BPMN.IntermediateCatchEvent, icon: ring('Timer', 'intermediate'), attributes: def('Timer') },
       { label: 'Message Catch', bpmnType: BPMN.IntermediateCatchEvent, icon: ring('Message', 'intermediate'), attributes: def('Message') },
@@ -43,9 +43,9 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
       { label: 'Error Boundary', bpmnType: BPMN.BoundaryEvent, icon: ring('Error', 'intermediate'), attributes: def('Error') },
       { label: 'Timer Boundary', bpmnType: BPMN.BoundaryEvent, icon: ring('Timer', 'intermediate'), attributes: def('Timer') },
       { label: 'Message Boundary', bpmnType: BPMN.BoundaryEvent, icon: ring('Message', 'intermediate'), attributes: def('Message') },
-      { label: 'End', bpmnType: BPMN.EndEvent, extensionType: 'studyflow:EndEvent', icon: ICONS.bpmnEndEvent },
-      { label: 'Error End', bpmnType: BPMN.EndEvent, extensionType: 'studyflow:EndEvent', icon: ring('Error', 'end', true), attributes: def('Error') },
-      { label: 'Terminate End', bpmnType: BPMN.EndEvent, extensionType: 'studyflow:EndEvent', icon: ring('Terminate', 'end'), attributes: def('Terminate') },
+      { label: 'End', bpmnType: BPMN.EndEvent, extensionType: STUDYFLOW.EndEvent, icon: ICONS.bpmnEndEvent },
+      { label: 'Error End', bpmnType: BPMN.EndEvent, extensionType: STUDYFLOW.EndEvent, icon: ring('Error', 'end', true), attributes: def('Error') },
+      { label: 'Terminate End', bpmnType: BPMN.EndEvent, extensionType: STUDYFLOW.EndEvent, icon: ring('Terminate', 'end'), attributes: def('Terminate') },
     ],
   },
   {

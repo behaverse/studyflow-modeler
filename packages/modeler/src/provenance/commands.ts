@@ -1,3 +1,4 @@
+import { PROV } from '@core/constants';
 import { isElement, type Element, type Value } from '@core/model/index';
 import { trailTimestamp } from '@modeler/provenance/trail';
 import { voids } from '@modeler/provenance/records';
@@ -12,7 +13,7 @@ export type InvalidateProvenanceRecordCommand = {
   with?: string;
 };
 
-const PROV_ACTIVITY = 'prov:Activity';
+const PROV_ACTIVITY = PROV.Activity;
 
 const FIELDS = ['action', 'when', 'who', 'with', 'what', 'run', 'seed', 'note'] as const;
 

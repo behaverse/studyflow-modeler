@@ -10,7 +10,7 @@
  * (`routeFor`), and follows what the view shows: once the sub-process is open, its steps' own associations are drawn.
  */
 
-import { BPMN } from '@core/constants.ts';
+import { BPMN, STUDYFLOW } from '@core/constants.ts';
 import { isDataShape } from '@core/document/outline.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 
@@ -20,7 +20,7 @@ import type { Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/s
 import { isHidden, visibleEndpointOf } from '@canvas/study/tree.ts';
 
 /** The type a `schema` attribute names, drawn joined to the element holding it. */
-const SCHEMA = 'studyflow:Schema';
+const SCHEMA = STUDYFLOW.Schema;
 
 export interface ImpliedLink {
   /** The flow it is drawn as: the data association it stands for, or an association, which points nowhere. */

@@ -1,4 +1,4 @@
-import { BPMN } from '@core/constants';
+import { BPMN, PROV } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { resolvePlaceholdersIn } from '@core/model/state';
 import { readTrail } from '@modeler/provenance/trail';
@@ -66,7 +66,7 @@ export function voids(
 }
 
 function readActivities(model: StudyModel, el: Element): Element[] {
-  return model.entries(el).filter((value) => value.type === 'prov:Activity');
+  return model.entries(el).filter((value) => value.type === PROV.Activity);
 }
 
 function toRecord(

@@ -1,6 +1,6 @@
 /** The entries the context pad offers for a selection, as data; the host renders and wires them. */
 
-import { BPMN } from '@core/constants.ts';
+import { BPMN, STUDYFLOW } from '@core/constants.ts';
 
 export type ContextPadAction =
   | 'append.end-event'
@@ -63,7 +63,7 @@ export type ContextPadContext = {
   hasPlane?: boolean;
 };
 
-export const END_EVENT_APPEND: ContextPadAppend = { bpmnType: BPMN.EndEvent, extensionType: 'studyflow:EndEvent' };
+export const END_EVENT_APPEND: ContextPadAppend = { bpmnType: BPMN.EndEvent, extensionType: STUDYFLOW.EndEvent };
 export const TEXT_ANNOTATION_APPEND: ContextPadAppend = { bpmnType: BPMN.TextAnnotation };
 
 export function contextPadEntries(context: ContextPadContext): ContextPadEntry[] {

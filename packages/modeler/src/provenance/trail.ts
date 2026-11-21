@@ -1,3 +1,4 @@
+import { PROV } from '@core/constants';
 import type { StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/editor/port';
 
@@ -28,7 +29,7 @@ function toRecord(source: TrailStamp): TrailRecord {
   return record as TrailRecord;
 }
 
-const ACTIVITY = 'prov:Activity';
+const ACTIVITY = PROV.Activity;
 
 /** The study's own records, oldest first: the `prov:Activity` entries of its root, the runs' and the modeler's. */
 export function readTrail(model: StudyModel): TrailRecord[] {

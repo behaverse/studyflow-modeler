@@ -9,11 +9,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { devNull } from 'node:os';
 import path from 'node:path';
 
+import { PROV } from '@core/constants';
 import { isElement, type Element } from '@core/model/index';
 
 export type Log = (event: string, message: string, detail?: { level?: 'debug' | 'info' | 'warning' | 'error' }) => void;
 
-const ACTIVITY = 'prov:Activity';
+const ACTIVITY = PROV.Activity;
 
 /** The fields of a record, in the order they are written. */
 export const TIMELINE_FIELDS = ['action', 'when', 'who', 'with', 'what', 'run', 'seed', 'allocationSeed', 'plan', 'clock', 'commit', 'note'] as const;

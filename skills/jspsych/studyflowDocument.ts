@@ -1,4 +1,4 @@
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import type { Point } from '@core/document/outline';
 import { boxToText, pointsToText } from '@core/model/spelling';
 import { foldTyped, studyText } from '@core/model/yaml';
@@ -43,7 +43,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
     const center = cursorX + LAYOUT.taskWidth / 2;
     place(element, LAYOUT.taskWidth, LAYOUT.taskHeight);
     if (Object.keys(task.parameters).length > 0) {
-      const parameters: Element = { type: 'studyflow:Parameters', id: `${task.id}_Parameters`, name: 'Parameters', values: task.parameters as Value };
+      const parameters: Element = { type: STUDYFLOW.Parameters, id: `${task.id}_Parameters`, name: 'Parameters', values: task.parameters as Value };
       const association: Element = { type: BPMN.DataInputAssociation, id: `In_${parameters.id}`, sourceRef: [parameters.id!] };
       element.dataInputAssociations = [association];
       flowElements.push(parameters);
@@ -67,7 +67,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
     layout[id] = { waypoint: pointsToText([sides.get(source)!.right, sides.get(target)!.left]) };
   }
 
-  const process: Element = { type: 'studyflow:Study', id: study.processId, name: study.name, isExecutable: true, flowElements };
+  const process: Element = { type: STUDYFLOW.Study, id: study.processId, name: study.name, isExecutable: true, flowElements };
   return studyText({ id: study.id, definitions: { targetNamespace: 'http://bpmn.io/schema/bpmn' }, roots: [process], layout }, metamodel);
 }
 

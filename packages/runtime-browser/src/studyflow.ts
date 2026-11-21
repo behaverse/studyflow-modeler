@@ -1,6 +1,6 @@
 import { looksLikeXml, xmlToStudy } from '@core/document';
 import { PLACEHOLDER, type StateTree } from '@core/model/state';
-import { BPMN, SUB_PROCESS_TYPES } from '@core/constants';
+import { BPMN, STUDYFLOW, SUB_PROCESS_TYPES } from '@core/constants';
 import { literal, planOf, type Plan } from '@core/engine';
 import { StudyModel, idOf, isElement, type Element, type Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
@@ -25,7 +25,7 @@ const FLOW_NODE_TYPES: ReadonlySet<string> = new Set<string>([
   BPMN.IntermediateCatchEvent,
 ]);
 
-const STUDY = 'studyflow:Study';
+const STUDY = STUDYFLOW.Study;
 
 const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
 
