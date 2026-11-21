@@ -4,6 +4,7 @@
  * `studyflow ui` opened is kept by the desktop app's server (`packages/desktop/recent.ts`), which serves each again
  * and lists them at `recent.json`.
  */
+import { RECENT_FILES_LIST } from '@core/served';
 import { cell } from '@modeler/app/cell';
 import { withHandleStore } from '@modeler/diagram/handleStore';
 import { servedUrl } from '@modeler/diagram/servedFile';
@@ -53,7 +54,7 @@ async function others(handle: FileSystemFileHandle): Promise<KeptHandle[]> {
   return kept;
 }
 
-const servedList = (): URL => new URL('recent.json', document.baseURI);
+const servedList = (): URL => new URL(RECENT_FILES_LIST, document.baseURI);
 
 /** The server's list, read once a page and kept up from here; nothing where no server keeps one (the web app). */
 const served = cell<Promise<ServedRecent[] | undefined> | undefined>(undefined);

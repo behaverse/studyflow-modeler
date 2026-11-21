@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { recentFiles, serveRecent } from '../recent';
-import { MODIFIED_HEADER, resolveFile, serveUi, type Served } from '../serve';
+import { resolveFile, serveUi, type Served } from '../serve';
 
 /** `studyflow ui` serves dist/ the way a static host does: `/app` is app.html, `/run/` is run/index.html,
  * `/run` redirects to it (its relative assets need the slash), and nothing outside the root is reachable. */
@@ -116,12 +116,12 @@ test('takes a write of the file it opens, and the word that it was opened or is 
     expect(readFileSync(study, 'utf8')).toBe('id: one');
 
     const read = await fetch(`${origin}/open/saved.studyflow.yaml`);
-    expect(Number(read.headers.get(MODIFIED_HEADER))).toBeGreaterThan(0);
+    expect(Number(read.headers.get('x-studyflow-modified'))).toBeGreaterThan(0);
 
     const written = await put('/open/saved.studyflow.yaml');
     expect(written.status).toBe(204);
     expect(readFileSync(study, 'utf8')).toBe('id: two');
-    expect(written.headers.get(MODIFIED_HEADER)).toBeTruthy();
+    expect(written.headers.get('x-studyflow-modified')).toBeTruthy();
 
     writeFileSync(study, 'id: one');
     // Another site's page, a rebound DNS name, and anything but the opened file are refused.

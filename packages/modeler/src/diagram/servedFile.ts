@@ -4,11 +4,12 @@
  *
  * So Save writes back into that file, under its own name and in its own format, as it does for a picked file.
  */
+import { MODIFIED_HEADER } from '@core/served';
 
-/** `packages/desktop/serve.ts`'s `MODIFIED_HEADER`: the file's mtime, sent only for a file it serves from disk. */
-const MODIFIED_HEADER = 'x-studyflow-modified';
-
-/** The file a response carries, named `name`, or `undefined` when it is not one the server writes back. */
+/**
+ * The file a response carries, named `name`, or `undefined` when it is not one the server writes back: the server
+ * sends the time a file changed only with a file it serves from disk.
+ */
 export async function servedFile(response: Response, name: string): Promise<File | undefined> {
   const modified = response.headers.get(MODIFIED_HEADER);
   if (modified === null) return undefined;

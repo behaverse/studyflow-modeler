@@ -2,6 +2,8 @@ import { createReadStream, existsSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import path from 'node:path';
 
+import { MODIFIED_HEADER } from '@core/served';
+
 /* The static server behind `studyflow ui`. Apart for the tests: `ui.ts` reads `import.meta`, which they cannot load. */
 
 const MIME: Record<string, string> = {
@@ -61,10 +63,6 @@ export function resolveFile(root: string, urlPath: string): { file: string } | {
 /** An extra served path, beside `root`'s files: a file anywhere on disk, read afresh per request, or text, which a
  * DELETE from the page forgets where it says how. */
 export type Served = string | { text: string; type: string; forget?: () => void };
-
-/** The served file's mtime in ms, on every read and write of it: the modeler links the file it opened when it sees
- * this, saves back with a PUT, and compares it to tell a change made elsewhere. */
-export const MODIFIED_HEADER = 'x-studyflow-modified';
 
 /** A change comes from this server's own page: its Host is the address it listens on, and its Origin (which a browser
  * always sends with a PUT, a POST or a DELETE) is that same host. A page elsewhere, or one on a rebound DNS name,

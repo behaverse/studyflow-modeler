@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { RECENT_FILES_LIST } from '@core/served';
+
 import type { Served } from './serve';
 
 /* The files `studyflow ui` opened lately, newest first, kept in `store`, a file the caller names
@@ -13,7 +15,7 @@ export type RecentFile = { path: string; openedAt: number };
 /** As many as the New dialog lists. */
 const MAX_RECENT = 5;
 /** Where the page reads the list. */
-const LIST = '/recent.json';
+const LIST = `/${RECENT_FILES_LIST}`;
 
 /** The recent files that are still there. A list that does not read is no files. */
 export function recentFiles(store: string): RecentFile[] {
