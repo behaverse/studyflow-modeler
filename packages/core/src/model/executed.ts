@@ -16,8 +16,6 @@ import type { Metamodel } from '@core/model/metamodel';
 import { fileKey, modelKey } from '@core/model/names';
 import { RESERVED_DOC_KEYS, documentText, readStudy, spelledElement, writeStudy } from '@core/model/yaml';
 
-const ACTIVITY = PROV.Activity;
-
 /** The key an element's entries sit under, each under its type; BPMN's one list of them where their types interleave. */
 const EXTENSIONS = 'extensions';
 /** The keys an element may hold its entries under, the file's and BPMN's. */
@@ -36,9 +34,9 @@ type Change = { dropped: number[]; added: Element[] };
 /** Whether a key of an element's mapping comes after its entries: its documentation, a list of elements it holds. */
 type Trailing = (key: string) => boolean;
 
-const isRecord = (entry: unknown): boolean => isElement(entry) && entry.type === ACTIVITY;
+const isRecord = (entry: unknown): boolean => isElement(entry) && entry.type === PROV.Activity;
 /** Whether `item`, of BPMN's one list of entries in the text, is a record. */
-const isRecordMap = (item: unknown): boolean => isMap(item) && item.get('type') === ACTIVITY;
+const isRecordMap = (item: unknown): boolean => isMap(item) && item.get('type') === PROV.Activity;
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const entriesOf = (element: Element): Value[] => (Array.isArray(element.extensionElements) ? element.extensionElements : []);
 const keyIs = (pair: Pair, name: string): boolean => isScalar(pair.key) && String(pair.key.value) === name;
@@ -89,7 +87,7 @@ export function executedText(source: string, executed: StudyModel): string | und
     if (!change) return undefined;
     if (change.dropped.length === 0 && change.added.length === 0) continue;
     const found = foundIn(top, registered, element);
-    const added = change.added.map((entry) => spelledElement(metamodel, entry, ACTIVITY));
+    const added = change.added.map((entry) => spelledElement(metamodel, entry, PROV.Activity));
     const made = found && recordEdits(text, doc, found, change.dropped, added, trailingOf(registered, element));
     if (!made) return undefined;
     edits.push(...made);
@@ -173,9 +171,9 @@ function recordEdits(text: string, doc: Document, { map, key }: Found, dropped: 
   // An element written in braces, or one whose entries are, is respelled as a block.
   if (map.flow || ((isMap(held) || isSeq(held)) && held.flow)) return [respelled(text, doc, map, key, dropped, added, trailing)];
   // BPMN's one list of entries takes the records among them, each with its type.
-  if (isSeq(held)) return listEdits(text, held, held.items.filter(isRecordMap), dropped, added.map((record) => ({ type: ACTIVITY, ...record })), String((entries!.key as Scalar).value));
+  if (isSeq(held)) return listEdits(text, held, held.items.filter(isRecordMap), dropped, added.map((record) => ({ type: PROV.Activity, ...record })), String((entries!.key as Scalar).value));
   const holder = isMap(held) ? held : map;
-  const listed = map.items.find((item) => keyIs(item, ACTIVITY)) ?? holder.items.find((item) => keyIs(item, ACTIVITY));
+  const listed = map.items.find((item) => keyIs(item, PROV.Activity)) ?? holder.items.find((item) => keyIs(item, PROV.Activity));
   if (listed) {
     const list = listed.value;
     if (!isSeq(list) || list.flow) return undefined;
@@ -184,17 +182,17 @@ function recordEdits(text: string, doc: Document, { map, key }: Found, dropped: 
       const gone = holder !== map && holder.items.length === 1 && holder.items[0] === listed ? entries! : listed;
       return [{ start: lineStart(text, (gone.key as Node).range![0]), end: lineAfter(text, endOf(gone)), text: '' }];
     }
-    return listEdits(text, list, list.items, dropped, added, ACTIVITY);
+    return listEdits(text, list, list.items, dropped, added, PROV.Activity);
   }
   if (dropped.length > 0) return undefined;
   if (holder !== map) {
     // The element's `extensions` take a `prov:Activity` list after their last entry.
     const start = lineAfter(text, endOf(holder.items[holder.items.length - 1]));
-    return [{ start, end: start, text: indented(heldText(EXTENSIONS, { [ACTIVITY]: added }), columnOf(text, (holder.items[0].key as Node).range![0])) }];
+    return [{ start, end: start, text: indented(heldText(EXTENSIONS, { [PROV.Activity]: added }), columnOf(text, (holder.items[0].key as Node).range![0])) }];
   }
   const before = map.items.find((item) => isScalar(item.key) && trailing(String(item.key.value)));
   const start = before ? lineStart(text, (before.key as Node).range![0]) : lineAfter(text, endOf(map.items[map.items.length - 1]));
-  return [{ start, end: start, text: indented(documentText({ [EXTENSIONS]: { [ACTIVITY]: added } }), columnOf(text, (map.items[0].key as Node).range![0])) }];
+  return [{ start, end: start, text: indented(documentText({ [EXTENSIONS]: { [PROV.Activity]: added } }), columnOf(text, (map.items[0].key as Node).range![0])) }];
 }
 
 /** The edits that take out the lines of the records `dropped` names among `records`, the records `list` holds, and add
@@ -226,18 +224,19 @@ function withRecords(body: Record<string, unknown>, dropped: number[], added: Re
     let record = -1;
     return list.filter((entry) => !(counted(entry) && dropped.includes(++record)));
   };
-  if (Array.isArray(body[ACTIVITY])) return { ...body, [ACTIVITY]: [...kept(body[ACTIVITY], () => true), ...added] };
+  const own = body[PROV.Activity];
+  if (Array.isArray(own)) return { ...body, [PROV.Activity]: [...kept(own, () => true), ...added] };
   const name = ENTRY_LISTS.find((candidate) => candidate in body);
   const held = name === undefined ? undefined : body[name];
-  if (Array.isArray(held)) return { ...body, [name!]: [...kept(held, isRecord), ...added.map((record) => ({ type: ACTIVITY, ...record }))] };
+  if (Array.isArray(held)) return { ...body, [name!]: [...kept(held, isRecord), ...added.map((record) => ({ type: PROV.Activity, ...record }))] };
   if (held && typeof held === 'object') {
-    const records = (held as Record<string, unknown>)[ACTIVITY];
+    const records = (held as Record<string, unknown>)[PROV.Activity];
     const listed = Array.isArray(records) ? records : records === undefined ? [] : [records];
-    return { ...body, [name!]: { ...(held as Record<string, unknown>), [ACTIVITY]: [...kept(listed, () => true), ...added] } };
+    return { ...body, [name!]: { ...(held as Record<string, unknown>), [PROV.Activity]: [...kept(listed, () => true), ...added] } };
   }
   const entries = Object.entries(body);
   const at = entries.findIndex(([key]) => trailing(key));
-  entries.splice(at < 0 ? entries.length : at, 0, [EXTENSIONS, { [ACTIVITY]: added }]);
+  entries.splice(at < 0 ? entries.length : at, 0, [EXTENSIONS, { [PROV.Activity]: added }]);
   return Object.fromEntries(entries);
 }
 

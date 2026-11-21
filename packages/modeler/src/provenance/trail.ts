@@ -29,12 +29,10 @@ function toRecord(source: TrailStamp): TrailRecord {
   return record as TrailRecord;
 }
 
-const ACTIVITY = PROV.Activity;
-
 /** The study's own records, oldest first: the `prov:Activity` entries of its root, the runs' and the modeler's. */
 export function readTrail(model: StudyModel): TrailRecord[] {
   const root = model.primaryRoot();
-  return (root ? model.entries(root) : []).filter((entry) => entry.type === ACTIVITY) as unknown as TrailRecord[];
+  return (root ? model.entries(root) : []).filter((entry) => entry.type === PROV.Activity) as unknown as TrailRecord[];
 }
 
 /** ISO 8601 at second precision, in this machine's timezone. */
@@ -55,7 +53,7 @@ export function appendTrailEntry(model: StudyModel, stamp: TrailStamp): TrailRec
   const root = model.primaryRoot();
   if (!root) return undefined;
   const record = toRecord(stamp);
-  root.extensionElements = [...(Array.isArray(root.extensionElements) ? root.extensionElements : []), { type: ACTIVITY, ...record }];
+  root.extensionElements = [...(Array.isArray(root.extensionElements) ? root.extensionElements : []), { type: PROV.Activity, ...record }];
   return record;
 }
 

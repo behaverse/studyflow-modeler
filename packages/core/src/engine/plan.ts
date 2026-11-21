@@ -94,8 +94,6 @@ export type Plan = {
   called?: string[];
 };
 
-const PROV_ACTIVITY = PROV.Activity;
-
 /** Identifier-shaped names, one element each: a name two elements share, or one that is also an id, binds nothing. */
 export function boundNames(elements: Record<string, PlanElement>): Record<string, string> {
   const named = Object.values(elements).filter((element) => element.name && /^[A-Za-z_]\w*$/.test(element.name));
@@ -254,7 +252,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   const { ioSlots, inputs, outputs } = dataAssociationsIn(model, element);
   const typedEntry = model.typedEntry(element);
   const extensions = [typedEntry, ...model.entries(element)]
-    .filter((entry): entry is Element => !!entry && entry.type !== PROV_ACTIVITY);
+    .filter((entry): entry is Element => !!entry && entry.type !== PROV.Activity);
   const args = element.additionalArguments;
   const digest: PlanElement = {
     id: element.id!,

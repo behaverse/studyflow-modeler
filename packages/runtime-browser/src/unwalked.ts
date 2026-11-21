@@ -1,5 +1,5 @@
+import { STUDYFLOW } from '@core/constants';
 import { GATEWAY_TYPES, Graph } from '@core/engine';
-import { PARAMETERS } from '@core/model/parameters';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import { peopleOf } from '@runner/session';
 import type { Studyflow } from '@runner/studyflow';
@@ -46,7 +46,7 @@ export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDe
       const read = new Set(handed.reads?.(node));
       const unread = element.inputs.filter(({ source }) => {
         const wired = model.get(source);
-        return !read.has(source) && !(wired && model.extensionType(wired) === PARAMETERS);
+        return !read.has(source) && !(wired && model.extensionType(wired) === STUDYFLOW.Parameters);
       });
       // The result a screen gives is written along its step's data outputs, and held there for the run.
       const unwritten = handed.answers ? [] : element.outputs;

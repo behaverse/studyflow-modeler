@@ -1,5 +1,4 @@
 import { BPMN, PROV, STUDYFLOW } from '@core/constants';
-import { STUDY_EXTENSION_TYPE } from '@core/document/format';
 import { inlineYamlValue, isExpressionType, isYamlValueProperty } from '@core/model/spelling';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { parseChecklistLines, serializeChecklistLines } from '@core/document/checklist';
@@ -25,11 +24,10 @@ const unticked = (markdown: string): string =>
  * Who answers an actor pool, left out of a digest for any actor: its kind, the program, model, or device that plays
  * it, and the pool's documentation, which describes them.
  */
-const ACTOR = STUDYFLOW.Actor;
 const BINDING = new Set(['actorType', 'implementation', 'documentation']);
 
 /** Where a run puts what it adds to a study that had neither: the Study extension for its `state`, and its holder. */
-const HOLDERS: ReadonlySet<string> = new Set([STUDY_EXTENSION_TYPE, BPMN.ExtensionElements]);
+const HOLDERS: ReadonlySet<string> = new Set([STUDYFLOW.Study, BPMN.ExtensionElements]);
 
 const sorted = (entries: [string, unknown][]): Record<string, unknown> =>
   Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -69,18 +67,18 @@ function canonicalIn(model: StudyModel, value: Value | undefined, declared: stri
 function canonicalElementIn(model: StudyModel, element: Element, entry: boolean, anyActor: boolean): unknown {
   const host = entry ? element.type : model.host(element);
   if (!model.metamodel.has(host)) return sorted([['$type', element.type]]);
-  const unbound = anyActor && model.metamodel.isA(host, ACTOR);
+  const unbound = anyActor && model.metamodel.isA(host, STUDYFLOW.Actor);
   // An actor pool's documentation is the participant's, not its actor entry's, so it is left out on the pool.
-  const pool = anyActor && !entry && model.isA(element, ACTOR);
+  const pool = anyActor && !entry && model.isA(element, STUDYFLOW.Actor);
   // The attributes a skill's kind of actor adds to the actor (a simulated actor's planted accuracies) also say who answers.
-  const actorOwn = unbound ? new Set(model.metamodel.descriptor(ACTOR).properties.map((p) => p.ns.localName)) : undefined;
+  const actorOwn = unbound ? new Set(model.metamodel.descriptor(STUDYFLOW.Actor).properties.map((p) => p.ns.localName)) : undefined;
   const typed = entry ? undefined : model.typedEntry(element);
   // For any actor, an actor is an actor, whatever kind a skill makes it.
-  const entries: [string, unknown][] = [['$type', unbound ? ACTOR : host]];
+  const entries: [string, unknown][] = [['$type', unbound ? STUDYFLOW.Actor : host]];
   let checklist: string | undefined;
   for (const p of model.metamodel.descriptor(host).properties) {
     const key = p.ns.localName;
-    if (p.isVirtual || DRAWING.has(key) || RECORDED.has(key) || (key === 'state' && host === STUDY_EXTENSION_TYPE)) continue;
+    if (p.isVirtual || DRAWING.has(key) || RECORDED.has(key) || (key === 'state' && host === STUDYFLOW.Study)) continue;
     if ((unbound || pool) && BINDING.has(key)) continue;
     if (unbound && !actorOwn!.has(key)) continue;
     let v: unknown = element[key];

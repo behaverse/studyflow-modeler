@@ -6,8 +6,6 @@ import { BPMN, STUDYFLOW } from '@core/constants';
 import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { foldTyped } from '@core/model/yaml';
 
-const STUDY = STUDYFLOW.Study;
-
 /** The keys a root keeps when the study passes on: its id (swapped instead), its content, and its entries except the Study. */
 const KEPT_BY_ROOT = new Set(['id', 'artifacts', 'extensionElements']);
 
@@ -28,14 +26,14 @@ export function renameIds(model: StudyModel, renames: ReadonlyMap<string, string
 
 /** Take `element`'s Study off it: the Study it is typed as, or the entry it carries. */
 function takeStudy(model: StudyModel, element: Element): Element | undefined {
-  if (element.type === STUDY) {
+  if (element.type === STUDYFLOW.Study) {
     const study = model.typedEntry(element)!;
     for (const key of Object.keys(study)) if (key !== 'type') delete element[key];
     element.type = model.host(element);
     return study;
   }
   const entries = Array.isArray(element.extensionElements) ? element.extensionElements : [];
-  const study = entries.find((entry): entry is Element => isElement(entry) && entry.type === STUDY);
+  const study = entries.find((entry): entry is Element => isElement(entry) && entry.type === STUDYFLOW.Study);
   if (!study) return undefined;
   const rest = entries.filter((entry) => entry !== study);
   if (rest.length > 0) element.extensionElements = rest;

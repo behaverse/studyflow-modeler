@@ -35,7 +35,6 @@ export const RESERVED_DOC_KEYS = new Set(['id', 'schemas', 'definitions', 'eleme
 
 export type YamlDoc = Record<string, unknown>;
 
-const STUDY = STUDYFLOW.Study;
 const RUN_RECORD = PROV.Activity;
 /** The target namespace BPMN requires of every document, which a file leaves out unless it names another. */
 const TARGET_NAMESPACE = 'http://bpmn.io/schema/bpmn';
@@ -549,7 +548,7 @@ class Writer {
     if (value === undefined || value === null) return;
     if (p.default !== undefined && value === p.default) return;
     // The run state is the file's own `state:`, not a property of the study.
-    if (key === 'state' && element.type === STUDY) return;
+    if (key === 'state' && element.type === STUDYFLOW.Study) return;
     if (p.isReference) {
       const ids = (p.isMany ? value as string[] : [value as string]).filter((id) => {
         if (this.held.has(id)) return true;

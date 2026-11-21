@@ -1,4 +1,4 @@
-import { STUDY_EXTENSION_TYPE } from '@core/document/format';
+import { STUDYFLOW } from '@core/constants';
 import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import type { StateTree } from '@core/model/state';
 
@@ -22,7 +22,7 @@ function parsed(raw: unknown): StateTree {
  * and no Study's text. */
 export function liftState(model: StudyModel): void {
   const tree = parsed(model.studyOf(model.primaryRoot())?.state);
-  for (const element of model.all()) if (element.type === STUDY_EXTENSION_TYPE) delete element.state;
+  for (const element of model.all()) if (element.type === STUDYFLOW.Study) delete element.state;
   if (Object.keys(tree).length > 0) model.study.state = tree;
 }
 
@@ -32,9 +32,9 @@ export function lowerState(model: StudyModel): void {
   const tree = model.study.state;
   const root = model.primaryRoot();
   if (!tree || Object.keys(tree).length === 0 || !root) return;
-  const entries = root.type === STUDY_EXTENSION_TYPE ? [root] : extensionsOf(root);
-  let study = entries.find((entry): entry is Element => isElement(entry) && entry.type === STUDY_EXTENSION_TYPE);
-  if (!study) entries.push(study = { type: STUDY_EXTENSION_TYPE });
+  const entries = root.type === STUDYFLOW.Study ? [root] : extensionsOf(root);
+  let study = entries.find((entry): entry is Element => isElement(entry) && entry.type === STUDYFLOW.Study);
+  if (!study) entries.push(study = { type: STUDYFLOW.Study });
   study.state = JSON.stringify(tree);
 }
 

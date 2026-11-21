@@ -9,8 +9,6 @@ import { STUDYFLOW } from '@core/constants';
 import { idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 
-export const PARAMETERS = STUDYFLOW.Parameters;
-
 type Mapping = Record<string, unknown>;
 
 const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
@@ -47,8 +45,8 @@ export function mergeParameters(readerId: string, sources: [string, Mapping][]):
 
 /** The mapping a `studyflow:Parameters` data object carries; undefined for any other element, or an empty one. */
 export function parametersIn(model: StudyModel, element: Element | undefined): Record<string, unknown> | undefined {
-  if (!element || model.extensionType(element) !== PARAMETERS) return undefined;
-  const entry = element.type === PARAMETERS ? element : model.entries(element).find((candidate) => candidate.type === PARAMETERS);
+  if (!element || model.extensionType(element) !== STUDYFLOW.Parameters) return undefined;
+  const entry = element.type === STUDYFLOW.Parameters ? element : model.entries(element).find((candidate) => candidate.type === STUDYFLOW.Parameters);
   let values: unknown = entry?.values;
   if (typeof values === 'string') {
     try {

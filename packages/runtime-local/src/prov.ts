@@ -14,8 +14,6 @@ import { isElement, type Element } from '@core/model/index';
 
 export type Log = (event: string, message: string, detail?: { level?: 'debug' | 'info' | 'warning' | 'error' }) => void;
 
-const ACTIVITY = PROV.Activity;
-
 /** The fields of a record, in the order they are written. */
 export const TIMELINE_FIELDS = ['action', 'when', 'who', 'with', 'what', 'run', 'seed', 'allocationSeed', 'plan', 'clock', 'commit', 'note'] as const;
 
@@ -68,7 +66,7 @@ function digestsAt(digests: Map<string, string>, uri: string): string {
 export class KeptOutOfHistory extends Error {}
 
 const activitiesOf = (element: Element): Element[] =>
-  (Array.isArray(element.extensionElements) ? element.extensionElements : []).filter((value): value is Element => isElement(value) && value.type === ACTIVITY);
+  (Array.isArray(element.extensionElements) ? element.extensionElements : []).filter((value): value is Element => isElement(value) && value.type === PROV.Activity);
 
 const text = (value: unknown): string | undefined => (value === undefined || value === null ? undefined : String(value));
 
@@ -119,10 +117,10 @@ export function stampElement(element: Element, stamp: Stamp, replace?: string): 
   if (replace) {
     for (let i = values.length - 1; i >= 0; i -= 1) {
       const value = values[i];
-      if (isElement(value) && value.type === ACTIVITY && value.action === replace) values.splice(i, 1);
+      if (isElement(value) && value.type === PROV.Activity && value.action === replace) values.splice(i, 1);
     }
   }
-  values.push({ type: ACTIVITY, ...Object.fromEntries(TIMELINE_FIELDS.flatMap((name) => (stamp[name] ? [[name, stamp[name]]] : []))) });
+  values.push({ type: PROV.Activity, ...Object.fromEntries(TIMELINE_FIELDS.flatMap((name) => (stamp[name] ? [[name, stamp[name]]] : []))) });
 }
 
 /**

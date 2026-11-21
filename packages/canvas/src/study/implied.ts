@@ -19,9 +19,6 @@ import { straightRoute } from '@canvas/study/orthogonal.ts';
 import type { Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { isHidden, visibleEndpointOf } from '@canvas/study/tree.ts';
 
-/** The type a `schema` attribute names, drawn joined to the element holding it. */
-const SCHEMA = STUDYFLOW.Schema;
-
 export interface ImpliedLink {
   /** The flow it is drawn as: the data association it stands for, or an association, which points nowhere. */
   readonly type: string;
@@ -78,5 +75,5 @@ function schemaOf(scene: Scene, node: SceneNode): SceneNode | undefined {
   const schema = scene.elementsById.get(idsIn(model.attribute(node.element, 'schema'))[0] ?? '');
   if (schema?.kind !== 'node' || schema === node) return undefined;
   const type = model.extensionType(schema.element);
-  return type && model.metamodel.isA(type, SCHEMA) ? schema : undefined;
+  return type && model.metamodel.isA(type, STUDYFLOW.Schema) ? schema : undefined;
 }

@@ -1,6 +1,4 @@
-import { BPMN, STUDYFLOW } from '@core/constants';
-
-export const STUDY_EXTENSION_TYPE = STUDYFLOW.Study;
+import { BPMN } from '@core/constants';
 
 /** Rewrites parsed definitions in place and says whether it changed anything; `onWarning` hears what it drops. */
 export type XmlPass = (definitions: any, onWarning?: (message: string) => void) => boolean;

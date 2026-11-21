@@ -25,8 +25,6 @@ const FLOW_NODE_TYPES: ReadonlySet<string> = new Set<string>([
   BPMN.IntermediateCatchEvent,
 ]);
 
-const STUDY = STUDYFLOW.Study;
-
 const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
 
 const elementsIn = (value: Value | undefined): Element[] => listIn(value).filter(isElement);
@@ -155,7 +153,7 @@ export async function parseStudyflow(
   const root = model.primaryRoot() ?? process;
   let study = model.studyOf(root);
   if (!study) {
-    study = { type: STUDY };
+    study = { type: STUDYFLOW.Study };
     root.extensionElements = [...listIn(root.extensionElements), study];
     model.reindex();
   }
@@ -328,7 +326,7 @@ function bindParameters(
   // A link binds the study's data stores and its process's properties, a property hiding a store of its name.
   const properties = new Map([...readStores(model), ...readProperties(model, process)].map((p) => [p.name, p.itemType]));
   // The Study's one attribute a run is launched with; its others (`runtime`, `version`) are about the study, not run values.
-  const attributes = new Map<string, string | undefined>([['seed', model.metamodel.property(STUDY, 'seed')?.type]]);
+  const attributes = new Map<string, string | undefined>([['seed', model.metamodel.property(STUDYFLOW.Study, 'seed')?.type]]);
 
   const values: Record<string, unknown> = {};
   const ambient: Record<string, unknown> = {};
