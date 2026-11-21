@@ -65,7 +65,10 @@ export const composer = {
   prompt: `flex items-center gap-2 flex-1 min-w-0 h-7 px-2.5 ${radius.button} text-sm text-stone-400 text-left
            hover:bg-black/[0.03] cursor-text transition-colors`,
   promptText: 'flex-1 truncate',
-  kbd: 'shrink-0 font-mono text-[0.6875rem] text-stone-400',
+  /** A key as a keyboard shows it, in the prompt's line: a small raised cap, lifted 1px onto the line's middle. */
+  key: `relative -top-px inline-flex items-center justify-center min-w-[1.125rem] h-[1.125rem] mx-0.5 px-1 align-middle rounded
+        border border-black/[0.14] bg-field shadow-[0_1px_0_rgba(0,0,0,0.10)]
+        font-mono text-[0.6875rem] leading-none text-stone-500`,
   divider: `${divider.vertical} mx-0.5`,
 
   /** What the commands act on: the selection, as a chip the way AI apps attach context, in the accent the selection
@@ -104,4 +107,25 @@ export const composer = {
   fix: `inline-flex items-center h-6 px-2 shrink-0 mt-1 mr-1 text-xs font-medium ${button.secondary}`,
   warning: 'mt-0.5 shrink-0 text-amber-700',
   error: 'mt-0.5 shrink-0 text-red-700',
+} as const;
+
+/** The composer's review face, in the composer's control family: what came in, its changes, and the two ways out. */
+export const review = {
+  label: `${control.label} ${control.mode.review}`,
+  /** Opens the change list: the count and the file. */
+  summary: `${control.quiet} min-w-0`,
+  file: 'font-mono truncate',
+  caret: 'shrink-0 text-stone-400',
+  list: `z-[240] w-96 max-h-80 overflow-y-auto ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
+  listHeader: `${sectionLabel} ${space.listLabel}`,
+  row: `${item.base} ${item.hover} cursor-pointer disabled:cursor-default disabled:hover:bg-transparent`,
+  rowName: 'truncate',
+  rowWhat: 'ml-auto pl-3 shrink-0 max-w-[12rem] truncate text-xs text-stone-500',
+  kind: {
+    added: 'shrink-0 text-emerald-700',
+    changed: 'shrink-0 text-amber-700',
+    removed: 'shrink-0 text-red-700',
+  },
+  discard: control.secondary,
+  accept: control.primary,
 } as const;

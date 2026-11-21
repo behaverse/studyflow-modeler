@@ -23,6 +23,13 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(dialog.getByRole('button', { name: /^New\b/ })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    // A key opens it too: `/`, which the composer's prompt names, and ⌘K, which nothing shows.
+    for (const key of ['/', 'ControlOrMeta+k']) {
+      await page.keyboard.press(key);
+      await expect(dialog.getByRole('textbox', { name: /search/i })).toHaveValue('');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    }
 
     await expect(page.getByTestId('palette-root')).toBeVisible();
     await expect(page.getByTestId('inspector-shell')).toBeAttached();

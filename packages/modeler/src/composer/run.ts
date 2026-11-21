@@ -1,7 +1,7 @@
 /**
  * Run, the real one: the study in the runner, in a tab of its own. One press for every place that runs it (the
  * composer's button, the palette's command), so a plan with problems asks first wherever Run is pressed: the
- * composer shows the question (`Composer.tsx`), and Run anyway goes on.
+ * composer shows the question (`RunQuestion.tsx`), and Run anyway goes on.
  */
 import type { Issue } from '@core/checks';
 import { cell, useCell } from '@modeler/app/cell';

@@ -56,7 +56,7 @@ export function App({ editor: modeler }: { editor: Editor }) {
       <DialogProvider>
         <div className={`App flex flex-col h-screen${mode === 'edit' ? '' : ` ${mode}-active`}${canvasView && mode === 'edit' ? ' canvas-view-active' : ''}`} data-testid="modeler-app">
           <div data-testid="modeler-ready" aria-hidden="true" className="hidden" />
-          {/* One command palette, which the composer opens (and ⌘K); the context pad's commands are in it by name. */}
+          {/* One command palette, which the composer opens (and `/` or ⌘K); the context pad's commands are in it by name. */}
           <PaletteProvider>
             <NavBar />
             <Composer />

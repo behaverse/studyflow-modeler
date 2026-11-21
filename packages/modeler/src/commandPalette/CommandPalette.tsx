@@ -15,9 +15,9 @@ import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
 import type { Editor } from '@modeler/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/simulation/useIsSimulating';
-import { MOD_LABEL } from '@modeler/constants';
 import { saveLinkedFile } from '@modeler/diagram/save';
 import { commandPalette as cp } from '@modeler/commandPalette/styles';
+import { isKeyTaken } from '@modeler/composer/keys';
 import { buildElementEntries, buildPaletteCommands } from '@modeler/commandPalette/menu';
 import { selectionCommands } from '@modeler/contextPad/actions';
 import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/commandPalette/types';
@@ -42,8 +42,6 @@ function commitTyping(modeler: Editor): void {
   else modeler.canvas.focus();
 }
 
-export const OPEN_PALETTE_SHORTCUT_LABEL = `${MOD_LABEL}K`;
-
 /** What the chrome may ask of the palette: open it, out of the composer, or close it. */
 export type CommandPaletteHandle = { open: () => void; close: () => void };
 
@@ -67,7 +65,7 @@ export function CommandPalette({ ref }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // It opens out of the composer, from its prompt or by ⌘K.
+  // It opens out of the composer: from its prompt, by `/` as the prompt says, or by ⌘K.
   const open = () => {
     setQuery('');
     setActiveIndex(0);
@@ -126,6 +124,13 @@ export function CommandPalette({ ref }: Props) {
         e.preventDefault();
         if (isOpen) close();
         else open();
+        return;
+      }
+      // `/` opens it where nothing else takes the key: not in a field being typed in, nor from inside a dialog or a
+      // menu. Shift may be down, since some keyboards type the slash with it.
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.defaultPrevented && !isOpen && !dialog && !isKeyTaken(e.target)) {
+        e.preventDefault();
+        open();
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
