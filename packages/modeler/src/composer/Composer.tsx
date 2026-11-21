@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef } from 'react';
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import type { Issue } from '@core/checks';
+import { BPMN } from '@core/constants';
 import { ModeContext } from '@modeler/app/contexts';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { useModeler } from '@modeler/app/useModeler';
@@ -20,7 +21,7 @@ import { toggleViews, useViews } from '@modeler/views/store';
 import { DRAWER_HEIGHT } from '@modeler/views/styles';
 
 /** A fix's button, by what it adds. */
-const FIX_LABELS: Record<string, string> = { 'bpmn:EndEvent': 'Add end' };
+const FIX_LABELS: Record<string, string> = { [BPMN.EndEvent]: 'Add end' };
 
 /**
  * The checklist's rows, what the checks found: a press on one shows its element, and Fix mends it where its check

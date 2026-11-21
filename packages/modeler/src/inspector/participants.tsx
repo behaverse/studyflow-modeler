@@ -14,6 +14,7 @@ import {
 } from '@headlessui/react';
 import { useState } from 'react';
 import { t } from '@modeler/i18n';
+import { BPMN } from '@core/constants';
 import { actorIn, bandsOf, isTypedChoreography } from '@core/model/choreography';
 import { idOf, type Value } from '@core/model/index';
 import { listParticipants, participantKind, participantKinds, type ParticipantKind } from '@core/model/choreography';
@@ -32,7 +33,7 @@ const KIND_HELP = 'What kind of actor plays this pool.';
 
 export function ChoreographyParticipantsSection({ element }: { element: any }) {
   const model = useInspectedModel();
-  if (!element || model.host(element) !== 'bpmn:ChoreographyTask') return null;
+  if (!element || model.host(element) !== BPMN.ChoreographyTask) return null;
   return <ParticipantFields key={element.id} element={element} />;
 }
 
@@ -131,7 +132,7 @@ function ParticipantField({ element, field, participant, label, help, declared, 
 export function ActorKindSection({ element }: { element: any }) {
   const modeler = useModeler();
   const model = useInspectedModel();
-  if (!element || model.host(element) !== 'bpmn:Participant' || model.extensionType(element)) return null;
+  if (!element || model.host(element) !== BPMN.Participant || model.extensionType(element)) return null;
   const kinds = [{ name: kindLabel(undefined), value: '' }, ...participantKinds(model.metamodel.catalog).map((k) => ({ name: k.label, value: k.id }))];
   return (
     <Field className={s.field}>

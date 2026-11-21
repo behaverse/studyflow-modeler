@@ -1,13 +1,14 @@
+import { BPMN } from '@core/constants';
 import { isBpmnSubtypeOf } from '@core/notation';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 
 const DATA_BPMN_TYPES = [
-  'bpmn:DataObject',
-  'bpmn:DataObjectReference',
-  'bpmn:DataStoreReference',
-  'bpmn:DataInput',
-  'bpmn:DataOutput',
-  'bpmn:Property',
+  BPMN.DataObject,
+  BPMN.DataObjectReference,
+  BPMN.DataStoreReference,
+  BPMN.DataInput,
+  BPMN.DataOutput,
+  BPMN.Property,
 ];
 
 function isDataElement(model: StudyModel, element: Element): boolean {
@@ -20,13 +21,13 @@ const nameOf = (element: Element): string | undefined => (typeof element.name ==
 
 /** BPMN's own name for each data element kind, most specific first. */
 const KIND_LABELS: Array<[string, string]> = [
-  ['bpmn:Property', 'property'],
-  ['bpmn:DataStoreReference', 'data store'],
-  ['bpmn:DataStore', 'data store'],
-  ['bpmn:DataObjectReference', 'data object'],
-  ['bpmn:DataObject', 'data object'],
-  ['bpmn:DataInput', 'data input'],
-  ['bpmn:DataOutput', 'data output'],
+  [BPMN.Property, 'property'],
+  [BPMN.DataStoreReference, 'data store'],
+  [BPMN.DataStore, 'data store'],
+  [BPMN.DataObjectReference, 'data object'],
+  [BPMN.DataObject, 'data object'],
+  [BPMN.DataInput, 'data input'],
+  [BPMN.DataOutput, 'data output'],
 ];
 
 function kindOf(model: StudyModel, element: Element): string {
@@ -47,7 +48,7 @@ export type DataNeighbor = {
 
 function containerOf(model: StudyModel, element: Element): Element | undefined {
   let node = model.parentOf(element);
-  while (node && !model.isA(node, 'bpmn:Process') && !model.isA(node, 'bpmn:SubProcess')) node = model.parentOf(node);
+  while (node && !model.isA(node, BPMN.Process) && !model.isA(node, BPMN.SubProcess)) node = model.parentOf(node);
   return node;
 }
 
@@ -79,9 +80,9 @@ export function getInferredDataNeighbors(model: StudyModel, element: Element, di
       .map((end): DataNeighbor => ({
         name: nameOf(end)!,
         binding,
-        declared: model.isA(end, 'bpmn:Property'),
+        declared: model.isA(end, BPMN.Property),
         kind: kindOf(model, end),
-        outerScope: model.isA(end, 'bpmn:Property') ? undefined : outerScopeOf(model, element, end),
+        outerScope: model.isA(end, BPMN.Property) ? undefined : outerScopeOf(model, element, end),
         associationId: association.id,
       }));
   });

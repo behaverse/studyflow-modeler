@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { parseChecklistLines } from '@core/document';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 import { resolvePlaceholdersIn } from '@core/model/state';
@@ -46,7 +47,7 @@ function groupOf(record: ElementRecord, byId: ReadonlyMap<string, ElementRecord>
   let lane: ElementRecord | undefined;
   for (let parent = byId.get(record.parent ?? ''); parent; parent = byId.get(parent.parent ?? '')) {
     if (isExpandable(parent.type)) return parent;
-    if (!lane && (parent.type === 'bpmn:Lane' || parent.type === 'bpmn:Participant')) lane = parent;
+    if (!lane && (parent.type === BPMN.Lane || parent.type === BPMN.Participant)) lane = parent;
   }
   return lane;
 }
@@ -54,7 +55,7 @@ function groupOf(record: ElementRecord, byId: ReadonlyMap<string, ElementRecord>
 /** The delay of the timer `element` waits on, the text of its `timeDuration`. */
 function timerDelay(element: Element): string | undefined {
   const definitions = Array.isArray(element.eventDefinitions) ? element.eventDefinitions : [];
-  const timer = definitions.find((definition) => isElement(definition) && definition.type === 'bpmn:TimerEventDefinition');
+  const timer = definitions.find((definition) => isElement(definition) && definition.type === BPMN.TimerEventDefinition);
   const delay = isElement(timer) ? timer.timeDuration : undefined;
   const text = isElement(delay) ? delay.body : delay;
   return typeof text === 'string' && text.trim() ? text.trim() : undefined;
@@ -191,7 +192,7 @@ function buildScheduleRow(record: ElementRecord, model: StudyModel, anchor: numb
 }
 
 /** The flows a row waits on: from the step before it, or from the pool or step whose message starts it. */
-const WAITS_ON = new Set(['bpmn:SequenceFlow', 'bpmn:MessageFlow']);
+const WAITS_ON: ReadonlySet<string> = new Set([BPMN.SequenceFlow, BPMN.MessageFlow]);
 
 /** The scheduled elements upstream along those flows, looking through unscheduled ones (a gateway, an event). */
 function predecessorsOf(record: ElementRecord, scheduled: Set<string>, byId: ReadonlyMap<string, ElementRecord>): string[] {
@@ -262,7 +263,7 @@ export function unscheduledSteps(modeler: Pick<Editor, 'study'>): string[] {
   const { model } = modeler.study;
   return modeler.study.list({ kind: 'node' }).filter((record) => {
     const element = model.get(record.id);
-    const step = element && ['bpmn:Task', 'bpmn:CallActivity', 'bpmn:ChoreographyTask'].some((type) => model.isA(element, type));
+    const step = element && [BPMN.Task, BPMN.CallActivity, BPMN.ChoreographyTask].some((type) => model.isA(element, type));
     return step && !model.attribute(element, 'duration');
   }).map((record) => record.id);
 }

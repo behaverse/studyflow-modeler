@@ -3,6 +3,7 @@
 import { Combobox, ComboboxButton, ComboboxInput, ComboboxOption, ComboboxOptions } from '@headlessui/react';
 import { useState, type ChangeEvent } from 'react';
 import { ICONS } from '@modeler/icons';
+import { BPMN } from '@core/constants';
 import { wiredPropertiesIn } from '@core/model/parameters';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
@@ -40,7 +41,7 @@ export function StateSection() {
           <span className={s.labelActions}>
             <HelpTooltip
               testId="state-scope-help"
-              name="bpmn:Property"
+              name={BPMN.Property}
               description={SCOPE_DESCRIPTION}
             />
             <button
@@ -138,7 +139,7 @@ export function DataStoresSection() {
         <div className={s.label}>
           Data stores
           <span className={s.labelActions}>
-            <HelpTooltip testId="data-stores-help" name="bpmn:DataStore" description={STORES_DESCRIPTION} />
+            <HelpTooltip testId="data-stores-help" name={BPMN.DataStore} description={STORES_DESCRIPTION} />
             <button
               type="button"
               data-testid="add-data-store"
@@ -195,7 +196,7 @@ export function DataStoreReferenceSection() {
   const model = useInspectedModel();
   const modeler = useModeler();
 
-  if (!element || !model.isA(element, 'bpmn:DataStoreReference')) return null;
+  if (!element || !model.isA(element, BPMN.DataStoreReference)) return null;
 
   const store = storeOf(model, element);
   const names = getDataStores(model).map((declared) => declared.name || declared.id);

@@ -7,7 +7,7 @@
 import type { ExportFormat } from '@modeler/diagram/formats';
 import { embedBpmnIntoSvg } from '@modeler/export/svgEmbedding';
 import { exportDiagramName } from '@modeler/diagram/name';
-import { FRAME_TYPES, SUB_PROCESS_TYPES } from '@core/constants';
+import { BPMN, FRAME_TYPES, SUB_PROCESS_TYPES } from '@core/constants';
 import { bandsOf } from '@core/model/choreography';
 import { choreographyBandHeight } from '@core/document/outline';
 import { isPastedImage } from '@core/model/pastedImages';
@@ -34,34 +34,34 @@ const DATA_OBJECT_BASE = 'shape=mxgraph.bpmn.data2;labelPosition=center;vertical
   + 'align=center;verticalAlign=top;size=15;html=1;';
 
 const TASK_MARKERS: Record<string, string> = {
-  'bpmn:UserTask': 'user',
-  'bpmn:ServiceTask': 'service',
-  'bpmn:ScriptTask': 'script',
-  'bpmn:ManualTask': 'manual',
-  'bpmn:SendTask': 'send',
-  'bpmn:ReceiveTask': 'receive',
-  'bpmn:BusinessRuleTask': 'businessRule',
+  [BPMN.UserTask]: 'user',
+  [BPMN.ServiceTask]: 'service',
+  [BPMN.ScriptTask]: 'script',
+  [BPMN.ManualTask]: 'manual',
+  [BPMN.SendTask]: 'send',
+  [BPMN.ReceiveTask]: 'receive',
+  [BPMN.BusinessRuleTask]: 'businessRule',
 };
 
 const EVENT_SYMBOLS: Record<string, string> = {
-  'bpmn:MessageEventDefinition': 'message',
-  'bpmn:TimerEventDefinition': 'timer',
-  'bpmn:ErrorEventDefinition': 'error',
-  'bpmn:EscalationEventDefinition': 'escalation',
-  'bpmn:CancelEventDefinition': 'cancel',
-  'bpmn:CompensateEventDefinition': 'compensation',
-  'bpmn:ConditionalEventDefinition': 'conditional',
-  'bpmn:LinkEventDefinition': 'link',
-  'bpmn:SignalEventDefinition': 'signal',
-  'bpmn:TerminateEventDefinition': 'terminate',
+  [BPMN.MessageEventDefinition]: 'message',
+  [BPMN.TimerEventDefinition]: 'timer',
+  [BPMN.ErrorEventDefinition]: 'error',
+  [BPMN.EscalationEventDefinition]: 'escalation',
+  [BPMN.CancelEventDefinition]: 'cancel',
+  [BPMN.CompensateEventDefinition]: 'compensation',
+  [BPMN.ConditionalEventDefinition]: 'conditional',
+  [BPMN.LinkEventDefinition]: 'link',
+  [BPMN.SignalEventDefinition]: 'signal',
+  [BPMN.TerminateEventDefinition]: 'terminate',
 };
 
 const GATEWAY_TYPES: Record<string, string> = {
-  'bpmn:ExclusiveGateway': 'outline=none;symbol=none;gwType=exclusive;',
-  'bpmn:ParallelGateway': 'outline=none;symbol=none;gwType=parallel;',
-  'bpmn:ComplexGateway': 'outline=none;symbol=none;gwType=complex;',
-  'bpmn:InclusiveGateway': 'outline=standard;symbol=general;',
-  'bpmn:EventBasedGateway': 'outline=standard;symbol=multiple;',
+  [BPMN.ExclusiveGateway]: 'outline=none;symbol=none;gwType=exclusive;',
+  [BPMN.ParallelGateway]: 'outline=none;symbol=none;gwType=parallel;',
+  [BPMN.ComplexGateway]: 'outline=none;symbol=none;gwType=complex;',
+  [BPMN.InclusiveGateway]: 'outline=standard;symbol=general;',
+  [BPMN.EventBasedGateway]: 'outline=standard;symbol=multiple;',
 };
 
 /** A choreography task is the one shape draw.io builds from parts: a stack container of band, body, band. */
@@ -101,7 +101,7 @@ function depthOf(element: ElementRecord, byId: ReadonlyMap<string, ElementRecord
 
 /** Paint order: draw.io has no z-index and draws cells in document order. */
 function paintRank(element: any): number {
-  if (element.type === 'bpmn:Group') return 1;
+  if (element.type === BPMN.Group) return 1;
   const isFrame = FRAME_TYPES.has(element.type) || (SUB_PROCESS_TYPES.has(element.type) && element.expanded !== false);
   return isFrame ? 0 : 2;
 }
@@ -111,8 +111,8 @@ type Read = { bo: any; model: { get(id: string): any } };
 
 function labelOf({ bo, model }: Read, type: string): string {
   if (!bo) return '';
-  if (type === 'bpmn:TextAnnotation') return typeof bo.text === 'string' ? bo.text : '';
-  if (type === 'bpmn:Group') {
+  if (type === BPMN.TextAnnotation) return typeof bo.text === 'string' ? bo.text : '';
+  if (type === BPMN.Group) {
     const category = model.get(bo.categoryValueRef)?.value;
     return typeof category === 'string' ? category : '';
   }
@@ -122,12 +122,12 @@ function labelOf({ bo, model }: Read, type: string): string {
 function activityMarkers(bo: any, type: string): string {
   const loop = bo?.loopCharacteristics;
   let style = '';
-  if (loop?.type === 'bpmn:MultiInstanceLoopCharacteristics') {
+  if (loop?.type === BPMN.MultiInstanceLoopCharacteristics) {
     style += loop.isSequential ? 'isLoopMultiSeq=1;' : 'isLoopMultiParallel=1;';
-  } else if (loop?.type === 'bpmn:StandardLoopCharacteristics') {
+  } else if (loop?.type === BPMN.StandardLoopCharacteristics) {
     style += 'isLoopStandard=1;';
   }
-  if (type === 'bpmn:AdHocSubProcess') style += 'isAdHoc=1;';
+  if (type === BPMN.AdHocSubProcess) style += 'isAdHoc=1;';
   return style;
 }
 
@@ -140,10 +140,10 @@ function eventSymbol(bo: any): string {
 
 function eventOutline(element: any, bo: any): string {
   switch (element.type) {
-    case 'bpmn:EndEvent': return 'end';
-    case 'bpmn:IntermediateThrowEvent': return 'throwing';
-    case 'bpmn:IntermediateCatchEvent': return 'catching';
-    case 'bpmn:BoundaryEvent': return bo?.cancelActivity === false ? 'boundNonint' : 'boundInt';
+    case BPMN.EndEvent: return 'end';
+    case BPMN.IntermediateThrowEvent: return 'throwing';
+    case BPMN.IntermediateCatchEvent: return 'catching';
+    case BPMN.BoundaryEvent: return bo?.cancelActivity === false ? 'boundNonint' : 'boundInt';
     default: return 'standard';
   }
 }
@@ -151,29 +151,29 @@ function eventOutline(element: any, bo: any): string {
 function shapeStyle(element: any, { bo, model }: Read): string {
   const type = element.type as string;
 
-  if (type === 'bpmn:Participant') {
+  if (type === BPMN.Participant) {
     return 'swimlane;html=1;horizontal=0;startSize=30;fontStyle=1;collapsible=0;'
       + 'swimlaneLine=1;whiteSpace=wrap;';
   }
-  if (type === 'bpmn:Lane') {
+  if (type === BPMN.Lane) {
     return 'swimlane;html=1;horizontal=0;startSize=20;fontStyle=0;collapsible=0;'
       + 'swimlaneLine=1;fillColor=none;whiteSpace=wrap;';
   }
-  if (type === 'bpmn:Group') {
+  if (type === BPMN.Group) {
     return `${ACTIVITY_POINTS}rounded=1;arcSize=10;dashed=1;fillColor=none;gradientColor=none;`
       + 'dashPattern=8 3 1 3;strokeWidth=2;whiteSpace=wrap;html=1;verticalAlign=top;';
   }
-  if (type === 'bpmn:TextAnnotation') {
+  if (type === BPMN.TextAnnotation) {
     return 'shape=mxgraph.flowchart.annotation_1;html=1;align=left;verticalAlign=top;'
       + 'spacingLeft=6;spacingTop=2;whiteSpace=wrap;';
   }
-  if (type === 'bpmn:DataStoreReference' || type === 'bpmn:DataStore') {
+  if (type === BPMN.DataStoreReference || type === BPMN.DataStore) {
     return 'shape=datastore;html=1;labelPosition=center;verticalLabelPosition=bottom;'
       + 'align=center;verticalAlign=top;whiteSpace=wrap;';
   }
-  if (type === 'bpmn:DataObjectReference' || type === 'bpmn:DataObject'
-      || type === 'bpmn:DataInput' || type === 'bpmn:DataOutput') {
-    const transfer = type === 'bpmn:DataInput' ? 'input' : type === 'bpmn:DataOutput' ? 'output' : 'none';
+  if (type === BPMN.DataObjectReference || type === BPMN.DataObject
+      || type === BPMN.DataInput || type === BPMN.DataOutput) {
+    const transfer = type === BPMN.DataInput ? 'input' : type === BPMN.DataOutput ? 'output' : 'none';
     const collection = bo?.isCollection || model.get(bo?.dataObjectRef)?.isCollection ? 'isCollection=1;' : '';
     return `${DATA_OBJECT_BASE}bpmnTransferType=${transfer};${collection}`;
   }
@@ -183,13 +183,13 @@ function shapeStyle(element: any, { bo, model }: Read): string {
   if (type.endsWith('Event')) {
     return `${EVENT_BASE}outline=${eventOutline(element, bo)};symbol=${eventSymbol(bo)};`;
   }
-  if (type === 'bpmn:SubProcess' || type === 'bpmn:Transaction' || type === 'bpmn:AdHocSubProcess') {
+  if (type === BPMN.SubProcess || type === BPMN.Transaction || type === BPMN.AdHocSubProcess) {
     // `bpmnShapeType` only for the transaction: draw.io reads its `subprocess` value as an event sub-process.
-    const transaction = type === 'bpmn:Transaction' ? 'bpmnShapeType=transaction;' : '';
+    const transaction = type === BPMN.Transaction ? 'bpmnShapeType=transaction;' : '';
     const collapsed = element.expanded === false ? 'isLoopSub=1;' : 'verticalAlign=top;';
     return `${ACTIVITY_BASE}taskMarker=abstract;${transaction}${collapsed}${activityMarkers(bo, type)}`;
   }
-  if (type === 'bpmn:CallActivity') {
+  if (type === BPMN.CallActivity) {
     return `${ACTIVITY_BASE}taskMarker=abstract;strokeWidth=3;${activityMarkers(bo, type)}`;
   }
   return `${ACTIVITY_BASE}taskMarker=${TASK_MARKERS[type] ?? 'abstract'};${activityMarkers(bo, type)}`;
@@ -198,13 +198,13 @@ function shapeStyle(element: any, { bo, model }: Read): string {
 function edgeStyle(element: any, bo: any): string {
   const type = element.type as string;
 
-  if (type === 'bpmn:MessageFlow') {
+  if (type === BPMN.MessageFlow) {
     return 'html=1;verticalAlign=bottom;dashed=1;dashPattern=8 4;endArrow=blockThin;endFill=1;'
       + 'startArrow=oval;startFill=0;endSize=6;startSize=4;';
   }
-  if (type === 'bpmn:Association' || type === 'bpmn:DataInputAssociation'
-      || type === 'bpmn:DataOutputAssociation') {
-    const directed = type !== 'bpmn:Association' || bo?.associationDirection === 'One'
+  if (type === BPMN.Association || type === BPMN.DataInputAssociation
+      || type === BPMN.DataOutputAssociation) {
+    const directed = type !== BPMN.Association || bo?.associationDirection === 'One'
       || bo?.associationDirection === 'Both';
     return 'html=1;verticalAlign=bottom;endFill=0;startFill=0;endSize=6;startSize=6;dashed=1;'
       + `dashPattern=1 4;endArrow=${directed ? 'openThin' : 'none'};startArrow=`
@@ -253,7 +253,7 @@ function choreographyCells(element: any): string {
 }
 
 function vertexCell(element: any): string {
-  if (element.type === 'bpmn:ChoreographyTask') return choreographyCells(element);
+  if (element.type === BPMN.ChoreographyTask) return choreographyCells(element);
   const read = readOf(element);
   return cell(toCellId(element.id), toCellValue(labelOf(read, element.type)), shapeStyle(element, read) + colorStyle(element),
     '1', `x="${element.x}" y="${element.y}" width="${element.width}" height="${element.height}"`);

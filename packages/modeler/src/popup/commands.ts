@@ -8,10 +8,11 @@ import { newShape } from '@modeler/palette/newShape';
 import { ADD_HERE_MENU, APPEND_MENU, INSERT_MENU, openPopupMenu } from '@modeler/editor/popupMenus';
 import type { NewElement } from '@canvas/index.ts';
 import type { Editor } from '@modeler/editor/port';
+import { BPMN } from '@core/constants';
 
 /** A boundary event needs an explicit host, so it can never be auto-placed. */
 export function mustDragToAppend(bpmnType: string): boolean {
-  return bpmnType === 'bpmn:BoundaryEvent';
+  return bpmnType === BPMN.BoundaryEvent;
 }
 
 /** What an Add panel entry adds: a shape, or a template's elements. */

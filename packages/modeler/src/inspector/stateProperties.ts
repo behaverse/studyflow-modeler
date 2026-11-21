@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 
 export type StateProperty = {
@@ -14,7 +15,7 @@ function builtinItemTypes(model: StudyModel): string[] {
 
 function getDeclaredItemTypes(model: StudyModel): string[] {
   const declared = model.study.roots
-    .filter((root) => model.host(root) === 'bpmn:ItemDefinition')
+    .filter((root) => model.host(root) === BPMN.ItemDefinition)
     .map((root) => (typeof root.structureRef === 'string' ? root.structureRef.trim() : ''))
     .filter(Boolean);
   return [...new Set(declared)];
@@ -41,23 +42,23 @@ export function messageStructureOf(model: StudyModel, flow: Element): string {
 
 /** Only these three may carry Properties in BPMN 2.0 (§10.3.1). */
 function supportsStateProperties(model: StudyModel, element: Element): boolean {
-  return model.isA(element, 'bpmn:Process') || model.isA(element, 'bpmn:Activity') || model.isA(element, 'bpmn:Event');
+  return model.isA(element, BPMN.Process) || model.isA(element, BPMN.Activity) || model.isA(element, BPMN.Event);
 }
 
 /** The element whose `properties` an element declares: a pool stands for the process it references. */
 export function scopeOf(model: StudyModel, element: Element): Element {
-  return model.host(element) === 'bpmn:Participant' ? model.get(idOf(element.processRef) ?? undefined) ?? element : element;
+  return model.host(element) === BPMN.Participant ? model.get(idOf(element.processRef) ?? undefined) ?? element : element;
 }
 
 export function isScopeContainer(model: StudyModel, element: Element): boolean {
   const scope = scopeOf(model, element);
-  return model.isA(scope, 'bpmn:Process') || model.isA(scope, 'bpmn:SubProcess');
+  return model.isA(scope, BPMN.Process) || model.isA(scope, BPMN.SubProcess);
 }
 
 /** The `bpmn:Property` elements an element declares. */
 export function declaredProperties(model: StudyModel, element: Element): Element[] {
   const { properties } = scopeOf(model, element);
-  return (Array.isArray(properties) ? properties : []).filter((p): p is Element => isElement(p) && model.host(p) === 'bpmn:Property');
+  return (Array.isArray(properties) ? properties : []).filter((p): p is Element => isElement(p) && model.host(p) === BPMN.Property);
 }
 
 export function getStateProperties(model: StudyModel, element: Element): StateProperty[] {
@@ -93,7 +94,7 @@ export function getPropertiesInScope(model: StudyModel, element: Element): Scope
           ownerId: String(node.id),
           ownerLabel: (typeof node.name === 'string' && node.name) || String(node.id),
           own,
-          ownerIsRoot: model.isA(node, 'bpmn:Process'),
+          ownerIsRoot: model.isA(node, BPMN.Process),
         });
       }
     }
@@ -113,7 +114,7 @@ export function nextPropertyId(taken: (id: string) => boolean, prefix = 'Propert
 
 /** The data stores the study declares: root elements, each one value it keeps for all its participants. */
 export function dataStoresOf(model: StudyModel): Element[] {
-  return model.study.roots.filter((root) => model.host(root) === 'bpmn:DataStore');
+  return model.study.roots.filter((root) => model.host(root) === BPMN.DataStore);
 }
 
 export function getDataStores(model: StudyModel): StateProperty[] {
@@ -127,5 +128,5 @@ export function getDataStores(model: StudyModel): StateProperty[] {
 /** The data store a reference shows, if it names one. */
 export function storeOf(model: StudyModel, reference: Element): Element | undefined {
   const store = model.get(idOf(reference.dataStoreRef) ?? undefined);
-  return store && model.host(store) === 'bpmn:DataStore' ? store : undefined;
+  return store && model.host(store) === BPMN.DataStore ? store : undefined;
 }

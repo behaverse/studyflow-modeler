@@ -7,6 +7,7 @@
  * the next token reaches an element, and pauses again.
  */
 
+import { BPMN } from '@core/constants';
 import { MACHINE, Walk, dryHost, planOf, type Plan } from '@core/engine';
 import { isBpmnSubtypeOf } from '@core/notation';
 import type { Canvas } from '@modeler/editor/port';
@@ -307,7 +308,7 @@ export default class TokenSimulator {
     const { segLengths, totalDist } = computeSegLengths(path);
     Object.assign(token, { path, segLengths, totalDist, travelled: 0, at: along ?? to });
     // An activity takes a moment; an expanded container is walked through, so the token does not rest on it.
-    const pause = isBpmnSubtypeOf(target.type, 'bpmn:Activity') && !target.expanded ? ACTIVITY_PAUSE_MS : 0;
+    const pause = isBpmnSubtypeOf(target.type, BPMN.Activity) && !target.expanded ? ACTIVITY_PAUSE_MS : 0;
     const current = token;
     return new Promise((resolve, reject) => {
       current.stop = reject;

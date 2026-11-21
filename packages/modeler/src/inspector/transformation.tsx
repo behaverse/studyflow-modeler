@@ -4,13 +4,14 @@ import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { ExpressionRow } from '@modeler/inspector/inputs';
 import { useInspectedModel } from '@modeler/inspector/hooks';
+import { BPMN } from '@core/constants';
 import { idOf, isElement } from '@core/model/index';
 import { HelpTooltip } from '@modeler/inspector/widgets';
 import { field as fld } from '@modeler/inspector/styles';
 
 const TRANSFORMATION_DESCRIPTION = '`slot = selection`, either half optional.';
 
-const ASSOCIATION_TYPES = new Set(['bpmn:DataInputAssociation', 'bpmn:DataOutputAssociation']);
+const ASSOCIATION_TYPES: ReadonlySet<string> = new Set([BPMN.DataInputAssociation, BPMN.DataOutputAssociation]);
 
 export function WireTransformationSection({ element }: { element: any }) {
   const modeler = useModeler();
@@ -19,7 +20,7 @@ export function WireTransformationSection({ element }: { element: any }) {
 
   const expression = element.transformation;
   const body: string = (isElement(expression) ? expression.body : expression) as string ?? '';
-  const isOutput = model.host(element) === 'bpmn:DataOutputAssociation';
+  const isOutput = model.host(element) === BPMN.DataOutputAssociation;
   const source = model.get(idOf([element.sourceRef].flat()[0]) ?? undefined);
   const placeholder = isOutput ? 'result' : String(source?.name || source?.id || 'input');
 

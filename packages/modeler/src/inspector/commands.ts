@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { setParticipantKind } from '@core/model/choreography';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { setItemSubjectIn, setMessageItemIn } from '@core/model/items';
@@ -147,7 +148,7 @@ export function runUpdateStateProperties(modeler: Editor, command: UpdateStatePr
     if (command.action === 'add') {
       const id = nextPropertyId((candidate) => model.get(candidate) !== undefined);
       ids.free(id);
-      scope.properties = [...(Array.isArray(scope.properties) ? scope.properties : []), { type: 'bpmn:Property', id, name: '' }];
+      scope.properties = [...(Array.isArray(scope.properties) ? scope.properties : []), { type: BPMN.Property, id, name: '' }];
       return;
     }
 
@@ -186,7 +187,7 @@ export type UpdateDataStoresCommand = {
 export function runUpdateDataStores(modeler: Editor, command: UpdateDataStoresCommand): void {
   modeler.study.revise(String(command.element.id), (_root, model, ids) => {
     if (command.action === 'add') {
-      model.study.roots.push({ type: 'bpmn:DataStore', id: nextPropertyId((candidate) => model.get(candidate) !== undefined, 'DataStore'), name: '' });
+      model.study.roots.push({ type: BPMN.DataStore, id: nextPropertyId((candidate) => model.get(candidate) !== undefined, 'DataStore'), name: '' });
       return;
     }
     const store = dataStoresOf(model).find((candidate) => candidate.id === command.storeId);
@@ -223,7 +224,7 @@ export function runSetDataStore(modeler: Editor, command: SetDataStoreCommand): 
     }
     let store = dataStoresOf(model).find((candidate) => (candidate.name || candidate.id) === name);
     if (!store) {
-      store = { type: 'bpmn:DataStore', id: nextPropertyId((candidate) => model.get(candidate) !== undefined, 'DataStore'), name };
+      store = { type: BPMN.DataStore, id: nextPropertyId((candidate) => model.get(candidate) !== undefined, 'DataStore'), name };
       model.study.roots.push(store);
     }
     reference.dataStoreRef = store.id!;
@@ -255,13 +256,13 @@ export type UpdateDataBindingCommand = {
 );
 
 const LIST = { input: 'dataInputAssociations', output: 'dataOutputAssociations' } as const;
-const ASSOCIATION = { input: 'bpmn:DataInputAssociation', output: 'bpmn:DataOutputAssociation' } as const;
+const ASSOCIATION = { input: BPMN.DataInputAssociation, output: BPMN.DataOutputAssociation } as const;
 
 /** The property `propertyId` names, declared by `element` or a container around it. */
 function findPropertyInScope(model: StudyModel, element: Element, propertyId: string): Element | undefined {
   for (let node: Element | undefined = element; node; node = model.parentOf(node)) {
     const hit = (Array.isArray(node.properties) ? node.properties : [])
-      .find((p): p is Element => isElement(p) && model.host(p) === 'bpmn:Property' && p.id === propertyId);
+      .find((p): p is Element => isElement(p) && model.host(p) === BPMN.Property && p.id === propertyId);
     if (hit) return hit;
   }
   return undefined;

@@ -62,7 +62,7 @@ function follows(modeler: Editor, from: string, entry: AddEntry): boolean {
 /** The search's prompt: what a pick does where it does something in place, else what the view holds. */
 /** Whether a flow can run through what `entry` adds: a flow node other than an event that starts, ends or waits on a host. */
 function passesThrough(entry: AddEntry): boolean {
-  return isBpmnSubtypeOf(entry.bpmnType, 'bpmn:FlowNode')
+  return isBpmnSubtypeOf(entry.bpmnType, BPMN.FlowNode)
     && ![BPMN.StartEvent, BPMN.EndEvent, BPMN.BoundaryEvent].includes(entry.bpmnType as never);
 }
 

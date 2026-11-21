@@ -7,6 +7,7 @@ import { toOptions } from '@modeler/inspector/options';
 import { messageStructureOf } from '@modeler/inspector/stateProperties';
 import { useInspectedModel } from '@modeler/inspector/hooks';
 import { field as s } from '@modeler/inspector/styles';
+import { BPMN } from '@core/constants';
 
 const MESSAGE_DESCRIPTION = 'What the message carries, by a name a runner knows. Empty, anything fits.';
 
@@ -14,7 +15,7 @@ const MESSAGE_DESCRIPTION = 'What the message carries, by a name a runner knows.
 export function MessageSection({ element }: { element: any }) {
   const modeler = useModeler();
   const model = useInspectedModel();
-  if (!element || model.host(element) !== 'bpmn:MessageFlow') return null;
+  if (!element || model.host(element) !== BPMN.MessageFlow) return null;
   const structures = [{ name: 'unnamed', value: '' }, ...toOptions(model.metamodel.catalog.enumOf('MessageStructureEnum')?.literals)];
 
   return (

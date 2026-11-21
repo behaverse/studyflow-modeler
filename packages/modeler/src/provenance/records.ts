@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { resolvePlaceholdersIn } from '@core/model/state';
 import { readTrail } from '@modeler/provenance/trail';
@@ -25,9 +26,9 @@ export const laneOf = (lane: number) => LANES[lane % LANES.length];
 
 /** Icons only where the shape says something at a glance: gateways, events, containers; the rest stay bare. */
 function shapeIconOf(model: StudyModel, el: Element): string | undefined {
-  if (model.isA(el, 'bpmn:Gateway')) return ICONS.diamond;
-  if (model.isA(el, 'bpmn:Event')) return ICONS.circle;
-  if (model.isA(el, 'bpmn:SubProcess')) return ICONS.plusBox;
+  if (model.isA(el, BPMN.Gateway)) return ICONS.diamond;
+  if (model.isA(el, BPMN.Event)) return ICONS.circle;
+  if (model.isA(el, BPMN.SubProcess)) return ICONS.plusBox;
   return undefined;
 }
 

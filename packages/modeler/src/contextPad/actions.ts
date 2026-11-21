@@ -9,6 +9,7 @@ import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId 
 import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry, type ContextPadIcon } from '@modeler/contextPad/entries';
 import { ICONS } from '@modeler/icons';
 import { t } from '@modeler/i18n';
+import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import type { ElementRecord } from '@canvas/index.ts';
 import type { PaletteCommand } from '@modeler/commandPalette/types';
@@ -59,10 +60,10 @@ export function padContext(modeler: Editor, records: readonly ElementRecord[]): 
   // answer, so no subclass can get the toggle without the drill-down or the other way round.
   // A pool is drawn open or closed too (closed, BPMN's black box, when it holds no flow), but has no plane to open.
   const expandable = single?.kind === 'node' && isExpandable(single.type) ? single : undefined;
-  const pool = single?.kind === 'node' && single.type === 'bpmn:Participant' && (single.expanded === false || study.list({ within: single.id }).length === 0) ? single : undefined;
+  const pool = single?.kind === 'node' && single.type === BPMN.Participant && (single.expanded === false || study.list({ within: single.id }).length === 0) ? single : undefined;
   // A sequence flow gets the toggle-default entry when BPMN gives its source a `default` (an exclusive, inclusive or
   // complex gateway, an activity). The metamodel says which sources those are.
-  const flow = single?.kind === 'edge' && single.type === 'bpmn:SequenceFlow' ? single : undefined;
+  const flow = single?.kind === 'edge' && single.type === BPMN.SequenceFlow ? single : undefined;
   const flowSource = flow?.source === undefined ? undefined : study.get(flow.source);
   const canToggleDefault = flowSource?.default !== undefined;
   // Asks the study's rules whether the one selected element can take part in `tool`.
@@ -74,11 +75,11 @@ export function padContext(modeler: Editor, records: readonly ElementRecord[]): 
     isLabel: single?.kind === 'label',
     canAppend: can('append', { from: single?.id }),
     canConnect: can('connect', { from: single?.id }),
-    canAnnotate: can('append', { from: single?.id, type: 'bpmn:TextAnnotation' }),
+    canAnnotate: can('append', { from: single?.id, type: BPMN.TextAnnotation }),
     canReplace: can('replace', { id: single?.id }),
     canToggleDefault,
     isDefault: canToggleDefault && !!flow && flowSource?.default === flow.id,
-    isChoreographyTask: single?.type === 'bpmn:ChoreographyTask',
+    isChoreographyTask: single?.type === BPMN.ChoreographyTask,
     isExpandable: !!expandable || !!pool,
     isExpanded: (expandable ?? pool)?.expanded !== false,
     hasPlane: !!expandable,

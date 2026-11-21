@@ -22,17 +22,17 @@ export const BPMN_ICON_OVERRIDES: Record<string, string> = {
 
   // Event-definition symbols, drawn centred on the event circle; the canvas asks
   // the resolver per definition $type (`render/renderer.ts drawEventIcons`).
-  'bpmn:MessageEventDefinition':     ICONS.envelope,
-  'bpmn:TimerEventDefinition':       'iconify tabler--clock',
-  'bpmn:ErrorEventDefinition':       'iconify tabler--bolt',
+  [BPMN.MessageEventDefinition]:     ICONS.envelope,
+  [BPMN.TimerEventDefinition]:       'iconify tabler--clock',
+  [BPMN.ErrorEventDefinition]:       'iconify tabler--bolt',
   'bpmn:ErrorEventDefinition:end':   'iconify tabler--bolt-filled',   // the throwing form, filled
-  'bpmn:SignalEventDefinition':      'iconify tabler--triangle',
-  'bpmn:EscalationEventDefinition':  'iconify tabler--navigation',
-  'bpmn:ConditionalEventDefinition': 'iconify tabler--notes',
-  'bpmn:LinkEventDefinition':        'iconify tabler--arrow-right',
-  'bpmn:TerminateEventDefinition':   'iconify tabler--circle-filled',
-  'bpmn:CompensateEventDefinition':  ICONS.compensation,
-  'bpmn:CancelEventDefinition':      ICONS.close,
+  [BPMN.SignalEventDefinition]:      'iconify tabler--triangle',
+  [BPMN.EscalationEventDefinition]:  'iconify tabler--navigation',
+  [BPMN.ConditionalEventDefinition]: 'iconify tabler--notes',
+  [BPMN.LinkEventDefinition]:        'iconify tabler--arrow-right',
+  [BPMN.TerminateEventDefinition]:   'iconify tabler--circle-filled',
+  [BPMN.CompensateEventDefinition]:  ICONS.compensation,
+  [BPMN.CancelEventDefinition]:      ICONS.close,
 };
 
 export const MARKER_ICONS: Record<string, string> = {

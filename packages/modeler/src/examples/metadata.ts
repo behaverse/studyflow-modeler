@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { documentationOf, type Element, type StudyModel } from '@core/model/index';
 import { firstSentence } from '@core/naming';
 
@@ -7,7 +8,7 @@ export type ExampleMetadata = {
 };
 
 /** The roots a card may read besides the drawn one: a pool diagram splits its name and blurb across its collaboration and process. */
-const ROOT_TYPES = ['bpmn:Process', 'bpmn:Collaboration', 'bpmn:Choreography'];
+const ROOT_TYPES = [BPMN.Process, BPMN.Collaboration, BPMN.Choreography];
 
 /**
  * A card's title and blurb, from the example's own roots: the drawn root leads, and a field it
