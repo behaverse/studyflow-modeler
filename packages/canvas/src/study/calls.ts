@@ -6,6 +6,7 @@
 
 import { getAttributeSpec } from '@core/element/index.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
+import { toLocalName } from '@core/naming.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 import type { TypeCatalog } from '@core/notation/index.ts';
 
@@ -149,7 +150,7 @@ export function extensionMisfit(catalog: TypeCatalog, { type, extension }: NewSh
 /** Whether a schema, or BPMN, gives `element` the attribute `name`. */
 export function declares(model: StudyModel, element: Element, name: string): boolean {
   const extension = model.extensionType(element);
-  const local = name.includes(':') ? name.slice(name.indexOf(':') + 1) : name;
+  const local = toLocalName(name);
   const { catalog } = model.metamodel;
   return !!getAttributeSpec(catalog, model.host(element), name) || !!(extension && getAttributeSpec(catalog, extension, name)) || !!model.property(element, local);
 }

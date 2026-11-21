@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo } from 'react';
 import type { FontPatch, TextAlign } from '@canvas/index.ts';
 import { eventDefinitionTypeOf } from '@core/element';
+import { toLocalName } from '@core/naming';
 import { humanizeLabel } from '@core/notation';
 import { useCell } from '@modeler/app/cell';
 import { ModeContext } from '@modeler/app/contexts';
@@ -150,7 +151,7 @@ export function PopupMenus() {
       if (flow?.kind !== 'edge' || flow.source === undefined || flow.target === undefined) return null;
       const nameOf = (id: string): string => {
         const record = study.get(id);
-        return record?.name?.trim() || humanizeLabel((record?.extension ?? record?.type ?? id).split(':').pop()!);
+        return record?.name?.trim() || humanizeLabel(toLocalName(record?.extension ?? record?.type ?? id));
       };
       return addMenu(modeler, { kind: 'flow', id: flow.id, from: flow.source, between: [nameOf(flow.source), nameOf(flow.target)] }, pinned, position);
     }
@@ -167,7 +168,7 @@ export function PopupMenus() {
     }
 
     if (!isReplace) {
-      const name = source.name?.trim() || humanizeLabel((source.extension ?? source.type).split(':').pop()!);
+      const name = source.name?.trim() || humanizeLabel(toLocalName(source.extension ?? source.type));
       return addMenu(modeler, { kind: 'element', id: source.id, name }, pinned, position);
     }
 

@@ -15,6 +15,7 @@ import { setItemSubjectIn, setMessageItemIn, type Ids } from '@core/model/items.
 import type { Metamodel } from '@core/model/metamodel.ts';
 import { attributeOf, patchDoc } from '@core/model/patch.ts';
 import { readStudy, studyText, writeStudy, type YamlDoc } from '@core/model/yaml.ts';
+import { toLocalName } from '@core/naming.ts';
 import { drawActors, namedActors, settleActors } from '@canvas/study/actors.ts';
 import { attributesOf, type AttributeRecord } from '@canvas/study/attributes.ts';
 import { APPEND_DISTANCE, appendSpot, freeSpot } from '@canvas/study/autoplace.ts';
@@ -379,7 +380,7 @@ export class Study {
     const named = attributeOf(model, element, attribute);
     const given = declares(model, element, attribute);
     if (!given && !(named && declares(model, element, named.name))) return refused(`no schema gives '${id}' an attribute '${attribute}'`);
-    const local = !given && named ? named.name : attribute.includes(':') ? attribute.slice(attribute.indexOf(':') + 1) : attribute;
+    const local = !given && named ? named.name : toLocalName(attribute);
     // An event's kind, and the loop marker (`true` a bare standard loop), are written as the file spells them.
     const kind = !!named && (named.name === 'loopCharacteristics' || (named.name === 'eventDefinitions' && named.key !== named.name));
     const property = model.property(element, local);

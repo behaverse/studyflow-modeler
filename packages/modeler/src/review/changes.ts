@@ -1,11 +1,10 @@
 import type { ChangedIds, ElementRecord, Study } from '@canvas/index.ts';
+import { toLocalName } from '@core/naming';
 import type { ReviewChange } from '@modeler/review/store';
-
-const localName = (type: string): string => type.split(':').pop() ?? type;
 
 /** The record's name and type, as a row of the list says them. */
 function named(record: ElementRecord | undefined, id: string): Pick<ReviewChange, 'label' | 'type'> {
-  return { label: record?.name?.trim() || id, type: localName(record?.extension ?? record?.type ?? '') };
+  return { label: record?.name?.trim() || id, type: toLocalName(record?.extension ?? record?.type ?? '') };
 }
 
 /** What changed of `id` between the two versions: its attributes by name, and `drawing` when it moved or was reshaped. */

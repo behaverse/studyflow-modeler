@@ -9,6 +9,7 @@ import { categoryOf, isExpandable, type NodeCategory } from '@core/document/outl
 import { getDefaults } from '@core/element/index.ts';
 import type { Element, StudyModel, Value } from '@core/model/index.ts';
 import { foldTyped } from '@core/model/yaml.ts';
+import { toLocalName } from '@core/naming.ts';
 
 import { mint } from '@canvas/study/elements.ts';
 import type { AddShapeSpec } from '@canvas/study/mutator.ts';
@@ -109,7 +110,7 @@ export function mintTyped(model: StudyModel, type: string, attributes: Record<st
   if (definition && !('eventDefinitions' in attributes)) element.eventDefinitions = [structuredClone(definition) as Element];
   // The defaults are named as the schema declares them (`cognitive:eyes`); the study holds them by local name.
   for (const [qualified, value] of Object.entries(getDefaults(model.metamodel.catalog, extension))) {
-    const name = qualified.slice(qualified.indexOf(':') + 1);
+    const name = toLocalName(qualified);
     if (!(name in attributes)) model.setAttribute(element, name, value as Value);
   }
   return foldTyped(model.metamodel, element);

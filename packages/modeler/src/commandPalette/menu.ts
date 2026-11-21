@@ -9,6 +9,7 @@ import type { DialogId } from '@modeler/app/Dialogs';
 import type { Editor } from '@modeler/editor/port';
 import { reportingDocuments } from '@modeler/skillModules';
 import { openView } from '@modeler/views/store';
+import { toLocalName } from '@core/naming';
 
 export type PaletteCommandDeps = {
   modeler: Editor;
@@ -26,7 +27,7 @@ export function buildElementEntries(modeler: Editor): PaletteCommand[] {
   return modeler.study.list()
     .filter((record) => record.kind === 'node' || !!record.name?.trim())
     .map((record) => {
-      const type = (record.extension ?? record.type).split(':').pop()!;
+      const type = toLocalName(record.extension ?? record.type);
       return {
         id: `element-${record.id}`,
         group: 'Elements',

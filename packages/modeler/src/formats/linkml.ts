@@ -4,6 +4,7 @@
  */
 import type { ExportFormat } from '@modeler/diagram/formats';
 import * as yaml from 'js-yaml';
+import { toLocalName } from '@core/naming';
 import type { AttributeSpec } from '@core/notation';
 import type { ExportedElement, ExportModel } from '@modeler/export/model';
 
@@ -71,7 +72,7 @@ export function exportToLinkML(model: ExportModel): string {
 
 function buildClass(element: ExportedElement): Record<string, unknown> {
   const cls: Record<string, unknown> = {
-    description: element.documentation ?? `${element.type.split(':')[1]} from the Studyflow diagram.`,
+    description: element.documentation ?? `${toLocalName(element.type)} from the Studyflow diagram.`,
     class_uri: element.type,
   };
 

@@ -6,6 +6,7 @@ import { StudyModel, idOf, isElement, type Element, type Value } from '@core/mod
 import type { Metamodel } from '@core/model/metamodel';
 import { hasPath, mergeParameters, parametersIn, splitIn } from '@core/model/parameters';
 import { readStudy } from '@core/model/yaml';
+import { toLocalName } from '@core/naming';
 import type { FlowNode, SequenceFlow } from '@runner/flow';
 
 /** The element types a run can reach besides tasks (every `bpmn:Task` subtype is one); anything else in the process is ignored. */
@@ -232,7 +233,7 @@ const BOOLEAN_TYPE = /^bool(ean)?$/;
 /** URL parameters arrive as text; the declaration they bind to says what they are. */
 function coerce(value: unknown, type: string | undefined): unknown {
   if (typeof value !== 'string') return value;
-  const declared = (type ?? '').toLowerCase().replace(/^.*:/, '');
+  const declared = toLocalName((type ?? '').toLowerCase());
   if (NUMERIC_TYPE.test(declared)) {
     const number = Number(value);
     return Number.isFinite(number) ? number : value;
