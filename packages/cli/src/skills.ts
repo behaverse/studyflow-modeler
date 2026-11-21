@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { parseSkillManifest, readSkills, type Skill } from '@core/notation/skill';
+import type { ServedSchema } from '@core/served';
 
 export type InstalledSkill = Skill & { folder: string };
 
@@ -51,7 +52,7 @@ export function removeSkill(name: string, home: string): boolean {
 }
 
 /** Each installed skill's schema as its text, for the desktop app, which loads it beside the shipped ones. */
-export function installedSchemas(home: string): { skill: string; description: string; schema: string; source: string }[] {
+export function installedSchemas(home: string): ServedSchema[] {
   return installedSkills(home).flatMap(({ folder, manifest }) => manifest.schemas.map((schema) => (
     { skill: manifest.name, description: manifest.description, schema: `${manifest.name}/${schema}`, source: readFileSync(path.join(folder, schema), 'utf8') })));
 }

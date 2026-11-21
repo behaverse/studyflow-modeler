@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { INSTALLED_SKILLS_LIST } from '@core/served';
+import { INSTALLED_SKILLS_LIST, type ServedSchema } from '@core/served';
 
 import { serveRecent } from './recent';
 import { serveUi, type Served } from './serve';
@@ -18,7 +18,7 @@ export type UiOptions = {
   /** commander's `--no-open` sets this false. */
   open?: boolean;
   /** The skills installed beside the CLI (`studyflow skill add`), whose schemas the modeler loads beside its own. */
-  installed?: InstalledSchema[];
+  installed?: ServedSchema[];
   /** The file that keeps the list of the files opened lately (`recent.ts`). */
   recent: string;
   /** The time, in ms since the epoch: when a file was opened. */
@@ -26,9 +26,6 @@ export type UiOptions = {
   /** What the app's window is opened with. */
   window: WindowOptions;
 };
-
-/** A skill's schema as the modeler reads it from `installed-skills.json`: the skill, and its `*.moddle.yaml` text. */
-export type InstalledSchema = { skill: string; description: string; schema: string; source: string };
 
 /** Where the desktop app can be, best first: the repo's `dist/` when this is the bundle in a checkout,
  * Homebrew's `libexec/ui` next to `bin/studyflow`, then beside the binary (the release tarball as unpacked). */

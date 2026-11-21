@@ -1,6 +1,6 @@
 import { SCHEMAS } from '@core/notation/loader';
 import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
-import { INSTALLED_SKILLS_LIST } from '@core/served';
+import { INSTALLED_SKILLS_LIST, type ServedSchema } from '@core/served';
 import { cell } from '@modeler/app/cell';
 
 /**
@@ -20,7 +20,7 @@ async function served(): Promise<InstalledSchema[]> {
   try {
     const response = await fetch(new URL(INSTALLED_SKILLS_LIST, document.baseURI));
     if (!response.ok || !response.headers.get('content-type')?.includes('json')) return [];
-    const skills = await response.json() as { skill: string; description: string; schema: string; source: string }[];
+    const skills = await response.json() as ServedSchema[];
     return skills.flatMap(({ skill, description, schema, source }) => {
       try {
         const model = fromModdleYaml(source, schema);

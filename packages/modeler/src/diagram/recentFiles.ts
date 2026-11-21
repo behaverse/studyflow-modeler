@@ -4,7 +4,7 @@
  * `studyflow ui` opened is kept by the desktop app's server (`packages/desktop/recent.ts`), which serves each again
  * and lists them at `recent.json`.
  */
-import { RECENT_FILES_LIST } from '@core/served';
+import { MAX_RECENT, RECENT_FILES_LIST, type ServedRecent } from '@core/served';
 import { cell } from '@modeler/app/cell';
 import { withHandleStore } from '@modeler/diagram/handleStore';
 import { servedUrl } from '@modeler/diagram/servedFile';
@@ -16,11 +16,8 @@ export type RecentFile = {
 } & ({ handle: FileSystemFileHandle } | { url: string });
 
 type KeptHandle = { handle: FileSystemFileHandle; openedAt: number };
-type ServedRecent = { url: string; name: string; openedAt: number };
 
 const RECENTS_KEY = 'recent-diagrams';
-/** As many as the New dialog lists. */
-const MAX_RECENT = 5;
 
 /** One at a time: a change rewrites the whole list, and a read waits for the changes made before it. */
 const last = cell<Promise<unknown>>(Promise.resolve());

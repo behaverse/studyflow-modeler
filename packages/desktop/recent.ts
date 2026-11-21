@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
-import { RECENT_FILES_LIST } from '@core/served';
+import { MAX_RECENT, RECENT_FILES_LIST, type ServedRecent } from '@core/served';
 
 import type { Served } from './serve';
 
@@ -12,8 +12,6 @@ import type { Served } from './serve';
 
 export type RecentFile = { path: string; openedAt: number };
 
-/** As many as the New dialog lists. */
-const MAX_RECENT = 5;
 /** Where the page reads the list. */
 const LIST = `/${RECENT_FILES_LIST}`;
 
@@ -54,7 +52,7 @@ export function serveRecent(store: string, files: Record<string, Served>, clock:
   const recent = opened ? rememberRecentFile(store, opened, clock()) : recentFiles(store);
   const urls = new Map(recent.map((file, index) => [file.path, `/recent/${index}/${encodeURIComponent(path.basename(file.path))}`]));
   const list = (): void => {
-    const listed = recentFiles(store).flatMap(({ path: file, openedAt }) => {
+    const listed: ServedRecent[] = recentFiles(store).flatMap(({ path: file, openedAt }) => {
       const url = urls.get(file);
       return url ? [{ url, name: path.basename(file), openedAt }] : [];
     });
