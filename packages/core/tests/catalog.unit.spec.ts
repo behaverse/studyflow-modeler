@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { BpmnModdle } from 'bpmn-moddle';
 
+import { BPMN } from '@core/constants';
 import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { connectsToFixture } from '@tests/schemas';
@@ -81,6 +82,10 @@ test('BPMN_ANCESTORS gives every type of BPMN\'s packages the ancestors bpmn-mod
     'bpmndi:BPMNShape': ['di:LabeledShape', 'di:Shape', 'di:Node', 'di:DiagramElement'],
   };
   for (const [type, chain] of Object.entries(CHAINS)) expect(BPMN_ANCESTORS[type], type).toEqual(chain);
+});
+
+test('BPMN names each type it lists as BPMN\'s packages do: `BPMN.Task` is bpmn:Task, a type of theirs', () => {
+  expect(Object.entries(BPMN).filter(([key, name]) => name !== `bpmn:${key}` || !(name in BPMN_ANCESTORS))).toEqual([]);
 });
 
 test('connectionRule: a source\'s connectsTo list decides, a bpmn:* entry admits its subtypes, and a source without one defers', () => {

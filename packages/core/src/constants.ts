@@ -1,3 +1,7 @@
+/**
+ * BPMN's types as the code names them, each once: `BPMN.Task` is `'bpmn:Task'`. A type joins the list when the code
+ * first names it; a spec holds every entry to BPMN's own packages (`notation/bpmn.ts`).
+ */
 export const BPMN = {
   Task: 'bpmn:Task',
   UserTask: 'bpmn:UserTask',
@@ -7,19 +11,39 @@ export const BPMN = {
   SendTask: 'bpmn:SendTask',
   ReceiveTask: 'bpmn:ReceiveTask',
   BusinessRuleTask: 'bpmn:BusinessRuleTask',
-  ChoreographyTask: 'bpmn:ChoreographyTask',
   CallActivity: 'bpmn:CallActivity',
   SubProcess: 'bpmn:SubProcess',
   AdHocSubProcess: 'bpmn:AdHocSubProcess',
   Transaction: 'bpmn:Transaction',
   Activity: 'bpmn:Activity',
+  StandardLoopCharacteristics: 'bpmn:StandardLoopCharacteristics',
+  MultiInstanceLoopCharacteristics: 'bpmn:MultiInstanceLoopCharacteristics',
+
+  ChoreographyTask: 'bpmn:ChoreographyTask',
+  SubChoreography: 'bpmn:SubChoreography',
+  CallChoreography: 'bpmn:CallChoreography',
+  ChoreographyActivity: 'bpmn:ChoreographyActivity',
 
   StartEvent: 'bpmn:StartEvent',
   EndEvent: 'bpmn:EndEvent',
   IntermediateThrowEvent: 'bpmn:IntermediateThrowEvent',
   IntermediateCatchEvent: 'bpmn:IntermediateCatchEvent',
   BoundaryEvent: 'bpmn:BoundaryEvent',
+  CatchEvent: 'bpmn:CatchEvent',
+  ThrowEvent: 'bpmn:ThrowEvent',
   Event: 'bpmn:Event',
+
+  MessageEventDefinition: 'bpmn:MessageEventDefinition',
+  TimerEventDefinition: 'bpmn:TimerEventDefinition',
+  ConditionalEventDefinition: 'bpmn:ConditionalEventDefinition',
+  SignalEventDefinition: 'bpmn:SignalEventDefinition',
+  ErrorEventDefinition: 'bpmn:ErrorEventDefinition',
+  EscalationEventDefinition: 'bpmn:EscalationEventDefinition',
+  CompensateEventDefinition: 'bpmn:CompensateEventDefinition',
+  CancelEventDefinition: 'bpmn:CancelEventDefinition',
+  LinkEventDefinition: 'bpmn:LinkEventDefinition',
+  TerminateEventDefinition: 'bpmn:TerminateEventDefinition',
+  EventDefinition: 'bpmn:EventDefinition',
 
   ExclusiveGateway: 'bpmn:ExclusiveGateway',
   ParallelGateway: 'bpmn:ParallelGateway',
@@ -33,6 +57,15 @@ export const BPMN = {
   DataObject: 'bpmn:DataObject',
   DataStore: 'bpmn:DataStore',
   Property: 'bpmn:Property',
+  DataInput: 'bpmn:DataInput',
+  DataOutput: 'bpmn:DataOutput',
+  InputSet: 'bpmn:InputSet',
+  OutputSet: 'bpmn:OutputSet',
+  InputOutputSpecification: 'bpmn:InputOutputSpecification',
+  DataInputAssociation: 'bpmn:DataInputAssociation',
+  DataOutputAssociation: 'bpmn:DataOutputAssociation',
+  DataAssociation: 'bpmn:DataAssociation',
+  ItemAwareElement: 'bpmn:ItemAwareElement',
 
   SequenceFlow: 'bpmn:SequenceFlow',
   MessageFlow: 'bpmn:MessageFlow',
@@ -40,13 +73,23 @@ export const BPMN = {
 
   Participant: 'bpmn:Participant',
   Lane: 'bpmn:Lane',
+  LaneSet: 'bpmn:LaneSet',
   Group: 'bpmn:Group',
   TextAnnotation: 'bpmn:TextAnnotation',
+  Artifact: 'bpmn:Artifact',
 
   Process: 'bpmn:Process',
   Collaboration: 'bpmn:Collaboration',
+  Choreography: 'bpmn:Choreography',
+  ItemDefinition: 'bpmn:ItemDefinition',
+  Message: 'bpmn:Message',
+  Error: 'bpmn:Error',
   Definitions: 'bpmn:Definitions',
   ExtensionElements: 'bpmn:ExtensionElements',
+
+  Documentation: 'bpmn:Documentation',
+  Expression: 'bpmn:Expression',
+  FormalExpression: 'bpmn:FormalExpression',
 
   FlowElement: 'bpmn:FlowElement',
   FlowElementsContainer: 'bpmn:FlowElementsContainer',
