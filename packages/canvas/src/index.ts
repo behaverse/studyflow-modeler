@@ -14,5 +14,6 @@ export type { NewElement, NewShape } from './study/prototype.ts';
 export type { Catalog, CatalogTemplate, CatalogType } from './study/catalog.ts';
 export type { StudyTool, ToolResult } from './study/tools.ts';
 export type { ImportOptions } from './study/import.ts';
+export type { LayoutFormat } from './study/layout/index.ts';
 export type { Bounds, Font, FontPatch, Point, TextAlign } from './study/scene.ts';
 export type { IconDef, IconResolver } from './render/icons.ts';

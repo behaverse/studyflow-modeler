@@ -112,6 +112,8 @@ test('route: an orthogonal path of at most five points, docked on both outlines'
     ['aligned side by side: straight through both centres', task(0, 100), task(300, 100), [{ x: 100, y: 140 }, { x: 300, y: 140 }]],
     ['aligned one above the other', task(0, 0), task(0, 200), [{ x: 50, y: 80 }, { x: 50, y: 200 }]],
     ['side by side, off-centre: a Z whose jog sits in the gap', task(0, 0), task(200, 60), [{ x: 100, y: 40 }, { x: 150, y: 40 }, { x: 150, y: 100 }, { x: 200, y: 100 }]],
+    ['over a box much wider, off its middle: straight down from the narrower one', task(200, 0), { x: 0, y: 200, width: 400, height: 60, type: 'bpmn:Participant' }, [{ x: 250, y: 80 }, { x: 250, y: 200 }]],
+    ['beside a box much taller, off its middle: straight across from the shorter one', event(0, 120), { x: 200, y: 0, width: 300, height: 300, type: 'bpmn:SubProcess' }, [{ x: 36, y: 138 }, { x: 200, y: 138 }]],
     ['diagonal, wider than tall: one elbow, leaving sideways', task(0, 0), task(400, 300), [{ x: 100, y: 40 }, { x: 450, y: 40 }, { x: 450, y: 300 }]],
     ['diagonal, taller than wide: the elbow flips', task(0, 0), task(150, 400), [{ x: 50, y: 80 }, { x: 50, y: 440 }, { x: 150, y: 440 }]],
     ['overlapping: through a lane clear of both', task(0, 0), task(60, 30), [{ x: 50, y: 80 }, { x: 50, y: 130 }, { x: 110, y: 130 }, { x: 110, y: 110 }]],

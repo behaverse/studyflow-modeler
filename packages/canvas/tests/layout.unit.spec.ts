@@ -3,16 +3,16 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { Study, type Bounds, type ElementRecord, type Point } from '@canvas/index.ts';
+import { Study, type Bounds, type ElementRecord, type LayoutFormat, type Point } from '@canvas/index.ts';
 
 import { studyText } from '@core/model/yaml';
 import { freshMetamodel, studyModel } from '@tests/schemas';
-import { exampleXml, withoutDiagramInterchange } from '@tests/utils';
+import { exampleNames, exampleText, exampleXml, withoutDiagramInterchange } from '@tests/utils';
 
 /**
- * Tidy: the study's `layout` verb lays the whole diagram out afresh, as one edit; and a document read with no
- * drawing is drawn and laid out the same way as it opens, as is what a sub-process drawn closed holds when the
- * document leaves it out, which stays out of the file until an edit touches it.
+ * Auto layout: the study's `layout` verb lays the whole diagram out afresh, as one edit, in the format asked for; and
+ * a document read with no drawing is drawn and laid out the same way as it opens, as is what a sub-process drawn
+ * closed holds when the document leaves it out, which stays out of the file until an edit touches it.
  */
 
 const open = (yaml: string): Study => Study.of(studyModel(yaml));
@@ -26,6 +26,20 @@ const holds = (outer: Bounds, inner: Bounds): boolean => inner.x >= outer.x && i
   && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 /** Every shape's box, to tell whether a layout moved any. */
 const boxes = (study: Study): string => JSON.stringify(study.list({ kind: 'node' }).map((r) => [r.id, r.bounds]));
+
+const SIZES: Record<string, string> = { Task: '100 80', StartEvent: '36 36', EndEvent: '36 36', ExclusiveGateway: '50 50', ParallelGateway: '50 50' };
+/** A process of `shapes` (each id's type), drawn in a pile in that order, with a flow for each pair of `flows`. */
+const pile = (shapes: Record<string, string>, flows: [from: string, to: string][]): string => [
+  'id: Defs_Pile',
+  'definitions:',
+  '  targetNamespace: http://bpmn.io/schema/bpmn',
+  'P:',
+  '  type: Process',
+  '  flowElements:',
+  ...Object.entries(shapes).flatMap(([id, type], i) => [`    ${id}:`, `      type: ${type}`, `      bounds: ${100 + 10 * i} ${100 + 10 * i} ${SIZES[type]}`]),
+  ...flows.flatMap(([from, to], i) => [`    F${i}:`, `      sourceRef: ${from}`, `      targetRef: ${to}`, '      waypoint: 100,100 110,110']),
+  '',
+].join('\n');
 
 const PROCESS = `id: Defs_Flow
 definitions:
@@ -84,39 +98,7 @@ test('a flow runs left to right in layers: a chain on one line, the end one bran
   expect(boxes(study)).toBe(drawn);
 });
 
-test('a flow drawn down the page is laid out down the page', () => {
-  const study = open(`id: Defs_Down
-definitions:
-  targetNamespace: http://bpmn.io/schema/bpmn
-P:
-  type: Process
-  flowElements:
-    Start:
-      type: StartEvent
-      bounds: 100 100 36 36
-    Step:
-      type: Task
-      bounds: 80 300 100 80
-    End:
-      type: EndEvent
-      bounds: 150 500 36 36
-    F1:
-      sourceRef: Start
-      targetRef: Step
-      waypoint: 118,136 118,300
-    F2:
-      sourceRef: Step
-      targetRef: End
-      waypoint: 130,380 168,500
-`);
-  study.layout();
-  const [start, step, end] = ['Start', 'Step', 'End'].map((id) => middle(study, id));
-  expect([step.x, end.x]).toEqual([start.x, start.x]);
-  expect([start.y < step.y, step.y < end.y]).toEqual([true, true]);
-});
-
-test('lanes are bands of rows, stacked as wide as the widest in their pool; a flow into another lane may run straight down, one within a lane moves right', () => {
-  const study = open(`id: Defs_Lanes
+const LANES = `id: Defs_Lanes
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Collab:
@@ -157,7 +139,132 @@ P:
       sourceRef: B
       targetRef: C
       waypoint: 450,190 300,120
-`);
+`;
+
+const DOWN = `id: Defs_Down
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+P:
+  type: Process
+  flowElements:
+    Start:
+      type: StartEvent
+      bounds: 100 100 36 36
+    Step:
+      type: Task
+      bounds: 80 300 100 80
+    End:
+      type: EndEvent
+      bounds: 150 500 36 36
+    F1:
+      sourceRef: Start
+      targetRef: Step
+      waypoint: 118,136 118,300
+    F2:
+      sourceRef: Step
+      targetRef: End
+      waypoint: 130,380 168,500
+`;
+
+test('a flow drawn down the page is laid out down the page', () => {
+  const study = open(DOWN);
+  study.layout();
+  const [start, step, end] = ['Start', 'Step', 'End'].map((id) => middle(study, id));
+  expect([step.x, end.x]).toEqual([start.x, start.x]);
+  expect([start.y < step.y, step.y < end.y]).toEqual([true, true]);
+});
+
+test('a format says which way the flow runs, whatever the drawing shows: horizontal across the page, vertical down it, pools side by side as columns and lanes still bands across', () => {
+  const across = open(DOWN);
+  expect(across.layout({ format: 'horizontal' })).toMatchObject({ ok: true });
+  const [start, step, end] = ['Start', 'Step', 'End'].map((id) => middle(across, id));
+  expect([step.y, end.y]).toEqual([start.y, start.y]);
+  expect([start.x < step.x, step.x < end.x]).toEqual([true, true]);
+
+  const down = open(PROCESS);
+  expect(down.layout({ format: 'vertical' })).toMatchObject({ ok: true });
+  const [first, gate, work, done] = ['Start', 'Gate', 'Work', 'Done'].map((id) => middle(down, id));
+  expect([gate.x, work.x, done.x]).toEqual([first.x, first.x, first.x]);
+  expect([first.y < gate.y, gate.y < work.y, work.y < done.y]).toEqual([true, true, true]);
+  // The end one branch runs into stands beside its split, as it stands under it across the page.
+  expect(middle(down, 'Out').y).toBe(gate.y);
+  expect(box(down, 'Out').x).toBeGreaterThan(box(down, 'Gate').x + box(down, 'Gate').width);
+
+  // Down the page pools stand side by side as columns, as tall as the tallest, one drawn closed as wide as a step.
+  const pooled = open(BLACK_BOX);
+  expect(pooled.layout({ format: 'vertical' })).toMatchObject({ ok: true });
+  const [session, model] = ['Session', 'Model'].map((id) => box(pooled, id));
+  expect(model).toMatchObject({ y: session.y, height: session.height, width: 100 });
+  expect(model.x).toBeGreaterThan(session.x + session.width);
+  expect(holds(session, box(pooled, 'Ask'))).toBe(true);
+  expect(box(pooled, 'Ask').x).toBeGreaterThanOrEqual(session.x + 30);
+
+  // Lanes stay bands across the page, one under the other, and the flow runs down through them.
+  const laned = open(LANES);
+  expect(laned.layout({ format: 'vertical' })).toMatchObject({ ok: true });
+  const [pool, top, under] = ['Pool', 'Top', 'Bottom'].map((id) => box(laned, id));
+  expect(under).toMatchObject({ x: top.x, y: bottom(top), width: top.width });
+  expect([holds(pool, top), holds(pool, under)]).toEqual([true, true]);
+  expect([holds(top, box(laned, 'A')), holds(top, box(laned, 'C')), holds(under, box(laned, 'B'))]).toEqual([true, true, true]);
+});
+
+test('the branches of a split stand round its row in their order, the middle one on it and the first of two, so a split and its join share a line', () => {
+  const study = open(pile(
+    { Start: 'StartEvent', Split: 'ParallelGateway', A: 'Task', B: 'Task', C: 'Task', Join: 'ParallelGateway', Either: 'ExclusiveGateway', X: 'Task', Y: 'Task', Merge: 'ExclusiveGateway', End: 'EndEvent' },
+    [['Start', 'Split'], ['Split', 'A'], ['Split', 'B'], ['Split', 'C'], ['A', 'Join'], ['B', 'Join'], ['C', 'Join'], ['Join', 'Either'], ['Either', 'X'], ['Either', 'Y'], ['X', 'Merge'], ['Y', 'Merge'], ['Merge', 'End']],
+  ));
+  study.layout();
+  const y = (id: string): number => middle(study, id).y;
+  for (const id of ['Start', 'Split', 'Join', 'Either', 'X', 'Merge', 'End']) expect(y(id), id).toBe(y('B'));
+  expect([y('A') < y('B'), y('B') < y('C'), y('X') < y('Y')]).toEqual([true, true, true]);
+});
+
+test('mixed carries a flow longer than a page on along a further line, from the left edge, led back round the lines; horizontal keeps it on one', () => {
+  const steps = Array.from({ length: 16 }, (_, i) => `Step${i}`);
+  const chain = ['Start', ...steps, 'End'];
+  const study = open(pile(
+    { Start: 'StartEvent', ...Object.fromEntries(steps.map((id) => [id, 'Task'])), End: 'EndEvent' },
+    chain.slice(1).map((id, i) => [chain[i], id]),
+  ));
+  study.layout({ format: 'horizontal' });
+  expect(new Set(chain.map((id) => middle(study, id).y)).size).toBe(1);
+
+  expect(study.layout({ format: 'mixed' })).toMatchObject({ ok: true });
+  // One place where the next step stands back at the left: the lines above and under it.
+  const turns = chain.slice(1).filter((id, i) => middle(study, id).x < middle(study, chain[i]).x);
+  expect(turns).toHaveLength(1);
+  const at = chain.indexOf(turns[0]);
+  expect(new Set(chain.slice(0, at).map((id) => middle(study, id).y)).size).toBe(1);
+  expect(new Set(chain.slice(at).map((id) => middle(study, id).y)).size).toBe(1);
+  expect(box(study, turns[0])).toMatchObject({ x: box(study, 'Start').x });
+  expect(box(study, turns[0]).y).toBeGreaterThan(bottom(box(study, chain[at - 1])));
+  const all = study.list({ kind: 'node' }).map((r) => r.bounds!);
+  expect(Math.max(...all.map((b) => b.x + b.width)) - Math.min(...all.map((b) => b.x))).toBeLessThanOrEqual(1600);
+  // The flow that carries on leaves its line on the right and comes back between the lines to the next one's start.
+  const back = study.list({ kind: 'edge' }).find((flow) => flow.source === chain[at - 1] && flow.target === turns[0])!.waypoints!;
+  expect(back).toHaveLength(6);
+  expect(back[1].x).toBeGreaterThan(box(study, chain[at - 1]).x + 100);
+  expect(back[3].x).toBeLessThan(box(study, turns[0]).x);
+  expect(back[2].y).toBeGreaterThan(bottom(box(study, chain[at - 1])));
+  expect(back[2].y).toBeLessThan(box(study, turns[0]).y);
+});
+
+test('a second layout moves nothing, shape, caption or route, in each format a shipped example takes', () => {
+  const formats: (LayoutFormat | undefined)[] = [undefined, 'horizontal', 'vertical', 'mixed'];
+  const drawing = (study: Study): string => JSON.stringify(study.list().map((r) => [r.id, r.bounds, r.waypoints]));
+  for (const name of exampleNames) {
+    for (const format of formats) {
+      const study = open(exampleText(name));
+      if (!study.layout({ format }).ok) continue;
+      const laid = drawing(study);
+      study.layout({ format });
+      expect(drawing(study), `${name}, ${format ?? 'as drawn'}`).toBe(laid);
+    }
+  }
+});
+
+test('lanes are bands of rows, stacked as wide as the widest in their pool; a flow into another lane may run straight down, one within a lane moves right', () => {
+  const study = open(LANES);
   study.layout();
   const [pool, top, under] = ['Pool', 'Top', 'Bottom'].map((id) => box(study, id));
   expect([holds(top, box(study, 'A')), holds(top, box(study, 'C')), holds(under, box(study, 'B'))]).toEqual([true, true, true]);
@@ -295,8 +402,7 @@ P2:
   expect(middle(study, 'Wait').x).toBe(middle(study, 'Prepare').x);
 });
 
-test('a pool drawn closed, a black box, lays out as a strip under the others, as wide as they are', () => {
-  const study = open(`id: Defs_Closed
+const BLACK_BOX = `id: Defs_Closed
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Collab:
@@ -314,7 +420,10 @@ P:
     Ask:
       type: Task
       bounds: 120 35 100 80
-`);
+`;
+
+test('a pool drawn closed, a black box, lays out as a strip under the others, as wide as they are', () => {
+  const study = open(BLACK_BOX);
   study.layout();
   const [session, model] = ['Session', 'Model'].map((id) => box(study, id));
   expect(model).toMatchObject({ x: session.x, width: session.width, height: 60 });
@@ -460,7 +569,7 @@ P2:
   expect(middle(study, 'Again').x).toBeLessThan(middle(study, 'Take').x);
 });
 
-test('what goes with a shape comes along: a boundary event keeps its place, and its caption keeps its room', () => {
+test('what goes with a shape comes along: a boundary event keeps its place and its caption its room, the end it leads to hangs under it, and the activity\'s next step keeps its line', () => {
   const study = open(`id: Defs_Boundary
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -497,6 +606,9 @@ P:
   const host = box(study, 'Host');
   expect(box(study, 'Timer')).toMatchObject({ x: host.x + 32, y: host.y + 62 });
   expect(box(study, 'Late').y).toBeGreaterThanOrEqual(bottom(study.get('Timer_label')!.bounds!));
+  expect(middle(study, 'Late').x).toBe(middle(study, 'Timer').x);
+  expect(middle(study, 'Next').y).toBe(middle(study, 'Host').y);
+  expect(box(study, 'Next').x).toBeGreaterThan(host.x + host.width);
 });
 
 test('a group is drawn round the shapes it held, an open sub-process round what it holds, and a data shape stands under its step', () => {

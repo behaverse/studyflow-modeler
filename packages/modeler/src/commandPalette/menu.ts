@@ -3,6 +3,7 @@ import { pressRun } from '@modeler/composer/run';
 import { saveLinkedFile } from '@modeler/diagram/save';
 import { MOD_LABEL, URLS } from '@modeler/constants';
 import { ICONS } from '@modeler/icons';
+import { LAYOUT_FORMATS } from '@modeler/layout/commands';
 import { getPaletteIconForBpmnType } from '@modeler/palette/groups';
 import type { PaletteCommand } from '@modeler/commandPalette/types';
 import type { DialogId } from '@modeler/app/Dialogs';
@@ -154,15 +155,15 @@ export function buildPaletteCommands(deps: PaletteCommandDeps): PaletteCommand[]
       action: () => executeCommand(modeler, { type: 'ResetZoom' })
         .catch((err) => console.warn('Zoom to fit failed', err)),
     },
-    {
-      id: 'tidy-layout',
+    ...LAYOUT_FORMATS.map(({ format, label, icon, keywords }) => ({
+      id: `auto-layout-${format}`,
       group: 'View',
-      label: 'Tidy Layout',
-      icon: ICONS.tidy,
-      keywords: 'auto layout arrange clean up',
-      action: () => executeCommand(modeler, { type: 'TidyLayout' })
-        .catch((err) => console.warn('Tidy layout failed', err)),
-    },
+      label,
+      icon,
+      keywords,
+      action: () => executeCommand(modeler, { type: 'AutoLayout', format })
+        .catch((err) => console.warn('Auto layout failed', err)),
+    })),
     {
       id: 'view-schedule',
       group: 'View',

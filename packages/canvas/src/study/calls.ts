@@ -42,7 +42,7 @@ export function runStep(study: Study, tool: string, args: unknown): StudyResult 
     resize: (a) => study.resize(a),
     reroute: (a) => study.reroute(a),
     paste: (a) => study.paste(a),
-    layout: () => study.layout(),
+    layout: (a) => study.layout(a),
     set: (a) => study.set(a),
     item: (a) => study.item(a),
     bands: (a) => study.bands(a as ArgsOf<'bands'> & BandsChange),

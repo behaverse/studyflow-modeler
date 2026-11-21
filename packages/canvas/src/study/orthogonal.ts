@@ -1,14 +1,16 @@
 /**
  * Orthogonal routing: a clean 2–5 point path between two shapes, cropped to their
- * outlines. It avoids only the two endpoint shapes by construction; other shapes
- * are dodged when an `obstacles` list is given and a candidate misses them.
+ * outlines: one straight run where their middles line up, or where one stands over or
+ * beside a box much larger than it, else a jog or an elbow. It avoids only the two
+ * endpoint shapes by construction; other shapes are dodged when an `obstacles` list is
+ * given and a candidate misses them.
  */
 
 import { BPMN } from '@core/constants.ts';
 
 import type { Bounds, Point, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 import { planeOf, visibleEndpointOf } from '@canvas/study/tree.ts';
-import { centerOf, cropPoint, cropWaypoints, distance, type CroppableShape } from '@core/document/outline.ts';
+import { categoryOf, centerOf, cropPoint, cropWaypoints, distance, type CroppableShape } from '@core/document/outline.ts';
 
 export type RoutableShape = CroppableShape;
 
@@ -16,6 +18,8 @@ export type RoutableShape = CroppableShape;
 const CLEARANCE = 20;
 /** Centres this close on the cross axis route as one straight segment. */
 const STRAIGHT_TOLERANCE = 10;
+/** How far from a box's corner a straight run may meet its side. */
+const CORNER = 10;
 
 export interface RouteOptions {
   /** Boxes to steer around; advisory: a pair with no clean candidate keeps its route. */
@@ -102,7 +106,8 @@ export function routeCenters(source: RoutableShape, target: RoutableShape, optio
       const y = (cs.y + ct.y) / 2;
       return around([{ x: cs.x, y }, { x: ct.x, y }], [jog]);
     }
-    return around(jog);
+    const y = straightThrough(source, target, 'y');
+    return y === undefined ? around(jog) : around([{ x: cs.x, y }, { x: ct.x, y }], [jog]);
   }
   if (gapY > 0) {
     const midY = dy > 0 ? (s.y + s.height + t.y) / 2 : (t.y + t.height + s.y) / 2;
@@ -111,9 +116,23 @@ export function routeCenters(source: RoutableShape, target: RoutableShape, optio
       const x = (cs.x + ct.x) / 2;
       return around([{ x, y: cs.y }, { x, y: ct.y }], [jog]);
     }
-    return around(jog);
+    const x = straightThrough(source, target, 'x');
+    return x === undefined ? around(jog) : around([{ x, y: cs.y }, { x, y: ct.y }], [jog]);
   }
   return simplify(detour(s, t, cs, ct, horizontal, CLEARANCE, blockers));
+}
+
+/**
+ * Where a straight run between two shapes goes when one stands over the other (`axis` 'x') or beside it ('y'), their
+ * middles apart: through the middle of the one much smaller along `axis`, when that meets the other, a box, clear of
+ * its corners. So a data object under a step, an event beside a sub-process and a step over a pool need no jog.
+ */
+function straightThrough(source: RoutableShape, target: RoutableShape, axis: 'x' | 'y'): number | undefined {
+  const size = axis === 'x' ? 'width' : 'height';
+  const [small, large] = source[size] <= target[size] ? [source, target] : [target, source];
+  const boxed = !large.type || !['event', 'gateway', 'data'].includes(categoryOf(large.type));
+  const middle = small[axis] + small[size] / 2;
+  return boxed && large[size] >= 2 * small[size] && middle >= large[axis] + CORNER && middle <= large[axis] + large[size] - CORNER ? middle : undefined;
 }
 
 /**

@@ -9,7 +9,7 @@ import { BPMN } from '@core/constants.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
 
 import { idsIn, listOf } from '@canvas/study/elements.ts';
-import { collapsedPoolBelow } from '@canvas/study/layout.ts';
+import { collapsedPoolBelow } from '@canvas/study/layout/index.ts';
 import type { Mutator } from '@canvas/study/mutator.ts';
 import { defaultSizeFor } from '@canvas/study/prototype.ts';
 import type { Bounds, Drawable, Scene, SceneNode } from '@canvas/study/scene.ts';

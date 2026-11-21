@@ -117,7 +117,9 @@ export const ICONS = {
   drilldown: 'iconify lucide--square-arrow-down-right',
   slash: 'iconify tabler--minus -rotate-45',
   reroute: 'iconify lucide--waypoints',
-  tidy: 'iconify tabler--hierarchy-2',
+  layout: 'iconify tabler--arrow-autofit-content',
+  layoutHorizontal: 'iconify tabler--arrow-autofit-right',
+  layoutVertical: 'iconify tabler--arrow-autofit-down',
   switchInitiator: 'iconify tabler--arrows-exchange',
 
   /* Text-style bar */

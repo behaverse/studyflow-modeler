@@ -32,12 +32,11 @@ import { History } from '@canvas/study/history.ts';
 import { importStudy, type ImportOptions } from '@canvas/study/import.ts';
 import { syncLabel } from '@canvas/study/labels.ts';
 import { Mutator, type AddShapeSpec, type Commit } from '@canvas/study/mutator.ts';
-import { layoutScene } from '@canvas/study/layout.ts';
-import { rerouteEdge, rerouteEdges, routableEnd, routeFor } from '@canvas/study/orthogonal.ts';
+import { autoLayout, type LayoutFormat } from '@canvas/study/layout/index.ts';
+import { rerouteEdges, routableEnd, routeFor } from '@canvas/study/orthogonal.ts';
 import { defaultSizeFor, prototypeOf, shapeSpec, type CreatePrototype, type NewElement, type NewShape } from '@canvas/study/prototype.ts';
 import { openForDrop, Rules, type RuleElement } from '@canvas/study/rules.ts';
 import { flowMiddle } from '@canvas/study/text.ts';
-import { spreadEdges } from '@canvas/study/spread.ts';
 import type { Bounds, Drawable, ElementColors, FontPatch, Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { recordOf, type ElementRecord } from '@canvas/study/records.ts';
 import { buildTemplate, findTemplate, layOutTemplate } from '@canvas/study/templates.ts';
@@ -698,12 +697,14 @@ export class Study {
   }
 
   /**
-   * Lay the whole diagram out afresh (`study/layout.ts`): each flow left to right, lanes as bands, pools stacked, data
-   * under its steps, groups round what they hold. Shapes keep their sizes, and every flow is routed anew. One edit.
+   * Lay the whole diagram out afresh (`study/layout/index.ts`) in `format`: the flow across the page (`horizontal`),
+   * down it (`vertical`: pools and lanes side by side as columns), or the study and each open sub-process whichever
+   * way reads best, a long flow on several lines (`mixed`); without one, as the drawing runs. Lanes are bands, pools stacked, data under its steps, groups
+   * round what they hold. Shapes keep their sizes, and every flow is routed anew. One edit.
    */
-  layout(_args: Record<string, never> = {}): StudyResult {
+  layout(args: { format?: LayoutFormat } = {}): StudyResult {
     const { scene, mutator } = own(this);
-    return this.commit(() => mutator.commit(layOut(scene)));
+    return this.commit(() => mutator.commit(autoLayout(scene, { format: args.format })));
   }
 
   /**
@@ -865,7 +866,7 @@ export class Study {
       scene = importStudy(model, this.options);
     }
     if (whole) {
-      for (const element of layOut(scene)) if (element.kind !== 'label') syncLabel(scene, element);
+      for (const element of autoLayout(scene)) if (element.kind !== 'label') syncLabel(scene, element);
       writeLayout(scene);
     }
     const { layout } = model.study;
@@ -1140,23 +1141,6 @@ function textsOf(model: StudyModel): Map<string, string> {
 }
 
 /**
- * Lay `scene` out afresh (`study/layout.ts`), or only the planes of the closed containers `planes`, and route every
- * flow there anew, those on one line slid apart (`study/spread.ts`); what that moved, captions among it.
- */
-function layOut(scene: Scene, planes?: readonly SceneNode[]): SceneElement[] {
-  const moved = layoutScene(scene, planes);
-  const flows = [...scene.elementsById.values()].filter((element): element is SceneEdge => element.kind === 'edge'
-    && (!planes || planes.some((plane) => isDescendantOf(element, plane))));
-  for (const flow of flows) rerouteEdge(flow, { obstacles: obstaclesIn(scene, planeOf(flow)) });
-  for (const plane of new Set(flows.map(planeOf))) {
-    const here = flows.filter((flow) => planeOf(flow) === plane);
-    const spread = spreadEdges(here.map((flow) => ({ waypoints: flow.waypoints, source: flow.source, target: flow.target })));
-    here.forEach((flow, i) => { flow.waypoints = spread[i]; });
-  }
-  return [...moved, ...flows];
-}
-
-/**
  * Draft what closed sub-processes hold and the drawing leaves out (`draftClosedContents`), lay out their planes as if
  * the drawing placed none of it, and write the layout that draft gives what the drawing leaves out beside what it
  * places, for the study to read; the ids of what it drafted.
@@ -1166,7 +1150,7 @@ function draftPlanes(model: StudyModel, options: ImportOptions): string[] {
   if (planes.length === 0) return [];
   const scene = importStudy(model, options);
   const nodes = planes.map((id) => scene.elementsById.get(id) as SceneNode);
-  for (const element of layOut(scene, nodes)) if (element.kind !== 'label') syncLabel(scene, element);
+  for (const element of autoLayout(scene, { planes: nodes })) if (element.kind !== 'label') syncLabel(scene, element);
   const drafted: string[] = [];
   for (const element of nodes.flatMap(contentsOf)) {
     if (element.kind === 'label') continue;

@@ -620,7 +620,7 @@ export class Canvas {
   }
 
   /**
-   * Show the shapes and captions an edit carried far (a tidy, a spread) travelling from where they were drawn `before`,
+   * Show the shapes and captions an edit carried far (a layout, a spread) travelling from where they were drawn `before`,
    * and the connections they pull redrawn once they arrive.
    */
   private showMoves(before: ReadonlyMap<string, Point>, changed: readonly SceneElement[]): void {
