@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { BpmnModdle } from 'bpmn-moddle';
 
-import { BPMN } from '@core/constants';
+import { BPMN, BPMNDI, PROV, STUDYFLOW } from '@core/constants';
 import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
-import { connectsToFixture } from '@tests/schemas';
+import { connectsToFixture, freshMetamodel } from '@tests/schemas';
 
 /** The catalog's own tables: the BPMN hierarchy it walks, what a type inherits, and the connection rules a schema declares. */
 
@@ -84,8 +84,13 @@ test('BPMN_ANCESTORS gives every type of BPMN\'s packages the ancestors bpmn-mod
   for (const [type, chain] of Object.entries(CHAINS)) expect(BPMN_ANCESTORS[type], type).toEqual(chain);
 });
 
-test('BPMN names each type it lists as BPMN\'s packages do: `BPMN.Task` is bpmn:Task, a type of theirs', () => {
-  expect(Object.entries(BPMN).filter(([key, name]) => name !== `bpmn:${key}` || !(name in BPMN_ANCESTORS))).toEqual([]);
+test('a map names each type it lists as its package does: `BPMN.Task` is bpmn:Task, a type of BPMN\'s', () => {
+  const shipped = freshMetamodel();
+  const typeOf = (name: string): boolean => shipped.has(name) || shipped.catalog.enumOf(name) !== undefined;
+  for (const [prefix, names] of Object.entries({ bpmn: BPMN, bpmndi: BPMNDI, studyflow: STUDYFLOW, prov: PROV })) {
+    expect(Object.entries(names).filter(([key, name]) => name !== `${prefix}:${key}` || !typeOf(name)), prefix).toEqual([]);
+  }
+  expect(Object.values(BPMN).filter((name) => !(name in BPMN_ANCESTORS)), 'BPMN\'s own packages').toEqual([]);
 });
 
 test('connectionRule: a source\'s connectsTo list decides, a bpmn:* entry admits its subtypes, and a source without one defers', () => {

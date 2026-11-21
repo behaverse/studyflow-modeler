@@ -1,6 +1,7 @@
 /**
- * BPMN's types as the code names them, each once: `BPMN.Task` is `'bpmn:Task'`. A type joins the list when the code
- * first names it; a spec holds every entry to BPMN's own packages (`notation/bpmn.ts`).
+ * The types the code names, each once, in a map per package: `BPMN.Task` is `'bpmn:Task'`. A type joins its map when
+ * the code first names it, and a spec holds every entry to its package: BPMN's own (`notation/bpmn.ts`) and the
+ * required skill's schemas (`skills/studyflow`).
  */
 export const BPMN = {
   Task: 'bpmn:Task',
@@ -95,6 +96,32 @@ export const BPMN = {
   FlowElementsContainer: 'bpmn:FlowElementsContainer',
   FlowNode: 'bpmn:FlowNode',
   RootElement: 'bpmn:RootElement',
+} as const;
+
+/** BPMN's diagram interchange: the drawing of a study, a shape or an edge for each element drawn. */
+export const BPMNDI = {
+  BPMNDiagram: 'bpmndi:BPMNDiagram',
+  BPMNPlane: 'bpmndi:BPMNPlane',
+  BPMNShape: 'bpmndi:BPMNShape',
+  BPMNEdge: 'bpmndi:BPMNEdge',
+  BPMNLabel: 'bpmndi:BPMNLabel',
+} as const;
+
+/** The required skill's own types (`skills/studyflow/studyflow.moddle.yaml`). */
+export const STUDYFLOW = {
+  Study: 'studyflow:Study',
+  StartEvent: 'studyflow:StartEvent',
+  EndEvent: 'studyflow:EndEvent',
+  SequenceFlow: 'studyflow:SequenceFlow',
+  Actor: 'studyflow:Actor',
+  Schema: 'studyflow:Schema',
+  Parameters: 'studyflow:Parameters',
+  ItemTypeEnum: 'studyflow:ItemTypeEnum',
+} as const;
+
+/** Studyflow's provenance vocabulary (`skills/studyflow/prov.moddle.yaml`): a record of the trail is a `prov:Activity`. */
+export const PROV = {
+  Activity: 'prov:Activity',
 } as const;
 
 /** The sub-processes: the activities that hold a flow of their own. */
