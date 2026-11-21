@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './e2e';
+import { expect, test, withProfile } from './e2e';
 
 import { embedStudyflowIntoPng, extractStudyflowFromPng } from '@core/document/png';
 import { STORAGE_KEYS } from '@core/storage';
@@ -280,6 +280,7 @@ test.describe('Saving back into the opened file', () => {
   });
 });
 
+// The link is a file handle the page keeps and reads back, so each of these has a profile of its own (`withProfile`).
 test.describe('A linked file, once the page is loaded again', () => {
   /** The copy of the study this browser keeps. */
   const copy = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram);
@@ -308,7 +309,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     ['is behind the canvas when it waits for a save, as an image does', 'kept.studyflow.png', DIAGRAM_PNG_B64, 'dirty'],
   ];
   for (const [what, name, content, state] of CASES) {
-    test(what, async ({ page }) => {
+    withProfile(what, async ({ page }) => {
       await installKeptFile(page, name, content);
       await gotoModeler(page, { pickers: true });
       await browseForDiagram(page);
@@ -330,7 +331,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     });
   }
 
-  test('is let go when the canvas did not come back with it, so no later study is saved into it', async ({ page }) => {
+  withProfile('is let go when the canvas did not come back with it, so no later study is saved into it', async ({ page }) => {
     // No copy is kept in this browser: a reload opens a new study, which is not that file's.
     await page.addInitScript((key) => {
       if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ diagramAutoSave: 'off', showInspector: true }));
@@ -361,7 +362,7 @@ test.describe('A linked file, once the page is loaded again', () => {
 
   // The copy is kept a moment after the file is linked or written. A page loaded again in that moment gets back the
   // copy kept before, and the link is picked up only with the copy it speaks of.
-  test('is not picked up over the study it was opened over, when the page is loaded again before a copy of its own is kept', async ({ page }) => {
+  withProfile('is not picked up over the study it was opened over, when the page is loaded again before a copy of its own is kept', async ({ page }) => {
     await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
     await gotoModeler(page, { pickers: true });
     // A study of this browser's, with its copy kept.
@@ -378,7 +379,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     expect(back.study === 'earlier' && back.title.includes('kept.bpmn'), `"${back.study}" came back in ${back.title}`).toBe(false);
   });
 
-  test('is let go when the copy that came back is not the one it was kept with, as when another tab kept its own', async ({ page }) => {
+  withProfile('is let go when the copy that came back is not the one it was kept with, as when another tab kept its own', async ({ page }) => {
     await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
     await gotoModeler(page, { pickers: true });
     await browseForDiagram(page);
@@ -396,7 +397,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     expect([back.study, back.title.includes('kept.bpmn')]).toEqual(['another', false]);
   });
 
-  test('does not come back saved over a study older than the file: an edit, a save, and the page loaded again at once', async ({ page }) => {
+  withProfile('does not come back saved over a study older than the file: an edit, a save, and the page loaded again at once', async ({ page }) => {
     await installKeptFile(page, 'kept.bpmn', DIAGRAM_B64);
     await gotoModeler(page, { pickers: true });
     await browseForDiagram(page);

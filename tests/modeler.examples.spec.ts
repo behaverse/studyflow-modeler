@@ -1,4 +1,4 @@
-import { expect, test } from './e2e';
+import { expect, test, withProfile } from './e2e';
 
 import { STORAGE_KEYS } from '@core/storage';
 
@@ -87,18 +87,7 @@ test.describe('New Study', () => {
   });
 });
 
-/**
- * The recent files of the disk's are file handles the browser keeps. The bundled Chromium closes when an
- * off-the-record page reads one back, so this flow runs in a context with a profile of its own.
- */
-const withProfile = test.extend({
-  context: async ({ playwright, baseURL, viewport, headless, contextOptions }, use, testInfo) => {
-    const context = await playwright.chromium.launchPersistentContext(testInfo.outputPath('profile'), { ...contextOptions, baseURL, viewport, headless });
-    await use(context);
-    await context.close();
-  },
-});
-
+// The recent files of the disk's are file handles the browser keeps, so this flow has a profile of its own.
 test.describe('Recent files', () => {
   withProfile('a file opened from disk is listed under Recent with the ones `studyflow ui` opened, newest first, opens again from there, and leaves the list once it is gone', async ({ page }) => {
     // The origin's private file system hands out real handles, which the browser can keep; the picker returns the last file written.

@@ -74,3 +74,16 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+/**
+ * The same `test`, in a context with a profile of its own: for a flow in which the page keeps a file handle and reads
+ * it back (the files opened lately, the linked file once the page is loaded again). The bundled Chromium closes when
+ * an off-the-record page reads one back. A context of the test's own, so what its pages run is not recorded.
+ */
+export const withProfile = test.extend({
+  context: async ({ playwright, baseURL, viewport, headless, contextOptions }, use, testInfo) => {
+    const context = await playwright.chromium.launchPersistentContext(testInfo.outputPath('profile'), { ...contextOptions, baseURL, viewport, headless });
+    await use(context);
+    await context.close();
+  },
+});
