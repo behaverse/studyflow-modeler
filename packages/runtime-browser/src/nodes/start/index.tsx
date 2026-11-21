@@ -4,6 +4,7 @@ import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
+import { BPMN } from '@core/constants';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -97,7 +98,7 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
 
 export const nodes = [defineNode({
   type: 'start',
-  match: { bpmnType: 'bpmn:StartEvent' },
+  match: { bpmnType: BPMN.StartEvent },
   toJob: (node) => ({
     type: 'start',
     node,

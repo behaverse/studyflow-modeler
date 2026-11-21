@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { BPMN } from '@core/constants';
 import type { Message } from '@core/engine';
 import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
@@ -72,7 +73,7 @@ function MessageScreen({ job, session, complete }: NodeProps<MessageJob>) {
 
 export const nodes = [defineNode({
   type: 'message',
-  match: { bpmnType: 'bpmn:Participant' },
+  match: { bpmnType: BPMN.Participant },
   toJob: (node) => ({ type: 'message', node, message: null }),
   Component: MessageScreen,
 })];

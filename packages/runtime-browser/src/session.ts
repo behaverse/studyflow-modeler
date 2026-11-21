@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { Graph, Walk, type Handback, type Host, type Message, type PlanElement, type RunEvent, type StateTree } from '@core/engine';
 import { evaluateFeel } from '@core/expression/feel';
 import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
@@ -94,7 +95,7 @@ export class Session {
     this.people = peopleOf(elements);
     for (const node of studyflow.flowNodes.values()) {
       // A sub-process ends where its end event is: the screen that closes a session is the study's own end.
-      if (node.type === 'bpmn:EndEvent' && !processes.includes(elements[node.id]?.parent ?? '')) continue;
+      if (node.type === BPMN.EndEvent && !processes.includes(elements[node.id]?.parent ?? '')) continue;
       const definition = findByFlowNode(nodes, node);
       // A step with no screen of its own that exchanges messages does so through the walk, not a Continue button.
       const exchanged = graph.exchange(elements[node.id]);
@@ -209,8 +210,8 @@ export class Session {
   /** The screen of one message to a pool the person plays. */
   private messageJob(pool: string, message: Message): Job {
     const { model } = this.studyflow;
-    const element = model.get(pool) ?? { type: 'bpmn:Participant', id: pool };
-    const node = { id: pool, type: 'bpmn:Participant', element, model, parameters: {}, outgoing: [], incoming: [] };
+    const element = model.get(pool) ?? { type: BPMN.Participant, id: pool };
+    const node = { id: pool, type: BPMN.Participant, element, model, parameters: {}, outgoing: [], incoming: [] };
     const job = findByFlowNode(this.nodes, node)?.toJob(node) as Job | null | undefined;
     if (!job) throw new Error(`the page has no screen to answer a message to '${element.name || pool}'`);
     return { ...job, message } as unknown as Job;

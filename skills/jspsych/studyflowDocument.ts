@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import type { Point } from '@core/document/outline';
 import { boxToText, pointsToText } from '@core/model/spelling';
 import { foldTyped, studyText } from '@core/model/yaml';
@@ -30,7 +31,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
     cursorX += width + LAYOUT.gap;
   };
 
-  const start: Element = { type: 'bpmn:StartEvent', id: 'Start', name: 'Start' };
+  const start: Element = { type: BPMN.StartEvent, id: 'Start', name: 'Start' };
   if (study.consentFormUri) start.consentFormUri = study.consentFormUri;
   flowElements.push(start);
   place(start, LAYOUT.eventSize, LAYOUT.eventSize);
@@ -43,7 +44,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
     place(element, LAYOUT.taskWidth, LAYOUT.taskHeight);
     if (Object.keys(task.parameters).length > 0) {
       const parameters: Element = { type: 'studyflow:Parameters', id: `${task.id}_Parameters`, name: 'Parameters', values: task.parameters as Value };
-      const association: Element = { type: 'bpmn:DataInputAssociation', id: `In_${parameters.id}`, sourceRef: [parameters.id!] };
+      const association: Element = { type: BPMN.DataInputAssociation, id: `In_${parameters.id}`, sourceRef: [parameters.id!] };
       element.dataInputAssociations = [association];
       flowElements.push(parameters);
       const bottom = LAYOUT.laneY + LAYOUT.taskHeight / 2;
@@ -54,7 +55,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
     return element;
   });
 
-  const end: Element = { type: 'bpmn:EndEvent', id: 'End', name: 'End' };
+  const end: Element = { type: BPMN.EndEvent, id: 'End', name: 'End' };
   flowElements.push(end);
   place(end, LAYOUT.eventSize, LAYOUT.eventSize);
 
@@ -62,7 +63,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
   for (let i = 0; i < chain.length - 1; i++) {
     const [source, target] = [chain[i].id!, chain[i + 1].id!];
     const id = `Flow_${source}_${target}`;
-    flowElements.push({ type: 'bpmn:SequenceFlow', id, sourceRef: source, targetRef: target });
+    flowElements.push({ type: BPMN.SequenceFlow, id, sourceRef: source, targetRef: target });
     layout[id] = { waypoint: pointsToText([sides.get(source)!.right, sides.get(target)!.left]) };
   }
 
@@ -72,7 +73,7 @@ export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): 
 
 function taskOf(task: ImportedTask): Element {
   return {
-    type: 'bpmn:UserTask',
+    type: BPMN.UserTask,
     id: task.id,
     name: task.name,
     implementation: task.functionRef,

@@ -10,6 +10,7 @@ import {
   substituteCompletionCode,
   type CompletionCodeType,
 } from '@runner/nodes/end/completionCode';
+import { BPMN } from '@core/constants';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -104,7 +105,7 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
 
 export const nodes = [defineNode({
   type: 'end',
-  match: { bpmnType: 'bpmn:EndEvent' },
+  match: { bpmnType: BPMN.EndEvent },
   toJob: (node) => ({
     type: 'end',
     node,

@@ -3,6 +3,7 @@ import type { NodeProps } from '@runner/nodes/types';
 import { WaitPanel, type Waiting } from '@runner/nodes/WaitPanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
+import { BPMN } from '@core/constants';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -26,7 +27,7 @@ function Timer({ job }: NodeProps<TimerJob>) {
 
 export const nodes = [defineNode({
   type: 'timer',
-  match: { bpmnType: 'bpmn:IntermediateCatchEvent' },
+  match: { bpmnType: BPMN.IntermediateCatchEvent },
   toJob: (node) => ({ type: 'timer', node }),
   Component: Timer,
 })];

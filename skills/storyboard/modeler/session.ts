@@ -48,7 +48,7 @@ function sessionProcess(model: StudyModel): Element | undefined {
 }
 
 const isStep = (model: StudyModel, element: Element): boolean =>
-  ['bpmn:Task', 'bpmn:CallActivity', 'bpmn:SubProcess', 'bpmn:ChoreographyActivity'].some((type) => model.isA(element, type));
+  [BPMN.Task, BPMN.CallActivity, BPMN.SubProcess, BPMN.ChoreographyActivity].some((type) => model.isA(element, type));
 
 export function sessionOf(model: StudyModel): Session {
   const process = sessionProcess(model);

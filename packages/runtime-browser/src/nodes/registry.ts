@@ -15,7 +15,7 @@ const TASKS: ReadonlySet<string> = new Set([BPMN.Task, BPMN.UserTask, BPMN.Scrip
 export function waitsForTime(node: FlowNode): boolean {
   const definitions = Array.isArray(node.element.eventDefinitions) ? node.element.eventDefinitions : [];
   return node.type === BPMN.IntermediateCatchEvent
-    && definitions.some((definition) => isElement(definition) && definition.type === 'bpmn:TimerEventDefinition');
+    && definitions.some((definition) => isElement(definition) && definition.type === BPMN.TimerEventDefinition);
 }
 
 /** One screen as its node module exports it (in its `nodes`), checked against the job it takes (`J`) and what its

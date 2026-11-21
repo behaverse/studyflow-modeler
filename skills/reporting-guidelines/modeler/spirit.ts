@@ -10,6 +10,7 @@
  *   lane it sits in;
  * - a wait (a timer event) is no visit: it is drawn as a bar from the visit before it to where it ends.
  */
+import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 import { collectScheduleRows, tickLabel, type Row } from '@modeler/schedule/rows';
@@ -43,18 +44,18 @@ export type Schedule = {
 type Phase = 0 | 1 | 2 | 3;
 type Column = { phase: Phase; minutes: number };
 
-const isWait = (model: StudyModel, element: Element): boolean => model.isA(element, 'bpmn:CatchEvent') && !model.isA(element, 'bpmn:StartEvent')
-  && (Array.isArray(element.eventDefinitions) ? element.eventDefinitions : []).some((definition) => isElement(definition) && definition.type === 'bpmn:TimerEventDefinition');
+const isWait = (model: StudyModel, element: Element): boolean => model.isA(element, BPMN.CatchEvent) && !model.isA(element, BPMN.StartEvent)
+  && (Array.isArray(element.eventDefinitions) ? element.eventDefinitions : []).some((definition) => isElement(definition) && definition.type === BPMN.TimerEventDefinition);
 
 /** The lane `element` sits in, by name, else the pool whose process holds it. */
 function placeOf(model: StudyModel, element: Element): string | undefined {
   let process: Element | undefined;
-  for (let at = model.parentOf(element); at; at = model.parentOf(at)) if (model.isA(at, 'bpmn:Process')) process = at;
+  for (let at = model.parentOf(element); at; at = model.parentOf(at)) if (model.isA(at, BPMN.Process)) process = at;
   if (!process) return undefined;
   const top = topLevelIn(model, process, element);
   const lane = top?.id ? laneOf(process, top.id) : undefined;
   if (lane) return nameOf(model, lane) || undefined;
-  const pools = model.study.roots.filter((root) => model.isA(root, 'bpmn:Collaboration'))
+  const pools = model.study.roots.filter((root) => model.isA(root, BPMN.Collaboration))
     .flatMap((collaboration) => (Array.isArray(collaboration.participants) ? collaboration.participants.filter(isElement) : []));
   return nameOf(model, pools.find((pool) => idOf(pool.processRef) === process!.id)) || undefined;
 }

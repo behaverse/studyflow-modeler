@@ -1,6 +1,7 @@
 import type { FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
+import { BPMN } from '@core/constants';
 import { bandsOf } from '@core/model/choreography';
 import { documentationOf } from '@core/model/index';
 import { readString } from '@runner/flow';
@@ -60,7 +61,7 @@ function Choreography({ job, complete }: NodeProps<ChoreographyJob>) {
 
 export const nodes = [defineNode({
   type: 'choreography',
-  match: { bpmnType: 'bpmn:ChoreographyTask' },
+  match: { bpmnType: BPMN.ChoreographyTask },
   toJob: (node) => {
     const { top, bottom, initiator } = bandsOf(node.model, node.element);
     return { type: 'choreography', node, topParticipant: top, bottomParticipant: bottom, initiator };

@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { parseImplementationRef } from '@core/implementation';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import type { FlowNode } from '@runner/flow';
@@ -170,12 +171,12 @@ const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? va
 
 function processOf(model: StudyModel, element: Element): Element | undefined {
   let process = model.parentOf(element);
-  while (process && model.host(process) !== 'bpmn:Process') process = model.parentOf(process);
+  while (process && model.host(process) !== BPMN.Process) process = model.parentOf(process);
   return process;
 }
 
 function collaborationsOf(model: StudyModel): Element[] {
-  return model.study.roots.filter((root) => model.host(root) === 'bpmn:Collaboration');
+  return model.study.roots.filter((root) => model.host(root) === BPMN.Collaboration);
 }
 
 /** The participants whose pool holds the element: outward to its process, then every participant naming it. */
@@ -215,7 +216,7 @@ function messagePartnersOf(model: StudyModel, element: Element): Element[] {
     }
     const other = model.get((outgoing ? target : source) ?? undefined);
     const into = structure ? typed : untyped;
-    for (const participant of !other ? [] : model.host(other) === 'bpmn:Participant' ? [other] : poolsOf(model, other)) {
+    for (const participant of !other ? [] : model.host(other) === BPMN.Participant ? [other] : poolsOf(model, other)) {
       if (!into.includes(participant)) into.push(participant);
     }
   }

@@ -24,7 +24,7 @@ import { DRAWER_HEIGHT } from '@modeler/views/styles';
 /** What the storyboard offers a session with steps of no length: a length for each, to change from there. */
 const TYPICAL = 'PT5M';
 
-const BOOKENDS = [BPMN.StartEvent, BPMN.EndEvent, 'bpmn:Gateway'];
+const BOOKENDS = [BPMN.StartEvent, BPMN.EndEvent, BPMN.Gateway];
 
 export function Storyboard() {
   const modeler = useModeler();

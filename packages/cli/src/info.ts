@@ -1,3 +1,4 @@
+import { BPMN } from '@core/constants';
 import { protocolDigest } from '@core/document';
 import { documentationOf, isElement, type Element, type Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
@@ -36,7 +37,7 @@ export async function info(input: string, metamodel: Metamodel): Promise<StudyIn
     }
   };
   // Every pool's process, or the one process a study of one pool is.
-  const processes = model.study.roots.filter((element) => model.host(element) === 'bpmn:Process');
+  const processes = model.study.roots.filter((element) => model.host(element) === BPMN.Process);
   for (const process of processes.length > 0 ? processes : [root]) count(process);
 
   const { image } = source;

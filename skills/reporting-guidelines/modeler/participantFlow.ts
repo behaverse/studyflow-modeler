@@ -15,6 +15,7 @@
  *   intervention and is followed up all the same;
  * - a count is how often a token reached the element or followed the flow (`state._meta.reached`), 0 before any run.
  */
+import { BPMN } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { resolvePlaceholdersIn, resolveStateIn } from '@core/model/state';
 import { sentenceCase, withoutCount } from '@skills/reporting-guidelines/modeler/svg';
@@ -70,9 +71,9 @@ const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? va
 
 const definitionsOf = (element: Element): string[] => listIn(element.eventDefinitions).filter(isElement).map((definition) => definition.type);
 
-const isTimer = (element: Element): boolean => definitionsOf(element).includes('bpmn:TimerEventDefinition');
+const isTimer = (element: Element): boolean => definitionsOf(element).includes(BPMN.TimerEventDefinition);
 
-const isErrorEnd = (element: Element): boolean => definitionsOf(element).includes('bpmn:ErrorEventDefinition');
+const isErrorEnd = (element: Element): boolean => definitionsOf(element).includes(BPMN.ErrorEventDefinition);
 
 function schemaTypeOf(model: StudyModel, element: Element) {
   return model.metamodel.catalog.getType(model.extensionType(element));
@@ -133,11 +134,11 @@ class Graph {
     const add = (map: Map<string, string[]>, from: string, to: string): void => { map.set(from, [...(map.get(from) ?? []), to]); };
     for (const item of listIn(container.flowElements).filter(isElement)) {
       if (typeof item.id !== 'string') continue;
-      if (model.isA(item, 'bpmn:SequenceFlow')) {
+      if (model.isA(item, BPMN.SequenceFlow)) {
         const source = idOf(item.sourceRef);
         const target = idOf(item.targetRef);
         if (source && target) this.flows.push({ id: item.id, element: item, source, target });
-      } else if (model.isA(item, 'bpmn:FlowNode')) this.nodes.set(item.id, item);
+      } else if (model.isA(item, BPMN.FlowNode)) this.nodes.set(item.id, item);
     }
     for (const { source, target } of this.flows) {
       add(this.forward, source, target);
@@ -145,7 +146,7 @@ class Graph {
       add(this.back, target, source);
     }
     for (const [id, node] of this.nodes) {
-      const host = model.isA(node, 'bpmn:BoundaryEvent') ? idOf(node.attachedToRef) : null;
+      const host = model.isA(node, BPMN.BoundaryEvent) ? idOf(node.attachedToRef) : null;
       if (!host) continue;
       add(this.forward, host, id);
       add(this.back, id, host);
@@ -226,7 +227,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
   const flowsOut = (id: string): Flow[] => graph.flows.filter((flow) => flow.source === id);
   /** The end events a token at `id` can come to. */
   const endsFrom = (id: string): Element[] => [...graph.reach(id)].map((node) => graph.nodes.get(node))
-    .filter((node): node is Element => !!node && model.isA(node, 'bpmn:EndEvent'));
+    .filter((node): node is Element => !!node && model.isA(node, BPMN.EndEvent));
   /** Why a participant left through `event`: the name of its one flow out, else its own, else, when its path goes
    * nowhere but out, of the end it leads to. */
   const reasonAt = (event: Element, out: boolean): string => {
@@ -247,7 +248,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
         ? screeningReason(model, source)
         : nameOf(model, flow.element) || nameOf(model, graph.nodes.get(flow.target)) || UNSAID;
       excluded.push({ id, reason, n: reached(model, id), attrition: 'excluded' });
-    } else if (graph.nodes.has(id) && model.isA(item, 'bpmn:BoundaryEvent') && !before.has(id) && before.has(idOf(item.attachedToRef) ?? '')) {
+    } else if (graph.nodes.has(id) && model.isA(item, BPMN.BoundaryEvent) && !before.has(id) && before.has(idOf(item.attachedToRef) ?? '')) {
       excluded.push({ id, reason: reasonAt(item, true), n: reached(model, id), attrition: 'excluded' });
     }
   }
@@ -258,7 +259,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
   const isExitEnd = (node: Element): boolean => isErrorEnd(node) || stated(model, node) !== undefined;
   const completions = new Set([...normal].filter((id) => {
     const node = graph.nodes.get(id);
-    return !!node && model.isA(node, 'bpmn:EndEvent') && !isExitEnd(node);
+    return !!node && model.isA(node, BPMN.EndEvent) && !isExitEnd(node);
   }));
   const completes = (id: string): boolean => [...graph.reach(id)].some((node) => completions.has(node));
 
@@ -276,7 +277,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
   for (const item of listIn(container.flowElements).filter(isElement)) {
     const id = item.id;
     if (typeof id !== 'string') continue;
-    if (graph.nodes.has(id) && model.isA(item, 'bpmn:BoundaryEvent')) {
+    if (graph.nodes.has(id) && model.isA(item, BPMN.BoundaryEvent)) {
       const host = idOf(item.attachedToRef) ?? '';
       const exits = exitsOf(region(host));
       if (!exits || (stated(model, item) === undefined && completes(id))) continue;
@@ -288,7 +289,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
     }
     const flow = graph.flows.find((candidate) => candidate.id === id);
     const target = flow ? graph.nodes.get(flow.target) : undefined;
-    if (!flow || !target || !normal.has(flow.source) || !model.isA(target, 'bpmn:EndEvent') || !isExitEnd(target)) continue;
+    if (!flow || !target || !normal.has(flow.source) || !model.isA(target, BPMN.EndEvent) || !isExitEnd(target)) continue;
     const exits = exitsOf(flow.source === at ? { arm: armFlows.indexOf(flow) } : region(flow.source));
     if (!exits) continue;
     exits.push({ id, reason: nameOf(model, flow.element) || nameOf(model, target) || UNSAID, n: reached(model, id), attrition: stated(model, target) ?? 'discontinued' });
@@ -296,7 +297,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
   }
 
   // Who received the arm's intervention: who started its first activity, less those turned away from it.
-  const isActivity = (node: Element | undefined): boolean => !!node && (model.isA(node, 'bpmn:Activity') || model.isA(node, 'bpmn:ChoreographyActivity'));
+  const isActivity = (node: Element | undefined): boolean => !!node && (model.isA(node, BPMN.Activity) || model.isA(node, BPMN.ChoreographyActivity));
   armFlows.forEach((flow, index) => {
     const own = [...graph.reach(flow.target, true)].filter((id) => armsAt(id).length === 1);
     const first = own.find((id) => isActivity(graph.nodes.get(id)));
@@ -314,7 +315,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
   }
 
   const allocated = reached(model, at);
-  const starts = [...before].map((id) => graph.nodes.get(id)).filter((node): node is Element => !!node && model.isA(node, 'bpmn:StartEvent'));
+  const starts = [...before].map((id) => graph.nodes.get(id)).filter((node): node is Element => !!node && model.isA(node, BPMN.StartEvent));
   const entered = starts.length > 0
     ? starts.reduce((sum, start) => sum + reached(model, start.id!), 0)
     : allocated + excluded.reduce((sum, exit) => sum + exit.n, 0);
