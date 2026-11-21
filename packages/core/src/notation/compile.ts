@@ -269,13 +269,13 @@ class Compiler {
     for (const [kind, refs] of [['superClass', raw.superClass], ['extends', raw.extends]] as const) {
       for (const ref of refs ?? []) {
         if (typeof ref !== 'string') {
-          this.warn(prefix, toLocalName(qualified) ?? qualified, `non-string ${kind} ref ${JSON.stringify(ref)}`);
+          this.warn(prefix, toLocalName(qualified), `non-string ${kind} ref ${JSON.stringify(ref)}`);
           continue;
         }
         if (!isSchemaSuperRef(ref)) continue;
         const resolved = this.resolveRef(ref, prefix);
         if (!resolved) {
-          this.warn(prefix, toLocalName(qualified) ?? qualified, `unresolved ${kind} ref '${ref}'`);
+          this.warn(prefix, toLocalName(qualified), `unresolved ${kind} ref '${ref}'`);
           continue;
         }
         if (seen.has(resolved.qualified)) continue;
@@ -303,7 +303,7 @@ class Compiler {
       }
       for (const ref of raw.superClass ?? []) {
         if (typeof ref !== 'string' || !ref.startsWith('bpmn:')) continue;
-        if (NON_BPMN_SUPER_CLASSES.has(toLocalName(ref) ?? ref)) continue;
+        if (NON_BPMN_SUPER_CLASSES.has(toLocalName(ref))) continue;
         return this.checkedBpmnRef(qualified, ref, 'superClass');
       }
     }
@@ -360,9 +360,8 @@ class Compiler {
 
   private compileAttribute(prefix: string, raw: SchemaPropertyModel): AttributeSpec {
     // An explicitly prefixed property (`bpmn:loopCondition`) keeps that namespace, which is how a redefine stays a `bpmn` element on the wire.
-    const sep = raw.name.indexOf(':');
-    const nsPrefix = sep > 0 ? raw.name.slice(0, sep) : prefix;
-    const nsLocal = sep > 0 ? raw.name.slice(sep + 1) : raw.name;
+    const { prefix: own, localName: nsLocal } = splitQName(raw.name);
+    const nsPrefix = own || prefix;
     const ns: NsInfo = { name: `${nsPrefix}:${nsLocal}`, prefix: nsPrefix, localName: nsLocal };
     const type = this.qualifyTypeRef(raw.type ?? 'String', prefix);
     const override = raw.redefines ?? raw.replaces;
@@ -424,7 +423,7 @@ class Compiler {
     const { localName } = splitQName(ref);
     const candidates = ref.includes(':')
       ? [ref]
-      : [`${ownerPrefix}:${ref}`, ...Object.keys(this.rawSchemas).map((p) => `${p}:${localName ?? ref}`)];
+      : [`${ownerPrefix}:${ref}`, ...Object.keys(this.rawSchemas).map((p) => `${p}:${localName}`)];
 
     const matches = [...new Set(candidates)].filter((candidate) => this.rawByName.has(candidate));
     if (matches.length > 1) {
@@ -438,7 +437,7 @@ class Compiler {
   private checkedBpmnRef(qualified: string, ref: string, where: string): string | null {
     if (ref in BPMN_ANCESTORS) return ref;
     const { prefix, localName } = splitQName(qualified);
-    this.warn(prefix ?? qualified, localName ?? qualified,
+    this.warn(prefix ?? qualified, localName,
       `${where} names unknown BPMN type '${ref}'; the type will not be creatable`);
     return null;
   }

@@ -37,7 +37,7 @@ function parseMapping(text: unknown): Mapping | undefined {
 }
 
 export function isYamlValueProperty(prop: any): boolean {
-  return !prop.isBody && toLocalName(valueTypeOf(prop)) === 'YAMLString';
+  return !prop.isBody && toLocalName(valueTypeOf(prop) ?? '') === 'YAMLString';
 }
 
 export function qualifiesAsInlineValue(node: Mapping): boolean {

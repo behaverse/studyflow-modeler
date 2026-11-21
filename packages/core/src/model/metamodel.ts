@@ -9,6 +9,7 @@
  * takes its place. So the file a study is written as keeps the order the BPMN XML has always had.
  */
 
+import { splitQName } from '@core/naming';
 import type { TypeCatalog } from '@core/notation/query';
 
 /** A name in a package's namespace: `bpmn:Task`, its prefix `bpmn`, its local name `Task`. */
@@ -81,11 +82,11 @@ export type Descriptor = {
 /** The types every package may use without declaring them. */
 export const BUILTIN_TYPES = new Set(['String', 'Boolean', 'Integer', 'Real', 'Element']);
 
+/** A name as a package writes it, under `defaultPrefix` where it has no prefix of its own. */
 export function parseName(name: string, defaultPrefix?: string): Ns {
-  const parts = name.split(/:/);
-  if (parts.length > 2) throw new Error(`expected <prefix:localName> or <localName>, got ${name}`);
-  const [prefix, localName] = parts.length === 1 ? [defaultPrefix, name] : parts;
-  return { name: `${prefix ? `${prefix}:` : ''}${localName}`, prefix: prefix ?? '', localName };
+  const { prefix = defaultPrefix ?? '', localName } = splitQName(name);
+  if (localName.includes(':')) throw new Error(`expected <prefix:localName> or <localName>, got ${name}`);
+  return { name: `${prefix ? `${prefix}:` : ''}${localName}`, prefix, localName };
 }
 
 export class Metamodel {

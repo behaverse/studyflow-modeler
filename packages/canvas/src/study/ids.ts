@@ -7,7 +7,7 @@ import type { Ids } from '@core/model/items.ts';
 
 /** `'bpmn:UserTask'` → `'UserTask_'`. */
 export function prefixFor(type: string): string {
-  return `${toLocalName(type) ?? type}_`;
+  return `${toLocalName(type)}_`;
 }
 
 export class IdGenerator {

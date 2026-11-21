@@ -53,7 +53,7 @@ function words(...parts: (string | undefined)[]): string {
 
 /** A type's local name as one word and as words: `UserTask` is found by "usertask" and by "user task". */
 function typeWords(type: string): string {
-  const local = toLocalName(type) ?? type;
+  const local = toLocalName(type);
   return `${local} ${humanizeLabel(local)}`;
 }
 

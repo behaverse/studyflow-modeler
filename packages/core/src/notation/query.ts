@@ -16,7 +16,7 @@ export const NON_BPMN_SUPER_CLASSES: ReadonlySet<string> = new Set([...MODDLE_BU
 
 export function isSchemaSuperRef(ref: unknown): ref is string {
   if (typeof ref !== 'string' || ref.startsWith('bpmn:') || ref in BPMN_ANCESTORS) return false;
-  return !NON_BPMN_SUPER_CLASSES.has(toLocalName(ref) ?? ref);
+  return !NON_BPMN_SUPER_CLASSES.has(toLocalName(ref));
 }
 
 export class TypeCatalog {

@@ -1,5 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { firstSentence } from '@core/naming';
+import { firstSentence, splitQName, toLocalName, toPrefix } from '@core/naming';
+
+test('a qualified name splits at its first colon; one without a colon has no prefix and is its own local name', () => {
+  const CASES: [name: string, prefix: string | undefined, localName: string][] = [
+    ['bpmn:Task', 'bpmn', 'Task'],
+    ['Task', undefined, 'Task'],
+    ['', undefined, ''],
+    [':Task', '', 'Task'],
+    ['urn:x:Task', 'urn', 'x:Task'],
+  ];
+  for (const [name, prefix, localName] of CASES) {
+    expect(splitQName(name), JSON.stringify(name)).toEqual({ prefix, localName });
+    expect(toPrefix(name), JSON.stringify(name)).toBe(prefix ?? '');
+    expect(toLocalName(name), JSON.stringify(name)).toBe(localName);
+  }
+});
 
 /** The one-line blurb a settings row or a gallery card shows. */
 

@@ -21,7 +21,7 @@ function turtleId(id: string): string {
 }
 
 function turtleClass(type: string | undefined, fallback: string): string {
-  return `core:${toLocalName(type) || fallback}`;
+  return `core:${(type && toLocalName(type)) || fallback}`;
 }
 
 function escape(s: string): string {

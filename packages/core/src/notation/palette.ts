@@ -46,7 +46,7 @@ export function isImageIcon(icon: string): boolean {
 const STRIPPABLE_SUFFIXES = ['Gateway', 'Event'];
 
 export function trimBpmnSuffix(typeName: string, bpmnType: string): string {
-  const bpmnLocal = toLocalName(bpmnType) ?? bpmnType;
+  const bpmnLocal = toLocalName(bpmnType);
   for (const suffix of STRIPPABLE_SUFFIXES) {
     if (!bpmnLocal.endsWith(suffix)) continue;
     if (typeName === suffix) continue;

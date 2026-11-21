@@ -11,7 +11,7 @@ export function resolveDisplayName(model: StudyModel, element: Element): string 
   if (typeof name === 'string' && name.trim()) return name;
 
   const type = getTypeName(model, element);
-  if (type.includes(':')) return toLocalName(type) ?? type;
+  if (type.includes(':')) return toLocalName(type);
   return type || 'Unknown';
 }
 
