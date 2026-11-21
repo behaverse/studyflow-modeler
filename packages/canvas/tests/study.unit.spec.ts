@@ -1195,7 +1195,9 @@ test('an MCP client drives a study through its tools: listed as JSON, called wit
 });
 
 test('typing into one field is one undo step: a set per keystroke, an edit naming its run', () => {
-  const study = open();
+  // The study tells the time by the clock it is handed: this one moves when the spec says.
+  let now = 0;
+  const study = Study.of(studyModel(YAML), { clock: () => now });
   const before = study.get('Task_1')?.name;
   for (const name of ['S', 'Sc', 'Scr', 'Screen']) study.set({ id: 'Task_1', attribute: 'name', value: name });
   study.set({ id: 'Task_1', attribute: 'documentation', value: 'first' });
@@ -1208,6 +1210,12 @@ test('typing into one field is one undo step: a set per keystroke, an edit namin
   study.revise('Task_1', (task) => { task.name = 'c'; });
   study.undo();
   expect(study.get('Task_1')?.name, 'an edit naming no run is a step of its own').toBe('ab');
+
+  study.set({ id: 'Task_1', attribute: 'name', value: 'Screen' });
+  now += 60_000;
+  study.set({ id: 'Task_1', attribute: 'name', value: 'Screening' });
+  study.undo();
+  expect(study.get('Task_1')?.name, 'the same field, typed into again after a pause, is a step of its own').toBe('Screen');
 });
 
 test('rename is the verb a label edit writes through: one edit, undone as one', () => {

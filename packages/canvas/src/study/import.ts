@@ -26,6 +26,8 @@ import { labelHeightFor, nodeLabelBox } from '@canvas/study/text.ts';
 
 export interface ImportOptions {
   onWarning?: (message: string) => void;
+  /** The time, in ms, a study's undo history tells whether an edit carries on a run by: the machine's where none is given. */
+  clock?: () => number;
 }
 
 /** A box as a drawing spells it: `x y w h`, or a mapping of the four. */

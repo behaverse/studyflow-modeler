@@ -71,7 +71,7 @@ Where the page animates (a browser, and no ask for reduced motion: `view/motion.
 - Paint order is `zRankOf` (`study/tree.ts`).
 - A view's scope is its own state, not the scene's. An edge docks on what its own plane shows (`planeOf`), whatever a view is drilled into.
 - A move takes a shape's contents, its boundary events and its pinned caption along. A route still as the router would draw it is drawn afresh as its ends move; a route bent by hand keeps its bends, re-docked at the moving end.
-- Undo is the study's. After each commit it keeps the document as its `.studyflow.yaml` tree, in JSON (unless that is what it already holds); `undo()` and `redo()` read one back as a new scene, and each view draws it afresh, keeping its scope, camera and selection by id. A load starts the history over. A run of arrow-key nudges of one selection is one step.
+- Undo is the study's. After each commit it keeps the document as its `.studyflow.yaml` tree, in JSON (unless that is what it already holds); `undo()` and `redo()` read one back as a new scene, and each view draws it afresh, keeping its scope, camera and selection by id. A load starts the history over. A run of arrow-key nudges of one selection is one step, as long as each comes within a second of the last by the study's clock: the `clock` it was opened with (`Study.open(text, { metamodel, clock })`), the machine's where none was given.
 
 ## Tests
 

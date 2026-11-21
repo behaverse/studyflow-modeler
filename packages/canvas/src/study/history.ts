@@ -7,10 +7,11 @@ const RUN_WINDOW_MS = 1000;
 /**
  * A study's undo history: the document after each edit, oldest first, and the one the study holds. Edits made under
  * one run key (`runAs`), each within `RUN_WINDOW_MS` of the last, are one step: a run of arrow-key nudges, a field
- * being typed into.
+ * being typed into. It tells the time by `clock`, in ms, which the study hands it.
  */
 export class History<Snapshot> {
   private snapshots: Snapshot[];
+  private readonly clock: () => number;
   private current = 0;
   /** The run the edit under way belongs to, and the run the last edit did, with when it was made. */
   private runKey?: string;
@@ -18,8 +19,9 @@ export class History<Snapshot> {
   /** Whether the edit under way joins the step the study holds rather than making one (`amend`). */
   private amending = false;
 
-  constructor(first: Snapshot) {
+  constructor(first: Snapshot, clock: () => number) {
     this.snapshots = [first];
+    this.clock = clock;
   }
 
   /** The document the study holds. */
@@ -47,7 +49,7 @@ export class History<Snapshot> {
    * one's run takes the place of its step, so the run undoes as one.
    */
   record(snapshot: Snapshot): void {
-    const now = Date.now();
+    const now = this.clock();
     const carriesOn = this.runKey !== undefined && this.run?.key === this.runKey && now - this.run.at <= RUN_WINDOW_MS;
     if (snapshot !== this.now) {
       if (this.amending || (carriesOn && this.current > 0)) this.snapshots[this.current] = snapshot;

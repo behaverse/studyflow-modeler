@@ -9,6 +9,7 @@ import { categoryOf, isDataShape, isExpandable } from '@core/document/outline.ts
 import { isPastedImage, pastedImageAttributes, pastedImageId, pastedImageIds, withoutPastedImages } from '@core/model/pastedImages.ts';
 import { dataUrlToBytes, isPng, pngSize, pngToDataUrl } from '@core/document/png.ts';
 import { eventDefinitionTypeOf } from '@core/element/index.ts';
+import { MACHINE } from '@core/engine/machine.ts';
 import { isElement, StudyModel, type Element, type Value } from '@core/model/index.ts';
 import { participantKinds, setBandsIn, type BandChange } from '@core/model/choreography.ts';
 import { setItemSubjectIn, setMessageItemIn, type Ids } from '@core/model/items.ts';
@@ -169,7 +170,7 @@ export class Study {
     this.options = options;
     this.read(model, 0);
     // As read: a drawing drafted for an undrawn study is part of it from the start.
-    this.history = new History(snapshotOf(model));
+    this.history = new History(snapshotOf(model), options.clock ?? MACHINE.clock);
   }
 
   /** A study of `text`, a `.studyflow.yaml` or BPMN XML file. */

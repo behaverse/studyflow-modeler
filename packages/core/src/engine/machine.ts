@@ -3,6 +3,7 @@ import type { Host } from '@core/engine/host';
 /**
  * The machine's own time and chance, the one place the engine names them: a walk reads no clock and draws no number its
  * host did not hand it. A host that keeps none of its own spreads this into itself (`{ ...MACHINE, claim, perform, … }`).
+ * The canvas names neither: a study opened with no clock tells the time by this one.
  */
 export const MACHINE: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'> = {
   clock: () => Date.now(),
