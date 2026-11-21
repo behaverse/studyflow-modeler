@@ -3,6 +3,7 @@
  * appends to `parent` and returns the primary outline element.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { extensionTypeOf, heldAttribute } from '@core/model/index.ts';
 import { categoryOf, dataObjectFold, dataStoreRim, PARTICIPANT_BAND } from '@core/document/outline.ts';
 import { isElement, type Element } from '@core/model/index.ts';
@@ -23,11 +24,11 @@ export function activityMarkers(catalog: TypeCatalog, node: SceneNode): string[]
   if (typeof checklist === 'string' && checklist.trim()) markers.push('checklist');
   if (isDataOperation(catalog, extensionTypeOf(element), heldAttribute(element, 'implementation'))) markers.push('function');
   if (isCollapsed(node)) markers.push('subprocess');
-  if (node.type === 'bpmn:AdHocSubProcess') markers.push('adhoc');
+  if (node.type === BPMN.AdHocSubProcess) markers.push('adhoc');
   if (element.isForCompensation === true) markers.push('compensation');
   const loop = element.loopCharacteristics;
   if (isElement(loop)) {
-    markers.push(loop.type !== 'bpmn:MultiInstanceLoopCharacteristics' ? 'loop' : loop.isSequential === true ? 'sequential' : 'parallel');
+    markers.push(loop.type !== BPMN.MultiInstanceLoopCharacteristics ? 'loop' : loop.isSequential === true ? 'sequential' : 'parallel');
   }
   return markers;
 }

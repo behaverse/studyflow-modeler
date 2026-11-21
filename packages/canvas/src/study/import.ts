@@ -5,6 +5,7 @@
  * nearest drawn node it sits in. A further diagram's drawing (`study.diagram`) is left as the study holds it.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION, isDataAssociationType } from '@core/element/index.ts';
 import type { Drawing, Element, StudyModel, Value } from '@core/model/index.ts';
 import { isFiniteNumber, textToBox, textToPoints } from '@core/model/spelling.ts';
@@ -27,8 +28,8 @@ export interface ImportOptions {
   onWarning?: (message: string) => void;
 }
 
-const PARTICIPANT_TYPE = 'bpmn:Participant';
-const LANE_TYPE = 'bpmn:Lane';
+const PARTICIPANT_TYPE = BPMN.Participant;
+const LANE_TYPE = BPMN.Lane;
 
 /** A box as a drawing spells it: `x y w h`, or a mapping of the four. */
 export function boxOf(value: Value | undefined): Partial<Bounds> | undefined {
@@ -90,7 +91,7 @@ export function importStudy(model: StudyModel, options: ImportOptions = {}): Sce
     else children.push(element);
   }
 
-  const root = model.primaryRoot() ?? { type: 'bpmn:Process', id: 'root' };
+  const root = model.primaryRoot() ?? { type: BPMN.Process, id: 'root' };
   const rootElement: RootElement = {
     id: root.id ?? 'root',
     type: model.host(root),

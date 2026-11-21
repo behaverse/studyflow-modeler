@@ -3,6 +3,7 @@
  * aside (and code that names it following), then laid out inside the shape the template drops as.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { PLACEHOLDER } from '@core/model/state.ts';
 import { StudyModel, isElement, type Element, type Value } from '@core/model/index.ts';
 import { renameIds } from '@core/model/root.ts';
@@ -47,7 +48,7 @@ export function buildTemplate(template: Template, model: StudyModel, ids: Pick<I
   const fragment = new StudyModel(readStudy(structuredClone({ definitions: {}, elements: template.elements }) as never, model.metamodel, () => {}), model.metamodel);
   renameClashes(fragment, model, ids);
   const root = fragment.study.roots[0];
-  const isPool = fragment.host(root) === 'bpmn:Participant';
+  const isPool = fragment.host(root) === BPMN.Participant;
   const holder = isPool ? refOf(fragment, root, 'processRef') : root;
   const children = listOf(holder, 'flowElements');
   // The layout files each element as it places it; a pool takes its process from the layout, only its flow from the template.
@@ -55,7 +56,7 @@ export function buildTemplate(template: Template, model: StudyModel, ids: Pick<I
   else if (children.length > 0) root.flowElements = [];
   for (const child of children) fragment.unfile(child);
 
-  const isFlow = (element: Element): boolean => fragment.isA(element, 'bpmn:SequenceFlow');
+  const isFlow = (element: Element): boolean => fragment.isA(element, BPMN.SequenceFlow);
   const { layout } = fragment.study;
   const boundsOf = (element: Element): Bounds => {
     const box = element.id ? boxOf(layout[element.id]?.bounds) : undefined;
@@ -103,7 +104,7 @@ export function layOutTemplate(mutator: Mutator, rules: Rules, container: SceneN
 
 /** Participants hold their flow inline (no drilldown), so grow the pool around the template's bounding box; returns the shift that moves the nodes into it. */
 function fitParticipant(mutator: Mutator, pool: SceneNode, boxes: Bounds[]): { x: number; y: number } {
-  if (pool.type !== 'bpmn:Participant' || boxes.length === 0) return { x: 0, y: 0 };
+  if (pool.type !== BPMN.Participant || boxes.length === 0) return { x: 0, y: 0 };
 
   const minX = Math.min(...boxes.map((box) => box.x));
   const minY = Math.min(...boxes.map((box) => box.y));
@@ -131,7 +132,7 @@ function renameInCode(model: StudyModel, element: Element, renamed: Map<string, 
     if (key === 'type' || key === 'id' || value === undefined) continue;
     const property = model.propertyAt(element, key);
     if (property?.isReference) continue;
-    const expression = !!property && model.metamodel.has(property.type) && model.metamodel.isA(property.type, 'bpmn:Expression');
+    const expression = !!property && model.metamodel.has(property.type) && model.metamodel.isA(property.type, BPMN.Expression);
     if (typeof value === 'string') element[key] = expression ? inExpression(value) : inPlaceholders(value);
     else if (isElement(value) && expression && typeof value.body === 'string') value.body = inExpression(value.body);
     else if (Array.isArray(value) && value.every((item) => typeof item === 'string')) element[key] = (value as string[]).map(inPlaceholders) as Value[];

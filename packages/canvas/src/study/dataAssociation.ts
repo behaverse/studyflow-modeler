@@ -33,6 +33,7 @@
 import { IdGenerator } from '@canvas/study/ids.ts';
 import { addRef, dropRef, idsIn, listOf, mint, nameOf, setRef } from '@canvas/study/elements.ts';
 import type { SceneNode } from '@canvas/study/scene.ts';
+import { BPMN } from '@core/constants.ts';
 import { isDataShape } from '@core/document/outline.ts';
 import { associationPropertyFor, type DataAssociationDirection } from '@core/element/index.ts';
 import { isElement, type Element, type StudyModel } from '@core/model/index.ts';
@@ -122,7 +123,7 @@ export function pruneDataAssociation(model: StudyModel, association: Element, ac
 
   const declarations = [...idsIn(association.targetRef), ...idsIn(association.sourceRef)]
     .map((id) => model.get(id))
-    .filter((ref): ref is Element => !!ref && (ref.type === 'bpmn:DataInput' || ref.type === 'bpmn:DataOutput'));
+    .filter((ref): ref is Element => !!ref && (ref.type === BPMN.DataInput || ref.type === BPMN.DataOutput));
 
   for (const declaration of declarations) {
     if (isStillDeclared(activity, declaration, association)) continue;
@@ -180,7 +181,7 @@ function idSlug(name: string): string {
  */
 function mintDataInput(model: StudyModel, io: Element, activity: Element, data: Element, ids: IdGenerator): Element {
   const name = nameOf(data) || data.id || 'input';
-  const dataInput = mint('bpmn:DataInput', { id: uniqueId(ids, `${activityId(activity)}_in_${idSlug(name)}`), name });
+  const dataInput = mint(BPMN.DataInput, { id: uniqueId(ids, `${activityId(activity)}_in_${idSlug(name)}`), name });
   model.file(dataInput, io, 'dataInputs');
   addRef(setOf(model, io, 'inputSets', activity, ids), 'dataInputRefs', dataInput);
   return dataInput;
@@ -197,7 +198,7 @@ function mintDataOutput(model: StudyModel, io: Element, activity: Element, ids: 
     addRef(setOf(model, io, 'outputSets', activity, ids), 'dataOutputRefs', existing);
     return existing;
   }
-  const dataOutput = mint('bpmn:DataOutput', { id: uniqueId(ids, `${activityId(activity)}_result`), name: 'result' });
+  const dataOutput = mint(BPMN.DataOutput, { id: uniqueId(ids, `${activityId(activity)}_result`), name: 'result' });
   model.file(dataOutput, io, 'dataOutputs');
   addRef(setOf(model, io, 'outputSets', activity, ids), 'dataOutputRefs', dataOutput);
   return dataOutput;
@@ -208,7 +209,7 @@ function setOf(model: StudyModel, io: Element, property: 'inputSets' | 'outputSe
   const existing = listOf(io, property)[0];
   if (existing) return existing;
   const suffix = property === 'inputSets' ? 'inputSet' : 'outputSet';
-  const created = mint(property === 'inputSets' ? 'bpmn:InputSet' : 'bpmn:OutputSet', { id: uniqueId(ids, `${activityId(activity)}_${suffix}`) });
+  const created = mint(property === 'inputSets' ? BPMN.InputSet : BPMN.OutputSet, { id: uniqueId(ids, `${activityId(activity)}_${suffix}`) });
   model.file(created, io, property);
   return created;
 }

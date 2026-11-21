@@ -6,6 +6,7 @@
 
 import { formatFont } from '@canvas/study/font.ts';
 import type { Scene, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
+import { BPMN } from '@core/constants.ts';
 import { isExpandable } from '@core/document/outline.ts';
 import type { Drawing, Value } from '@core/model/index.ts';
 import { boxToText, pointsToText } from '@core/model/spelling.ts';
@@ -48,7 +49,7 @@ export function drawingOf(scene: Scene, element: SceneNode | SceneEdge): Drawing
   const drawing: Record<string, Value> = {};
   if (element.kind === 'node') {
     drawing.bounds = boxToText(element);
-    if (element.isExpanded !== undefined && (isExpandable(element.type) || element.type === 'bpmn:Participant')) drawing.isExpanded = element.isExpanded;
+    if (element.isExpanded !== undefined && (isExpandable(element.type) || element.type === BPMN.Participant)) drawing.isExpanded = element.isExpanded;
     if (element.isMarkerVisible !== undefined) drawing.isMarkerVisible = element.isMarkerVisible;
     if (element.fill) drawing.fill = element.fill;
   } else {

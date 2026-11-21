@@ -4,6 +4,7 @@
  * mints it.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { categoryOf, isExpandable, type NodeCategory } from '@core/document/outline.ts';
 import { getDefaults } from '@core/element/index.ts';
 import type { Element, StudyModel, Value } from '@core/model/index.ts';
@@ -58,7 +59,7 @@ const DEFAULT_SIZES: Readonly<Record<NodeCategory, { width: number; height: numb
 
 export function defaultSizeFor(type: string, isExpanded?: boolean): { width: number; height: number } {
   if (isExpanded && isExpandable(type)) return { ...EXPANDED_SIZE };
-  if (type === 'bpmn:Lane') return { width: 600, height: 120 };
+  if (type === BPMN.Lane) return { width: 600, height: 120 };
   return { ...DEFAULT_SIZES[categoryOf(type)] };
 }
 

@@ -3,15 +3,16 @@
  * the schema types extending them, and the templates its schemas offer.
  */
 
+import { BPMN } from '@core/constants.ts';
 import type { TypeCatalog } from '@core/notation/index.ts';
 
 /** The BPMN types a study adds as shapes: what `add`, `append` and `replace` take as `type`. */
 export const SHAPE_TYPES = [
-  'bpmn:StartEvent', 'bpmn:IntermediateCatchEvent', 'bpmn:IntermediateThrowEvent', 'bpmn:BoundaryEvent', 'bpmn:EndEvent',
-  'bpmn:Task', 'bpmn:UserTask', 'bpmn:ManualTask', 'bpmn:ServiceTask', 'bpmn:ScriptTask', 'bpmn:BusinessRuleTask',
-  'bpmn:SendTask', 'bpmn:ReceiveTask', 'bpmn:CallActivity', 'bpmn:SubProcess', 'bpmn:ChoreographyTask',
-  'bpmn:ExclusiveGateway', 'bpmn:ParallelGateway', 'bpmn:InclusiveGateway', 'bpmn:ComplexGateway', 'bpmn:EventBasedGateway',
-  'bpmn:DataObjectReference', 'bpmn:DataStoreReference', 'bpmn:Group', 'bpmn:TextAnnotation', 'bpmn:Participant',
+  BPMN.StartEvent, BPMN.IntermediateCatchEvent, BPMN.IntermediateThrowEvent, BPMN.BoundaryEvent, BPMN.EndEvent,
+  BPMN.Task, BPMN.UserTask, BPMN.ManualTask, BPMN.ServiceTask, BPMN.ScriptTask, BPMN.BusinessRuleTask,
+  BPMN.SendTask, BPMN.ReceiveTask, BPMN.CallActivity, BPMN.SubProcess, BPMN.ChoreographyTask,
+  BPMN.ExclusiveGateway, BPMN.ParallelGateway, BPMN.InclusiveGateway, BPMN.ComplexGateway, BPMN.EventBasedGateway,
+  BPMN.DataObjectReference, BPMN.DataStoreReference, BPMN.Group, BPMN.TextAnnotation, BPMN.Participant,
 ] as const;
 
 /** A shape to make: its `type`, and the schema type extending it as `extension`, as `add` takes them; the words aside, an argument for `add`. */

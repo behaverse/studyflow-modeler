@@ -5,6 +5,7 @@
  * a message flow reaches it. Pure with respect to the commit: the mutator records what it adds and removes.
  */
 
+import { BPMN } from '@core/constants.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
 
 import { idsIn, listOf } from '@canvas/study/elements.ts';
@@ -17,7 +18,7 @@ import { boundsOf } from '@canvas/study/tree.ts';
 /** The actors the study declares that depict no process: what a band names, what a person or a runner plays. */
 export function blackBoxesOf(model: StudyModel): Element[] {
   return model.study.roots
-    .filter((root) => model.host(root) === 'bpmn:Collaboration')
+    .filter((root) => model.host(root) === BPMN.Collaboration)
     .flatMap((root) => listOf(root, 'participants'))
     .filter((actor) => typeof actor.id === 'string' && !actor.processRef);
 }
@@ -30,15 +31,15 @@ export function drawActors(mutator: Mutator, scene: Scene): SceneNode[] {
   const undrawn = blackBoxesOf(scene.model).filter((actor) => !scene.elementsById.has(actor.id!));
   if (undrawn.length === 0) return [];
   const added: SceneNode[] = [];
-  if (scene.model.host(scene.root) === 'bpmn:Process') added.push(mutator.addShape({ type: 'bpmn:Participant', bounds: flowBounds(scene) }));
-  for (const actor of undrawn) added.push(mutator.addShape({ type: 'bpmn:Participant', element: actor, bounds: collapsedPoolBelow(scene), isExpanded: false }));
+  if (scene.model.host(scene.root) === BPMN.Process) added.push(mutator.addShape({ type: BPMN.Participant, bounds: flowBounds(scene) }));
+  for (const actor of undrawn) added.push(mutator.addShape({ type: BPMN.Participant, element: actor, bounds: collapsedPoolBelow(scene), isExpanded: false }));
   return added;
 }
 
 /** The box the study's flow is drawn in, for the pool that takes it over: round what the top level draws, a pool's size at least. */
 function flowBounds(scene: Scene): Bounds {
-  const size = defaultSizeFor('bpmn:Participant');
-  const drawn = scene.rootElement.children.filter((child): child is Drawable => child.kind !== 'label' && !(child.kind === 'node' && child.type === 'bpmn:Participant'));
+  const size = defaultSizeFor(BPMN.Participant);
+  const drawn = scene.rootElement.children.filter((child): child is Drawable => child.kind !== 'label' && !(child.kind === 'node' && child.type === BPMN.Participant));
   const hull = boundsOf(drawn);
   return hull ? { ...hull, width: Math.max(hull.width, size.width), height: Math.max(hull.height, size.height) } : { x: 100, y: 100, ...size };
 }
@@ -48,7 +49,7 @@ export function namedActors(scene: Scene): Set<string> {
   const { model } = scene;
   const named = new Set<string>();
   for (const element of model.all()) {
-    if (model.host(element) === 'bpmn:ChoreographyTask') for (const id of idsIn(element.participantRef)) named.add(id);
+    if (model.host(element) === BPMN.ChoreographyTask) for (const id of idsIn(element.participantRef)) named.add(id);
   }
   return named;
 }
@@ -62,7 +63,7 @@ export function retireActors(mutator: Mutator, scene: Scene, were: Iterable<stri
   const gone: SceneNode[] = [];
   for (const id of were) {
     const node = scene.elementsById.get(id);
-    if (node?.kind !== 'node' || node.type !== 'bpmn:Participant' || named.has(id)) continue;
+    if (node?.kind !== 'node' || node.type !== BPMN.Participant || named.has(id)) continue;
     if (node.element.processRef || node.children.length > 0 || node.incoming.length + node.outgoing.length > 0) continue;
     gone.push(node);
   }

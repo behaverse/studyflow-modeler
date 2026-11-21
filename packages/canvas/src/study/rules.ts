@@ -4,6 +4,7 @@
  * then plain structural BPMN sense.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { extensionTypeOf } from '@core/model/index.ts';
 import { isDataShape } from '@core/document/outline.ts';
 import { bpmnFamilyOf, isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
@@ -34,19 +35,19 @@ export interface Size {
 }
 
 export const CONNECTION = {
-  sequenceFlow: 'bpmn:SequenceFlow',
-  messageFlow: 'bpmn:MessageFlow',
-  association: 'bpmn:Association',
-  dataInputAssociation: 'bpmn:DataInputAssociation',
-  dataOutputAssociation: 'bpmn:DataOutputAssociation',
+  sequenceFlow: BPMN.SequenceFlow,
+  messageFlow: BPMN.MessageFlow,
+  association: BPMN.Association,
+  dataInputAssociation: BPMN.DataInputAssociation,
+  dataOutputAssociation: BPMN.DataOutputAssociation,
 } as const;
 
 function isArtifact(type: string): boolean {
-  return isBpmnSubtypeOf(type, 'bpmn:Artifact');
+  return isBpmnSubtypeOf(type, BPMN.Artifact);
 }
 
 function isFlowContainer(type: string): boolean {
-  return type === 'bpmn:Process' || type === 'bpmn:Participant' || type === 'bpmn:Lane' || isBpmnSubtypeOf(type, 'bpmn:SubProcess');
+  return type === BPMN.Process || type === BPMN.Participant || type === BPMN.Lane || isBpmnSubtypeOf(type, BPMN.SubProcess);
 }
 
 function bpmnTypeOf(element: RuleElement | undefined, catalog?: TypeCatalog): string {
@@ -66,13 +67,13 @@ const MAX_DEPTH = 64;
 
 /** `target` as a drop by id sees it: a sub-process drawn shut is open to one; a pool drawn shut, a black box, is not. */
 export function openForDrop<T extends RuleElement>(target: T | undefined): T | undefined {
-  return target?.isExpanded === false && bpmnTypeOf(target) !== 'bpmn:Participant' ? { ...target, isExpanded: true } : target;
+  return target?.isExpanded === false && bpmnTypeOf(target) !== BPMN.Participant ? { ...target, isExpanded: true } : target;
 }
 
 function participantOf(element: RuleElement | undefined): RuleElement | undefined {
   let current = element;
   for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    if (bpmnTypeOf(current) === 'bpmn:Participant') return current;
+    if (bpmnTypeOf(current) === BPMN.Participant) return current;
     current = current.parent;
   }
   return undefined;
@@ -83,7 +84,7 @@ function ruleContainerOf(element: RuleElement | undefined): RuleElement | undefi
   let current = element?.parent;
   for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
     const type = bpmnTypeOf(current);
-    if (type !== 'bpmn:Lane' && type !== 'bpmn:Group') return current;
+    if (type !== BPMN.Lane && type !== BPMN.Group) return current;
     current = current.parent;
   }
   return undefined;
@@ -93,7 +94,7 @@ function ruleContainerOf(element: RuleElement | undefined): RuleElement | undefi
 export function containerFor(parent: RuleElement | undefined): RuleElement | undefined {
   let current = parent;
   for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    if (bpmnTypeOf(current) !== 'bpmn:Group') return current;
+    if (bpmnTypeOf(current) !== BPMN.Group) return current;
     current = current.parent;
   }
   return undefined;
@@ -101,7 +102,7 @@ export function containerFor(parent: RuleElement | undefined): RuleElement | und
 
 /** The shapes that change container with `shape` when it moves: itself, and for a lane the shapes in it and in the lanes inside it. */
 function carriedBy(shape: RuleElement): RuleElement[] {
-  if (bpmnTypeOf(shape) !== 'bpmn:Lane') return [shape];
+  if (bpmnTypeOf(shape) !== BPMN.Lane) return [shape];
   return [shape, ...(shape.children ?? []).flatMap((child) => carriedBy(child as RuleElement))];
 }
 
@@ -115,15 +116,15 @@ function dropContainerOf(target: RuleElement | undefined): RuleElement | undefin
   let current = target;
   for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
     const type = bpmnTypeOf(current);
-    if (type === 'bpmn:Process' || type === 'bpmn:Collaboration') return undefined;
-    if (type !== 'bpmn:Lane' && type !== 'bpmn:Group') return current;
+    if (type === BPMN.Process || type === BPMN.Collaboration) return undefined;
+    if (type !== BPMN.Lane && type !== BPMN.Group) return current;
     current = current.parent;
   }
   return undefined;
 }
 
 const RESIZABLE_ANCESTORS: readonly string[] = [
-  'bpmn:Activity', 'bpmn:ChoreographyActivity', 'bpmn:Participant', 'bpmn:Lane', 'bpmn:Group', 'bpmn:TextAnnotation',
+  BPMN.Activity, BPMN.ChoreographyActivity, BPMN.Participant, BPMN.Lane, BPMN.Group, BPMN.TextAnnotation,
 ];
 
 function isResizable(type: string): boolean {
@@ -133,13 +134,13 @@ function isResizable(type: string): boolean {
 const FALLBACK_MIN_SIZE: Size = { width: 20, height: 20 };
 
 const MIN_SIZES: ReadonlyArray<readonly [string, Size]> = [
-  ['bpmn:Participant', { width: 300, height: 60 }],
-  ['bpmn:Lane', { width: 300, height: 60 }],
-  ['bpmn:TextAnnotation', { width: 50, height: 30 }],
-  ['bpmn:Group', { width: 60, height: 40 }],
+  [BPMN.Participant, { width: 300, height: 60 }],
+  [BPMN.Lane, { width: 300, height: 60 }],
+  [BPMN.TextAnnotation, { width: 50, height: 30 }],
+  [BPMN.Group, { width: 60, height: 40 }],
   // A glyph's height, 24 and its margins, with its name beside it (`render/labels.ts`); a choreography task's bands above and below.
-  ['bpmn:ChoreographyActivity', { width: 60, height: 70 }],
-  ['bpmn:Activity', { width: 60, height: 30 }],
+  [BPMN.ChoreographyActivity, { width: 60, height: 70 }],
+  [BPMN.Activity, { width: 60, height: 30 }],
 ];
 
 function minSizeFor(type: string): Size {
@@ -150,40 +151,40 @@ function minSizeFor(type: string): Size {
 /** May a `shapeType` live inside a `containerType`? `'attach'` is the boundary-event answer. */
 function canContain(shapeType: string, containerType: string): boolean | 'attach' {
   if (!shapeType || !containerType) return false;
-  if (isBpmnSubtypeOf(shapeType, 'bpmn:BoundaryEvent')) {
-    return isBpmnSubtypeOf(containerType, 'bpmn:Activity') ? 'attach' : false;
+  if (isBpmnSubtypeOf(shapeType, BPMN.BoundaryEvent)) {
+    return isBpmnSubtypeOf(containerType, BPMN.Activity) ? 'attach' : false;
   }
-  if (containerType === 'bpmn:Collaboration') return shapeType === 'bpmn:Participant' || isArtifact(shapeType);
+  if (containerType === BPMN.Collaboration) return shapeType === BPMN.Participant || isArtifact(shapeType);
   if (isFlowContainer(containerType)) {
-    if (shapeType === 'bpmn:Participant') return false;
+    if (shapeType === BPMN.Participant) return false;
     // BPMN puts lane sets on any FlowElementsContainer, so an expanded sub-process may be divided too.
-    if (shapeType === 'bpmn:Lane') return containerType !== 'bpmn:Process';
-    return isBpmnSubtypeOf(shapeType, 'bpmn:FlowNode') || isDataShape(shapeType) || isArtifact(shapeType);
+    if (shapeType === BPMN.Lane) return containerType !== BPMN.Process;
+    return isBpmnSubtypeOf(shapeType, BPMN.FlowNode) || isDataShape(shapeType) || isArtifact(shapeType);
   }
   return false;
 }
 
 /** A choreography task drawn in a pool (a cognitive task) exchanges messages with the other pool's steps. */
 function isMessageSource(type: string): boolean {
-  return type === 'bpmn:Participant' || isBpmnSubtypeOf(type, 'bpmn:Activity') || isBpmnSubtypeOf(type, 'bpmn:ThrowEvent')
-    || isBpmnSubtypeOf(type, 'bpmn:ChoreographyTask');
+  return type === BPMN.Participant || isBpmnSubtypeOf(type, BPMN.Activity) || isBpmnSubtypeOf(type, BPMN.ThrowEvent)
+    || isBpmnSubtypeOf(type, BPMN.ChoreographyTask);
 }
 
 function isMessageTarget(type: string): boolean {
-  return type === 'bpmn:Participant' || isBpmnSubtypeOf(type, 'bpmn:Activity') || isBpmnSubtypeOf(type, 'bpmn:CatchEvent')
-    || isBpmnSubtypeOf(type, 'bpmn:ChoreographyTask');
+  return type === BPMN.Participant || isBpmnSubtypeOf(type, BPMN.Activity) || isBpmnSubtypeOf(type, BPMN.CatchEvent)
+    || isBpmnSubtypeOf(type, BPMN.ChoreographyTask);
 }
 
 /** Owns `dataInputAssociations`. */
 function isDataSink(type: string): boolean {
-  return isBpmnSubtypeOf(type, 'bpmn:Activity') || isBpmnSubtypeOf(type, 'bpmn:ThrowEvent')
-    || isBpmnSubtypeOf(type, 'bpmn:ChoreographyTask');
+  return isBpmnSubtypeOf(type, BPMN.Activity) || isBpmnSubtypeOf(type, BPMN.ThrowEvent)
+    || isBpmnSubtypeOf(type, BPMN.ChoreographyTask);
 }
 
 /** Owns `dataOutputAssociations`; a choreography task does too, through `studyflow:ChoreographyData`. */
 function isDataSource(type: string): boolean {
-  return isBpmnSubtypeOf(type, 'bpmn:Activity') || isBpmnSubtypeOf(type, 'bpmn:CatchEvent')
-    || isBpmnSubtypeOf(type, 'bpmn:ChoreographyTask');
+  return isBpmnSubtypeOf(type, BPMN.Activity) || isBpmnSubtypeOf(type, BPMN.CatchEvent)
+    || isBpmnSubtypeOf(type, BPMN.ChoreographyTask);
 }
 
 /** The structural verdict on a pair, and the connection type to mint. */
@@ -208,10 +209,10 @@ function structuralConnection(
   if (sourcePool && targetPool && sourcePool !== targetPool) {
     return isMessageSource(sourceType) && isMessageTarget(targetType) ? { type: CONNECTION.messageFlow } : false;
   }
-  if (!isBpmnSubtypeOf(sourceType, 'bpmn:FlowNode') || !isBpmnSubtypeOf(targetType, 'bpmn:FlowNode')) return false;
-  if (isBpmnSubtypeOf(sourceType, 'bpmn:EndEvent')) return false;
-  if (isBpmnSubtypeOf(targetType, 'bpmn:StartEvent')) return false;
-  if (isBpmnSubtypeOf(targetType, 'bpmn:BoundaryEvent')) return false;
+  if (!isBpmnSubtypeOf(sourceType, BPMN.FlowNode) || !isBpmnSubtypeOf(targetType, BPMN.FlowNode)) return false;
+  if (isBpmnSubtypeOf(sourceType, BPMN.EndEvent)) return false;
+  if (isBpmnSubtypeOf(targetType, BPMN.StartEvent)) return false;
+  if (isBpmnSubtypeOf(targetType, BPMN.BoundaryEvent)) return false;
   if (ruleContainerOf(source) !== ruleContainerOf(target)) return false;
   return { type: CONNECTION.sequenceFlow };
 }
@@ -308,16 +309,16 @@ export class Rules {
     if (!shape) return false;
     const container = containerFor(parent);
     if (container && container === shape) return false;
-    const containerType = container ? bpmnTypeOf(container, this.catalog) : 'bpmn:Process';
-    if (container && isBpmnSubtypeOf(containerType, 'bpmn:SubProcess') && container.isExpanded === false) return false;
+    const containerType = container ? bpmnTypeOf(container, this.catalog) : BPMN.Process;
+    if (container && isBpmnSubtypeOf(containerType, BPMN.SubProcess) && container.isExpanded === false) return false;
     // A pool drawn closed is BPMN's black box: it holds no flow until it is drawn open.
-    if (container && containerType === 'bpmn:Participant' && container.isExpanded === false) return false;
+    if (container && containerType === BPMN.Participant && container.isExpanded === false) return false;
     const shapeType = bpmnTypeOf(shape, this.catalog);
-    if (shapeType === 'bpmn:Participant' && containerType === 'bpmn:Process' && container !== undefined && container === options.root) {
+    if (shapeType === BPMN.Participant && containerType === BPMN.Process && container !== undefined && container === options.root) {
       return true;
     }
     // A lane divides a process: a pool that depicts none has nothing to divide (a step dropped in gives it one).
-    if (shapeType === 'bpmn:Lane' && containerType === 'bpmn:Participant' && !container?.element?.processRef) return false;
+    if (shapeType === BPMN.Lane && containerType === BPMN.Participant && !container?.element?.processRef) return false;
     return canContain(shapeType, containerType);
   }
 
@@ -325,7 +326,7 @@ export class Rules {
   canAppend(source: RuleElement | undefined): boolean {
     if (!source) return false;
     const type = bpmnTypeOf(source, this.catalog);
-    return isBpmnSubtypeOf(type, 'bpmn:FlowNode') && !isBpmnSubtypeOf(type, 'bpmn:EndEvent');
+    return isBpmnSubtypeOf(type, BPMN.FlowNode) && !isBpmnSubtypeOf(type, BPMN.EndEvent);
   }
 
   /** May any edge start here? Wider than `canAppend`: data shapes, artifacts, message sources. */
@@ -352,16 +353,16 @@ export class Rules {
    * across families rewires what an in-place swap cannot carry. */
   canReplace(shape: RuleElement | undefined, targetType?: string): boolean {
     if (!shape) return false;
-    const replaceable = (candidate: string): boolean => isBpmnSubtypeOf(candidate, 'bpmn:FlowNode') || isArtifact(candidate);
+    const replaceable = (candidate: string): boolean => isBpmnSubtypeOf(candidate, BPMN.FlowNode) || isArtifact(candidate);
     const type = bpmnTypeOf(shape, this.catalog);
     if (!type || !replaceable(type)) return false;
-    if (isBpmnSubtypeOf(type, 'bpmn:BoundaryEvent')) return false;
+    if (isBpmnSubtypeOf(type, BPMN.BoundaryEvent)) return false;
     if ((shape.children?.length ?? 0) > 0) return false;
     if (!targetType) return true;
-    if (!replaceable(targetType) || isBpmnSubtypeOf(targetType, 'bpmn:BoundaryEvent')) return false;
+    if (!replaceable(targetType) || isBpmnSubtypeOf(targetType, BPMN.BoundaryEvent)) return false;
     if (bpmnFamilyOf(targetType) !== bpmnFamilyOf(type)) return false;
     const container = containerFor(shape.parent);
-    const containerType = container ? bpmnTypeOf(container, this.catalog) : 'bpmn:Process';
+    const containerType = container ? bpmnTypeOf(container, this.catalog) : BPMN.Process;
     return canContain(targetType, containerType) === true;
   }
 }

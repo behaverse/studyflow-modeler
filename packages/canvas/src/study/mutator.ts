@@ -6,6 +6,7 @@
  * commit (`study/di.ts`).
  */
 
+import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import { isElement, type Element, type StudyModel } from '@core/model/index.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
@@ -85,19 +86,19 @@ function flowContainerOf(scene: Scene, parent: SceneNode | undefined): FlowConta
   let lane: Element | undefined;
   let node = containerFor(parent) as SceneNode | undefined;
   const guard = new Set<SceneNode>();
-  while (node && node.type === 'bpmn:Lane' && !guard.has(node)) {
+  while (node && node.type === BPMN.Lane && !guard.has(node)) {
     guard.add(node);
     lane ??= node.element;
     node = containerFor(node.parent) as SceneNode | undefined;
   }
   let owner = node ? node.element : scene.root;
-  if (node?.type === 'bpmn:Participant') owner = refOf(scene.model, node.element, 'processRef') ?? owner;
+  if (node?.type === BPMN.Participant) owner = refOf(scene.model, node.element, 'processRef') ?? owner;
   return lane ? { owner, lane } : { owner };
 }
 
 function containmentPropertyFor(type: string): 'participants' | 'artifacts' | 'flowElements' {
-  if (type === 'bpmn:Participant') return 'participants';
-  if (isBpmnSubtypeOf(type, 'bpmn:Artifact')) return 'artifacts';
+  if (type === BPMN.Participant) return 'participants';
+  if (isBpmnSubtypeOf(type, BPMN.Artifact)) return 'artifacts';
   return 'flowElements';
 }
 
@@ -120,9 +121,9 @@ function participantBoundsAround(dropped: Bounds, contents: readonly SceneElemen
 function collaborationOf(scene: Scene, ...ends: (SceneNode | SceneEdge)[]): Element | undefined {
   for (const end of ends) {
     let node: SceneNode | undefined = end.kind === 'node' ? end : undefined;
-    while (node && node.type !== 'bpmn:Participant') node = node.parent;
+    while (node && node.type !== BPMN.Participant) node = node.parent;
     const owner = node && scene.model.parentOf(node.element);
-    if (owner && scene.model.host(owner) === 'bpmn:Collaboration') return owner;
+    if (owner && scene.model.host(owner) === BPMN.Collaboration) return owner;
   }
   return undefined;
 }
@@ -134,7 +135,7 @@ function flowHolderOf(scene: Scene, source: SceneNode | SceneEdge | undefined, t
 
 /** Take `element` off every lane that lists it but those `kept`: a step is listed by the lane it is drawn in alone. */
 function unlist(model: StudyModel, element: Element, kept: ReadonlySet<Element> = new Set()): void {
-  for (const lane of model.all()) if (model.host(lane) === 'bpmn:Lane' && !kept.has(lane)) dropRef(lane, 'flowNodeRef', element);
+  for (const lane of model.all()) if (model.host(lane) === BPMN.Lane && !kept.has(lane)) dropRef(lane, 'flowNodeRef', element);
 }
 
 /** Whether `element` sees `data`: what holds the data holds it, or holds a container around it. */
@@ -146,8 +147,8 @@ function sees(model: StudyModel, element: Element, data: Element): boolean {
 
 /** The shapes a lane holds, in it and in the lanes inside it; none for any other shape. */
 function laneContentsOf(node: SceneNode): SceneNode[] {
-  if (node.type !== 'bpmn:Lane') return [];
-  return node.children.flatMap((child) => (child.kind !== 'node' ? [] : child.type === 'bpmn:Lane' ? laneContentsOf(child) : [child]));
+  if (node.type !== BPMN.Lane) return [];
+  return node.children.flatMap((child) => (child.kind !== 'node' ? [] : child.type === BPMN.Lane ? laneContentsOf(child) : [child]));
 }
 
 /** Shift the docking waypoints of every edge on `node` by `(dx, dy)`. */
@@ -365,7 +366,7 @@ export class Mutator {
    * Incident and crossing edges re-dock to the new outline.
    */
   setExpanded(node: SceneNode, expanded: boolean): { changed: SceneElement[]; contents: SceneElement[] } {
-    if (node.type === 'bpmn:Participant') return this.setPoolExpanded(node, expanded);
+    if (node.type === BPMN.Participant) return this.setPoolExpanded(node, expanded);
     if (!isExpandable(node.type) || (node.isExpanded !== false) === expanded) return { changed: [], contents: [] };
     node.isExpanded = expanded;
     const contents = contentsOf(node);
@@ -405,7 +406,7 @@ export class Mutator {
     node.isExpanded = expanded;
     if (expanded) this.processOf(node.element);
     else this.releaseEmptyProcess(node.element);
-    const size = defaultSizeFor('bpmn:Participant');
+    const size = defaultSizeFor(BPMN.Participant);
     const bounds = expanded
       ? { x: node.x, y: node.y, width: Math.max(node.width, size.width), height: size.height }
       : { x: node.x, y: node.y, width: node.width, height: COLLAPSED_POOL_HEIGHT };
@@ -422,7 +423,7 @@ export class Mutator {
     if (!process || process === this.scene.root) return;
     if (['flowElements', 'laneSets', 'artifacts', 'properties'].some((key) => listOf(process, key).length > 0)) return;
     delete pool.processRef;
-    const depicted = [...model.all()].some((other) => model.host(other) === 'bpmn:Participant' && idsIn(other.processRef)[0] === process.id);
+    const depicted = [...model.all()].some((other) => model.host(other) === BPMN.Participant && idsIn(other.processRef)[0] === process.id);
     if (!depicted) model.unfile(process);
   }
 
@@ -521,14 +522,14 @@ export class Mutator {
       const holder = scene.model.unfile(element)?.parent;
       unlist(scene.model, element);
       this.fileElement(element, node.type, to);
-      if (to.lane && isBpmnSubtypeOf(node.type, 'bpmn:FlowNode')) addRef(to.lane, 'flowNodeRef', element);
+      if (to.lane && isBpmnSubtypeOf(node.type, BPMN.FlowNode)) addRef(to.lane, 'flowNodeRef', element);
       // A lane set left empty goes, as on a deletion (study/remove.ts).
-      if (holder && scene.model.host(holder) === 'bpmn:LaneSet' && listOf(holder, 'lanes').length === 0) scene.model.unfile(holder);
+      if (holder && scene.model.host(holder) === BPMN.LaneSet && listOf(holder, 'lanes').length === 0) scene.model.unfile(holder);
       unlinkFromTree(scene, node);
       linkIntoTree(scene, node, parent);
       changed.push(node);
       // A lane takes the shapes in it, and in the lanes inside it, along: listed by those lanes alone, and filed where it goes.
-      const lanes = new Set(withDescendants([node]).filter((inner) => inner.type === 'bpmn:Lane').map((inner) => inner.element));
+      const lanes = new Set(withDescendants([node]).filter((inner) => inner.type === BPMN.Lane).map((inner) => inner.element));
       for (const content of laneContentsOf(node)) {
         unlist(scene.model, content.element, lanes);
         if (to.owner === from.owner) continue;
@@ -540,7 +541,7 @@ export class Mutator {
     if (changed.length === 0) return [];
     // Data moved, in a shape that moves or by itself, names a data object it sees where it lands.
     const moved = withDescendants(changed.filter((el): el is SceneNode => el.kind === 'node'));
-    this.carryData(moved.filter((node) => node.type === 'bpmn:DataObjectReference').map((node) => node.element));
+    this.carryData(moved.filter((node) => node.type === BPMN.DataObjectReference).map((node) => node.element));
 
     // An edge is drawn in the container both ends share, else at the root; a sequence flow or an association is
     // filed where connecting its ends would file it, so one between two lanes of a pool stays in the pool's process.
@@ -549,7 +550,7 @@ export class Mutator {
     for (const edge of edges) {
       const next = edge.source && edge.source.parent === edge.target?.parent ? edge.source.parent : undefined;
       // A message flow stays in the collaboration, a data association on its activity.
-      const holder = edge.type === 'bpmn:SequenceFlow' || edge.type === 'bpmn:Association' ? flowHolderOf(scene, edge.source, edge.target) : undefined;
+      const holder = edge.type === BPMN.SequenceFlow || edge.type === BPMN.Association ? flowHolderOf(scene, edge.source, edge.target) : undefined;
       const refile = !!holder && scene.model.parentOf(edge.element) !== holder;
       const relink = (edge.parent ?? undefined) !== next;
       if (!refile && !relink) continue;
@@ -586,7 +587,7 @@ export class Mutator {
         model.file(data, holder, 'flowElements');
         continue;
       }
-      const own = mint('bpmn:DataObject', { id: this.ids.next('bpmn:DataObject') });
+      const own = mint(BPMN.DataObject, { id: this.ids.next(BPMN.DataObject) });
       for (const key of ['name', 'itemSubjectRef', 'isCollection']) if (data[key] !== undefined) own[key] = data[key];
       model.file(own, holder, 'flowElements');
       for (const reference of moved) setRef(model, reference, 'dataObjectRef', own);
@@ -615,7 +616,7 @@ export class Mutator {
     if (spec.attachTo) setRef(scene.model, element, 'attachedToRef', spec.attachTo.element);
 
     // The first pool dropped on a process root promotes the root to a collaboration.
-    const promotion = type === 'bpmn:Participant' && !parentNode
+    const promotion = type === BPMN.Participant && !parentNode
       ? this.promoteRootToCollaboration(element, spec.bounds)
       : undefined;
     const bounds = promotion?.bounds ?? spec.bounds;
@@ -623,7 +624,7 @@ export class Mutator {
     // An element the study files already (an actor a band declared) stays where it is; a pool drawn closed depicts no process.
     const { owner, lane } = this.holderFor(parentNode);
     if (!scene.model.holderOf(element)) this.fileElement(element, type, { owner, lane }, spec.isExpanded === false);
-    if (lane && isBpmnSubtypeOf(type, 'bpmn:FlowNode')) addRef(lane, 'flowNodeRef', element);
+    if (lane && isBpmnSubtypeOf(type, BPMN.FlowNode)) addRef(lane, 'flowNodeRef', element);
 
     const node: SceneNode = {
       id,
@@ -685,7 +686,7 @@ export class Mutator {
       if (isDataAssociationType(element.type)) continue;
       fragment.model.unfile(element.element);
       model.file(element.element, owner, containmentPropertyFor(element.type));
-      if (lane && element.kind === 'node' && isBpmnSubtypeOf(element.type, 'bpmn:FlowNode')) addRef(lane, 'flowNodeRef', element.element);
+      if (lane && element.kind === 'node' && isBpmnSubtypeOf(element.type, BPMN.FlowNode)) addRef(lane, 'flowNodeRef', element.element);
     }
     for (const root of [...fragment.model.study.roots]) {
       if (root === fragment.root) continue;
@@ -713,7 +714,7 @@ export class Mutator {
       setRef(model, element, 'sourceRef', spec.source.element);
       setRef(model, element, 'targetRef', spec.target.element);
       // A flow's ends say it is one of theirs once it is filed; a list either keeps of its own goes stale.
-      if (isBpmnSubtypeOf(type, 'bpmn:SequenceFlow')) {
+      if (isBpmnSubtypeOf(type, BPMN.SequenceFlow)) {
         delete spec.source.element.outgoing;
         delete spec.target.element.incoming;
       }
@@ -742,7 +743,7 @@ export class Mutator {
   /** Move one or both ends of `edge`, rewriting the references; `waypoints` replaces the route. */
   reconnect(edge: SceneEdge, ends: ReconnectEnds, waypoints?: Point[]): SceneElement[] {
     const changed: SceneElement[] = [edge];
-    const isSequenceFlow = isBpmnSubtypeOf(edge.type, 'bpmn:SequenceFlow');
+    const isSequenceFlow = isBpmnSubtypeOf(edge.type, BPMN.SequenceFlow);
     // A data association's references are its wiring on the activity, not its two drawn ends.
     const isDataAssociation = isDataAssociationType(edge.type);
     const track = (node: SceneNode | undefined): void => {
@@ -803,11 +804,11 @@ export class Mutator {
 
   private fileElement(element: Element, type: string, { owner, lane }: FlowContainer, blackBox = false): void {
     const { model } = this.scene;
-    if (type === 'bpmn:Lane') {
+    if (type === BPMN.Lane) {
       model.file(element, this.laneSetIn(lane ?? owner), 'lanes');
       return;
     }
-    if (type === 'bpmn:Participant' && !blackBox) this.processOf(element);
+    if (type === BPMN.Participant && !blackBox) this.processOf(element);
     model.file(element, owner, containmentPropertyFor(type));
   }
 
@@ -816,7 +817,7 @@ export class Mutator {
     const { model } = this.scene;
     const depicted = refOf(model, pool, 'processRef');
     if (depicted) return depicted;
-    const process = mint('bpmn:Process', { id: this.ids.next('bpmn:Process'), isExecutable: false });
+    const process = mint(BPMN.Process, { id: this.ids.next(BPMN.Process), isExecutable: false });
     model.file(process, undefined);
     setRef(model, pool, 'processRef', process);
     return process;
@@ -825,7 +826,7 @@ export class Mutator {
   /** Where a shape dropped on `parent` is filed ({@link flowContainerOf}): a pool that depicts no process is given one to hold it. */
   private holderFor(parent: SceneNode | undefined): FlowContainer {
     const container = flowContainerOf(this.scene, parent);
-    if (this.scene.model.host(container.owner) !== 'bpmn:Participant') return container;
+    if (this.scene.model.host(container.owner) !== BPMN.Participant) return container;
     return { ...container, owner: this.processOf(container.owner) };
   }
 
@@ -840,24 +841,24 @@ export class Mutator {
     const scene = this.scene;
     const { model } = scene;
     const process = scene.root;
-    if (model.host(process) !== 'bpmn:Process') return undefined;
-    const held = model.study.roots.find((root) => model.host(root) === 'bpmn:Collaboration');
-    const collaboration = held ?? mint('bpmn:Collaboration');
+    if (model.host(process) !== BPMN.Process) return undefined;
+    const held = model.study.roots.find((root) => model.host(root) === BPMN.Collaboration);
+    const collaboration = held ?? mint(BPMN.Collaboration);
     if (!held) model.file(collaboration, undefined);
     // The pool names the process by the id it has once the collaboration takes the study's.
     changeRoot(scene, process, collaboration, this.ids);
     setRef(model, participant, 'processRef', process);
-    const adopt = scene.children.filter((child): child is Drawable => child.kind !== 'label' && !(child.kind === 'node' && child.type === 'bpmn:Participant'));
+    const adopt = scene.children.filter((child): child is Drawable => child.kind !== 'label' && !(child.kind === 'node' && child.type === BPMN.Participant));
     return { bounds: participantBoundsAround(dropped, adopt), adopt };
   }
 
   /** The lane set a lane dropped on `holder` joins: a lane's own (the new one divides it), else the process's first; made when there is none. */
   private laneSetIn(holder: Element): Element {
     const { model } = this.scene;
-    const divided = model.host(holder) === 'bpmn:Lane';
+    const divided = model.host(holder) === BPMN.Lane;
     const existing = divided ? holder.childLaneSet : listOf(holder, 'laneSets')[0];
     if (isElement(existing)) return existing;
-    const laneSet = mint('bpmn:LaneSet', { id: this.ids.next('bpmn:LaneSet') });
+    const laneSet = mint(BPMN.LaneSet, { id: this.ids.next(BPMN.LaneSet) });
     if (divided) {
       holder.childLaneSet = laneSet;
       model.indexUnder(laneSet, { parent: holder, key: 'childLaneSet' });
@@ -869,7 +870,7 @@ export class Mutator {
 
   private fileConnection(element: Element, type: string, source: SceneNode | SceneEdge, target: SceneNode): void {
     const { model } = this.scene;
-    if (isBpmnSubtypeOf(type, 'bpmn:MessageFlow')) {
+    if (isBpmnSubtypeOf(type, BPMN.MessageFlow)) {
       const collaboration = collaborationOf(this.scene, source, target);
       if (collaboration) {
         model.file(element, collaboration, 'messageFlows');

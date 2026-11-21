@@ -332,10 +332,10 @@ export class Study {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
     const { model } = this;
-    if (model.host(found.element) !== 'bpmn:ChoreographyTask') return refused(`'${id}' is no choreography task: it has no bands`);
+    if (model.host(found.element) !== BPMN.ChoreographyTask) return refused(`'${id}' is no choreography task: it has no bands`);
     for (const band of [change.top, change.bottom]) {
       const named = band && 'participant' in band ? model.get(band.participant) : undefined;
-      if (band && 'participant' in band && (!named || model.host(named) !== 'bpmn:Participant')) return refused(`no participant '${band.participant}'`);
+      if (band && 'participant' in band && (!named || model.host(named) !== BPMN.Participant)) return refused(`no participant '${band.participant}'`);
     }
     const kinds = new Set(participantKinds(model.metamodel.catalog).map((kind) => kind.id));
     for (const kind of Object.values(change.kinds ?? {})) {
@@ -352,7 +352,7 @@ export class Study {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
     const { model } = this;
-    const carries = model.host(found.element) === 'bpmn:MessageFlow';
+    const carries = model.host(found.element) === BPMN.MessageFlow;
     if (!carries && !model.property(found.element, 'itemSubjectRef')) {
       return refused(`'${id}' is no message flow, property or data object: it holds no item`);
     }
@@ -386,7 +386,7 @@ export class Study {
     // A value BPMN keeps as an element or a reference is written as the file spells it, and cleared by taking it out;
     // text kept in an element of its own (an expression, the documentation) is written in place, as it is typed.
     const held = [element[local]].flat()[0];
-    const text = typeof held === 'string' || (isElement(held) && (model.isA(held, 'bpmn:Expression') || model.isA(held, 'bpmn:Documentation')));
+    const text = typeof held === 'string' || (isElement(held) && (model.isA(held, BPMN.Expression) || model.isA(held, BPMN.Documentation)));
     const structured = !!property?.isReference || (isElement(held) && !text);
     // A list of text, numbers or literals (a study's authors, a recording's modalities) is no structure: it is written
     // in place as one of them is, in the schema entry that keeps it when the element has one.
@@ -912,8 +912,8 @@ export class Study {
     for (const element of elements) {
       const node = element.id ? scene.elementsById.get(element.id) : undefined;
       if (node && node.kind !== 'label') for (const shown of redrawn(scene, node)) drawn.add(shown);
-      else if (scene.model.host(element) === 'bpmn:Participant' && about?.kind === 'node') for (const task of tasksReferencing(scene, element, about)) drawn.add(task);
-      else if (scene.model.host(element) === 'bpmn:DataStore') for (const shown of referencesTo(scene, element)) drawn.add(shown);
+      else if (scene.model.host(element) === BPMN.Participant && about?.kind === 'node') for (const task of tasksReferencing(scene, element, about)) drawn.add(task);
+      else if (scene.model.host(element) === BPMN.DataStore) for (const shown of referencesTo(scene, element)) drawn.add(shown);
       else if (about) drawn.add(about);
     }
     if (drawn.size > 0) mutator.touch([...drawn]);
@@ -953,9 +953,9 @@ export class Study {
   private open(id: string, expanded: boolean): StudyResult {
     const { scene, mutator } = own(this);
     const node = scene.elementsById.get(id);
-    if (node?.kind !== 'node' || !(isExpandable(node.type) || node.type === 'bpmn:Participant')) return refused(`'${id}' holds no contents to ${expanded ? 'show' : 'hide'}`);
+    if (node?.kind !== 'node' || !(isExpandable(node.type) || node.type === BPMN.Participant)) return refused(`'${id}' holds no contents to ${expanded ? 'show' : 'hide'}`);
     // A pool drawn closed is a black box: one with a flow inside stays open.
-    if (node.type === 'bpmn:Participant' && !expanded && node.children.some((child) => child.kind === 'node')) return refused(`'${id}' holds a flow: a pool with steps stays open`);
+    if (node.type === BPMN.Participant && !expanded && node.children.some((child) => child.kind === 'node')) return refused(`'${id}' holds a flow: a pool with steps stays open`);
     return this.commit(() => {
       mutator.setExpanded(node, expanded);
     });
@@ -1107,13 +1107,13 @@ function idsOf({ added, changed, removed }: Commit): ChangedIds {
 /** The references drawn for a data store, which an unnamed one draws the name of. */
 function referencesTo(scene: Scene, store: Element): SceneNode[] {
   return [...scene.elementsById.values()].filter((element): element is SceneNode => element.kind === 'node'
-    && scene.model.host(element.element) === 'bpmn:DataStoreReference' && idsIn(element.element.dataStoreRef).includes(store.id!));
+    && scene.model.host(element.element) === BPMN.DataStoreReference && idsIn(element.element.dataStoreRef).includes(store.id!));
 }
 
 /** The drawables to redraw once `node`'s element changes: `node`, and whatever else draws it. */
 function redrawn(scene: Scene, node: Drawable): Drawable[] {
   // A participant's name is drawn on every choreography task it takes a band of.
-  if (node.kind === 'node' && node.type === 'bpmn:Participant') return tasksReferencing(scene, node.element, node);
+  if (node.kind === 'node' && node.type === BPMN.Participant) return tasksReferencing(scene, node.element, node);
   const drawn = new Set<Drawable>([node]);
   // A flow draws its source's `default` as a slash, so every flow that leaves the source redraws.
   if (node.kind === 'node' && scene.model.property(node.element, 'default')) for (const edge of node.outgoing) drawn.add(edge);

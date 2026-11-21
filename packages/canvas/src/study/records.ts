@@ -4,6 +4,7 @@
  * `study.element(id)`.
  */
 
+import { BPMN } from '@core/constants.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
 import { idsIn, nameOf } from '@canvas/study/elements.ts';
 import { isRootElement, type Bounds, type Font, type Point, type RootElement, type SceneEdge, type SceneElement, type SceneNode } from '@canvas/study/scene.ts';
@@ -79,7 +80,7 @@ export function recordOf(model: StudyModel, element: SceneElement | RootElement)
     ...placed,
     kind: 'node',
     bounds: box(element),
-    ...(isExpandable(element.type) || element.type === 'bpmn:Participant' ? { expanded: element.isExpanded !== false } : {}),
+    ...(isExpandable(element.type) || element.type === BPMN.Participant ? { expanded: element.isExpanded !== false } : {}),
     ...(host ? { attachedTo: host } : {}),
     incoming: element.incoming.map((edge) => edge.id),
     outgoing: element.outgoing.map((edge) => edge.id),

@@ -57,7 +57,7 @@ import {
 import { append, appendNew, attr, create, group, remove } from '@canvas/render/svg.ts';
 import { INK } from '@canvas/view/theme.ts';
 
-const THICK_ACTIVITY = new Set<string>([BPMN.CallActivity, 'bpmn:Transaction']);
+const THICK_ACTIVITY = new Set<string>([BPMN.CallActivity, BPMN.Transaction]);
 const EDGE_TYPES = new Set<string>([
   BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association, DATA_INPUT_ASSOCIATION, DATA_OUTPUT_ASSOCIATION,
 ]);
@@ -491,7 +491,7 @@ export class Renderer {
   private runsBeside(node: SceneNode): boolean {
     const { cancelActivity } = node.element;
     if (node.type !== BPMN.BoundaryEvent || (cancelActivity !== false && cancelActivity !== 'false')) return false;
-    return !listOf(node.element, 'eventDefinitions').some((definition) => this.model.isA(definition, 'bpmn:ErrorEventDefinition'));
+    return !listOf(node.element, 'eventDefinitions').some((definition) => this.model.isA(definition, BPMN.ErrorEventDefinition));
   }
 
   private drawEventIcons(g: SVGGElement, node: SceneNode, color: string, kind?: string): void {

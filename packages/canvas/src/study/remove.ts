@@ -4,6 +4,7 @@
  * study model and dropped from the scene.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import type { Element } from '@core/model/index.ts';
 
@@ -31,7 +32,7 @@ function attachedIndex(scene: Scene): Map<string, SceneNode[]> {
 function laneNodes(scene: Scene): SceneNode[] {
   const lanes: SceneNode[] = [];
   for (const element of scene.elementsById.values()) {
-    if (element.kind === 'node' && element.type === 'bpmn:Lane') lanes.push(element);
+    if (element.kind === 'node' && element.type === BPMN.Lane) lanes.push(element);
   }
   return lanes;
 }
@@ -124,7 +125,7 @@ export function deleteElements(scene: Scene, elements: readonly SceneElement[], 
 /** The process of the collaboration root's first pool, when the deletion takes every pool it has. */
 function processLeftByLastPool(scene: Scene, removedSet: Set<SceneElement>): Element | undefined {
   const { model } = scene;
-  if (model.host(scene.root) !== 'bpmn:Collaboration') return undefined;
+  if (model.host(scene.root) !== BPMN.Collaboration) return undefined;
   const pools = listOf(scene.root, 'participants').filter((participant) => participant.processRef);
   const isRemoved = (pool: Element): boolean => {
     const node = scene.elementsById.get(pool.id ?? '');
@@ -186,10 +187,10 @@ function detachNode(
   for (const lane of lanes) {
     if (lane !== node && dropRef(lane.element, 'flowNodeRef', element) && !removedSet.has(lane)) changed.add(lane);
   }
-  if (node.type === 'bpmn:Participant') releaseProcessRef(node, scene, removedSet);
+  if (node.type === BPMN.Participant) releaseProcessRef(node, scene, removedSet);
   const owner = model.unfile(element)?.parent;
   // A lane set left empty goes.
-  if (owner && model.host(owner) === 'bpmn:LaneSet' && listOf(owner, 'lanes').length === 0) model.unfile(owner);
+  if (owner && model.host(owner) === BPMN.LaneSet && listOf(owner, 'lanes').length === 0) model.unfile(owner);
 }
 
 /** Drop the `bpmn:Process` a deleted pool depicted, unless something still needs it. */

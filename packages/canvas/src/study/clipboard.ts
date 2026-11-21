@@ -5,7 +5,7 @@
  * mutator to graft in.
  */
 
-import { FRAME_TYPES } from '@core/constants.ts';
+import { BPMN, FRAME_TYPES } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import { StudyModel, type Element, type Value } from '@core/model/index.ts';
 import { readStudy, studyText } from '@core/model/yaml.ts';
@@ -45,12 +45,12 @@ export function copyOf(scene: Scene, ids: readonly string[]): string | undefined
   };
   top.forEach(hold);
   const flows = [...scene.elementsById.values()].filter((element): element is SceneEdge => element.kind === 'edge'
-    && !isBpmnSubtypeOf(element.type, 'bpmn:MessageFlow') && held.has(element.source!) && held.has(element.target!));
+    && !isBpmnSubtypeOf(element.type, BPMN.MessageFlow) && held.has(element.source!) && held.has(element.target!));
   // A flow inside a shape the copy holds goes with that shape; a data association with its activity.
   const topFlows = flows.filter((flow) => !(flow.parent && held.has(flow.parent)) && !isDataAssociationType(flow.type));
 
   const { model } = scene;
-  const isArtifact = (element: SceneNode | SceneEdge): boolean => isBpmnSubtypeOf(element.type, 'bpmn:Artifact');
+  const isArtifact = (element: SceneNode | SceneEdge): boolean => isBpmnSubtypeOf(element.type, BPMN.Artifact);
   // A data association to data left behind stays behind: set aside while the copy is taken.
   const taken = new Set<Element>(flows.map((flow) => flow.element));
   const aside: [Element, string, Value | undefined][] = [];
@@ -70,7 +70,7 @@ export function copyOf(scene: Scene, ids: readonly string[]): string | undefined
   }
   const kept = [...top, ...topFlows];
   const process: Element = {
-    type: 'bpmn:Process',
+    type: BPMN.Process,
     id: 'Copy',
     isExecutable: false,
     flowElements: elements.filter((_, i) => !isArtifact(kept[i])),
@@ -103,7 +103,7 @@ export function fragmentOf(yaml: string, model: StudyModel, ids: Pick<IdGenerato
   }
   renameClashes(pasted, model, ids);
   const fragment = importStudy(pasted, { onWarning: () => {} });
-  if (!isBpmnSubtypeOf(fragment.rootElement.type, 'bpmn:Process')) return 'a paste takes shapes, not pools';
+  if (!isBpmnSubtypeOf(fragment.rootElement.type, BPMN.Process)) return 'a paste takes shapes, not pools';
   if ([...fragment.elementsById.values()].some((element) => element.kind === 'node' && FRAME_TYPES.has(element.type))) return 'a paste takes shapes, not lanes';
   if (!fragment.rootElement.children.some((element) => element.kind === 'node')) return 'the document draws no shapes';
   return fragment;

@@ -22,6 +22,7 @@
  * and returns what it moved, for the caller to route the flows afresh and commit.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { centerOf, isDataShape, PARTICIPANT_BAND } from '@core/document/outline.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
@@ -85,8 +86,8 @@ interface Laid {
 export function collapsedPoolBelow(scene: Scene): Bounds {
   const top = scene.rootElement.children.filter((child) => child.kind !== 'label');
   const all = boundsOf(top);
-  const span = boundsOf(top.filter((child) => child.kind === 'node' && child.type === 'bpmn:Participant')) ?? all;
-  const { width } = defaultSizeFor('bpmn:Participant');
+  const span = boundsOf(top.filter((child) => child.kind === 'node' && child.type === BPMN.Participant)) ?? all;
+  const { width } = defaultSizeFor(BPMN.Participant);
   return {
     x: span?.x ?? 100,
     y: all ? all.y + all.height + POOL_GAP : 100,
@@ -104,7 +105,7 @@ export function layoutScene(scene: Scene, planes?: readonly SceneNode[]): SceneE
   const nodes = [...scene.elementsById.values()].filter(isNode).filter(laid);
   const before = new Map(nodes.map((node) => [node, boxOf(node)] as const));
   const top = scene.rootElement.children.filter(isNode);
-  const pools = top.filter((node) => node.type === 'bpmn:Participant').sort((a, b) => a.y - b.y);
+  const pools = top.filter((node) => node.type === BPMN.Participant).sort((a, b) => a.y - b.y);
   // Down the page: laid out across, on the shapes turned a quarter, and turned back.
   const down = pools.length === 0 && lanesOf(scene.rootElement).length === 0 && drawnDown(scene);
   const onPage = reaches(scene, nodes);
@@ -188,7 +189,7 @@ function layoutFlow(holders: readonly Container[], reach: (node: SceneNode) => R
   // A data shape stands with the steps it links to, a lane's in its lane; what no flow joins, with its holder.
   const data = holders.flatMap(dataShapes);
   const linkedData = data.filter((node) => linkedShapes(node, placed).length > 0);
-  const notes = holders.flatMap(holdings).filter((node) => node.type === 'bpmn:TextAnnotation' && node.incoming.length + node.outgoing.length === 0);
+  const notes = holders.flatMap(holdings).filter((node) => node.type === BPMN.TextAnnotation && node.incoming.length + node.outgoing.length === 0);
   const kept = [...loose, ...data.filter((node) => !linkedData.includes(node)), ...notes];
   const dataBand = (node: SceneNode): number => {
     const lane = laneBand(node);
@@ -368,8 +369,8 @@ function flowGraph(shapes: readonly SceneNode[], events: readonly SceneNode[]): 
   for (const edge of [...shapes, ...events].flatMap((node) => node.outgoing)) {
     const source = shapeOf(edge.source);
     const target = shapeOf(edge.target);
-    const sequence = isBpmnSubtypeOf(edge.type, 'bpmn:SequenceFlow');
-    if (!source || !target || source === target || (!sequence && !isBpmnSubtypeOf(edge.type, 'bpmn:MessageFlow'))) continue;
+    const sequence = isBpmnSubtypeOf(edge.type, BPMN.SequenceFlow);
+    if (!source || !target || source === target || (!sequence && !isBpmnSubtypeOf(edge.type, BPMN.MessageFlow))) continue;
     if (sequence) {
       graph.next.get(source)!.push(target);
       graph.prev.get(target)!.push(source);
@@ -529,7 +530,7 @@ function columnsOf(
 /** An end that one branch of a split runs into, and nothing else: it sits under the split, in the split's layer. */
 function isExit(node: SceneNode, flow: Flow): boolean {
   const into = flow.prev.get(node)!;
-  return isBpmnSubtypeOf(node.type, 'bpmn:EndEvent') && flow.next.get(node)!.length === 0 && into.length === 1
+  return isBpmnSubtypeOf(node.type, BPMN.EndEvent) && flow.next.get(node)!.length === 0 && into.length === 1
     && flow.next.get(into[0])!.length > 1;
 }
 
@@ -583,7 +584,7 @@ function follow(scene: Scene, nodes: readonly SceneNode[], before: ReadonlyMap<S
     const share = { x: (at.x - was.x) / was.width, y: (at.y - was.y) / was.height };
     setBox(node, { ...boxOf(node), x: host.x + share.x * host.width - node.width / 2, y: host.y + share.y * host.height - node.height / 2 });
   }
-  for (const note of nodes.filter((node) => node.type === 'bpmn:TextAnnotation')) {
+  for (const note of nodes.filter((node) => node.type === BPMN.TextAnnotation)) {
     const link = [...note.incoming, ...note.outgoing][0];
     const other = link && (link.source === note ? link.target : link.source);
     if (!other || !before.has(other)) continue;
@@ -591,12 +592,12 @@ function follow(scene: Scene, nodes: readonly SceneNode[], before: ReadonlyMap<S
     const was = before.get(note)!;
     setBox(note, { ...was, x: was.x + by.x, y: was.y + by.y });
   }
-  for (const group of nodes.filter((node) => node.type === 'bpmn:Group')) {
+  for (const group of nodes.filter((node) => node.type === BPMN.Group)) {
     const was = before.get(group)!;
     // The shapes it held: those that stood inside it, and those its category names.
     const [value] = idsIn(group.element.categoryValueRef);
     const named = (node: SceneNode): boolean => !!value && idsIn(node.element.categoryValueRef).includes(value);
-    const members = nodes.filter((node) => node.type !== 'bpmn:Group' && !isLane(node) && !isPool(node) && (inside(was, centerOf(before.get(node)!)) || named(node)));
+    const members = nodes.filter((node) => node.type !== BPMN.Group && !isLane(node) && !isPool(node) && (inside(was, centerOf(before.get(node)!)) || named(node)));
     if (members.length === 0) continue;
     // Shapes that kept their arrangement keep their group as it was drawn; else it is drawn round them afresh.
     const by = members.map((node) => delta(node, before));
@@ -726,15 +727,15 @@ function isOpenContainer(node: SceneNode): boolean {
 }
 
 function isArtifact(type: string): boolean {
-  return type === 'bpmn:TextAnnotation' || type === 'bpmn:Group';
+  return type === BPMN.TextAnnotation || type === BPMN.Group;
 }
 
 function isLane(element: SceneElement): element is SceneNode {
-  return element.kind === 'node' && element.type === 'bpmn:Lane';
+  return element.kind === 'node' && element.type === BPMN.Lane;
 }
 
 function isPool(container: Container): boolean {
-  return !isRootElement(container) && container.type === 'bpmn:Participant';
+  return !isRootElement(container) && container.type === BPMN.Participant;
 }
 
 /** A pool drawn closed, BPMN's black box: a strip for its name, nothing laid out inside. */

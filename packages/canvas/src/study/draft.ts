@@ -8,6 +8,7 @@
  * the look the study gives it.
  */
 
+import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import type { Drawing, Element, StudyModel } from '@core/model/index.ts';
 import { boxToText, pointsToText } from '@core/model/spelling.ts';
@@ -36,11 +37,11 @@ export function draftDrawing(model: StudyModel): boolean {
   // A collaboration is drawn when a pool of it holds a process; one whose pools hold none (a study's actors, a
   // choreography's participants) only declares them, and the drawing stands on the process.
   const { roots } = model.study;
-  const root = roots.find((element) => model.host(element) === 'bpmn:Collaboration' && listOf(element, 'participants').some((pool) => pool.processRef))
-    ?? roots.find((element) => model.host(element) === 'bpmn:Process');
+  const root = roots.find((element) => model.host(element) === BPMN.Collaboration && listOf(element, 'participants').some((pool) => pool.processRef))
+    ?? roots.find((element) => model.host(element) === BPMN.Process);
   if (!root) return false;
   const draft: Draft = { shapes: [], edges: [] };
-  if (model.host(root) === 'bpmn:Collaboration') {
+  if (model.host(root) === BPMN.Collaboration) {
     for (const pool of listOf(root, 'participants')) {
       draft.shapes.push(pool);
       const process = refOf(model, pool, 'processRef');
@@ -97,8 +98,8 @@ export function draftClosedContents(model: StudyModel): { planes: string[]; plac
 /** Add what `container` holds to `draft`, however deep: its flow, the data it reads and writes, its notes and lanes. */
 function drawContents(model: StudyModel, container: Element, draft: Draft): void {
   for (const element of listOf(container, 'flowElements')) {
-    if (isBpmnSubtypeOf(model.host(element), 'bpmn:SequenceFlow')) draft.edges.push(element);
-    else if (model.host(element) !== 'bpmn:DataObject') draft.shapes.push(element);
+    if (isBpmnSubtypeOf(model.host(element), BPMN.SequenceFlow)) draft.edges.push(element);
+    else if (model.host(element) !== BPMN.DataObject) draft.shapes.push(element);
     draft.edges.push(...DATA_ASSOCIATIONS.flatMap((name) => listOf(element, name)).filter((association) => isDrawnAssociation(model, association)));
     drawContents(model, element, draft);
   }
@@ -114,7 +115,7 @@ function drawContents(model: StudyModel, container: Element, draft: Draft): void
 
 /** Add `container`'s notes and groups to `draft`, and the links from its notes. */
 function drawArtifacts(model: StudyModel, container: Element, draft: Draft): void {
-  for (const artifact of listOf(container, 'artifacts')) (isBpmnSubtypeOf(model.host(artifact), 'bpmn:Association') ? draft.edges : draft.shapes).push(artifact);
+  for (const artifact of listOf(container, 'artifacts')) (isBpmnSubtypeOf(model.host(artifact), BPMN.Association) ? draft.edges : draft.shapes).push(artifact);
 }
 
 /**
@@ -123,12 +124,12 @@ function drawArtifacts(model: StudyModel, container: Element, draft: Draft): voi
  */
 function place(model: StudyModel, { shapes, edges }: Draft): void {
   const typeOf = (element: Element): string => model.host(element);
-  const boxes = new Map<Element, Bounds>(shapes.map((shape) => [shape, { x: 0, y: 0, ...(typeOf(shape) === 'bpmn:Group' ? { width: 0, height: 0 } : defaultSizeFor(typeOf(shape))) }] as const));
-  for (const link of edges.filter((edge) => typeOf(edge) === 'bpmn:Association')) {
+  const boxes = new Map<Element, Bounds>(shapes.map((shape) => [shape, { x: 0, y: 0, ...(typeOf(shape) === BPMN.Group ? { width: 0, height: 0 } : defaultSizeFor(typeOf(shape))) }] as const));
+  for (const link of edges.filter((edge) => typeOf(edge) === BPMN.Association)) {
     const [from, to] = [refOf(model, link, 'sourceRef'), refOf(model, link, 'targetRef')];
-    const [note, other] = from && typeOf(from) === 'bpmn:TextAnnotation' ? [from, to] : [to, from];
+    const [note, other] = from && typeOf(from) === BPMN.TextAnnotation ? [from, to] : [to, from];
     const [at, beside] = [note && boxes.get(note), other && boxes.get(other)];
-    if (note && typeOf(note) === 'bpmn:TextAnnotation' && at && beside) boxes.set(note, { ...at, x: beside.width + NOTE_GAP, y: -at.height - NOTE_GAP });
+    if (note && typeOf(note) === BPMN.TextAnnotation && at && beside) boxes.set(note, { ...at, x: beside.width + NOTE_GAP, y: -at.height - NOTE_GAP });
   }
   // The elements that sit on an activity are placed on its lower edge, spread along it.
   const onHost = new Map<Element, Element[]>();
@@ -155,7 +156,7 @@ function place(model: StudyModel, { shapes, edges }: Draft): void {
 }
 
 /** The flows a route is drawn for: what a study's sequence and message flows, notes' links and data run along. */
-const ROUTED = ['bpmn:SequenceFlow', 'bpmn:MessageFlow', 'bpmn:Association'];
+const ROUTED = [BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association];
 
 /** Route each flow the drawing leaves out, or draws only the look of, both of whose ends it draws. */
 export function drawFlows(model: StudyModel): void {
@@ -176,7 +177,7 @@ export function drawFlows(model: StudyModel): void {
         const data = dataEndOf(model, association);
         const dataBox = data && boxes.get(data);
         if (!undrawn(association) || !dataBox || !isDrawnAssociation(model, association)) continue;
-        const input = model.host(association) === 'bpmn:DataInputAssociation';
+        const input = model.host(association) === BPMN.DataInputAssociation;
         draw(association, input ? dataBox : at, input ? at : dataBox);
       }
     }
@@ -192,12 +193,12 @@ export function drawFlows(model: StudyModel): void {
 function isDrawnAssociation(model: StudyModel, association: Element): boolean {
   const data = dataEndOf(model, association);
   const type = data && model.host(data);
-  return type === 'bpmn:DataObjectReference' || type === 'bpmn:DataStoreReference';
+  return type === BPMN.DataObjectReference || type === BPMN.DataStoreReference;
 }
 
 /** The data a data association reads or writes: an input's source, an output's target. */
 function dataEndOf(model: StudyModel, association: Element): Element | undefined {
   const type = model.host(association);
   if (!isDataAssociationType(type)) return undefined;
-  return refOf(model, association, type === 'bpmn:DataInputAssociation' ? 'sourceRef' : 'targetRef');
+  return refOf(model, association, type === BPMN.DataInputAssociation ? 'sourceRef' : 'targetRef');
 }
