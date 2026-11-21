@@ -27,6 +27,7 @@ import { EVENT_KINDS, LOOP_MARKERS, definitionId, fileKey, isRefLike, modelKey, 
 import { BPMN, BPMNDI, PROV, STUDYFLOW, NON_EXTENSION_PREFIXES } from '@core/constants';
 import { BUILTIN_TYPES, type Descriptor, type Metamodel, type PropertyDef } from '@core/model/metamodel';
 import { isElement, isMapping, type Drawing, type Element, type State, type Study, type Value } from '@core/model/types';
+import { toPrefix } from '@core/naming';
 
 type Warn = (message: string) => void;
 
@@ -46,7 +47,7 @@ export function attachOf(metamodel: Metamodel, type: string, seen = new Set<stri
   seen.add(type);
   if (typeof entry.meta.attachesTo === 'string') return entry.meta.attachesTo;
   for (const parent of entry.superClass) {
-    const found = attachOf(metamodel, parent.includes(':') ? parent : `${type.split(':')[0]}:${parent}`, seen);
+    const found = attachOf(metamodel, parent.includes(':') ? parent : `${toPrefix(type)}:${parent}`, seen);
     if (found) return found;
   }
   return undefined;
@@ -172,7 +173,7 @@ class Reader {
       if (!this.metamodel.has(type)) {
         // An element of a namespace no loaded schema declares but the definitions do (BPMN XML's foreign extensions)
         // is kept as written: its attributes and its child elements' texts. Any other type is a mistake.
-        const prefix = type.split(':')[0];
+        const prefix = toPrefix(type);
         if (this.metamodel.package(prefix) || typeof this.namespaces[`xmlns:${prefix}`] !== 'string') throw new Error(`unknown type <${type}>`);
         return { ...(node as Record<string, Value>), type };
       }
@@ -195,7 +196,7 @@ class Reader {
         // A key in a namespace no loaded schema owns is foreign by design. A bare key is likely a typo, and so is one a
         // loaded schema does not declare.
         if (!key.includes(':')) this.warn(`unknown key '${key}' on ${type} kept as a raw attribute (typo, or its schema is not loaded?)`);
-        else if (this.metamodel.package(key.split(':')[0])) this.warn(`unknown attribute <${key}> on ${type}`);
+        else if (this.metamodel.package(toPrefix(key))) this.warn(`unknown attribute <${key}> on ${type}`);
         continue;
       }
       this.property(element, p, raw);
@@ -823,12 +824,12 @@ function schemasOf(metamodel: Metamodel, written: Study): Record<string, string>
     if (Array.isArray(value)) value.forEach(visit);
     else if (isElement(value)) {
       for (const [key, item] of Object.entries(value)) {
-        if (key.includes(':')) prefixes.add(key.split(':')[0]);
+        if (key.includes(':')) prefixes.add(toPrefix(key));
         else if (key !== 'type' && metamodel.has(value.type)) {
           const prefix = propertyOf(metamodel, value.type, key)?.ns.prefix;
           if (prefix && !NON_EXTENSION_PREFIXES.has(prefix)) prefixes.add(prefix);
         }
-        if ((key === 'type' || key === 'structureRef') && typeof item === 'string' && item.includes(':') && !item.includes('://')) prefixes.add(item.split(':')[0]);
+        if ((key === 'type' || key === 'structureRef') && typeof item === 'string' && item.includes(':') && !item.includes('://')) prefixes.add(toPrefix(item));
         visit(item);
       }
     }

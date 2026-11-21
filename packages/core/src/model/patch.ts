@@ -2,6 +2,7 @@ import { RESERVED_DOC_KEYS, type YamlDoc } from '@core/model/yaml';
 import type { Element, StudyModel } from '@core/model/index';
 import { EVENT_KINDS, fileKey, modelKey } from '@core/model/names';
 import { expandInlineFlow, keyedMapToList } from '@core/model/spelling';
+import { toLocalName } from '@core/naming';
 
 type Node = Record<string, unknown>;
 
@@ -41,7 +42,7 @@ function nodeOf(doc: YamlDoc, model: StudyModel, element: Element): Node | undef
  */
 export function attributeOf(model: StudyModel, element: Element, key: string): { name: string; key: string } | undefined {
   const host = model.host(element);
-  const local = key.includes(':') ? key.slice(key.indexOf(':') + 1) : key;
+  const local = toLocalName(key);
   if (model.property(element, local)) return { name: local, key };
   const name = modelKey(model.metamodel, host, key);
   if (name !== key && model.property(element, name)) return { name, key };

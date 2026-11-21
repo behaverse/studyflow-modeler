@@ -1,5 +1,6 @@
 import type { Issue } from '@core/checks';
 import type { StudyModel } from '@core/model/index';
+import { toPrefix } from '@core/naming';
 
 /** The schema's scalar types a value is checked against, by what reads as one. */
 const SCALARS: Record<string, { test: RegExp; is: string }> = {
@@ -32,7 +33,7 @@ export function checkValues(model: StudyModel): Issue[] {
         if (typeof held !== 'string' || held.includes('{') || scalar.test.test(held.trim())) continue;
         issues.push({ severity: 'error', elementId: id, message: `${JSON.stringify(id)} has ${property.ns.localName}: ${JSON.stringify(held)}, which is not ${scalar.is}` });
       }
-      const choices = catalog.enumOf(property.type, type.split(':')[0]);
+      const choices = catalog.enumOf(property.type, toPrefix(type));
       const spec = catalog.instanceAttributesOf(type).find((candidate) => candidate.name === property.name || candidate.name === property.ns.name);
       if (!choices || spec?.meta?.allowCustom) continue;
       const allowed = choices.literals.map((literal) => literal.value);

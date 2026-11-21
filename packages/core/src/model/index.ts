@@ -7,6 +7,7 @@ import type { Metamodel, PropertyDef } from '@core/model/metamodel';
 import { expandInline } from '@core/model/spelling';
 import { hostOf, inferredRoot, isHeadlessCollaboration, propertyOf } from '@core/model/yaml';
 import { isElement, isMapping, type Element, type Study, type Value } from '@core/model/types';
+import { toLocalName, toPrefix } from '@core/naming';
 
 export type { Drawing, Element, State, Study, Value } from '@core/model/types';
 export { isElement, isMapping } from '@core/model/types';
@@ -140,7 +141,7 @@ export class StudyModel {
    * `extensionElements` (a provenance record is no such entry). */
   extensionType(element: Element): string | undefined {
     if (this.host(element) !== element.type) return element.type;
-    return this.entries(element).find((entry) => isExtensionPrefix(entry.type.split(':')[0]))?.type;
+    return this.entries(element).find((entry) => isExtensionPrefix(toPrefix(entry.type)))?.type;
   }
 
   /** The schema type's attributes of a typed element, as the entry its BPMN XML writes: `{type, ...attributes}`. */
@@ -218,7 +219,7 @@ export function extensionTypeOf(element: Element | undefined): string | undefine
   if (!element) return undefined;
   if (!element.type.startsWith('bpmn:')) return element.type;
   const entries = Array.isArray(element.extensionElements) ? element.extensionElements.filter(isElement) : [];
-  return entries.find((entry) => isExtensionPrefix(entry.type.split(':')[0]))?.type;
+  return entries.find((entry) => isExtensionPrefix(toPrefix(entry.type)))?.type;
 }
 
 /** The value `element` holds under `name`, read off the element alone: its own, else its schema entry's. */
@@ -246,7 +247,7 @@ export function yamlText(value: Value | undefined): string | undefined {
  */
 export function readAttribute(model: StudyModel, element: Element | undefined, name: string): Value | undefined {
   if (!element) return undefined;
-  const local = name.includes(':') ? name.slice(name.indexOf(':') + 1) : name;
+  const local = toLocalName(name);
   const value = model.attributeOrDefault(element, local);
   if (local === 'documentation' && Array.isArray(value)) {
     const texts = value.map((entry) => (isElement(entry) ? entry.text : entry)).filter((text): text is string => typeof text === 'string');

@@ -13,6 +13,7 @@ import type { Metamodel } from '@core/model/metamodel';
 import { DI_NODE_TYPES, expandDiNode, expandInline, isExpressionType, isYamlValueProperty, qualifiesAsInlineValue } from '@core/model/spelling';
 import { isMapping, type Element, type Study } from '@core/model/types';
 import { attachOf, diagramElement, elementList, inferredRoot } from '@core/model/yaml';
+import { toPrefix } from '@core/naming';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 
 type Mapping = Record<string, any>;
@@ -57,7 +58,7 @@ class ModdleBuilder {
     const host = typeof node.type === 'string' && declared?.startsWith('bpmn:') ? attachOf(this.metamodel, node.type) : undefined;
     if (host) return this.build(unfolded(this.metamodel, node as Element, host), declared);
     const { type = declared, ...props } = node;
-    if (!this.moddle.getPackage(type.split(':')[0])) return this.foreign(type, props);
+    if (!this.moddle.getPackage(toPrefix(type))) return this.foreign(type, props);
     if (DI_NODE_TYPES.has(type)) expandDiNode(props);
     const el = this.moddle.create(type, {});
     const descriptor = this.moddle.getElementDescriptor(el);
@@ -86,7 +87,7 @@ class ModdleBuilder {
   /** An element of a namespace no loaded schema declares, in the namespace the definitions declare for its prefix: its
    * attributes, and a child element for each of a list's texts. */
   private foreign(type: string, props: Mapping): any {
-    const [prefix] = type.split(':');
+    const prefix = toPrefix(type);
     const uri = this.namespaces[`xmlns:${prefix}`];
     if (typeof uri !== 'string') throw new Error(`unknown type <${type}>`);
     const el = this.moddle.createAny(type, uri, Object.fromEntries(Object.entries(props).filter(([, value]) => !Array.isArray(value))));

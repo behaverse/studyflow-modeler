@@ -2,6 +2,7 @@ import type { Issue } from '@core/checks';
 import { containers, graphOf } from '@core/checks/graph';
 import { cited } from '@core/expression/feel';
 import { expressionOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { toPrefix } from '@core/naming';
 
 const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value : [value]).filter(isElement);
 
@@ -9,7 +10,7 @@ const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? va
 const PATH = /\bresult\.([A-Za-z_]\w*)(?:\[[^\]]*\])*(?:\.([A-Za-z_]\w*))?/g;
 
 /** A type a schema names, qualified by the prefix of the type that names it when it has none (`TaskResult`). */
-const qualified = (name: string, by: string): string => (name.includes(':') ? name : `${by.split(':')[0]}:${name}`);
+const qualified = (name: string, by: string): string => (name.includes(':') ? name : `${toPrefix(by)}:${name}`);
 
 /**
  * A data edge's `transformation` reads its step's result as `result`. Where the step's type declares what that result

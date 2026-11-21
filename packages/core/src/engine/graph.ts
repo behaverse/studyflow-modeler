@@ -1,9 +1,10 @@
 import { BPMN, DATA_TYPES as DRAWN_DATA_TYPES, GATEWAY_TYPES as EVERY_GATEWAY, SUB_PROCESS_TYPES } from '@core/constants';
 import type { Plan, PlanElement } from '@core/engine/plan';
+import { toLocalName } from '@core/naming';
 
 /** A BPMN type as a plan spells it, which is its XML tag: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
 const planType = (type: string): string => {
-  const local = type.slice(type.indexOf(':') + 1);
+  const local = toLocalName(type);
   return local.charAt(0).toLowerCase() + local.slice(1);
 };
 

@@ -2,6 +2,7 @@ import { BPMN } from '@core/constants';
 import { isModdleElement } from '@core/document/moddle';
 import { literal, PROPERTY_VALUE } from '@core/engine/graph';
 import type { YamlDoc } from '@core/model/yaml';
+import { toLocalName } from '@core/naming';
 
 /*
  * moddle's tree as the long form of a `.studyflow.yaml` document, for the study model's reader (`readStudy`), whose
@@ -20,7 +21,7 @@ function foreign(el: any): Record<string, unknown> {
   const out: Record<string, unknown> = { type: el.$type };
   for (const [key, value] of Object.entries(el)) if (!key.startsWith('$') && typeof value !== 'object') out[key] = value;
   for (const child of el.$children ?? []) {
-    const key = String(child.$type).split(':').pop()!;
+    const key = toLocalName(String(child.$type));
     out[key] = [...(out[key] as string[] | undefined ?? []), String(child.$body ?? '').trim()];
   }
   return out;

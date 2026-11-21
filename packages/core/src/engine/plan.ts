@@ -5,6 +5,7 @@ import { expressionOf as modelExpression, idOf, isElement, isMapping, type Eleme
 import { actorIn, isAnsweringPool, isTypedChoreography } from '@core/model/choreography';
 import { wiredIn } from '@core/model/parameters';
 import { expandInline, splitBinding } from '@core/model/spelling';
+import { toLocalName, toPrefix } from '@core/naming';
 
 /**
  * The plan: a study as one JSON document, which a partial runner reads instead of the diagram (packages/runtime-local/CONTRACT.md,
@@ -110,8 +111,8 @@ export type PlanOptions = { options?: Record<string, unknown>; sources?: string[
 
 /** The local name an XML tag takes for a type: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
 function tagIn(model: StudyModel, type: string): string {
-  const [prefix, local] = type.includes(':') ? type.split(':') : ['', type];
-  const pkg = model.metamodel.package(prefix);
+  const local = toLocalName(type);
+  const pkg = model.metamodel.package(toPrefix(type));
   return pkg && pkg.xml?.tagAlias !== 'lowerCase' ? local : local.charAt(0).toLowerCase() + local.slice(1);
 }
 
@@ -138,7 +139,7 @@ function attributesIn(model: StudyModel, element: Element, type: string, skip: R
   // A key no schema declares stays an attribute of the element, as the XML keeps it.
   for (const [key, value] of Object.entries(element)) {
     if (key === 'type' || model.property(element, key) || key.startsWith('xmlns')) continue;
-    const local = key.split(':').pop()!;
+    const local = toLocalName(key);
     if (!skip.has(local) && value !== null && typeof value !== 'object') out[local] = String(value);
   }
   return out;
@@ -146,7 +147,7 @@ function attributesIn(model: StudyModel, element: Element, type: string, skip: R
 
 /** An extension entry under local names: its attributes, then its text-valued children (a list when a name repeats). */
 function extensionIn(model: StudyModel, entry: Element): Extension {
-  const prefix = entry.type.split(':')[0];
+  const prefix = toPrefix(entry.type);
   const declared = model.study.definitions[`xmlns:${prefix}`];
   const namespace = model.metamodel.package(prefix)?.uri ?? (typeof declared === 'string' ? declared : '');
   if (!model.metamodel.has(entry.type)) {
