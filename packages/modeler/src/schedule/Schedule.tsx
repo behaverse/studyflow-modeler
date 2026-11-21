@@ -25,10 +25,8 @@ function figureAt(x: number, y: number) {
   return { x, y, textAnchor: 'middle', dominantBaseline: 'central', fontSize: 10, pointerEvents: 'none' } as const;
 }
 
-let measurer: CanvasRenderingContext2D | null | undefined;
-/** The rendered width of `text` in the labels' font, off screen. */
-function textWidth(text: string, font: string): number {
-  measurer ??= document.createElement('canvas').getContext('2d');
+/** The rendered width of `text` in `font`, read off `measurer`; a guess where the browser gave none. */
+function textWidth(measurer: CanvasRenderingContext2D | null, text: string, font: string): number {
   if (!measurer) return text.length * 6;
   measurer.font = font;
   return measurer.measureText(text).width;
@@ -66,10 +64,12 @@ export function ScheduleView() {
     return () => observer.disconnect();
   }, [hasRows]);
   const fontFamily = useMemo(() => getComputedStyle(document.body).fontFamily, []);
+  // Off screen, for the widths of the labels and of the figures on the bars.
+  const measurer = useMemo(() => document.createElement('canvas').getContext('2d'), []);
   const labelW = useMemo(() => {
-    const widest = Math.max(0, ...rows.map((r) => textWidth(r.label, `12px ${fontFamily}`) + INDENT * (ancestors.get(r.id)!.length + (r.group ? 1 : 0))));
+    const widest = Math.max(0, ...rows.map((r) => textWidth(measurer, r.label, `12px ${fontFamily}`) + INDENT * (ancestors.get(r.id)!.length + (r.group ? 1 : 0))));
     return Math.min(LABEL_MAX, Math.ceil(widest) + LABEL_PAD);
-  }, [rows, ancestors, fontFamily]);
+  }, [rows, ancestors, fontFamily, measurer]);
   // Half a tick label past the axis end, so the last label is whole.
   const chartW = Math.max(MIN_CHART_W, bodyW - labelW - TICK_W / 2);
 
@@ -176,7 +176,7 @@ export function ScheduleView() {
                             <rect x={x} y={y} width={progressW} height={h + (outline ? 6 : 0)} fill={stroke} rx={outline ? 0 : 3} clipPath={outline ? `url(#schedule-bar-${r.id})` : undefined} />
                           )}
                           {/* The figure, when the bar has room for it: in the bar's ink, and in its paper where it crosses the filled part. */}
-                          {r.progressText && w >= textWidth(r.progressText, `10px ${fontFamily}`) + 8 && (
+                          {r.progressText && w >= textWidth(measurer, r.progressText, `10px ${fontFamily}`) + 8 && (
                             <>
                               <text {...figureAt(x + w / 2, y + h / 2)} fill={stroke}>{r.progressText}</text>
                               {progressW > 0 && (
