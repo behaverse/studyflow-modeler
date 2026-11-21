@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { ModeContext, SettingsViewContext } from '@modeler/app/contexts';
 import { useDialogs } from '@modeler/app/Dialogs';
+import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
 import type { Editor } from '@modeler/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/simulation/useIsSimulating';
@@ -28,11 +29,6 @@ type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | '
 function isBareKey(e: KeyPress, key: string): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
   return e.key.toLowerCase() === key.toLowerCase();
-}
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
 /** A field commits its text when it loses the focus. A save by key therefore blurs the field and focuses it again,

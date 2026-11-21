@@ -4,6 +4,7 @@
  * which takes it back and lets the next save write the canvas's version over it.
  */
 import { Study, type ChangedIds } from '@canvas/index.ts';
+import { isTyping } from '@modeler/app/keys';
 import { notify } from '@modeler/app/noticeStore';
 import type { LinkedFile } from '@modeler/diagram/link';
 import { describeChanges } from '@modeler/review/changes';
@@ -42,7 +43,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
   // A field being typed in commits when it loses the focus: let it commit now, under the version, rather than on top of
   // it once the review hides the inspector.
   const field = document.activeElement as HTMLElement | null;
-  if (field && (field.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(field.tagName))) {
+  if (field && isTyping(field)) {
     field.blur();
     await Promise.resolve();
   }
