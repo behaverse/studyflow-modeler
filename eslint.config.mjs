@@ -32,11 +32,19 @@ const SIDE_EFFECT_IMPORT = {
   message: 'An import that names nothing runs a module for its side effects. Export what the importer needs, and import that.',
 };
 
-// A module keeps no state of its own: what changes is a field of the object that owns it, or an argument. (A `WeakMap`
-// keyed by an argument, a memo, is a `const`.)
+// A module keeps no state of its own: what changes is a field of the object that owns it, or an argument. So it
+// declares no `let`, and no `Map` or `Set` made empty to be filled later. (A `WeakMap` keyed by an argument, a memo, is
+// neither.)
+const EMPTY_COLLECTION = 'VariableDeclaration > VariableDeclarator > NewExpression[callee.name=/^(Map|Set)$/][arguments.length=0]';
 const MODULE_STATE = {
-  selector: 'Program > VariableDeclaration[kind="let"], Program > ExportNamedDeclaration > VariableDeclaration[kind="let"]',
+  selector: ['VariableDeclaration[kind="let"]', EMPTY_COLLECTION]
+    .flatMap((declared) => [`Program > ${declared}`, `Program > ExportNamedDeclaration > ${declared}`]).join(', '),
   message: 'A module holds no state: make it a field of the object that owns it, or pass it in.',
+};
+// The modeler has state the whole page shares (the notices, the settings, the open menu), which no object owns.
+const PAGE_STATE = {
+  selector: MODULE_STATE.selector,
+  message: 'A module holds no state: what belongs to the open study is a field of the editor (editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
 };
 
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
@@ -194,6 +202,10 @@ export default [
   {
     files: ['packages/canvas/src/**/*.ts'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
+  },
+  {
+    files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],
