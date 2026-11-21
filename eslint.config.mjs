@@ -24,6 +24,8 @@ const BPMN_JS_SERVICES = {
 // core/engine/machine.ts is the one file that names the machine's.
 const HOSTS_OWN = 'The engine takes time and chance from its host (Host.clock, stopwatch, random, wait); the machine\'s own are named in engine/machine.ts alone.';
 const NO_ARG_DATE = { selector: 'NewExpression[callee.name="Date"][arguments.length=0]', message: HOSTS_OWN };
+// Nor does the canvas: a study tells the time by the clock in its options, which is the machine's where none is given.
+const STUDYS_OWN = 'The canvas reads no clock and draws no number of its own: a study takes its clock from its options (`clock`), and core/engine/machine.ts names the machine\'s.';
 
 // Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what
 // the importer depends on. A stylesheet and a Prism language are what is left to import for their effect.
@@ -229,7 +231,14 @@ export default [
   },
   {
     files: ['packages/canvas/src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, ...NAMES] },
+    rules: {
+      'no-restricted-properties': ['error',
+        { object: 'Date', property: 'now', message: STUDYS_OWN },
+        { object: 'performance', property: 'now', message: STUDYS_OWN },
+        { object: 'Math', property: 'random', message: STUDYS_OWN },
+      ],
+      'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, { ...NO_ARG_DATE, message: STUDYS_OWN }, ...NAMES],
+    },
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
