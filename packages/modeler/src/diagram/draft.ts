@@ -3,11 +3,21 @@
  * holds the study's text alone, so `diagram/autosave.ts` keeps none of a study holding pasted images.
  */
 import { persisted, STORAGE_KEYS, stringCodec, type WriteResult } from '@core/storage';
+import { cell } from '@modeler/app/cell';
 import { notify } from '@modeler/app/noticeStore';
 
 const autosaveStore = persisted<string>(STORAGE_KEYS.autosaveDiagram, stringCodec, '');
 
-const warnedFor = new Set<'quota' | 'unavailable' | 'failed'>();
+type Failure = 'quota' | 'unavailable' | 'failed';
+/** The failures the user was told of: each is said once, until the copy is cleared. */
+const said = cell<readonly Failure[]>([]);
+
+/** Whether `failure` has not been said yet; it then counts as said. */
+function firstTime(failure: Failure): boolean {
+  if (said.get().includes(failure)) return false;
+  said.set([...said.get(), failure]);
+  return true;
+}
 
 export function loadAutosavedDiagram(): string | undefined {
   return autosaveStore.peek() || undefined;
@@ -20,8 +30,7 @@ export function saveAutosavedDiagram(xml: string): WriteResult {
 }
 
 export function reportAutosaveFailure(err: unknown): void {
-  if (warnedFor.has('failed')) return;
-  warnedFor.add('failed');
+  if (!firstTime('failed')) return;
   console.warn('Auto-save failed: the study could not be serialized.', err);
   notify('warning',
     'Auto-save failed: the study could not be written, so no copy was stored. '
@@ -29,8 +38,7 @@ export function reportAutosaveFailure(err: unknown): void {
 }
 
 function reportOnce(kind: 'quota' | 'unavailable'): void {
-  if (warnedFor.has(kind)) return;
-  warnedFor.add(kind);
+  if (!firstTime(kind)) return;
   notify('warning',
     kind === 'quota'
       ? 'Browser storage is full, so auto-save stopped. Save the study to keep it.'
@@ -39,5 +47,5 @@ function reportOnce(kind: 'quota' | 'unavailable'): void {
 
 export function clearAutosavedDiagram(): void {
   autosaveStore.clear();
-  warnedFor.clear();
+  said.set([]);
 }

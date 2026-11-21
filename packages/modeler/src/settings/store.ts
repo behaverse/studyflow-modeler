@@ -6,6 +6,7 @@ import {
   storageEstimate,
   type WriteResult,
 } from '@core/storage';
+import { cell } from '@modeler/app/cell';
 import { notify } from '@modeler/app/noticeStore';
 import { browserLinkStore } from '@modeler/diagram/handleStore';
 import { forgetRecentFiles } from '@modeler/diagram/recentFiles';
@@ -49,57 +50,47 @@ const settingsStore = persisted<Partial<Settings>>(
   {},
 );
 
-type Listener = (value: Settings) => void;
-const settingsListeners = new Set<Listener>();
-
 function loadSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...settingsStore.load() };
 }
 
-let current: Settings = loadSettings();
+/** The settings the page goes by: what the browser stores, or for this session alone where it stores none. */
+const settings = cell<Settings>(loadSettings());
+/** The last write was not stored. Said once, until one is stored again. */
+const unstored = cell(false);
 
-let lastWrite: WriteResult = 'ok';
-let warned = false;
+// Another tab changed them.
+settingsStore.subscribe(() => settings.set(loadSettings()));
 
-settingsStore.subscribe(() => {
-  current = loadSettings();
-  settingsListeners.forEach((l) => l(current));
-});
-
-function emit(): void {
-  lastWrite = settingsStore.save(changedSettings(current));
-  if (lastWrite !== 'ok' && !warned) {
-    warned = true;
+function write(next: Settings): Settings {
+  const result: WriteResult = settingsStore.save(changedSettings(next));
+  if (result !== 'ok' && !unstored.get()) {
     notify('warning',
       'Settings could not be saved: ' +
-      (lastWrite === 'quota'
+      (result === 'quota'
         ? 'browser storage is full. Free space from Settings > Privacy > Clear all local data.'
         : 'this browser blocks local storage. Allow it for this site to keep these settings. Until then, changes apply to this session only.'));
   }
-  if (lastWrite === 'ok') warned = false;
-  // Listeners are still notified: the control the user just clicked has to reflect the click.
-  settingsListeners.forEach((l) => l(current));
+  unstored.set(result !== 'ok');
+  // Stored or not, the page goes by them: the control the user just clicked has to reflect the click.
+  settings.set(next);
+  return next;
 }
 
 export function getSettings(): Settings {
-  return current;
+  return settings.get();
 }
 
 export function setSettings(partial: Partial<Settings>): Settings {
-  current = { ...current, ...partial };
-  emit();
-  return current;
+  return write({ ...settings.get(), ...partial });
 }
 
 export function resetSettings(): Settings {
-  current = { ...DEFAULT_SETTINGS };
-  emit();
-  return current;
+  return write({ ...DEFAULT_SETTINGS });
 }
 
-export function subscribeSettings(listener: Listener): () => void {
-  settingsListeners.add(listener);
-  return () => { settingsListeners.delete(listener); };
+export function subscribeSettings(listener: () => void): () => void {
+  return settings.subscribe(listener);
 }
 
 export function getStorageEstimate(): { keys: number; bytes: number } {
@@ -111,6 +102,5 @@ export function clearAllLocalData(): void {
   // The handles of the linked file and of the recent ones live in IndexedDB, which `clearOwnedKeys` cannot reach.
   void browserLinkStore.forget();
   void forgetRecentFiles();
-  current = { ...DEFAULT_SETTINGS };
-  emit();
+  write({ ...DEFAULT_SETTINGS });
 }

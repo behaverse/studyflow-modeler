@@ -4,6 +4,7 @@
  * `studyflow ui` opened is kept by the desktop app's server (`packages/desktop/recent.ts`), which serves each again
  * and lists them at `recent.json`.
  */
+import { cell } from '@modeler/app/cell';
 import { withHandleStore } from '@modeler/diagram/handleStore';
 import { servedUrl } from '@modeler/diagram/servedFile';
 
@@ -21,10 +22,10 @@ const RECENTS_KEY = 'recent-diagrams';
 const MAX_RECENT = 5;
 
 /** One at a time: a change rewrites the whole list, and a read waits for the changes made before it. */
-let queue: Promise<unknown> = Promise.resolve();
+const last = cell<Promise<unknown>>(Promise.resolve());
 function queued<T>(work: () => Promise<T>): Promise<T> {
-  const run = queue.then(work);
-  queue = run.catch(() => {});
+  const run = last.get().then(work);
+  last.set(run.catch(() => {}));
   return run;
 }
 
@@ -55,12 +56,13 @@ async function others(handle: FileSystemFileHandle): Promise<KeptHandle[]> {
 const servedList = (): URL => new URL('recent.json', document.baseURI);
 
 /** The server's list, read once a page and kept up from here; nothing where no server keeps one (the web app). */
-let served: Promise<ServedRecent[] | undefined> | undefined;
+const served = cell<Promise<ServedRecent[] | undefined> | undefined>(undefined);
 function servedFiles(): Promise<ServedRecent[] | undefined> {
-  served ??= fetch(servedList(), { cache: 'no-store' })
+  const read = served.get() ?? fetch(servedList(), { cache: 'no-store' })
     .then(async (response) => (response.ok && response.headers.get('content-type')?.includes('json') ? await response.json() as ServedRecent[] : undefined))
     .catch(() => undefined);
-  return served;
+  served.set(read);
+  return read;
 }
 
 export function recentFiles(): Promise<RecentFile[]> {
@@ -79,8 +81,8 @@ export function rememberRecentFile(handle: FileSystemFileHandle): Promise<void> 
       return;
     }
     void fetch(url, { method: 'POST' }).catch(() => {});
-    const listed = (await servedFiles())?.find((file) => file.url === url);
-    if (listed) listed.openedAt = Date.now();
+    const listed = await servedFiles();
+    served.set(Promise.resolve(listed?.map((file) => (file.url === url ? { ...file, openedAt: Date.now() } : file))));
   });
 }
 
@@ -88,7 +90,7 @@ export function rememberRecentFile(handle: FileSystemFileHandle): Promise<void> 
 export function forgetRecentFile(file: RecentFile): Promise<void> {
   return queued(async () => {
     if ('handle' in file) await write(await others(file.handle));
-    else served = Promise.resolve((await servedFiles())?.filter((other) => other.url !== file.url));
+    else served.set(Promise.resolve((await servedFiles())?.filter((other) => other.url !== file.url)));
   });
 }
 
@@ -97,6 +99,6 @@ export function forgetRecentFiles(): Promise<void> {
     await withHandleStore('readwrite', (store) => store.delete(RECENTS_KEY));
     if (!(await servedFiles())) return;
     void fetch(servedList(), { method: 'DELETE' }).catch(() => {});
-    served = Promise.resolve([]);
+    served.set(Promise.resolve([]));
   });
 }

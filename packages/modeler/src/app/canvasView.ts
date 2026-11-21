@@ -1,20 +1,13 @@
 /** Which skill's view stands in for the canvas (`CanvasView`, `skillModules.ts`), by its id; none shows the flow. */
 
-import { useSyncExternalStore } from 'react';
+import { cell, useCell } from '@modeler/app/cell';
 
-let shown: string | undefined;
-const listeners = new Set<() => void>();
+const shown = cell<string | undefined>(undefined);
 
 export function showCanvasView(id: string | undefined): void {
-  if (id === shown) return;
-  shown = id;
-  listeners.forEach((listener) => listener());
+  shown.set(id);
 }
 
 export function useCanvasView(): string | undefined {
-  return useSyncExternalStore(
-    (listener) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    () => shown,
-    () => shown,
-  );
+  return useCell(shown);
 }

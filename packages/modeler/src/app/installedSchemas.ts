@@ -1,5 +1,6 @@
 import { SCHEMAS } from '@core/notation/loader';
 import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
+import { cell } from '@modeler/app/cell';
 
 /**
  * The schemas of the skills installed beside the CLI (`studyflow skill add`): `studyflow ui` serves them as
@@ -8,18 +9,18 @@ import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
  */
 export type InstalledSchema = { skill: string; description: string; model: SchemaModel };
 
-let installed: InstalledSchema[] = [];
+const installed = cell<readonly InstalledSchema[]>([]);
 
 /** The installed schemas the modeler booted with. */
-export const installedSchemas = (): InstalledSchema[] => installed;
+export const installedSchemas = (): readonly InstalledSchema[] => installed.get();
 
-/** Read the installed schemas the page is served with, once, before the editor boots. */
-export async function fetchInstalledSchemas(): Promise<SchemaModel[]> {
+/** The installed schemas the page is served with; none where nothing serves the file, or it cannot be read. */
+async function served(): Promise<InstalledSchema[]> {
   try {
     const response = await fetch(new URL('installed-skills.json', document.baseURI));
     if (!response.ok || !response.headers.get('content-type')?.includes('json')) return [];
     const skills = await response.json() as { skill: string; description: string; schema: string; source: string }[];
-    installed = skills.flatMap(({ skill, description, schema, source }) => {
+    return skills.flatMap(({ skill, description, schema, source }) => {
       try {
         const model = fromModdleYaml(source, schema);
         return SCHEMAS.some((shipped) => shipped.prefix === model.prefix) ? [] : [{ skill, description, model }];
@@ -29,7 +30,12 @@ export async function fetchInstalledSchemas(): Promise<SchemaModel[]> {
       }
     });
   } catch {
-    installed = [];
+    return [];
   }
-  return installed.map(({ model }) => model);
+}
+
+/** Read the installed schemas the page is served with, once, before the editor boots. */
+export async function fetchInstalledSchemas(): Promise<SchemaModel[]> {
+  installed.set(await served());
+  return installed.get().map(({ model }) => model);
 }

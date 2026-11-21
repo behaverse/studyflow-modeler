@@ -4,6 +4,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
+import { cell, useCell } from '@modeler/app/cell';
 import { getSettings, setSettings, subscribeSettings } from '@modeler/settings/store';
 
 const shown = (): boolean => getSettings().showInspector;
@@ -17,19 +18,12 @@ export function showInspector(show: boolean): void {
 }
 
 /** How wide the inspector stands over the canvas, 0 while it is closed: what the views' drawer keeps clear of. */
-let width = 0;
-const widthListeners = new Set<() => void>();
+const width = cell(0);
 
 export function publishInspectorWidth(next: number): void {
-  if (next === width) return;
-  width = next;
-  widthListeners.forEach((listener) => listener());
+  width.set(next);
 }
 
 export function useInspectorWidth(): number {
-  return useSyncExternalStore(
-    (listener) => { widthListeners.add(listener); return () => { widthListeners.delete(listener); }; },
-    () => width,
-    () => width,
-  );
+  return useCell(width);
 }

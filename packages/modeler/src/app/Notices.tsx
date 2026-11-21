@@ -1,10 +1,4 @@
-import { useSyncExternalStore } from 'react';
-import {
-  dismissNotice,
-  getNotices,
-  subscribeNotices,
-  type NoticeKind,
-} from '@modeler/app/noticeStore';
+import { dismissNotice, useNotices, type NoticeKind } from '@modeler/app/noticeStore';
 import { radius, shadow, surface } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
@@ -16,7 +10,7 @@ const KIND_STYLES: Record<NoticeKind, string> = {
 };
 
 export function Notices() {
-  const current = useSyncExternalStore(subscribeNotices, getNotices, getNotices);
+  const current = useNotices();
   if (current.length === 0) return null;
 
   return (
