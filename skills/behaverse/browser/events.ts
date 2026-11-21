@@ -1,7 +1,7 @@
 import { recordEvents, type DataServerConfig } from '@skills/behaverse/browser/dataServer';
 
 /** The topic an embedded task posts each of its events on (`window.postMessage`); the recorder ships them to the data server. */
-export const EVENT = 'studyflow:Event';
+export const EVENT = 'studyflow:Event'; // eslint-disable-line no-restricted-syntax -- a topic, no type of a schema
 
 // Matches the C# recorder: flush at 64; bound memory at 10k (drop-oldest) so an outage can't grow the buffer.
 const BATCH_SIZE = 64;

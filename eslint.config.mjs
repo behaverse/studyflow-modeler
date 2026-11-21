@@ -47,13 +47,13 @@ const PAGE_STATE = {
   message: 'A module holds no state: what belongs to the open study is a field of the editor (editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
 };
 
-// A BPMN type is named through `BPMN` (packages/core/src/constants.ts), which lists each once: a slip in a name does
-// not compile, where a slip in a literal reads as a type nothing has. A type position may spell one out, and so may a
-// spec, which says the spelling itself.
-const BPMN_TYPE_NAME = '/^bpmn:[A-Z][A-Za-z0-9]*$/';
-const BPMN_NAME = {
-  selector: `:not(TSLiteralType) > Literal[value=${BPMN_TYPE_NAME}], TemplateLiteral[expressions.length=0] > TemplateElement[value.raw=${BPMN_TYPE_NAME}]`,
-  message: 'Name a BPMN type through `BPMN` (@core/constants), which lists each once: `BPMN.Task`.',
+// A type the code names is named through its map (packages/core/src/constants.ts: `BPMN`, `BPMNDI`, `STUDYFLOW`, `PROV`),
+// which lists each once: a slip in a name does not compile, where a slip in a literal reads as a type nothing has. A
+// type position may spell one out, and so may a spec, which says the spelling itself.
+const LISTED_TYPE = '/^(bpmn|bpmndi|studyflow|prov):[A-Z][A-Za-z0-9]*$/';
+const TYPE_NAME = {
+  selector: `:not(TSLiteralType) > Literal[value=${LISTED_TYPE}], TemplateLiteral[expressions.length=0] > TemplateElement[value.raw=${LISTED_TYPE}]`,
+  message: 'Name a type through the map that lists it (@core/constants): `BPMN.Task`, `BPMNDI.BPMNShape`, `STUDYFLOW.Study`, `PROV.Activity`.',
 };
 
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
@@ -182,13 +182,13 @@ export default [
         ],
       }],
       // Import bans miss services passed in as `any`; ban the names too.
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME],
     },
   },
   {
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
   },
   {
     files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
@@ -200,10 +200,10 @@ export default [
         { object: 'Math', property: 'random', message: HOSTS_OWN },
       ],
       'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE, BPMN_NAME],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE, TYPE_NAME],
     },
   },
-  // The one file that writes a BPMN type's name out.
+  // The one file that writes a type's name out.
   {
     files: ['packages/core/src/constants.ts'],
     rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
@@ -211,15 +211,15 @@ export default [
   {
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, BPMN_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, TYPE_NAME] },
   },
   {
     files: ['packages/canvas/src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, BPMN_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, TYPE_NAME] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],

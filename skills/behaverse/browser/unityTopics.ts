@@ -1,6 +1,8 @@
+/* eslint-disable no-restricted-syntax -- the topics a Unity build posts on, which are no types of a schema */
 export const TASK_COMPLETED = 'studyflow:TaskCompleted';
 export const AWAITING_RESPONSE = 'studyflow:AwaitingResponse';
 export const READY = 'studyflow:Ready';
+/* eslint-enable no-restricted-syntax */
 export { EVENT } from '@skills/behaverse/browser/events';
 
 export type UnityInstance = {
