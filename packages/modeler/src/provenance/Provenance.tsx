@@ -1,6 +1,7 @@
 import { useContext, useMemo, useState } from 'react';
 import { ModeContext } from '@modeler/app/contexts';
 import { useModeler } from '@modeler/app/useModeler';
+import { TOOL } from '@modeler/app/version';
 import { executeCommand } from '@modeler/commandBus';
 import { getStoredUserEmail } from '@modeler/provenance/user';
 import {
@@ -61,7 +62,7 @@ export function ProvenanceView() {
       elementId: r.scopeId,
       entry: r.entry,
       who: getStoredUserEmail(),
-      with: `studyflow-modeler/${import.meta.env.APP_VERSION}`,
+      with: TOOL,
     });
   };
 

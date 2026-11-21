@@ -57,7 +57,7 @@ A spec named `*.unit.spec.ts` runs in Node, `*.spec.ts` in Chromium against the 
 ## Gotchas
 
 - A new path alias goes in `tsconfig.json` `paths`, which the Vite apps read too (`vite.shared.ts`), so the file stays plain JSON, without comments. It takes no `#` prefix: Playwright hands `#…` specifiers to Node's package imports.
-- `?raw` and `#assets` imports resolve only under Vite, so a module a unit spec imports must not carry one.
+- `?raw` and `#assets` imports resolve only under Vite, so a module a unit spec imports must not carry one. Nor may it read `import.meta` in the modeler, whose version and tool name are `app/version.ts`'s for that reason.
 - A `tests/` folder inside an ESM package needs a `package.json` of `{"type": "commonjs"}`, or Playwright fails to load it.
 - moddle rewrites the package descriptors it registers, so give each `BpmnModdle` its own copy (`structuredClone`): `moddleOf` keeps one per metamodel, and a spec takes one from `freshModdle()`.
 - `packages/electron` is a local screenshot tool: not a workspace, not the desktop app.

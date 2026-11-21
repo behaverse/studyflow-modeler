@@ -7,6 +7,7 @@ import { loadEnabledSchemas } from '@modeler/app/skills';
 import { useMetamodel } from '@modeler/editor/hooks';
 import { notify } from '@modeler/app/noticeStore';
 import { ICONS } from '@modeler/icons';
+import { APP_VERSION } from '@modeler/app/version';
 import { URLS } from '@modeler/constants';
 import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import {
@@ -37,12 +38,11 @@ function useSettings(): {
 }
 
 function AboutSection() {
-  const version = (import.meta as any).env?.APP_VERSION ?? 'dev';
   return (
     <>
       <SectionHeader title="About" />
 
-      <Row label="Version" control={<span className={s.valueChip}>{String(version)}</span>} />
+      <Row label="Version" control={<span className={s.valueChip}>{APP_VERSION}</span>} />
       <Row
         label="Source code"
         control={

@@ -1,3 +1,4 @@
+import { TOOL } from '@modeler/app/version';
 import { exportDiagramName } from '@modeler/diagram/name';
 import { carriesDiagram, exportFilename, getExportFormat, keepsPastedImages, type DiagramFormatId, type EncodeContext, type ExportFormat, type ExportFormatId } from '@modeler/diagram/formats';
 import { buildExportModel } from '@modeler/export/model';
@@ -75,7 +76,7 @@ export function defaultPrintSize(modeler: Editor, figure = figureSize(modeler)):
 async function toTiff(modeler: Editor, print = defaultPrintSize(modeler)): Promise<Uint8Array> {
   const raster = await exportToRaster(cleanedSvg(modeler.toSvg({ pastedImages: true })), pixelsAcross(print.widthMm, print.dpi));
   const { id, name } = modeler.study.root;
-  const about = { id, name, digest: await protocolDigest(modeler.study.model), creatorTool: `studyflow-modeler/${import.meta.env.APP_VERSION}` };
+  const about = { id, name, digest: await protocolDigest(modeler.study.model), creatorTool: TOOL };
   const drawn = embedStudyflowIntoTiff(encodeTiff(raster, print.dpi), modeler.study.toYaml({ pastedImages: true }), about);
   return embedPastedImagesIntoTiff(drawn, modeler.study.pastedImages());
 }
@@ -107,7 +108,7 @@ export function stampProvenance(modeler: Editor, format: ExportFormat): void {
   if (!carriesDiagram(format)) return;
   stampTrailForExport(modeler, {
     who: getStoredUserEmail(),
-    tool: `studyflow-modeler/${import.meta.env.APP_VERSION}`,
+    tool: TOOL,
   });
 }
 
