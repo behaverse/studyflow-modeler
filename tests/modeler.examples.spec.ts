@@ -135,12 +135,20 @@ test.describe('Recent files', () => {
     await open('first.studyflow.yaml', 'drawn_loop');
     await open('second.studyflow.yaml', 'choreography_demo');
 
+    // Both are listed with the server's, newest first. Read before the page goes: a file is put on the list as it is
+    // linked, a moment after its name shows, and the list is read after that.
+    const recent = page.getByTestId('recent-files').getByRole('button');
+    const listed = [/^second\.studyflow\.yaml/, /^first\.studyflow\.yaml/, /^served\.studyflow\.yaml/];
+    await runPaletteCommand(page, /^New/);
+    await expect(recent).toHaveText(listed);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('gallery-dialog')).toBeHidden();
+
     // The list outlives the page.
     await page.reload();
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
     await runPaletteCommand(page, /^New/);
-    const recent = page.getByTestId('recent-files').getByRole('button');
-    await expect(recent).toHaveText([/^second\.studyflow\.yaml/, /^first\.studyflow\.yaml/, /^served\.studyflow\.yaml/]);
+    await expect(recent).toHaveText(listed);
 
     // A press opens the file, linked as a picked one is, and puts it first.
     await recent.nth(1).click();
