@@ -3,6 +3,7 @@ import * as yaml from 'js-yaml';
 import { parseSchemaBody } from '@core/document/schema-body';
 import type { Issue } from '@core/checks';
 import { containers, quoted } from '@core/checks/graph';
+import { STUDYFLOW } from '@core/constants';
 import { idOf, isElement, yamlText, type Element, type StudyModel } from '@core/model/index';
 
 /** The top-level `additionalArguments` keys whose values name columns of the table a step reads, as pandas spells them,
@@ -38,7 +39,7 @@ function closest(name: string, columns: string[]): string | undefined {
 /** A source's schema: its `schema` names a `studyflow:Schema` whose body declares columns. */
 function schemaOf(model: StudyModel, source: Element): { name: string; columns: string[] } | undefined {
   const schema = model.get(idOf(model.attribute(source, 'schema')) ?? undefined);
-  if (!schema || model.extensionType(schema) !== 'studyflow:Schema') return undefined;
+  if (!schema || model.extensionType(schema) !== STUDYFLOW.Schema) return undefined;
   const columns = parseSchemaBody(yamlText(model.attribute(schema, 'body')) ?? '').columns.map((column) => column.name);
   return columns.length > 0 ? { name: String(schema.name || schema.id), columns } : undefined;
 }

@@ -9,13 +9,14 @@
  */
 import { isMap, isScalar, isSeq, parseDocument, type Document, type Node, type Pair, type Scalar, type YAMLMap, type YAMLSeq } from 'yaml';
 
+import { PROV } from '@core/constants';
 import { choreographyToProcessIn } from '@core/model/choreography';
 import { StudyModel, isElement, type Element, type State, type Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { fileKey, modelKey } from '@core/model/names';
 import { RESERVED_DOC_KEYS, documentText, readStudy, spelledElement, writeStudy } from '@core/model/yaml';
 
-const ACTIVITY = 'prov:Activity';
+const ACTIVITY = PROV.Activity;
 
 /** The key an element's entries sit under, each under its type; BPMN's one list of them where their types interleave. */
 const EXTENSIONS = 'extensions';

@@ -1,15 +1,15 @@
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import { toLocalName } from '@core/naming';
 import { isValueType, type SchemaTypeModel } from '@core/notation/moddlePackage';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn';
 import type { TypeMeta, TypeStyle } from '@core/notation/types';
 
 /** Already offered by the static palette groups; qualified, so only the studyflow schema's are hidden. */
-export const HIDDEN_SCHEMA_TYPES = new Set([
-  'studyflow:Study',
-  'studyflow:StartEvent',
-  'studyflow:EndEvent',
-  'studyflow:SequenceFlow',
+export const HIDDEN_SCHEMA_TYPES: ReadonlySet<string> = new Set([
+  STUDYFLOW.Study,
+  STUDYFLOW.StartEvent,
+  STUDYFLOW.EndEvent,
+  STUDYFLOW.SequenceFlow,
 ]);
 
 /** First match wins, so containers must precede Activity. */

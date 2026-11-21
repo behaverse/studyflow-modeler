@@ -4,7 +4,7 @@
  */
 import * as yaml from 'js-yaml';
 
-import { BPMN } from '@core/constants';
+import { BPMN, BPMNDI } from '@core/constants';
 import type { Bounds, Point } from '@core/document/outline';
 import { toLocalName } from '@core/naming';
 
@@ -102,7 +102,7 @@ export function longTypeName(name: string): string {
 
 /* 8. geometry, colour and font on a DI node: `bounds: x y width height`, `waypoint: x,y x,y`, `fill` / `stroke`, `font` */
 
-export const DI_NODE_TYPES = new Set(['bpmndi:BPMNShape', 'bpmndi:BPMNEdge']);
+export const DI_NODE_TYPES: ReadonlySet<string> = new Set([BPMNDI.BPMNShape, BPMNDI.BPMNEdge]);
 
 export const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 

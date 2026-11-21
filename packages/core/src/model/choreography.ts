@@ -4,7 +4,7 @@
  * participant as the actor below. This module also sets who takes the bands and what kind of actor each is, and reads
  * another tool's choreography as the process a study is.
  */
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import { idOf, isElement, isMapping, type Element, type StudyModel } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 import type { Ids } from '@core/model/items';
@@ -60,7 +60,7 @@ export function presenterIn(model: StudyModel, task: Element): string {
 export function isAnsweringPool(model: StudyModel, participant: Element | undefined): boolean {
   if (!participant || !model.isA(participant, BPMN.Participant) || participant.processRef !== undefined) return false;
   const type = model.extensionType(participant);
-  if (!type || !model.metamodel.has(type) || !model.metamodel.isA(type, 'studyflow:Actor')) return false;
+  if (!type || !model.metamodel.has(type) || !model.metamodel.isA(type, STUDYFLOW.Actor)) return false;
   const kind = model.attributeOrDefault(participant, 'actorType');
   const implementation = model.attribute(participant, 'implementation');
   return (typeof kind === 'string' && kind !== 'human') || (typeof implementation === 'string' && implementation.trim() !== '');

@@ -1,5 +1,5 @@
 import type { Issue } from '@core/checks';
-import { BPMN } from '@core/constants';
+import { BPMN, PROV } from '@core/constants';
 import { seedDigestOf } from '@core/engine/allocation';
 import { planElement } from '@core/engine/plan';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
@@ -47,7 +47,7 @@ export function checkConcealed(model: StudyModel): Issue[] {
 /** The seed a run revealed on a gateway that conceals its allocation: its newest `executed` record's `allocationSeed`. */
 export function revealedSeed(element: Element): string | undefined {
   const values = Array.isArray(element.extensionElements) ? element.extensionElements : [];
-  const revealed = values.filter((value): value is Element => isElement(value) && value.type === 'prov:Activity'
+  const revealed = values.filter((value): value is Element => isElement(value) && value.type === PROV.Activity
     && value.action === 'executed' && typeof value.allocationSeed === 'string' && value.allocationSeed !== '');
   return revealed.length === 0 ? undefined : revealed[revealed.length - 1].allocationSeed as string;
 }

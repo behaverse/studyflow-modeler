@@ -2,7 +2,7 @@
  * A study model with its index: each element by id, the element that holds it and under which property, and what the
  * metamodel says of it (the BPMN element it is, the schema type that extends it, its properties).
  */
-import { NON_EXTENSION_PREFIXES } from '@core/constants';
+import { STUDYFLOW, NON_EXTENSION_PREFIXES } from '@core/constants';
 import type { Metamodel, PropertyDef } from '@core/model/metamodel';
 import { expandInline } from '@core/model/spelling';
 import { hostOf, inferredRoot, isHeadlessCollaboration, propertyOf } from '@core/model/yaml';
@@ -193,7 +193,7 @@ export class StudyModel {
   /** The `studyflow:Study` of the study: the root a schema types so, or the entry a root carries. */
   studyOf(root: Element | undefined): Element | undefined {
     if (!root) return undefined;
-    return root.type === 'studyflow:Study' ? root : this.entries(root).find((entry) => entry.type === 'studyflow:Study');
+    return root.type === STUDYFLOW.Study ? root : this.entries(root).find((entry) => entry.type === STUDYFLOW.Study);
   }
 
   /** The root the study is: the one its drawing names, unless that is a collaboration with no pool; else the one the

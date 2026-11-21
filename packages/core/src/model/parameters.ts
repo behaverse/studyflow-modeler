@@ -5,10 +5,11 @@
  */
 import * as yaml from 'js-yaml';
 
+import { STUDYFLOW } from '@core/constants';
 import { idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 
-export const PARAMETERS = 'studyflow:Parameters';
+export const PARAMETERS = STUDYFLOW.Parameters;
 
 type Mapping = Record<string, unknown>;
 

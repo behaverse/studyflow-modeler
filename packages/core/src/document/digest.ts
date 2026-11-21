@@ -1,4 +1,4 @@
-import { BPMN } from '@core/constants';
+import { BPMN, PROV, STUDYFLOW } from '@core/constants';
 import { STUDY_EXTENSION_TYPE } from '@core/document/format';
 import { inlineYamlValue, isExpressionType, isYamlValueProperty } from '@core/model/spelling';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -6,7 +6,7 @@ import { parseChecklistLines, serializeChecklistLines } from '@core/document/che
 import { withoutPastedImages } from '@core/model/pastedImages';
 
 /** The per-element run records a run stamps on the elements it touched. */
-const RUN_RECORD = 'prov:Activity';
+const RUN_RECORD = PROV.Activity;
 
 /**
  * Drawing that sits on semantic elements rather than in the DI: the element's own `icon`, and its lanes, which
@@ -25,11 +25,11 @@ const unticked = (markdown: string): string =>
  * Who answers an actor pool, left out of a digest for any actor: its kind, the program, model, or device that plays
  * it, and the pool's documentation, which describes them.
  */
-const ACTOR = 'studyflow:Actor';
+const ACTOR = STUDYFLOW.Actor;
 const BINDING = new Set(['actorType', 'implementation', 'documentation']);
 
 /** Where a run puts what it adds to a study that had neither: the Study extension for its `state`, and its holder. */
-const HOLDERS = new Set([STUDY_EXTENSION_TYPE, BPMN.ExtensionElements]);
+const HOLDERS: ReadonlySet<string> = new Set([STUDY_EXTENSION_TYPE, BPMN.ExtensionElements]);
 
 const sorted = (entries: [string, unknown][]): Record<string, unknown> =>
   Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));

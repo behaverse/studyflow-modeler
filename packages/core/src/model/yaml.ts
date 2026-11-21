@@ -24,7 +24,7 @@ import {
   splitBinding,
 } from '@core/model/spelling';
 import { EVENT_KINDS, LOOP_MARKERS, definitionId, fileKey, isRefLike, modelKey, refId, refValue } from '@core/model/names';
-import { BPMN, NON_EXTENSION_PREFIXES } from '@core/constants';
+import { BPMN, BPMNDI, PROV, STUDYFLOW, NON_EXTENSION_PREFIXES } from '@core/constants';
 import { BUILTIN_TYPES, type Descriptor, type Metamodel, type PropertyDef } from '@core/model/metamodel';
 import { isElement, isMapping, type Drawing, type Element, type State, type Study, type Value } from '@core/model/types';
 
@@ -35,8 +35,8 @@ export const RESERVED_DOC_KEYS = new Set(['id', 'schemas', 'definitions', 'eleme
 
 export type YamlDoc = Record<string, unknown>;
 
-const STUDY = 'studyflow:Study';
-const RUN_RECORD = 'prov:Activity';
+const STUDY = STUDYFLOW.Study;
+const RUN_RECORD = PROV.Activity;
 /** The target namespace BPMN requires of every document, which a file leaves out unless it names another. */
 const TARGET_NAMESPACE = 'http://bpmn.io/schema/bpmn';
 
@@ -133,7 +133,7 @@ function entriesIn(value: unknown[] | Record<string, unknown>): unknown[] {
 function layoutDrawing(metamodel: Metamodel, line: unknown): Record<string, unknown> | undefined {
   if (typeof line === 'string') return { [line.includes(',') ? 'waypoint' : 'bounds']: line };
   if (!isMapping(line)) return undefined;
-  const diType = 'waypoint' in line ? 'bpmndi:BPMNEdge' : 'bpmndi:BPMNShape';
+  const diType = 'waypoint' in line ? BPMNDI.BPMNEdge : BPMNDI.BPMNShape;
   return Object.fromEntries(Object.entries(line).map(([key, value]) => [modelKey(metamodel, diType, key), value]));
 }
 
@@ -287,8 +287,8 @@ class Reader {
    * its geometry is the layout's, or when it has none yet. */
   private inlineDrawing(node: Record<string, unknown>, own: Descriptor, host: string): void {
     const id = typeof node.id === 'string' ? node.id : undefined;
-    const diType = 'bounds' in node && !own.propertiesByName.bounds ? 'bpmndi:BPMNShape'
-      : 'waypoint' in node && !own.propertiesByName.waypoint ? 'bpmndi:BPMNEdge' : diTypeOf(this.metamodel, host);
+    const diType = 'bounds' in node && !own.propertiesByName.bounds ? BPMNDI.BPMNShape
+      : 'waypoint' in node && !own.propertiesByName.waypoint ? BPMNDI.BPMNEdge : diTypeOf(this.metamodel, host);
     const di = this.metamodel.descriptor(diType).propertiesByName;
     const drawing: Record<string, unknown> = {};
     for (const key of Object.keys(node)) {
@@ -366,7 +366,7 @@ export function canonicalDrawing(metamodel: Metamodel, diType: string, drawing: 
 /** How an element of `host` is drawn: a route for a flow, a box for the rest. */
 function diTypeOf(metamodel: Metamodel, host: string): string {
   const routed = [BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association, BPMN.DataAssociation];
-  return routed.some((type) => metamodel.isA(host, type)) ? 'bpmndi:BPMNEdge' : 'bpmndi:BPMNShape';
+  return routed.some((type) => metamodel.isA(host, type)) ? BPMNDI.BPMNEdge : BPMNDI.BPMNShape;
 }
 
 /** A study from its file: the text, or a document already parsed (a schema template's elements). */
@@ -418,7 +418,7 @@ export function readStudy(source: string | YamlDoc, metamodel: Metamodel, warn: 
         continue;
       }
       // A drawing with no geometry yet holds the look a route or a box will take when it is drawn.
-      const diType = 'bounds' in drawing ? 'bpmndi:BPMNShape' : 'waypoint' in drawing ? 'bpmndi:BPMNEdge' : diTypeOf(metamodel, hostOf(metamodel, type));
+      const diType = 'bounds' in drawing ? BPMNDI.BPMNShape : 'waypoint' in drawing ? BPMNDI.BPMNEdge : diTypeOf(metamodel, hostOf(metamodel, type));
       reader.drawn(elementId, diType, drawing as Record<string, unknown>);
     }
   }
@@ -434,7 +434,7 @@ export function readStudy(source: string | YamlDoc, metamodel: Metamodel, warn: 
 /** A diagram in the file's spelling, as a study holds it (`study.diagram`), as an element. Read by a reader of its own:
  * its ids are not the study's elements', and its references (to its own shapes too) stay the ids they name. */
 export function diagramElement(raw: Record<string, unknown>, metamodel: Metamodel, namespaces: Record<string, unknown>): Element {
-  return new Reader(metamodel, () => {}, namespaces, false).element(raw, 'bpmndi:BPMNDiagram');
+  return new Reader(metamodel, () => {}, namespaces, false).element(raw, BPMNDI.BPMNDiagram);
 }
 
 /** A diagram section as the study holds it, each diagram an element: each plane element of the first that the layout
@@ -447,7 +447,7 @@ function readDiagrams(raws: unknown[], reader: Reader, metamodel: Metamodel, nam
     const diagram = diagramElement(raw, metamodel, namespaces);
     const plane = isElement(diagram.plane) ? diagram.plane : undefined;
     if (plane && index === 0) {
-      const spelled = spelledElement(metamodel, diagram, 'bpmndi:BPMNDiagram').plane as Record<string, unknown> | undefined;
+      const spelled = spelledElement(metamodel, diagram, BPMNDI.BPMNDiagram).plane as Record<string, unknown> | undefined;
       const elements = keyedMapToList(spelled?.planeElement);
       const targetOf = (pe: Record<string, unknown>): unknown => refId(pe.bpmnElement);
       const counts = new Map<string, number>();
@@ -851,7 +851,7 @@ function schemasOf(metamodel: Metamodel, written: Study): Record<string, string>
 function layoutLine(metamodel: Metamodel, drawing: Drawing): unknown {
   const keys = Object.keys(drawing);
   if (keys.length === 1 && (keys[0] === 'bounds' || keys[0] === 'waypoint') && typeof drawing[keys[0]] === 'string') return drawing[keys[0]];
-  const diType = 'waypoint' in drawing ? 'bpmndi:BPMNEdge' : 'bpmndi:BPMNShape';
+  const diType = 'waypoint' in drawing ? BPMNDI.BPMNEdge : BPMNDI.BPMNShape;
   return Object.fromEntries(Object.entries(drawing).map(([key, value]) => [fileKey(metamodel, diType, key), value]));
 }
 
@@ -881,7 +881,7 @@ export function writeStudy(study: Study, metamodel: Metamodel, warn?: Warn): Yam
     doc.layout = Object.fromEntries(Object.entries(written.layout).map(([id, drawing]) => [id, layoutLine(metamodel, drawing)]));
   }
   if (written.diagram) {
-    doc.diagram = written.diagram.map((node) => speller.element(diagramElement(node as Record<string, unknown>, metamodel, written.definitions), 'bpmndi:BPMNDiagram'));
+    doc.diagram = written.diagram.map((node) => speller.element(diagramElement(node as Record<string, unknown>, metamodel, written.definitions), BPMNDI.BPMNDiagram));
   }
   if (written.state) doc.state = written.state;
   return doc;

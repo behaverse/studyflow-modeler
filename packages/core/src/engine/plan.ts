@@ -1,4 +1,4 @@
-import { BPMN, SUB_PROCESS_TYPES } from '@core/constants';
+import { BPMN, PROV, STUDYFLOW, SUB_PROCESS_TYPES } from '@core/constants';
 import { PROPERTY_VALUE } from '@core/engine/graph';
 import type { Timer } from '@core/engine/timer';
 import { expressionOf as modelExpression, idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
@@ -94,7 +94,7 @@ export type Plan = {
   called?: string[];
 };
 
-const PROV_ACTIVITY = 'prov:Activity';
+const PROV_ACTIVITY = PROV.Activity;
 
 /** Identifier-shaped names, one element each: a name two elements share, or one that is also an id, binds nothing. */
 export function boundNames(elements: Record<string, PlanElement>): Record<string, string> {
@@ -287,7 +287,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   const multiplicity = element.participantMultiplicity;
   if (isElement(multiplicity) && typeof multiplicity.maximum === 'number') digest.multiplicity = multiplicity.maximum;
   // An actor pool, or one of a kind a skill declares on it (`behaverse:SimulatedActor`).
-  const actorOf = (entry: Element): boolean => typeof entry.type === 'string' && model.metamodel.has(entry.type) && model.metamodel.isA(entry.type, 'studyflow:Actor');
+  const actorOf = (entry: Element): boolean => typeof entry.type === 'string' && model.metamodel.has(entry.type) && model.metamodel.isA(entry.type, STUDYFLOW.Actor);
   const actor = actorOf(element) ? element : model.entries(element).find(actorOf);
   if (actor?.memory === 'conversation' || actor?.memory === 'window') digest.memory = actor.memory;
   if (actor && typeof actor.memoryWindow === 'number') digest.memoryWindow = actor.memoryWindow;

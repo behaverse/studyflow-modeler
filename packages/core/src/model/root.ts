@@ -2,11 +2,11 @@
  * The study is the root, whichever kind it is: a process, or the collaboration its pools are drawn in. When the root
  * changes kind (the first pool drawn, the last one deleted), the study passes from one to the other.
  */
-import { BPMN } from '@core/constants';
+import { BPMN, STUDYFLOW } from '@core/constants';
 import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { foldTyped } from '@core/model/yaml';
 
-const STUDY = 'studyflow:Study';
+const STUDY = STUDYFLOW.Study;
 
 /** The keys a root keeps when the study passes on: its id (swapped instead), its content, and its entries except the Study. */
 const KEPT_BY_ROOT = new Set(['id', 'artifacts', 'extensionElements']);

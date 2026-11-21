@@ -9,7 +9,7 @@ import bpmndi from 'bpmn-moddle/resources/bpmn/json/bpmndi.json';
 import dc from 'bpmn-moddle/resources/bpmn/json/dc.json';
 import di from 'bpmn-moddle/resources/bpmn/json/di.json';
 
-import { BPMN } from '@core/constants';
+import { BPMN, BPMNDI } from '@core/constants';
 import type { PackageDef } from '@core/model/metamodel';
 
 /** bpmn-moddle's "BPMN in Color" package, which it defines in its code rather than as a resource. */
@@ -18,13 +18,13 @@ const color: PackageDef = {
   uri: 'http://www.omg.org/spec/BPMN/non-normative/color/1.0',
   prefix: 'color',
   types: [
-    { name: 'ColoredLabel', extends: ['bpmndi:BPMNLabel'], properties: [{ name: 'color', isAttr: true, type: 'String' }] },
+    { name: 'ColoredLabel', extends: [BPMNDI.BPMNLabel], properties: [{ name: 'color', isAttr: true, type: 'String' }] },
     {
       name: 'ColoredShape',
-      extends: ['bpmndi:BPMNShape'],
+      extends: [BPMNDI.BPMNShape],
       properties: [{ name: 'background-color', isAttr: true, type: 'String' }, { name: 'border-color', isAttr: true, type: 'String' }],
     },
-    { name: 'ColoredEdge', extends: ['bpmndi:BPMNEdge'], properties: [{ name: 'border-color', isAttr: true, type: 'String' }] },
+    { name: 'ColoredEdge', extends: [BPMNDI.BPMNEdge], properties: [{ name: 'border-color', isAttr: true, type: 'String' }] },
   ],
   enumerations: [],
   associations: [],

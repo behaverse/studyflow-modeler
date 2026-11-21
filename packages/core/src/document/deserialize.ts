@@ -6,7 +6,7 @@
  * its text, a property's value as the text that reads back as it; a reference as the element it names; the layout as
  * diagram interchange.
  */
-import { BPMN } from '@core/constants';
+import { BPMN, BPMNDI } from '@core/constants';
 import { isModdleElement, type Moddle } from '@core/document/moddle';
 import { literalText, PROPERTY_VALUE } from '@core/engine/graph';
 import type { Metamodel } from '@core/model/metamodel';
@@ -119,18 +119,18 @@ class ModdleBuilder {
   diagrams(study: Study): any[] {
     // The element each drawing draws, found before the diagrams' own ids are.
     const drawn = Object.entries(study.layout).flatMap(([id, drawing]) => {
-      const type = 'bounds' in drawing ? 'bpmndi:BPMNShape' : 'waypoint' in drawing ? 'bpmndi:BPMNEdge' : undefined;
+      const type = 'bounds' in drawing ? BPMNDI.BPMNShape : 'waypoint' in drawing ? BPMNDI.BPMNEdge : undefined;
       const element = this.byId.get(id);
       return type && element ? [{ id, type, drawing, element }] : [];
     });
-    const diagrams = (study.diagram ?? []).map((node) => this.build(diagramElement(node as Mapping, this.metamodel, this.namespaces), 'bpmndi:BPMNDiagram'));
+    const diagrams = (study.diagram ?? []).map((node) => this.build(diagramElement(node as Mapping, this.metamodel, this.namespaces), BPMNDI.BPMNDiagram));
     if (drawn.length === 0) return diagrams;
     let diagram = diagrams[0];
     if (!diagram) {
-      diagram = this.moddle.create('bpmndi:BPMNDiagram', { id: 'BPMNDiagram_1' });
+      diagram = this.moddle.create(BPMNDI.BPMNDiagram, { id: 'BPMNDiagram_1' });
       diagrams.push(diagram);
     }
-    if (!diagram.plane) this.set(diagram, 'plane', this.moddle.create('bpmndi:BPMNPlane', { id: 'BPMNPlane_1' }));
+    if (!diagram.plane) this.set(diagram, 'plane', this.moddle.create(BPMNDI.BPMNPlane, { id: 'BPMNPlane_1' }));
     const planeElements = diagram.plane.get('planeElement');
     for (const { id, type, drawing, element } of drawn) {
       const shape = this.build({ type, id: `${id}_di`, ...drawing }, undefined);
