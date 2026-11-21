@@ -5,13 +5,8 @@
  */
 import { executeCommand } from '@modeler/commandBus';
 import { autoSavable } from '@modeler/diagram/formats';
-import {
-  clearAutosavedDiagram,
-  getSettings,
-  reportAutosaveFailure,
-  saveAutosavedDiagram,
-  subscribeSettings,
-} from '@modeler/settings/store';
+import { clearAutosavedDiagram, reportAutosaveFailure, saveAutosavedDiagram } from '@modeler/diagram/draft';
+import { getSettings, subscribeSettings } from '@modeler/settings/store';
 import type { Editor } from '@modeler/editor/port';
 
 const AUTOSAVE_DEBOUNCE_MS = 600;

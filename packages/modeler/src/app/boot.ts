@@ -17,12 +17,13 @@ import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import { getExportFormat, type ExportFormat, type ExportFormatId } from '@modeler/diagram/formats';
 import { browserLinkStore } from '@modeler/diagram/handleStore';
 import { attachPastedImageNotice } from '@modeler/diagram/pastedImageNotice';
+import { clearAutosavedDiagram, loadAutosavedDiagram } from '@modeler/diagram/draft';
 import { rememberRecentFile } from '@modeler/diagram/recentFiles';
 import { servedFile, servedFileHandle } from '@modeler/diagram/servedFile';
 import { mountEditor } from '@modeler/editor/mount';
 import type { Editor } from '@modeler/editor/port';
 import { openDiagramFile } from '@modeler/open/openFile';
-import { clearAutosavedDiagram, getSettings, loadAutosavedDiagram } from '@modeler/settings/store';
+import { getSettings } from '@modeler/settings/store';
 import { surface } from '@modeler/ui/styles';
 
 export async function boot(doc: Document): Promise<Editor> {

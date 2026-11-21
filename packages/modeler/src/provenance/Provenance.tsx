@@ -2,7 +2,7 @@ import { useContext, useMemo, useState } from 'react';
 import { ModeContext } from '@modeler/app/contexts';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
-import { getStoredUserEmail } from '@modeler/settings/store';
+import { getStoredUserEmail } from '@modeler/provenance/user';
 import {
   assignLanes,
   collectProvenance,

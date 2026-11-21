@@ -9,6 +9,7 @@
  * Width stays state in px rather than rem because the drag that sets it is in px.
  */
 
+import { numberCodec, persisted, STORAGE_KEYS } from '@core/storage';
 import { uiScale } from '@modeler/ui/scale';
 
 export const DEFAULT_PANEL_WIDTH = 288;
@@ -49,4 +50,15 @@ export function fromStoredWidth(stored: number | undefined): number {
 
 export function toStoredWidth(width: number): number {
   return Math.round(width / uiScale());
+}
+
+const widthStore = persisted<number>(STORAGE_KEYS.inspectorWidth, numberCodec, 0);
+
+/** The width the user dragged the panel to, kept across loads; none until they do. */
+export function loadInspectorWidth(): number | undefined {
+  return widthStore.peek();
+}
+
+export function saveInspectorWidth(width: number): void {
+  widthStore.save(width);
 }

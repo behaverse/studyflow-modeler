@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ICONS } from '@modeler/icons';
 import { Row, SectionHeader, ToggleControl } from '@modeler/settings/controls';
-import { getStoredUserEmail, setStoredUserEmail } from '@modeler/settings/store';
+import { getStoredUserEmail, setStoredUserEmail } from '@modeler/provenance/user';
 import { settingsView as s } from '@modeler/settings/styles';
 import { API_BASE, getApiKey, setApiKey, setRecordEvents, shouldRecordEvents } from '@skills/behaverse/account';
 

@@ -7,7 +7,7 @@ import { notify } from '@modeler/app/noticeStore';
 import { DEFAULT_DPI, pixelsAcross, widthOnPaper, type PrintSize } from '@modeler/export/printSize';
 import { dropUnresolvedIcons, embedBpmnIntoSvg, exportSize, exportToPng, exportToRaster } from '@modeler/export/svgEmbedding';
 import { stampTrailForExport } from '@modeler/provenance/trail';
-import { getStoredUserEmail } from '@modeler/settings/store';
+import { getStoredUserEmail } from '@modeler/provenance/user';
 import type { Editor } from '@modeler/editor/port';
 
 export type ExportDiagramCommand = {
