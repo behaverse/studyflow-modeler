@@ -54,4 +54,4 @@ The views button in the bar opens a drawer under the canvas: the **Schedule**, t
 | `.studyflow.png`, `.studyflow.svg` | a picture that carries the study and opens again in the modeler |
 | `.bpmn` | BPMN 2.0 XML, for other BPMN tools |
 
-⌘K finds any command. On Windows and Linux, Ctrl stands for ⌘.
+`/` finds any command, and so does ⌘K. On Windows and Linux, Ctrl stands for ⌘.
