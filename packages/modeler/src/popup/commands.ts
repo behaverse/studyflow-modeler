@@ -69,7 +69,7 @@ export function runOpenAppendMenu(modeler: Editor, command: OpenAppendMenuComman
   const box = command.ids[0] === undefined ? undefined : modeler.canvas.screenBox(command.ids[0]);
   if (!box) return;
   const x = box.x + box.width + 12;
-  openPopupMenu(APPEND_MENU, { x, y: box.y, cursor: { x, y: box.y + box.height / 2 } });
+  openPopupMenu(modeler, APPEND_MENU, { x, y: box.y, cursor: { x, y: box.y + box.height / 2 } });
 }
 
 export type OpenInsertMenuCommand = {
@@ -80,8 +80,8 @@ export type OpenInsertMenuCommand = {
 };
 
 /** A press on a flow's +, forwarded by `editor/mount.ts`: the Add panel there, putting a step on the flow. */
-export function runOpenInsertMenu(_modeler: Editor, command: OpenInsertMenuCommand): void {
-  openPopupMenu(INSERT_MENU, { ...command.at, cursor: { ...command.at } }, { subject: command.edge });
+export function runOpenInsertMenu(modeler: Editor, command: OpenInsertMenuCommand): void {
+  openPopupMenu(modeler, INSERT_MENU, { ...command.at, cursor: { ...command.at } }, { subject: command.edge });
 }
 
 export type OpenAddMenuCommand = {
@@ -91,6 +91,6 @@ export type OpenAddMenuCommand = {
 };
 
 /** A double-click on the canvas's background, forwarded by `editor/mount.ts`: the Add panel there, adding there. */
-export function runOpenAddMenu(_modeler: Editor, command: OpenAddMenuCommand): void {
-  openPopupMenu(ADD_HERE_MENU, { ...command.at, cursor: { ...command.at } });
+export function runOpenAddMenu(modeler: Editor, command: OpenAddMenuCommand): void {
+  openPopupMenu(modeler, ADD_HERE_MENU, { ...command.at, cursor: { ...command.at } });
 }

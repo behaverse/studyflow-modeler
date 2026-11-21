@@ -1,12 +1,13 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo } from 'react';
 import type { FontPatch, TextAlign } from '@canvas/index.ts';
 import { eventDefinitionTypeOf } from '@core/element';
 import { humanizeLabel } from '@core/notation';
+import { useCell } from '@modeler/app/cell';
 import { ModeContext } from '@modeler/app/contexts';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
 import { useRevision } from '@modeler/editor/hooks';
-import { ADD_HERE_MENU, APPEND_MENU, COLOR_MENU, INSERT_MENU, REPLACE_MENU, registerPopupMenu, type PopupOptions, type PopupPosition } from '@modeler/editor/popupMenus';
+import { ADD_HERE_MENU, APPEND_MENU, COLOR_MENU, INSERT_MENU, REPLACE_MENU, closePopupMenu, openMenu, type PopupMenuId } from '@modeler/editor/popupMenus';
 import { ICONS } from '@modeler/icons';
 import { addEntries, byKind } from '@modeler/palette/catalog';
 import { usePinned } from '@modeler/palette/pins';
@@ -29,58 +30,34 @@ const INKS: { label: string; color: string }[] = [
 ];
 
 /** The Add panel's openers in place. It adds only where the tools show: not while a simulation, a replay or a review holds the study. */
-const ADDS: readonly string[] = [ADD_HERE_MENU, APPEND_MENU, INSERT_MENU];
-
-type OpenMenu = {
-  providerId: string;
-  position: PopupPosition;
-  options?: PopupOptions;
-  /** Snapshotted when the menu opened: the ids append, replace and colour act on. */
-  ids: readonly string[];
-};
+const ADDS: readonly PopupMenuId[] = [ADD_HERE_MENU, APPEND_MENU, INSERT_MENU];
 
 export function PopupMenus() {
   const modeler = useModeler();
-  const [open, setOpen] = useState<OpenMenu | null>(null);
+  const open = useCell(openMenu);
   /** Followed so the Add panel's pins show a click at once. */
   const pinned = usePinned();
   const { mode } = useContext(ModeContext);
-  const editing = useRef(mode === 'edit');
+  // An Add panel asked for outside editing is not shown, and is let go; so is one open as editing stops.
+  const refused = open !== null && mode !== 'edit' && ADDS.includes(open.id);
   useEffect(() => {
-    editing.current = mode === 'edit';
-    if (!editing.current) setOpen((current) => (current && ADDS.includes(current.providerId) ? null : current));
-  }, [mode]);
+    if (refused) closePopupMenu();
+  }, [refused]);
   /** The style menu stays open over an edit, so its toggles read the font again with the study. */
   const revision = useRevision(modeler);
-  const close = useCallback(() => setOpen(null), []);
-
-  useEffect(() => {
-
-    const opener = (providerId: string) => (position: PopupPosition, options?: PopupOptions) => {
-      if (ADDS.includes(providerId) && !editing.current) return;
-      // Snapshot the selection: the menu is chrome outside the diagram, and what it
-      // acts on must not drift while it is open.
-      setOpen({ providerId, position, options, ids: [...modeler.canvas.selection] });
-    };
-
-    const detach = [ADD_HERE_MENU, APPEND_MENU, INSERT_MENU, REPLACE_MENU, COLOR_MENU]
-      .map((id) => registerPopupMenu(id, opener(id)));
-
-    return () => detach.forEach((off) => off());
-  }, [modeler]);
 
   // A drill-down, and any replacement of the document (a load, an undo, a redo), invalidates the snapshotted selection.
   useEffect(() => {
     const stops = [
-      modeler.canvas.on('scope', close),
-      modeler.study.on('change', ({ cause }) => { if (cause !== 'edit') close(); }),
+      modeler.canvas.on('scope', closePopupMenu),
+      modeler.study.on('change', ({ cause }) => { if (cause !== 'edit') closePopupMenu(); }),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [modeler, close]);
+  }, [modeler]);
 
   const menu = useMemo<PopupMenuModel | null>(() => {
     if (!open) return null;
-    const { providerId, position, options, ids } = open;
+    const { id: providerId, position, options, ids } = open;
     const { study } = modeler;
 
     if (providerId === COLOR_MENU) {
@@ -235,6 +212,6 @@ export function PopupMenus() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, modeler, revision, pinned]);
 
-  if (!open || !menu) return null;
-  return <PopupMenu anchor={open.position} menu={menu} onClose={close} />;
+  if (!open || refused || !menu) return null;
+  return <PopupMenu anchor={open.position} menu={menu} onClose={closePopupMenu} />;
 }

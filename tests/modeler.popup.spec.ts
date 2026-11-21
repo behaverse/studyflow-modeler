@@ -94,6 +94,16 @@ test.describe('App popup menus', () => {
     await pressOnCanvas(page, 'ControlOrMeta+z');
     await expect(service).toHaveCount(1);
     await expect(page.locator('g[data-element-id^="UserTask_"]')).toHaveCount(0);
+
+    // The panel adds only while editing: asked for during a simulation it stays shut, and none waits for the stop.
+    const app = page.getByTestId('modeler-app');
+    await page.getByRole('button', { name: /^simulate$/i }).click();
+    await expect(app).toHaveClass(/simulation-active/);
+    await page.getByTestId('modeler-canvas').dblclick({ position: { x: 640, y: 520 } });
+    await expect(popup(page)).toHaveCount(0);
+    await page.getByTitle(/stop/i).click();
+    await expect(app).not.toHaveClass(/simulation-active/);
+    await expect(popup(page)).toHaveCount(0);
   });
 
   test('the style menu sets colours and text styles on one element, and paints a multi-selection at once', async ({ page }) => {

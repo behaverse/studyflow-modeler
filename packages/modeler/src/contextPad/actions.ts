@@ -5,7 +5,7 @@
  */
 
 import { executeCommand } from '@modeler/commandBus';
-import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu } from '@modeler/editor/popupMenus';
+import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/editor/popupMenus';
 import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry, type ContextPadIcon } from '@modeler/contextPad/entries';
 import { ICONS } from '@modeler/icons';
 import { t } from '@modeler/i18n';
@@ -35,7 +35,7 @@ export const PAD_ICONS: Record<ContextPadIcon, string> = {
 };
 
 /** The three entries that open a menu, and the menu's heading. */
-const MENUS: Partial<Record<ContextPadAction, { id: string; title: string }>> = {
+const MENUS: Partial<Record<ContextPadAction, { id: PopupMenuId; title: string }>> = {
   append: { id: APPEND_MENU, title: 'Append element' },
   replace: { id: REPLACE_MENU, title: 'Change element' },
   'set-color': { id: COLOR_MENU, title: 'Style' },
@@ -92,7 +92,7 @@ export function padContext(modeler: Editor, records: readonly ElementRecord[]): 
 export function applyPadEntry(modeler: Editor, entry: ContextPadEntry, records: readonly ElementRecord[], menuAt?: { x: number; y: number }): void {
   const menu = MENUS[entry.action];
   if (menu) {
-    if (menuAt) openPopupMenu(menu.id, { ...menuAt, cursor: { ...menuAt } }, { title: t(menu.title), width: 260 });
+    if (menuAt) openPopupMenu(modeler, menu.id, { ...menuAt, cursor: { ...menuAt } }, { title: t(menu.title), width: 260 });
     return;
   }
   const element = records.length === 1 ? records[0] : undefined;
