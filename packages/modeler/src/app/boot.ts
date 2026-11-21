@@ -29,7 +29,7 @@ import { surface } from '@modeler/ui/styles';
 export async function boot(doc: Document): Promise<Editor> {
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
   const draft = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
-  const study = await openStudy(draft, metamodel);
+  const study = await firstStudy(draft, metamodel);
 
   // The canvas is drawn in an element of its own, which the app places in its layout (`Modeler.tsx`).
   const container = doc.createElement('div');
@@ -49,8 +49,8 @@ export async function boot(doc: Document): Promise<Editor> {
 
 const onWarning = (warning: string) => console.warn('Canvas import warning:', warning);
 
-/** The autosaved diagram if it opens, else a new one. */
-async function openStudy(autosaved: string | undefined, metamodel: Metamodel): Promise<Study> {
+/** The study the editor starts on: the autosaved one if it opens, else a new one. */
+async function firstStudy(autosaved: string | undefined, metamodel: Metamodel): Promise<Study> {
   if (autosaved) {
     try {
       return await Study.open(autosaved, { metamodel, onWarning });
