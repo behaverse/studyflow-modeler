@@ -47,6 +47,15 @@ const PAGE_STATE = {
   message: 'A module holds no state: what belongs to the open study is a field of the editor (editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
 };
 
+// A BPMN type is named through `BPMN` (packages/core/src/constants.ts), which lists each once: a slip in a name does
+// not compile, where a slip in a literal reads as a type nothing has. A type position may spell one out, and so may a
+// spec, which says the spelling itself.
+const BPMN_TYPE_NAME = '/^bpmn:[A-Z][A-Za-z0-9]*$/';
+const BPMN_NAME = {
+  selector: `:not(TSLiteralType) > Literal[value=${BPMN_TYPE_NAME}], TemplateLiteral[expressions.length=0] > TemplateElement[value.raw=${BPMN_TYPE_NAME}]`,
+  message: 'Name a BPMN type through `BPMN` (@core/constants), which lists each once: `BPMN.Task`.',
+};
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -173,13 +182,13 @@ export default [
         ],
       }],
       // Import bans miss services passed in as `any`; ban the names too.
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME],
     },
   },
   {
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME] },
   },
   {
     files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
@@ -191,21 +200,26 @@ export default [
         { object: 'Math', property: 'random', message: HOSTS_OWN },
       ],
       'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE, BPMN_NAME],
     },
+  },
+  // The one file that writes a BPMN type's name out.
+  {
+    files: ['packages/core/src/constants.ts'],
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
   },
   {
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, BPMN_NAME] },
   },
   {
     files: ['packages/canvas/src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, BPMN_NAME] },
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, BPMN_NAME] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],
