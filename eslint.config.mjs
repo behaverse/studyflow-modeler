@@ -56,6 +56,16 @@ const TYPE_NAME = {
   message: 'Name a type through the map that lists it (@core/constants): `BPMN.Task`, `BPMNDI.BPMNShape`, `STUDYFLOW.Study`, `PROV.Activity`.',
 };
 
+// A qualified name (`bpmn:Task`) is taken apart by packages/core/src/naming.ts alone, so a prefix and a local name are
+// the same thing wherever they are read. A split at a colon of something else (a ratio, a place in a run) says what it
+// is, in the comment that turns this off for its line.
+const NAME_SPLIT = {
+  selector: 'CallExpression[callee.property.name=/^(split|indexOf|lastIndexOf)$/][arguments.length=1][arguments.0.value=":"], CallExpression[callee.property.name="split"][arguments.0.regex.pattern=":"]',
+  message: 'Take a qualified name apart through @core/naming (`toPrefix`, `toLocalName`, `splitQName`).',
+};
+// What every source file holds to about names.
+const NAMES = [TYPE_NAME, NAME_SPLIT];
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -182,13 +192,13 @@ export default [
         ],
       }],
       // Import bans miss services passed in as `any`; ban the names too.
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, SIDE_EFFECT_IMPORT, MODULE_STATE, ...NAMES],
     },
   },
   {
     files: ['packages/core/src/**/*.ts'],
     ignores: ['packages/core/src/document/**'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, ...NAMES] },
   },
   {
     files: ['packages/core/src/engine/**/*.ts', 'packages/core/src/checks/**/*.ts'],
@@ -200,26 +210,30 @@ export default [
         { object: 'Math', property: 'random', message: HOSTS_OWN },
       ],
       'no-restricted-globals': ['error', ...['setTimeout', 'setInterval', 'setImmediate'].map((name) => ({ name, message: HOSTS_OWN }))],
-      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE, TYPE_NAME],
+      'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NO_ARG_DATE, ...NAMES],
     },
   },
-  // The one file that writes a type's name out.
+  // The one file that writes a type's name out, and the one that takes a name apart.
   {
     files: ['packages/core/src/constants.ts'],
-    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE] },
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, NAME_SPLIT] },
+  },
+  {
+    files: ['packages/core/src/naming.ts'],
+    rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
   },
   {
     files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, TYPE_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, ...NAMES] },
   },
   {
     files: ['packages/canvas/src/**/*.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, ...NAMES] },
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, TYPE_NAME] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, ...NAMES] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],

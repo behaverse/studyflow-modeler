@@ -107,7 +107,7 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
 
 /** A choice, as a path names it: `Gate → F_No`, `Play fails`, `Block again`, `Timer due`, `Task ends at Failed`. */
 function describe(at: string, chosen: string): string {
-  const [id, what] = at.split(':');
+  const [id, what] = at.split(':'); // eslint-disable-line no-restricted-syntax -- a place in a run (`Task:ends`), no qualified name
   if (!what) return `${id} → ${chosen}`;
   if (what === 'ends') return chosen === 'none' ? `${id} ends` : `${id} ends at ${chosen}`;
   if (what === 'again') return `${id} ${chosen === 'again' ? 'again' : 'done'}`;

@@ -114,7 +114,7 @@ export function allocationOf(gateway: PlanElement, arms: number): Allocation {
   const read = (name: string): string | undefined => (typeof ext[name] === 'string' && ext[name] ? ext[name] as string : undefined);
   const label = gateway.name || gateway.id;
   const ratio = read('allocationRatio') ?? Array.from({ length: arms }, () => '1').join(':');
-  const parts = ratio.split(':').map((part) => part.trim());
+  const parts = ratio.split(':').map((part) => part.trim()); // eslint-disable-line no-restricted-syntax -- a ratio (`2:1`), no qualified name
   if (parts.length !== arms || !parts.every((part) => /^\d+$/.test(part) && Number(part) > 0)) {
     throw new Error(`'${label}' has allocationRatio '${ratio}': it wants one positive whole number per outgoing branch, `
       + `in branch order, and the gateway has ${arms}.`);
