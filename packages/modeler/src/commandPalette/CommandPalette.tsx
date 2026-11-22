@@ -164,6 +164,7 @@ export function CommandPalette({ ref }: Props) {
         key={c.id}
         type="button"
         data-cmd-index={flatIndex}
+        data-command={c.id}
         className={`${st.item} ${active ? cp.itemActive : ''}`}
         onMouseEnter={() => setActiveIndex(flatIndex)}
         onClick={() => runCommand(c)}
@@ -194,6 +195,7 @@ export function CommandPalette({ ref }: Props) {
               placeholder="Search commands and elements..."
               className={cp.searchInput}
               aria-label="Search commands"
+              data-testid="command-palette-search"
             />
           </div>
           <div ref={listRef} className={cp.list}>

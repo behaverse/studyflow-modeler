@@ -17,6 +17,7 @@ export function searchCommands(commands: PaletteCommand[], query: string): Palet
   const q = query.trim().toLowerCase();
   if (!q) return commands;
   return commands.filter((c) => c.label.toLowerCase().includes(q)
+    || c.id.includes(q)
     || c.group.toLowerCase().includes(q)
     || !!c.keywords?.toLowerCase().includes(q));
 }
