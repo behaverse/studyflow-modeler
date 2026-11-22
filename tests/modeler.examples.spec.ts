@@ -2,7 +2,8 @@ import { expect, test, withProfile } from './e2e';
 
 import { STORAGE_KEYS } from '@core/storage';
 
-import { browseForDiagram, exampleText, fileTitle, gotoModeler, runPaletteCommand, studyName } from './utils';
+import { browseForDiagram, exampleText, fileTitle, gotoModeler, studyName } from './utils';
+import { runAppCommand } from './appCommands';
 
 /**
  * The New Study dialog, a start page: the empty study and the templates the skills feature, the files opened lately,
@@ -12,7 +13,7 @@ import { browseForDiagram, exampleText, fileTitle, gotoModeler, runPaletteComman
 test.describe('New Study', () => {
   test('the start page leads with the empty study and the featured templates; All templates shelves every example, and a card opens it', async ({ page }) => {
     await gotoModeler(page);
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
 
     const dialog = page.getByTestId('gallery-dialog');
     await expect(dialog).toBeVisible();
@@ -71,7 +72,7 @@ test.describe('New Study', () => {
     await clearsPalette();
 
     // The blank diagram is one click away, and replaces the one open.
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await page.getByTestId('new-diagram-blank').click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('g[data-element-id="StartEvent_1"]')).toBeVisible();
@@ -120,7 +121,7 @@ test.describe('Recent files', () => {
     // linked, a moment after its name shows, and the list is read after that.
     const recent = page.getByTestId('recent-files').getByRole('button');
     const listed = [/^second\.studyflow\.yaml/, /^first\.studyflow\.yaml/, /^served\.studyflow\.yaml/];
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await expect(recent).toHaveText(listed);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('gallery-dialog')).toBeHidden();
@@ -128,7 +129,7 @@ test.describe('Recent files', () => {
     // The list outlives the page.
     await page.reload();
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await expect(recent).toHaveText(listed);
 
     // A press opens the file, linked as a picked one is, and puts it first.
@@ -137,7 +138,7 @@ test.describe('Recent files', () => {
     await expect(fileTitle(page)).toContainText('first.studyflow.yaml');
     await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'disk');
     await expect(studyName(page)).toHaveValue(/loop/i);
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await expect(recent).toHaveText([/^first\.studyflow\.yaml/, /^second\.studyflow\.yaml/, /^served\.studyflow\.yaml/]);
 
     // A file that is no longer there says so, and leaves the list.
@@ -152,7 +153,7 @@ test.describe('Recent files', () => {
     await expect(fileTitle(page)).toContainText('served.studyflow.yaml');
     await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'disk');
     await expect.poll(() => told).toContain('POST');
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await expect(recent).toHaveText([/^served\.studyflow\.yaml/, /^first\.studyflow\.yaml/]);
   });
 });

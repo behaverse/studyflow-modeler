@@ -1,7 +1,8 @@
 import { STORAGE_KEYS } from '@core/storage';
 import { expect, test } from './e2e';
 
-import { gotoModeler, pastePng, runPaletteCommand } from './utils';
+import { gotoModeler, pastePng } from './utils';
+import { runAppCommand } from './appCommands';
 
 /** A skill turned on in Settings while a study is open: the study is read again with it, where it stands. */
 
@@ -14,7 +15,7 @@ test('a skill turned on is loaded into the open study, which keeps its pasted im
   const dialog = page.getByTestId('gallery-dialog');
   /** How many glyphs the card of a template that uses the skill draws: the skill's own are among them once it is on. */
   const glyphs = async (): Promise<number> => {
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await dialog.getByRole('button', { name: 'All templates' }).click();
     const thumb = page.getByTestId('example-counterbalanced_order').getByTestId('example-thumb');
     await expect(thumb).toHaveAttribute('src', /^blob:/);
@@ -41,7 +42,7 @@ test('a skill turned on is loaded into the open study, which keeps its pasted im
   await pastePng(page, 64, 32);
   await expect(image).toHaveCount(1);
 
-  await runPaletteCommand(page, /^Settings/);
+  await runAppCommand(page, 'settings');
   await page.getByRole('button', { name: 'Extensions' }).click();
   await page.getByRole('switch', { name: 'Load the Cognitive elements' }).click();
   await expect(page.getByRole('switch', { name: 'Load the Cognitive elements' })).toBeChecked();

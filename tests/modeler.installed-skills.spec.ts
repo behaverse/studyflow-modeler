@@ -1,6 +1,7 @@
 import { expect, test } from './e2e';
 
-import { addSkillElement, gotoModeler, runPaletteCommand } from './utils';
+import { addSkillElement, gotoModeler } from './utils';
+import { runAppCommand } from './appCommands';
 
 /** A skill installed beside the CLI (`studyflow skill add`): `studyflow ui` serves its schema as
  * `installed-skills.json`, and the modeler loads it with its own, locked on in Settings, its elements in the palette. */
@@ -33,7 +34,7 @@ test('the modeler loads the schema of a skill installed beside the CLI', async (
   // Dropped and selected, the new step is the installed schema's type.
   await expect(page.getByTestId('inspector-root')).toContainText('Rig');
 
-  await runPaletteCommand(page, /^Settings/);
+  await runAppCommand(page, 'settings');
   await page.getByText(/^Extensions$/).first().click();
   const toggle = page.getByRole('switch', { name: 'Load the Lab rig elements' });
   await expect(toggle).toBeChecked();

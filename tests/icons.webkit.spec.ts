@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { gotoModeler, runPaletteCommand } from './utils';
+import { gotoModeler } from './utils';
+import { runAppCommand } from './appCommands';
 
 /**
  * WebKit will not render a CSS mask inside an SVG `<foreignObject>`: the box lays out, a plain
@@ -14,7 +15,7 @@ import { gotoModeler, runPaletteCommand } from './utils';
  */
 test('every canvas icon paints something in WebKit — no masked glyph', async ({ page }) => {
   await gotoModeler(page);
-  await runPaletteCommand(page, /^New/);
+  await runAppCommand(page, 'new');
   await page.getByTestId('example-cognitive_battery').click();
   await expect(page.locator('g[data-element-id="Task_NBack"]')).toBeVisible();
 

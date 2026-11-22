@@ -1,6 +1,7 @@
 import { expect, test } from './e2e';
 
-import { gotoModeler, pressOnCanvas, runPaletteCommand, textContrast } from './utils';
+import { gotoModeler, pressOnCanvas, textContrast } from './utils';
+import { runAppCommand } from './appCommands';
 
 /** A study one run has stamped: the run itself on the document, and each step it executed. */
 const RUN_STAMPED = `id: run_stamped
@@ -47,7 +48,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   const rows = view.getByTestId('provenance-log').getByRole('listitem');
 
   // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed.
-  await runPaletteCommand(page, 'Show Provenance');
+  await runAppCommand(page, 'view-provenance');
   await expect(view).toContainText('git -C runs/demo log');
   await expect(rows).toHaveText([/^executed\s*Run_Stamped/, /^executed\s*Fit/, /^executed\s*Score/]);
   // The times stand in one column, whether or not a row offers to invalidate its record.

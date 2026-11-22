@@ -5,6 +5,7 @@ import { embedStudyflowIntoPng, extractStudyflowFromPng } from '@core/document/p
 import { STORAGE_KEYS } from '@core/storage';
 
 import { browseForDiagram, exampleText, fileTitle, gotoModeler, renameStudy, runPaletteCommand, setSelectedElementName, studyName } from './utils';
+import { runAppCommand } from './appCommands';
 
 /** A BPMN file of one start event. */
 const DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -179,7 +180,7 @@ test.describe('Saving back into the opened file', () => {
     expect(saved.text).toContain('second');
 
     // A new diagram is not that file, and must never be written over it.
-    await runPaletteCommand(page, /^New/);
+    await runAppCommand(page, 'new');
     await page.getByTestId('new-diagram-blank').click();
     await expect(status).toHaveAttribute('data-file-place', 'browser');
     await expect(status).toContainText('Untitled');
@@ -190,7 +191,7 @@ test.describe('Saving back into the opened file', () => {
 
     // Save As... is how the dialog is reached: it saves to a file the user places, and links it, so
     // the next edit goes there without asking again.
-    await runPaletteCommand(page, /^Save As/);
+    await runAppCommand(page, 'save-as');
     await expect(page.getByTestId('save-dialog')).toBeVisible();
     await page.getByTestId('export-format').selectOption('studyflow');
     await page.getByTestId('save-submit').click();
@@ -257,7 +258,7 @@ test.describe('Saving back into the opened file', () => {
   test('without a picker the modeler falls back to the file input and downloads, as the file it opened', async ({ page }) => {
     await gotoModeler(page);
 
-    await runPaletteCommand(page, /^Save As/);
+    await runAppCommand(page, 'save-as');
     // Same destination, different mechanism: the button offers a download, not a place to put it.
     await expect(page.getByTestId('save-submit')).toContainText(/download/i);
     await page.keyboard.press('Escape');
@@ -346,7 +347,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     await expect(fileTitle(page)).toContainText('Untitled');
 
     // A copy kept from here on is of the new study, and a reload brings that study back alone.
-    await runPaletteCommand(page, /^Settings/);
+    await runAppCommand(page, 'settings');
     await page.getByRole('combobox', { name: 'Auto-save' }).selectOption('local');
     await page.keyboard.press('Escape');
     await renameStudy(page, 'another');

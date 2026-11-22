@@ -1,6 +1,7 @@
 import { expect, test } from './e2e';
 
-import { examplePath, gotoModeler, runPaletteCommand, studyName } from './utils';
+import { examplePath, gotoModeler, studyName } from './utils';
+import { runAppCommand } from './appCommands';
 
 /** The Schedule view on a scheduled study: what it draws is laid out by schedule/rows.ts (tests/schedule-rows.unit.spec.ts). */
 
@@ -8,7 +9,7 @@ test('the Schedule view draws a scheduled study as a row per step and group unde
   await gotoModeler(page);
   await page.getByTestId('open-file-input').setInputFiles(examplePath('spirit2025'));
   await expect(studyName(page)).toHaveValue('SPIRIT 2025 trial protocol');
-  await runPaletteCommand(page, /schedule/i);
+  await runAppCommand(page, 'view-schedule');
 
   const chart = page.locator('svg[aria-label="Schedule chart"]');
   const rows = chart.locator('foreignObject [title]');

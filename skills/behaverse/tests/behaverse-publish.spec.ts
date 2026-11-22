@@ -1,7 +1,8 @@
 import type { Page, Request } from '@playwright/test';
 import { expect, test } from '@tests/e2e';
 
-import { gotoModeler, renameStudy, runPaletteCommand } from '@tests/utils';
+import { gotoModeler, renameStudy } from '@tests/utils';
+import { runAppCommand } from '@tests/appCommands';
 
 /** The modeler's Behaverse account (Settings > Behaverse) and its "Save" to the Behaverse server, against a stand-in
  * for the server: its sign-in window hands the page a key, and publishing posts the study with it. */
@@ -12,14 +13,14 @@ const EMAIL = 'tester@example.org';
 const PREVIEW = `${SERVER}/v1/studies/pilot-study/preview`;
 
 async function openAccount(page: Page) {
-  await runPaletteCommand(page, /^Settings/);
+  await runAppCommand(page, 'settings');
   const settings = page.getByTestId('settings-view');
   await settings.getByRole('navigation').getByRole('button', { name: 'Behaverse' }).click();
   return settings;
 }
 
 async function openCloudSave(page: Page) {
-  await runPaletteCommand(page, /^Save As/);
+  await runAppCommand(page, 'save-as');
   const dialog = page.getByTestId('save-dialog');
   await dialog.getByTestId('save-to-cloud').click();
   return dialog;

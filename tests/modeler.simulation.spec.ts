@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './e2e';
 
-import { examplePath, exampleXml, gotoModeler, runPaletteCommand } from './utils';
+import { examplePath, exampleXml, gotoModeler } from './utils';
+import { runAppCommand } from './appCommands';
 
 /**
  * Token placement in the simulator and the provenance replay across containers:
@@ -232,7 +233,7 @@ test('the replay enters and leaves the plane of the element a record names, and 
   const minimap = page.getByTestId('minimap');
   await expect(minimap, 'only a replay shows it').toHaveCount(0);
   // A replay starts from the run trail's own view.
-  await runPaletteCommand(page, 'Show Provenance');
+  await runAppCommand(page, 'view-provenance');
   await page.getByRole('button', { name: 'Replay on the canvas' }).click();
   const replay = page.getByTestId('provenance-replay');
   await replay.getByRole('button', { name: /end/i }).click();

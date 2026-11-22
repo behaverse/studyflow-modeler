@@ -3,14 +3,8 @@ import { expect, test } from './e2e';
 
 import { STORAGE_KEYS } from '@core/storage';
 
-import {
-  addPaletteElement,
-  exportDiagram,
-  gotoModeler,
-  pressOnCanvas,
-  readDownloadText,
-  runPaletteCommand,
-} from './utils';
+import { addPaletteElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText } from './utils';
+import { runAppCommand } from './appCommands';
 
 /**
  * The "Snap to grid" setting, end to end. The grid and the alignment snaps a move
@@ -39,7 +33,7 @@ test.describe('Moving a shape', () => {
     // shape off the 10-unit grid.
     await gotoModeler(page, { inspector: false });
 
-    await runPaletteCommand(page, /^Settings/);
+    await runAppCommand(page, 'settings');
     await page.getByText(/^Editor$/).first().click();
     const toggle = page.getByRole('switch', { name: /snap to grid/i });
     await expect(toggle).toBeVisible();

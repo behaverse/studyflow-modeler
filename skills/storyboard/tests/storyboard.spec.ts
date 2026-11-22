@@ -1,13 +1,14 @@
 import { expect, test } from '@tests/e2e';
 
-import { gotoModeler, runPaletteCommand } from '@tests/utils';
+import { gotoModeler } from '@tests/utils';
+import { runAppCommand } from '@tests/appCommands';
 
 /** The participant's storyboard: the session's steps in order (`modeler/session.ts`, storyboard-session.unit.spec.ts). */
 
 // Skipped while the skill is off (`SKILL.md` names no modeler module): the nav bar then has no switch to press.
 test.skip('the storyboard tells the session as cards in order, a + puts a step between two, and the flow shows it back', async ({ page }) => {
   await gotoModeler(page);
-  await runPaletteCommand(page, /^New/);
+  await runAppCommand(page, 'new');
   await page.getByTestId('example-cognitive_battery').click();
   await expect(page.getByTestId('gallery-dialog')).toBeHidden();
 

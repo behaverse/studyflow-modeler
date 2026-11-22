@@ -1,33 +1,12 @@
-import { useEffect } from 'react';
-import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
-import { isKeyTaken } from '@modeler/composer/keys';
+import { commandHint, performCommand } from '@modeler/commands/table';
+import { useCommandContext } from '@modeler/commands/useCommands';
 import { composer as s } from '@modeler/composer/styles';
 import { ICONS } from '@modeler/icons';
-import { useIsSimulationPaused } from '@modeler/simulation/useIsSimulating';
 
-/** A simulation's transport: it plays or holds, steps on from a hold, and stops. Space and → do the same. */
+/** A simulation's transport: it plays or holds, steps on from a hold, and stops. Its keys are the commands' own. */
 export function PlaybackFace() {
-  const modeler = useModeler();
-  const paused = useIsSimulationPaused(modeler);
-  const togglePause = () => executeCommand(modeler, { type: 'PauseSimulation' });
-  const step = () => executeCommand(modeler, { type: 'StepSimulation' });
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isKeyTaken(e.target)) return;
-      if (e.key === ' ') {
-        e.preventDefault();
-        void executeCommand(modeler, { type: 'PauseSimulation' });
-      } else if (e.key === 'ArrowRight' && modeler.simulation.isPaused()) {
-        e.preventDefault();
-        void executeCommand(modeler, { type: 'StepSimulation' });
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [modeler]);
+  const context = useCommandContext();
+  const paused = context.isPaused;
 
   return (
     <>
@@ -39,26 +18,25 @@ export function PlaybackFace() {
       <button
         type="button"
         className={s.playPause}
-        title={paused ? 'Play (space)' : 'Pause (space)'}
+        title={`${paused ? 'Play' : 'Pause'} (${commandHint('simulation-pause')})`}
         aria-label={paused ? 'Resume simulation' : 'Pause simulation'}
-        onClick={togglePause}
+        onClick={() => performCommand(context, 'simulation-pause')}
       >
         <i className={paused ? ICONS.play : ICONS.pause} aria-hidden="true" />
       </button>
       <button
         type="button"
         className={s.transport}
-        title={paused ? 'Step to where a token arrives next (→)' : 'Pause to step'}
+        title={paused ? `Step to where a token arrives next (${commandHint('simulation-step')})` : 'Pause to step'}
         aria-label="Step simulation"
         disabled={!paused}
-        onClick={step}
+        onClick={() => performCommand(context, 'simulation-step')}
       >
         <i className={ICONS.chevronRight} aria-hidden="true" />
       </button>
-      <button type="button" title="Stop simulation" className={s.stop} onClick={() => executeCommand(modeler, { type: 'ToggleSimulation' })}>
+      <button type="button" title="Stop simulation" className={s.stop} onClick={() => performCommand(context, 'simulate')}>
         <i className={ICONS.stop} aria-hidden="true" />
-        Stop
-      </button>
+        Stop</button>
     </>
   );
 }

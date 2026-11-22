@@ -3,7 +3,8 @@ import { expect, test } from './e2e';
 import { STORAGE_KEYS } from '@core/storage';
 
 import { SCHEMAS } from './schemas';
-import { addPaletteElement, fileTitle, gotoModeler, openCommandPalette, runPaletteCommand } from './utils';
+import { addPaletteElement, fileTitle, gotoModeler, openCommandPalette } from './utils';
+import { runAppCommand } from './appCommands';
 
 test.describe('Studyflow modeler smoke', () => {
   test('loads the modeler shell, whose Schedule view opens in the drawer from the command palette', async ({ page }) => {
@@ -57,7 +58,7 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 2 })).toHaveText('studyflow:Study');
 
     // The schedule opens in the drawer under the canvas, which the composer's toggle closes and opens again.
-    await runPaletteCommand(page, /schedule/i);
+    await runAppCommand(page, 'view-schedule');
     const drawer = page.getByTestId('views-drawer');
     await expect(drawer.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
     await composer.getByRole('button', { name: 'Views' }).click();
@@ -80,7 +81,7 @@ test.describe('Studyflow modeler smoke', () => {
     const autosaved = () => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autosaveDiagram);
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
     await expect.poll(autosaved).not.toBeNull();
-    await runPaletteCommand(page, /^Settings/);
+    await runAppCommand(page, 'settings');
     const autoSave = page.getByRole('combobox', { name: 'Auto-save' });
     await autoSave.selectOption('off');
     await expect.poll(autosaved).toBeNull();
@@ -105,7 +106,7 @@ test.describe('Studyflow modeler smoke', () => {
     // Switched back on, it loads at once, and the study stays as it was.
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
     await page.keyboard.press('Escape');
-    await runPaletteCommand(page, /^Settings/);
+    await runAppCommand(page, 'settings');
     await page.getByRole('button', { name: 'Extensions' }).click();
     await page.getByRole('switch', { name: 'Load the Reachy Mini elements' }).click();
     await expect(page.getByRole('switch', { name: 'Load the Reachy Mini elements' })).toBeChecked();
@@ -125,7 +126,7 @@ test.describe('Studyflow modeler smoke', () => {
         setItem.call(this, name, value);
       };
     }, STORAGE_KEYS.settings);
-    await runPaletteCommand(page, /^Settings/);
+    await runAppCommand(page, 'settings');
     const privacy = page.getByRole('button', { name: 'Privacy' });
     await privacy.click();
     await page.getByRole('button', { name: 'Reset to defaults' }).click();

@@ -2,7 +2,8 @@ import * as yaml from 'js-yaml';
 
 import { expect, test } from './e2e';
 
-import { addPaletteElement, addSkillElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText, runPaletteCommand, setSelectedElementName } from './utils';
+import { addPaletteElement, addSkillElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText, setSelectedElementName } from './utils';
+import { runAppCommand } from './appCommands';
 
 test("inspector fields: an optional one opens when ticked and clears unticked, a name is drawn, Enter in a checklist adds the next item and a tick checks it off in the Checklist view, and a many-valued enum's tick is stored", async ({ page }) => {
   await gotoModeler(page);
@@ -45,7 +46,7 @@ test("inspector fields: an optional one opens when ticked and clears unticked, a
   // checks it off too, and a new item goes on the selected element's list.
   await items.nth(1).fill('debrief');
   await inspector.getByRole('checkbox', { name: 'Check consent' }).check();
-  await runPaletteCommand(page, 'Show Checklist');
+  await runAppCommand(page, 'view-checklist');
   const view = page.getByTestId('views-drawer');
   await expect(view).toContainText('Review Task');
   await expect(view).toContainText('1 of 2 done');

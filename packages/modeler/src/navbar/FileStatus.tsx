@@ -1,7 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { CloseButton, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
-import { useDialogs } from '@modeler/app/Dialogs';
 import { useModeler } from '@modeler/app/useModeler';
+import { performCommand } from '@modeler/commands/table';
+import { useCommandContext } from '@modeler/commands/useCommands';
 import { supportsFileSystemAccess } from '@modeler/diagram/fileHandle';
 import { saveLinkedFile } from '@modeler/diagram/save';
 import { autoSavable } from '@modeler/diagram/formats';
@@ -31,7 +32,6 @@ function StatusWords({ status }: { status: Status }) {
  */
 export function FileStatus() {
   const modeler = useModeler();
-  const { openDialog } = useDialogs();
   const link = useSyncExternalStore(modeler.link.subscribe, modeler.link.get);
   const keepsCopy = useSyncExternalStore(subscribeSettings, keepsBrowserCopy);
   const writes = useSyncExternalStore(subscribeSettings, writesToFile);
@@ -43,7 +43,9 @@ export function FileStatus() {
     canPickFiles: supportsFileSystemAccess(),
   });
   const tone = status.tone ? s[status.tone] : '';
-  const run = { save: () => { void saveLinkedFile(modeler); }, saveAs: () => openDialog('save') };
+  const context = useCommandContext();
+  // The card's save is the link's own write, whatever the state calls it; saving elsewhere is Save As.
+  const run = { save: () => { void saveLinkedFile(modeler); }, saveAs: () => performCommand(context, 'save-as') };
 
   // The tab, and the desktop app's window, carry the same title, after the app's name.
   useEffect(() => { document.title = `${name ?? 'Untitled'} — ${APP_NAME}`; }, [name]);

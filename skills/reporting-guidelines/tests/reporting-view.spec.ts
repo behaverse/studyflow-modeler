@@ -1,7 +1,8 @@
 import { expect, test } from '@tests/e2e';
 
 import { STORAGE_KEYS } from '@core/storage';
-import { examplePath, gotoModeler, openCommandPalette, readDownloadText, runPaletteCommand, studyName } from '@tests/utils';
+import { examplePath, gotoModeler, openCommandPalette, readDownloadText, studyName } from '@tests/utils';
+import { runAppCommand } from '@tests/appCommands';
 
 /** The Reporting Diagram view on the skill's documents: what each draws is pinned by reporting-documents.unit.spec.ts. */
 
@@ -9,7 +10,7 @@ test('the Reporting Diagram view lists the documents of the guidelines in use, s
   await gotoModeler(page);
   await page.getByTestId('open-file-input').setInputFiles(examplePath('spirit2025'));
   await expect(studyName(page)).toHaveValue('SPIRIT 2025 trial protocol');
-  await runPaletteCommand(page, /^View as Reporting Diagram/);
+  await runAppCommand(page, 'view-reporting');
 
   const dialog = page.getByTestId('reporting-dialog');
   const figure = dialog.getByTestId('reporting-figure');

@@ -5,7 +5,8 @@ import { expect, test } from './e2e';
 
 import { extractStudyflowFromTiff, pngSize, tiffResolution, tiffSize } from '@core/document';
 
-import { exportDiagram, gotoModeler, readDownload, readDownloadText, runPaletteCommand, studyName } from './utils';
+import { exportDiagram, gotoModeler, readDownload, readDownloadText, studyName } from './utils';
+import { runAppCommand } from './appCommands';
 
 test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsych timeline, the exports again, and says what a file\'s reading could not place', async ({ page }) => {
   // A clock the test runs forward, installed before the page loads, for the warning at the end.
@@ -80,7 +81,7 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
   await expect(title).toHaveValue('as-tif');
   await expect(page.locator('[data-element-id="StartEvent_1"]')).toBeVisible();
   // Saved again as a TIFF, it is offered the size it was opened at.
-  await runPaletteCommand(page, /^Save As/);
+  await runAppCommand(page, 'save-as');
   await page.getByTestId('export-format').selectOption('tif');
   await expect(page.getByTestId('export-print-width')).toHaveValue('50');
   await expect(page.getByTestId('export-print-dpi')).toHaveValue('100');

@@ -1,24 +1,22 @@
 import { Dialog, DialogPanel } from '@headlessui/react';
 import {
+  useCallback,
   useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
-  useSyncExternalStore,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ModeContext, SettingsViewContext } from '@modeler/app/contexts';
+import { ModeContext } from '@modeler/app/contexts';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
-import type { Editor } from '@modeler/editor/port';
-import { useIsSimulating, useIsSimulationPaused } from '@modeler/simulation/useIsSimulating';
-import { saveLinkedFile } from '@modeler/diagram/save';
 import { commandPalette as cp } from '@modeler/commandPalette/styles';
 import { isKeyTaken } from '@modeler/composer/keys';
 import { buildElementEntries, buildPaletteCommands } from '@modeler/commandPalette/menu';
+import { useCommandContext, useCommandKeys } from '@modeler/commands/useCommands';
 import { selectionCommands } from '@modeler/contextPad/actions';
 import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/commandPalette/types';
 import { openView } from '@modeler/views/store';
@@ -29,17 +27,6 @@ type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | '
 function isBareKey(e: KeyPress, key: string): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return false;
   return e.key.toLowerCase() === key.toLowerCase();
-}
-
-/** A field commits its text when it loses the focus. A save by key therefore blurs the field and focuses it again,
- * or the saved file would lack that text. The blur also closes a name editor on the canvas, which leaves the focus
- * on the canvas. */
-function commitTyping(modeler: Editor): void {
-  const field = document.activeElement as HTMLElement | null;
-  if (!field || !isTyping(field)) return;
-  field.blur();
-  if (field.isConnected) field.focus();
-  else modeler.canvas.focus();
 }
 
 /** What the chrome may ask of the palette: open it, out of the composer, or close it. */
@@ -54,13 +41,9 @@ export function CommandPalette({ ref }: Props) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const modeler = useModeler();
-  const { openSettings } = useContext(SettingsViewContext);
   const { mode } = useContext(ModeContext);
-  const { dialog, openDialog } = useDialogs();
-  const isSimulating = useIsSimulating(modeler);
-  const isPaused = useIsSimulationPaused(modeler);
-  // A string selector, so the palette does not re-render through every save state transition.
-  const linkedFileName = useSyncExternalStore(modeler.link.subscribe, () => modeler.link.get().file?.name);
+  const { dialog } = useDialogs();
+  const context = useCommandContext();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -71,23 +54,13 @@ export function CommandPalette({ ref }: Props) {
     setActiveIndex(0);
     setIsOpen(true);
   };
-  const close = () => setIsOpen(false);
+  const close = useCallback(() => setIsOpen(false), []);
 
-  useImperativeHandle(ref, () => ({ open, close }), []);
+  useImperativeHandle(ref, () => ({ open, close }), [close]);
 
-  const commands = useMemo(
-    () =>
-      buildPaletteCommands({
-        modeler,
-        isSimulating,
-        isPaused,
-        openSettings,
-        // Palette-opened dialogs are unscoped; only the `p`-on-selection path sets a provenance scope.
-        openDialog: (id) => openDialog(id),
-        linkedFileName,
-      }),
-    [modeler, openSettings, isSimulating, isPaused, openDialog, linkedFileName],
-  );
+  const commands = useMemo(() => buildPaletteCommands(context), [context]);
+  // The commands' keys run wherever the palette is: one closes it first.
+  useCommandKeys(context, close);
 
   // The study's elements, read as the palette opens; they join the list once something is typed.
   const elements = useMemo(() => (isOpen && modeler ? buildElementEntries(modeler) : []), [isOpen, modeler]);
@@ -133,17 +106,6 @@ export function CommandPalette({ ref }: Props) {
         open();
         return;
       }
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-        // Otherwise Chrome's own "save page" dialog opens, which saves the page, not the study.
-        e.preventDefault();
-        commitTyping(modeler);
-        if (isOpen) close();
-        // The quick write needs a linked file. Without one, or with Shift (to reach the format and destination
-        // controls), the Save dialog opens instead.
-        if (e.shiftKey) openDialog('save');
-        else void saveLinkedFile(modeler).then((saved) => { if (!saved) openDialog('save'); });
-        return;
-      }
       // `p` on a selected element opens its provenance alone, in the views' drawer.
       if (isBareKey(e, 'p') && !isOpen && !dialog && !isTyping(e.target)) {
         const selected = modeler.canvas.selection;
@@ -157,7 +119,7 @@ export function CommandPalette({ ref }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modeler, isOpen, dialog, openDialog, linkedFileName]);
+  }, [modeler, isOpen, dialog, close]);
 
   useEffect(() => {
     if (!listRef.current) return;
