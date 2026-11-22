@@ -83,9 +83,6 @@ test('every declared command type has a handler of the same name', () => {
 // shrinks: a feature switched off takes its handlers with it, and a send nothing handles throws.
 const CORE_SENDS_STILL = [
   'app/commands/table.ts: AutoLayout',
-  'app/editor/mount.ts: OpenAddMenu',
-  'app/editor/mount.ts: OpenAppendMenu',
-  'app/editor/mount.ts: OpenInsertMenu',
 ];
 
 test('the core sends no command a feature handles', () => {

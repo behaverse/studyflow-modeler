@@ -15,7 +15,7 @@ import { commandPalette as cp } from '@modeler/app/commandPalette/styles';
 import { isKeyTaken } from '@modeler/app/composer/keys';
 import { buildElementEntries, buildPaletteCommands } from '@modeler/app/commandPalette/menu';
 import { useCommandContext, useCommandKeys } from '@modeler/app/commands/useCommands';
-import { selectionCommands } from '@modeler/features/contextPad/actions';
+import { contributions } from '@modeler/app/features';
 import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/app/commandPalette/types';
 import { t } from '@modeler/app/i18n';
 
@@ -65,7 +65,7 @@ export function CommandPalette({ ref }: Props) {
   // The selection's commands, the context pad's, first: the palette opened with something selected is about it. Only
   // while editing: a replay and a review leave the document read-only.
   const selection = useMemo(
-    () => (isOpen && modeler && mode !== 'replay' && mode !== 'review' ? selectionCommands(modeler) : []),
+    () => (isOpen && modeler && mode !== 'replay' && mode !== 'review' ? contributions('selectionCommands').flatMap((commands) => commands(modeler)) : []),
     [isOpen, modeler, mode],
   );
 

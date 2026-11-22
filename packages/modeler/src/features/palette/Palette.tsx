@@ -55,6 +55,11 @@ function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDra
   );
 }
 
+/** The tools column at the left edge, wearing the class the app's frame reads in each mode (`.studyflow-palette`). */
+export function PaletteColumn() {
+  return <Palette className="md:flex studyflow-palette" />;
+}
+
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
   // The open study's: a skill turned on reads the study again, on a metamodel with another catalog.

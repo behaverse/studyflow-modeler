@@ -7,7 +7,7 @@ import { useInspectedElement, useInspectedModel } from '@modeler/features/inspec
 import { isAttributeVisible } from '@modeler/features/inspector/categories';
 import { elementKey } from '@modeler/features/inspector/element';
 import { AttributeInput, OverriddenInput } from '@modeler/features/inspector/registry';
-import { INSPECTOR_SECTIONS } from '@modeler/features/inspector/sections';
+import { inspectorSections } from '@modeler/features/inspector/sections';
 import { inspector as s, field as fld } from '@modeler/features/inspector/styles';
 
 function AttributeFields({ attrDefs }: { attrDefs: any[] }) {
@@ -78,7 +78,7 @@ export function CategoryTabs({ element, categories, readOnly = false }: Props) {
             return (
               <TabPanel key={name} className={s.tabPanel}>
                 <AttributeFields attrDefs={attrDefs} />
-                {INSPECTOR_SECTIONS.filter((section) => section.tab === name).map(({ name: section, Section }) => (
+                {inspectorSections().filter((section) => section.tab === name).map(({ name: section, Section }) => (
                   <Section key={`${section}:${elementKey(element)}`} element={element} />
                 ))}
               </TabPanel>

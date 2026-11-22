@@ -50,19 +50,12 @@ const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/skillModules'].map((
 // The files that still reach past that boundary, each until the part it reaches gives what it needs through its index
 // or through the core's points. The list only shrinks.
 const REACHING_PAST = [
-  'packages/modeler/src/app/App.tsx',
   'packages/modeler/src/app/Dialogs.tsx',
   'packages/modeler/src/app/bus.ts',
-  'packages/modeler/src/app/commandPalette/CommandPalette.tsx',
   'packages/modeler/src/app/commands/table.ts',
   'packages/modeler/src/app/diagram/formats.ts',
-  'packages/modeler/src/app/navbar/NavBar.tsx',
-  'packages/modeler/src/features/contextPad/ContextPad.tsx',
-  'packages/modeler/src/features/contextPad/actions.ts',
   'packages/modeler/src/features/gallery/examples/entries.ts',
-  'packages/modeler/src/features/inspector/sections.tsx',
   'packages/modeler/src/features/reporting/Reporting.tsx',
-  'skills/storyboard/modeler/Storyboard.tsx',
 ];
 
 // Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what

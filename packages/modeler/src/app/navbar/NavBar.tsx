@@ -1,25 +1,23 @@
 import { showCanvasView, useCanvasView } from '@modeler/app/canvasView';
+import { contributions } from '@modeler/app/features';
+import { Slot, slotFilled } from '@modeler/app/Slot';
 import { useMode } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { Breadcrumbs } from '@modeler/app/drilldown/Breadcrumbs';
 import { AppMenu } from '@modeler/app/navbar/AppMenu';
 import { FileStatus } from '@modeler/app/navbar/FileStatus';
-import { panels, row } from '@modeler/app/navbar/styles';
-import { ICONS } from '@modeler/app/icons';
-import { showInspector, useInspectorShown } from '@modeler/features/inspector/visibility';
-import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
+import { row } from '@modeler/app/navbar/styles';
 import { choice } from '@modeler/app/ui/styles';
 import { t } from '@modeler/app/i18n';
 
 /**
- * The top row: the study's bar (the app's menu and the file), where you are in the study, and the inspector's toggle.
- * This places them; each draws itself. What you can do with the study is the composer's, at the bottom.
+ * The top row: the study's bar (the app's menu and the file), where you are in the study, and at its end what the
+ * features place there (the inspector's toggle). This places them; each draws itself. What you can do with the study is the composer's, at the bottom.
  */
 export function NavBar() {
   const mode = useMode(useModeler());
-  const isInspectorVisible = useInspectorShown();
   const canvasView = useCanvasView();
-  const inspectorTitle = isInspectorVisible ? 'Hide Inspector' : 'Show Inspector';
+  const canvasViews = contributions('canvasViews');
 
   return (
     <div className={row.band}>
@@ -36,10 +34,10 @@ export function NavBar() {
           open; the switch is the editor's. */}
       <div className={`${row.trail} ${row.middle}`}>
         {mode !== 'replay' && !canvasView && <Breadcrumbs />}
-        {mode === 'edit' && SKILL_CANVAS_VIEWS.length > 0 && (
+        {mode === 'edit' && canvasViews.length > 0 && (
           <div className={`${row.bar} ${row.panel} flex`} data-covers="top">
             <div className={choice.track} role="tablist" aria-label={t('Show the study as')}>
-              {[{ id: undefined, label: t('Flow') }, ...SKILL_CANVAS_VIEWS].map(({ id, label }) => (
+              {[{ id: undefined, label: t('Flow') }, ...canvasViews].map(({ id, label }) => (
                 <button
                   key={label}
                   type="button"
@@ -57,11 +55,9 @@ export function NavBar() {
       </div>
 
       {/* A simulation or a replay hides the inspector, and its toggle with it. */}
-      {mode === 'edit' && (
+      {mode === 'edit' && slotFilled('navbar-end') && (
         <div className={`${row.bar} ${row.panel} ${row.actions}`} data-covers="top">
-          <button type="button" title={inspectorTitle} aria-label={inspectorTitle} className={panels.toggle} onClick={() => showInspector(!isInspectorVisible)}>
-            <i className={`${isInspectorVisible ? ICONS.inspectorHide : ICONS.inspectorShow} ${panels.inspectorIcon}`} aria-hidden="true" />
-          </button>
+          <Slot name="navbar-end" />
         </div>
       )}
     </div>

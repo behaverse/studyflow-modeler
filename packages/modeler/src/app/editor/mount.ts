@@ -50,14 +50,9 @@ export function mountEditor(options: MountEditorOptions): Editor {
 
   const link = new FileLink(study, options.linkStore);
 
-  // The app's commands. The canvas cannot import the app, so what it asks of it (a menu to open) it asks as an
-  // event, sent on as a command.
+  // The app's commands. What the canvas asks of the app (a menu to open), it asks as an event, which whoever opens
+  // that menu hears (the tools, `features/palette`).
   const commands = new CommandBus();
-  const stopHearingCanvas = [
-    canvas.on('appendMenu', (ids) => void commands.send({ type: 'OpenAppendMenu', ids }).catch(() => undefined)),
-    canvas.on('addMenu', (at) => void commands.send({ type: 'OpenAddMenu', at }).catch(() => undefined)),
-    canvas.on('insertMenu', ({ edge, at }) => void commands.send({ type: 'OpenInsertMenu', edge, at }).catch(() => undefined)),
-  ];
 
   const simulator = new TokenSimulator({ study, canvas });
   const simulation: EditorSimulation = {
@@ -86,7 +81,6 @@ export function mountEditor(options: MountEditorOptions): Editor {
       simulator.dispose();
       link.dispose();
       unsubscribeSettings();
-      for (const stop of stopHearingCanvas) stop();
       canvas.destroy();
       commands.clear();
     },

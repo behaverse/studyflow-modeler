@@ -12,9 +12,12 @@ import * as manuscript from './manuscript/index.ts';
 import * as reporting from './reporting/index.ts';
 import * as simulation from './simulation/index.ts';
 import * as run from './run/index.ts';
+import * as inspector from './inspector/index.ts';
+import * as palette from './palette/index.ts';
+import * as contextPad from './contextPad/index.ts';
 
 // The views dialog shows their tabs, and the composer its buttons, in this order.
-export const FEATURES = [schedule, checklist, provenance, manuscript, reporting, simulation, run] as const;
+export const FEATURES = [schedule, checklist, provenance, manuscript, reporting, simulation, run, inspector, palette, contextPad] as const;
 
 type UnionToIntersection<U> =
   (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;

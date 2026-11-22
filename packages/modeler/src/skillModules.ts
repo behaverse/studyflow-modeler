@@ -9,7 +9,7 @@ import { SKILLS, schemasOfSkill } from '@core/notation/loader';
 import type { SkillManifest } from '@core/notation/skill';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import type { SaveDestination } from '@modeler/app/export/destinations';
-import type { CanvasView, FeatureModule, InspectorSection, Opener, ReportingDocument, SkillModule } from '@modeler/app/feature';
+import type { FeatureModule, Opener, ReportingDocument, SkillModule } from '@modeler/app/feature';
 import type { SettingsSection } from '@modeler/app/settings/sections';
 
 // Loads every skill's `modeler.ts` eagerly, because the format lists are built once, at load. The module is
@@ -45,10 +45,8 @@ export const SKILL_FEATURED_EXAMPLES: ReadonlySet<string> = new Set(
   BY_SKILL.flatMap(({ skill, module }) => (module.featured ?? []).map((example) => `${skill.name}/${example}`)),
 );
 export const SKILL_OPENERS: Opener[] = LOADED.flatMap((module) => module.opens ?? []);
-export const SKILL_INSPECTOR_SECTIONS: InspectorSection[] = LOADED.flatMap((module) => module.sections ?? []);
 export const SKILL_SETTINGS_SECTIONS: SettingsSection[] = LOADED.flatMap((module) => module.settings ?? []);
 export const SKILL_SAVE_DESTINATIONS: SaveDestination[] = LOADED.flatMap((module) => module.destinations ?? []);
-export const SKILL_CANVAS_VIEWS: CanvasView[] = LOADED.flatMap((module) => module.canvasViews ?? []);
 
 /**
  * The reporting documents of the skills in use, in the skills' order: a skill that ships a schema offers its own

@@ -10,11 +10,9 @@ import { Fragment, useMemo, type MouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
 import { useMetamodel, useRevision, useSelection } from '@modeler/app/editor/hooks';
-import { executeCommand } from '@modeler/app/editor/bus';
-import { InlineInspector } from '@modeler/features/inspector/InlineInspector';
+import { InlineInspector, useInspectorWidth } from '@modeler/features/inspector/index.ts';
 import { ICONS } from '@modeler/app/icons';
-import { useInspectorWidth } from '@modeler/features/inspector/visibility';
-import { addEntries } from '@modeler/features/palette/catalog';
+import { addEntries, openInsertMenu } from '@modeler/features/palette/index.ts';
 import { unscheduledSteps } from '@modeler/app/schedule/rows';
 import { sessionOf, spokenLength, spokenMinutes, type SessionStep } from '@skills/storyboard/modeler/session';
 import { storyboard as s } from '@skills/storyboard/modeler/styles';
@@ -41,7 +39,7 @@ export function Storyboard() {
   const select = (id: string) => modeler.canvas.select([id]);
   const insertOn = (flow: string, event: MouseEvent<HTMLButtonElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    void executeCommand(modeler, { type: 'OpenInsertMenu', edge: flow, at: { x: Math.round(box.right + 6), y: Math.round(box.top) } });
+    openInsertMenu(modeler, flow, { x: Math.round(box.right + 6), y: Math.round(box.top) });
   };
   const giveLengths = () => modeler.study.batch({
     steps: unscheduledSteps(modeler).map((id) => ({ tool: 'set', args: { id, attribute: 'studyflow:duration', value: TYPICAL } })),

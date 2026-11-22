@@ -4,6 +4,8 @@ import { lazy } from 'react';
 import type { SkillModule } from '@modeler/app/feature';
 
 const module: SkillModule = {
+  // It shows the inspector's inline view and opens the tools' Add panel.
+  needs: ['inspector', 'palette'],
   canvasViews: [{
     id: 'storyboard',
     label: 'Storyboard',

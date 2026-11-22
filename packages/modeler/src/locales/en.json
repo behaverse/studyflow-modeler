@@ -374,6 +374,12 @@
   "Simulation": "Simulation",
   "Dry runs on the canvas: tokens walk the study, held or stepped at will.": "Dry runs on the canvas: tokens walk the study, held or stepped at will.",
   "Opens the study in the runner, asking first when the plan has problems.": "Opens the study in the runner, asking first when the plan has problems.",
+  "Inspector": "Inspector",
+  "The selected element's attributes, at the right edge or under the selection.": "The selected element's attributes, at the right edge or under the selection.",
+  "Tools": "Tools",
+  "The tools at the left edge, the Add panel, and the menus that change an element or its style.": "The tools at the left edge, the Add panel, and the menus that change an element or its style.",
+  "Context pad": "Context pad",
+  "The selection's own commands beside it, which the command palette lists first.": "The selection's own commands beside it, which the command palette lists first.",
   "attributes": {
     "bpmn:id": "ID",
     "bpmn:name": "Name",

@@ -1,8 +1,7 @@
 /**
  * The bus commands the core connects: each module listed here makes its `runX` the handler of bus command `X`. Boot
  * connects them and the `bus` of each feature that is on (`connectBus`); a view sends one with `executeCommand`
- * (`app/editor/bus.ts`). The canvas cannot import the app, so it reaches an app command this way: the editor sends
- * `OpenAppendMenu`, `OpenAddMenu` and `OpenInsertMenu` for it (`app/editor/mount.ts`).
+ * (`app/editor/bus.ts`).
  */
 
 import * as add from '@modeler/app/shape/add';
@@ -12,14 +11,11 @@ import * as exportDiagram from '@modeler/app/export/commands';
 import * as review from '@modeler/app/review/commands';
 import * as shape from '@modeler/app/shape/commands';
 // A feature's commands are connected from here until the feature gives them as its own `bus`.
-import * as inspector from '@modeler/features/inspector/commands';
 import * as layout from '@modeler/features/layout/commands';
-import * as palette from '@modeler/features/palette/commands';
-import * as popup from '@modeler/features/palette/popup/commands';
 import type { Editor } from '@modeler/app/editor/port';
 
 export const CORE_BUS = [
-  add, diagram, exportDiagram, inspector, layout, palette, popup, review, saveDiagram, shape,
+  add, diagram, exportDiagram, layout, review, saveDiagram, shape,
 ] as const;
 
 /**

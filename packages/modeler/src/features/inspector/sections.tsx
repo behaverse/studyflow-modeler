@@ -10,7 +10,7 @@ import { MessageSection } from '@modeler/features/inspector/message';
 import { ActorKindSection, ChoreographyParticipantsSection } from '@modeler/features/inspector/participants';
 import { DataStoreReferenceSection, DataStoresSection, StateSection } from '@modeler/features/inspector/state';
 import { WireTransformationSection } from '@modeler/features/inspector/transformation';
-import { SKILL_INSPECTOR_SECTIONS } from '@modeler/skillModules';
+import { contributions } from '@modeler/app/features';
 
 const OWN: InspectorSection[] = [
   { name: 'state', tab: 'Execution', Section: StateSection },
@@ -25,5 +25,7 @@ const OWN: InspectorSection[] = [
   { name: 'message', tab: 'General', Section: MessageSection },
 ];
 
-/** Every section, in the order a tab shows them: the modeler's, then the skills'. */
-export const INSPECTOR_SECTIONS: readonly InspectorSection[] = [...OWN, ...SKILL_INSPECTOR_SECTIONS];
+/** Every section, in the order a tab shows them: the inspector's own, then those the features that are on give. */
+export function inspectorSections(): InspectorSection[] {
+  return [...OWN, ...contributions('sections')];
+}
