@@ -78,8 +78,9 @@ export function namesAt(written: string): NameAt[] {
   return found;
 }
 
-/** The FEEL functions a study may call: both evaluators have them (feelin, and packages/runtime-local/python/feel.py's subset). */
-const FUNCTIONS = new Set(['not', 'contains', 'starts with', 'ends with', 'substring after', 'substring before', 'upper case',
+/** The FEEL functions a study may call: both evaluators have them (feelin, and packages/runtime-local/python/feel.py's
+ * subset), and the docs list them (docs/reference.qmd, "Expressions"). */
+export const FUNCTIONS: ReadonlySet<string> = new Set(['not', 'contains', 'starts with', 'ends with', 'substring after', 'substring before', 'upper case',
   'lower case', 'string length', 'count', 'sum', 'min', 'max', 'mean', 'abs', 'is defined']);
 
 /** The syntax feelin reads and the Python subset leaves out, by the node feelin parses it to. It is refused, so a study runs the same in both runtimes. */

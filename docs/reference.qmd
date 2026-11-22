@@ -40,13 +40,28 @@ A placeholder that finds nothing stays as written.
 
 ## Expressions {#expressions}
 
-Conditions and transformations are [FEEL](https://www.omg.org/dmn/), the expression language of the DMN standard: `accuracy >= 0.8`, `result.missed / result.trials`.
+Conditions and transformations are [FEEL](https://www.omg.org/dmn/), the expression language of the DMN standard: a flow's or a loop's condition, a conditional event, and a data edge's transformation. Both runtimes run the part of FEEL below, so an expression gives the same value in the browser and on your machine.
 
-- An expression reads names by the placeholder rule.
-- A condition holds only when it evaluates to `true`.
-- Strings are double-quoted, and equality is `=`.
+An expression reads names by the [placeholder rule](#placeholders), with or without the braces: `{Play.trials} > 3` and `Play.trials > 3` say the same. An output's transformation also reads what its step returned, as `result`: `result.missed / result.trials`. A condition holds only when it evaluates to `true`.
 
-`studyflow validate` reports an expression the runtimes cannot run.
+| Write | For |
+|:--|:--|
+| `3`, `0.9`, `"text"`, `true`, `false`, `null` | a value; text takes double quotes |
+| `[1, 2]`, `{"a": 1}` | a list, a context |
+| `score.mean`, `xs[1]`, `xs[item > 1]` | a field; an item, counted from 1; the items for which a condition holds, each one `item` |
+| `+`, `-`, `*`, `/` | arithmetic; `+` also joins text |
+| `=`, `!=`, `<`, `<=`, `>`, `>=` | comparison; equality is one `=` |
+| `and`, `or`, `not(x)` | logic |
+| `x in [1, 2]` | membership |
+| `if c then a else b` | a choice |
+
+The functions are `count`, `sum`, `min`, `max`, `mean` and `abs`, for numbers and lists; `contains`, `starts with`, `ends with`, `substring before`, `substring after`, `upper case`, `lower case` and `string length`, for text; and `is defined`.
+
+A value of the wrong type gives `null` rather than an error, and `null` carries on: `"a" + 1` and `null < 1` are both `null`, so a condition on either does not hold.
+
+Studyflow leaves out the rest of FEEL, so that both runtimes run the same: `for x in xs return x`, `some x in xs satisfies x > 1` (and `every`), `x instance of number`, `x between 1 and 5`, ranges (`x in [1..5]`) and other unary tests (`< 5`), dates and times (`date("2026-01-01")`), function definitions, `x ** y`, and a function called inside a filter. Filter first, then call it on the list: `count(xs[item > 1])`, not `count(xs[count(item) > 1])`. The habits of other languages are not FEEL either: `==`, `&&`, `||`, `!x`, `'text'`, `xs[0]` and `xs.count()`.
+
+The modeler marks such an expression as you write it: the word FEEL under the field's label turns red, and hovering it says why. `studyflow validate` reports an expression the runtimes cannot run.
 
 # Running a study {#running}
 
