@@ -7,6 +7,7 @@ import { PrintSizeFields, usePrintSize } from '@modeler/export/PrintSizeFields';
 import { dropUnresolvedIcons, padSvg } from '@modeler/export/svgEmbedding';
 import { dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 type Props = { isOpen: boolean; onClose: () => void };
 
@@ -45,17 +46,17 @@ export function ManuscriptDialog({ isOpen, onClose }: Props) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Manuscript View"
+      title={t('Manuscript View')}
       size="lg"
       testId="manuscript-dialog"
     >
       {/* The figure is scaled to fit, not scrolled: the point of the view is seeing the whole page at once. */}
       <div className={`flex-1 min-h-0 flex items-center justify-center ${d.preview}`}>
-        {src && <img src={src} alt="The diagram as a figure" className="max-h-[60vh] max-w-full object-contain" />}
+        {src && <img src={src} alt={t('The diagram as a figure')} className="max-h-[60vh] max-w-full object-contain" />}
       </div>
       <div className={`${d.footer} flex-wrap justify-between`}>
         <div className="flex items-center gap-2 text-sm text-ink-secondary">
-          <label htmlFor="export-print-width" className="font-medium shrink-0">TIFF</label>
+          <label htmlFor="export-print-width" className="font-medium shrink-0">{t('TIFF')}</label>
           <PrintSizeFields size={size} />
         </div>
         <div className="flex items-center gap-2">
@@ -70,7 +71,7 @@ export function ManuscriptDialog({ isOpen, onClose }: Props) {
               className={d.secondaryBtn}
             >
               <i className={ICONS.download}></i>
-              {busy === format.id ? 'Working...' : format.label}
+              {busy === format.id ? t('Working...') : format.label}
             </button>
           ))}
         </div>

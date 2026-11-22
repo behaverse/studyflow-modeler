@@ -10,6 +10,7 @@ import type { Job } from '@runner/jobs';
 import { findByType, loadNodes, type Nodes } from '@runner/nodes';
 import type { LogKind, NodeProps, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
+import { t } from '@runner/i18n';
 
 export const layout = {
   page: 'flex flex-col h-screen',
@@ -234,8 +235,8 @@ export function Runner() {
           {/* A run stopped short (consent declined, a step refused) takes its last screen down with it. */}
           {phase === 'aborted' ? (
             <div className={layout.terminal} role="alert">
-              <p className={layout.terminalTitle}>The study has ended</p>
-              <p className={layout.terminalBody}>You can close this page now.</p>
+              <p className={layout.terminalTitle}>{t('The study has ended')}</p>
+              <p className={layout.terminalBody}>{t('You can close this page now.')}</p>
             </div>
           ) : currentJob && loaded ? (
             <NodeRenderer
@@ -249,7 +250,7 @@ export function Runner() {
             />
           ) : phase === 'invalid' ? (
             <div className={layout.terminal} role="alert" data-testid="runner-invalid">
-              <p className={layout.terminalTitle}>This study cannot run</p>
+              <p className={layout.terminalTitle}>{t('This study cannot run')}</p>
               <ul className={layout.terminalList}>
                 {blockingIssues.map((issue, i) => (
                   <li key={i}>{named(issue)}</li>
@@ -258,21 +259,20 @@ export function Runner() {
             </div>
           ) : phase === 'error' ? (
             <div className={layout.terminal} role="alert" data-testid="runner-error">
-              <p className={layout.terminalTitle}>The study could not start</p>
+              <p className={layout.terminalTitle}>{t('The study could not start')}</p>
               <p className={layout.terminalBody}>
-                {runError ?? 'Something went wrong before the first step. Open the logs for the details.'}
+                {runError ?? t('Something went wrong before the first step. Open the logs for the details.')}
               </p>
             </div>
           ) : (
             <div className={`${layout.cover} ${layout.coverShown}`}>
-              <span>Preparing the study...</span>
+              <span>{t('Preparing the study...')}</span>
             </div>
           )}
           {/* The open drawer closes by its own button. */}
           {!logsOpen && (
             <button type="button" onClick={() => setLogsOpen(true)} className={layout.logsToggle}>
-              Logs
-            </button>
+              {t('Logs')}</button>
           )}
         </div>
         <aside
@@ -281,17 +281,17 @@ export function Runner() {
         >
           <div className={layout.sidebarHeader}>
             <div className={layout.sidebarInfo}>
-              <span className={layout.title}>{studyflowName ?? 'Untitled study'}</span>
+              <span className={layout.title}>{studyflowName ?? t('Untitled study')}</span>
               <div className={layout.sidebarInfoMetaRow}>
                 <span className={layout.badge}>{phase}</span>
-                {seed != null && <span className={layout.meta}>seed={seed}</span>}
+                {seed != null && <span className={layout.meta}>{t('seed=')}{seed}</span>}
               </div>
             </div>
             <button
               type="button"
               onClick={() => setLogsOpen(false)}
               className={layout.sidebarClose}
-              aria-label="Close logs"
+              aria-label={t('Close logs')}
             >
               ×
             </button>
@@ -299,8 +299,7 @@ export function Runner() {
           {toggles.map((toggle) => <ObserverToggle key={toggle.label} toggle={toggle} />)}
           {session && ['done', 'aborted', 'error'].includes(phase) && (
             <button type="button" className={layout.recordLink} onClick={() => downloadRecord(session)}>
-              Download the run's record (events.jsonl)
-            </button>
+              {t("Download the run's record (events.jsonl)")}</button>
           )}
           <ol ref={logListRef} onScroll={onLogScroll} className={layout.sidebarList}>
             {log.map((entry, i) => (
@@ -348,12 +347,9 @@ function Help({ onFileLoaded }: { onFileLoaded: (xml: string) => void }) {
 
   return (
     <div className={layout.helpPage}>
-      <h1 className={layout.helpTitle}>Run a study</h1>
+      <h1 className={layout.helpTitle}>{t('Run a study')}</h1>
       <p className={layout.helpText}>
-        Choose a <code>.studyflow.yaml</code> file, or open this page with a <code>diagram</code>{' '}
-        parameter: a URL to fetch, or the id of a study the modeler handed over. Everything
-        else in the address sets a parameter of the study.
-      </p>
+        {t('Choose a {file} file, or open this page with a {parameter} parameter: a URL to fetch, or the id of a study the modeler handed over. Everything else in the address sets a parameter of the study.', { file: <code>.studyflow.yaml</code>, parameter: <code>diagram</code> })}</p>
       <label className={layout.uploadButton}>
         <input
           type="file"
@@ -361,12 +357,11 @@ function Help({ onFileLoaded }: { onFileLoaded: (xml: string) => void }) {
           onChange={onChange}
           className={layout.uploadInput}
         />
-        <span>Choose a file...</span>
+        <span>{t('Choose a file...')}</span>
       </label>
       <pre className={layout.helpExample}>
-        run?diagram=URL&seed=42{'\n\n'}
-        run?diagram=behaverse&task=BCS&timeline=XCIT_BCS_02
-      </pre>
+        {t('run?diagram=URL&seed=42')}{'\n\n'}
+        {t('run?diagram=behaverse&task=BCS&timeline=XCIT_BCS_02')}</pre>
     </div>
   );
 }

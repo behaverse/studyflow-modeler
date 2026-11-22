@@ -5,6 +5,7 @@ import { droppedHandle, openDiagramFile } from '@modeler/open/openFile';
 import { extensionsOf, IMPORTABLE_FORMATS, OPENERS } from '@modeler/diagram/formats';
 import { radius, sectionLabel } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 const s = {
   drop: `w-full flex flex-col items-center justify-center gap-2 px-6 py-12 ${radius.card}
@@ -53,7 +54,7 @@ export function OpenDialog({ isOpen, onClose, onBrowse }: Props) {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Open" size="sm" testId="open-dialog">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('Open')} size="sm" testId="open-dialog">
       <button
         type="button"
         data-testid="open-dropzone"
@@ -66,12 +67,12 @@ export function OpenDialog({ isOpen, onClose, onBrowse }: Props) {
       >
         <i className={`${busy ? ICONS.spinner + ' animate-spin' : ICONS.folderOpen} ${s.dropIcon}`}></i>
         <span className={s.dropTitle}>
-          {busy ? 'Opening...' : 'Drop a file here, or click to browse'}
+          {busy ? t('Opening...') : t('Drop a file here, or click to browse')}
         </span>
       </button>
 
       <div className={s.formats}>
-        <div className={s.formatsLabel}>Opens</div>
+        <div className={s.formatsLabel}>{t('Opens')}</div>
         <ul className={s.list}>
           {IMPORTABLE_FORMATS.map((format) => (
             <li key={format.id} className={s.row}>

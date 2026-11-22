@@ -82,6 +82,8 @@ test.describe('The context pad', () => {
     const flowLine = page.locator('svg.sf-canvas g.sf-connection .sf-connection-line').first();
     const mid = await pointOnPath(flowLine);
     await page.mouse.click(mid.x, mid.y);
+    // An entry is named in its own words, as written: not respelled as an attribute's name ("Re route").
+    await expect(entry(page, 'flow.reroute')).toHaveAttribute('aria-label', 'Re-route');
     await entry(page, 'flow.toggle-default').click();
     await expect(flowLine).toHaveAttribute('marker-start', /^url\(#/);
     await entry(page, 'flow.toggle-default').click();

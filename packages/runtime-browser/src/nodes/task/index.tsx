@@ -9,6 +9,7 @@ import {
   resolveImplementation,
   validateImplementations,
 } from '@runner/nodes/implementationRef';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -36,12 +37,12 @@ function ImplementationPanel({ node }: { node: FlowNode }) {
   return (
     <div className="flex flex-col gap-3">
       <div className={cn.field}>
-        <span className={nodeStyles.subtitle}>Would call</span>
+        <span className={nodeStyles.subtitle}>{t('Would call')}</span>
         <code className={nodeStyles.codeBlock}>{implementation.ref}</code>
       </div>
       {argEntries.length > 0 && (
         <div className={cn.field}>
-          <span className={nodeStyles.subtitle}>additionalArguments</span>
+          <span className={nodeStyles.subtitle}>{t('additionalArguments')}</span>
           <dl className={cn.defList}>
             {argEntries.map(([key, value]) => (
               <div key={key} className="contents">
@@ -53,8 +54,7 @@ function ImplementationPanel({ node }: { node: FlowNode }) {
         </div>
       )}
       <p className={nodeStyles.subtitle}>
-        The browser runner does not execute function calls; the local runtime does.
-      </p>
+        {t('The browser runner does not execute function calls; the local runtime does.')}</p>
     </div>
   );
 }
@@ -78,13 +78,11 @@ function Task({ job, log, complete }: NodeProps<TaskJob>) {
         <ImplementationPanel node={job.node} />
       ) : (
         <p className={nodeStyles.subtitle}>
-          Nothing happens at this step. Press Continue to go on.
-        </p>
+          {t('Nothing happens at this step. Press Continue to go on.')}</p>
       )}
       <div className={nodeStyles.actions}>
         <button type="button" className={nodeStyles.primaryButton} onClick={() => complete()}>
-          Continue
-        </button>
+          {t('Continue')}</button>
       </div>
     </NodePanel>
   );

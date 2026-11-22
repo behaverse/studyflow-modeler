@@ -3,6 +3,7 @@ import type { ExportModel } from '@modeler/export/model';
 import { SKILL_EXPORT_FORMATS, SKILL_OPENERS, type Opener } from '@modeler/skillModules';
 import { DRAWIO_FORMATS } from '@modeler/formats/drawio';
 import { LINKML_FORMATS } from '@modeler/formats/linkml';
+import { t } from '@modeler/i18n';
 
 /** The formats that carry the diagram itself, encoded by `export/commands.ts`. */
 export type DiagramFormatId = 'studyflow' | 'bpmn' | 'svg' | 'png' | 'tif';
@@ -45,7 +46,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'studyflow',
     group: 'Diagram',
-    label: 'Studyflow',
+    label: t('Studyflow'),
     // `.studyflow.*`: the part before the last dot says what the file is, the part after how it is encoded.
     extension: '.studyflow.yaml',
     mimeType: 'text/yaml;charset=utf-8',
@@ -55,7 +56,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'bpmn',
     group: 'Diagram',
-    label: 'BPMN 2.0 XML',
+    label: t('BPMN 2.0 XML'),
     extension: '.bpmn',
     mimeType: 'application/xml;charset=utf-8',
     importable: true,
@@ -64,7 +65,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'svg',
     group: 'Image',
-    label: 'SVG',
+    label: t('SVG'),
     extension: '.studyflow.svg',
     mimeType: 'image/svg+xml;charset=utf-8',
     embeddable: true,
@@ -74,7 +75,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'png',
     group: 'Image',
-    label: 'PNG',
+    label: t('PNG'),
     extension: '.studyflow.png',
     mimeType: 'image/png',
     embeddable: true,
@@ -84,7 +85,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'tif',
     group: 'Image',
-    label: 'TIFF',
+    label: t('TIFF'),
     extension: '.studyflow.tif',
     mimeType: 'image/tiff',
     embeddable: true,
@@ -94,7 +95,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'figure-png',
     group: 'Manuscript',
-    label: 'PNG',
+    label: t('PNG'),
     extension: '.png',
     mimeType: 'image/png',
     embeddable: true,
@@ -104,7 +105,7 @@ const EXPORT_FORMATS: ExportFormat[] = [
   {
     id: 'figure-tif',
     group: 'Manuscript',
-    label: 'TIFF',
+    label: t('TIFF'),
     extension: '.tif',
     mimeType: 'image/tiff',
     embeddable: true,

@@ -11,6 +11,7 @@ import { describeChanges } from '@modeler/review/changes';
 import type { Review } from '@modeler/review/store';
 import type { Editor } from '@modeler/editor/port';
 import { studyText } from '@modeler/open/decode';
+import { t } from '@modeler/i18n';
 
 /** The canvas's marks for the version's elements: `sf-mark-review-added`, `sf-mark-review-changed` (modeler.css). */
 const MARKS = { added: 'review-added', changed: 'review-changed' } as const;
@@ -58,7 +59,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
     // Passed by: the link moves on to it, so it is not read again, and the next save writes the canvas's version.
     modeler.link.diskVersion(onDisk.lastModified, { inSync: false });
     modeler.review.clear();
-    notify('error', `${file.name} changed on disk, but it could not be read: ${err instanceof Error ? err.message : String(err)}`);
+    notify('error', t('{name} changed on disk, but it could not be read: {reason}', { name: file.name, reason: err instanceof Error ? err.message : String(err) }));
     return;
   }
 

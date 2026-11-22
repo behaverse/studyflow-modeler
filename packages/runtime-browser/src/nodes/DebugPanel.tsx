@@ -1,13 +1,14 @@
 import type { DebugCard } from '@runner/debug';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
+import { t } from '@runner/i18n';
 
 /** The stand-in debug shows where a task or questionnaire would have run. */
 export function DebugPanel({ card, onContinue }: { card: DebugCard; onContinue: () => void }) {
   const entries = Object.entries(card.details);
   return (
     <NodePanel>
-      <span className={nodeStyles.subtitle}>would run &middot; {card.kind}</span>
+      <span className={nodeStyles.subtitle}>{t('would run · {kind}', { kind: card.kind })}</span>
       <h2 className={nodeStyles.title}>{card.name}</h2>
       {entries.length > 0 && (
         <dl className="text-sm text-ink-secondary grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
@@ -21,8 +22,7 @@ export function DebugPanel({ card, onContinue }: { card: DebugCard; onContinue: 
       )}
       <div className={nodeStyles.actions}>
         <button type="button" className={nodeStyles.primaryButton} onClick={onContinue}>
-          Continue
-        </button>
+          {t('Continue')}</button>
       </div>
     </NodePanel>
   );

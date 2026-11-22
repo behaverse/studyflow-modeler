@@ -4,6 +4,7 @@ import { WaitPanel, type Waiting } from '@runner/nodes/WaitPanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
 import { BPMN } from '@core/constants';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -19,8 +20,8 @@ type TimerJob = Waiting & {
 
 function Timer({ job }: NodeProps<TimerJob>) {
   return (
-    <WaitPanel title={readString(job.node, 'name') || 'Please wait'} until={job.until}>
-      <p className={nodeStyles.subtitle}>The study goes on by itself when the time is up.</p>
+    <WaitPanel title={readString(job.node, 'name') || t('Please wait')} until={job.until}>
+      <p className={nodeStyles.subtitle}>{t('The study goes on by itself when the time is up.')}</p>
     </WaitPanel>
   );
 }

@@ -21,6 +21,7 @@ import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { showElement } from '@modeler/views/hooks';
 import { clearViewScope, closeView, useViews } from '@modeler/views/store';
 import { drawer as v } from '@modeler/views/styles';
+import { t } from '@modeler/i18n';
 
 const LANE_W = 12;
 const laneX = (lane: number) => lane * LANE_W + 4.5;
@@ -86,7 +87,7 @@ export function ProvenanceView() {
           <span className={chip.base}>
             <i className={`${ICONS.filter} size-3 shrink-0`} aria-hidden="true" />
             <span className="font-mono truncate max-w-[16rem]">{scope}</span>
-            <button type="button" onClick={clearViewScope} className={chip.clear} title="Show every record" aria-label="Clear provenance filter">
+            <button type="button" onClick={clearViewScope} className={chip.clear} title={t('Show every record')} aria-label={t('Clear provenance filter')}>
               <i className={ICONS.close} aria-hidden="true" />
             </button>
           </span>
@@ -94,7 +95,7 @@ export function ProvenanceView() {
         {hasReused && (
           <label
             className="inline-flex items-center gap-1.5 cursor-pointer select-none"
-            title="Show steps a run reused"
+            title={t('Show steps a run reused')}
           >
             <input
               type="checkbox"
@@ -102,14 +103,13 @@ export function ProvenanceView() {
               onChange={(e) => setShowReused(e.target.checked)}
               className={d.checkbox}
             />
-            reused
-          </label>
+            {t('reused')}</label>
         )}
         {repoRecipe && (
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <code
               className={`text-[0.6875rem] font-mono text-ink-muted truncate max-w-[22rem]`}
-              title="The run repository's history"
+              title={t("The run repository's history")}
             >
               {repoRecipe}
             </code>
@@ -117,29 +117,29 @@ export function ProvenanceView() {
               type="button"
               onClick={copyRecipe}
               className="text-ink-faint hover:text-ink-strong transition-colors cursor-pointer"
-              title="Copy the git command"
-              aria-label="Copy the git history command"
+              title={t('Copy the git command')}
+              aria-label={t('Copy the git history command')}
             >
               <i className={`${copied ? ICONS.check : ICONS.copy} size-3`} aria-hidden="true" />
             </button>
           </span>
         )}
         <span className="ml-auto flex items-center gap-0.5">
-          <button type="button" onClick={() => { closeView(); openReplay(); }} className={d.headerButton} title="Replay on the canvas" aria-label="Replay on the canvas" disabled={allRecords.length === 0}>
+          <button type="button" onClick={() => { closeView(); openReplay(); }} className={d.headerButton} title={t('Replay on the canvas')} aria-label={t('Replay on the canvas')} disabled={allRecords.length === 0}>
             <i className={`${ICONS.replay} size-4 block`}></i>
           </button>
-          <button type="button" onClick={() => executeCommand(modeler, { type: 'Undo' })} disabled={!canUndo} className={d.headerButton} title="Undo" aria-label="Undo">
+          <button type="button" onClick={() => executeCommand(modeler, { type: 'Undo' })} disabled={!canUndo} className={d.headerButton} title={t('Undo')} aria-label={t('Undo')}>
             <i className={`${ICONS.undo} size-4 block`}></i>
           </button>
-          <button type="button" onClick={() => executeCommand(modeler, { type: 'Redo' })} disabled={!canRedo} className={d.headerButton} title="Redo" aria-label="Redo">
+          <button type="button" onClick={() => executeCommand(modeler, { type: 'Redo' })} disabled={!canRedo} className={d.headerButton} title={t('Redo')} aria-label={t('Redo')}>
             <i className={`${ICONS.redo} size-4 block`}></i>
           </button>
         </span>
       </div>
             {visible.length === 0 ? (
               <div className={v.empty}>
-                <p>{scope ? <>Nothing recorded for <span className="font-mono">{scope}</span> yet.</> : 'No runs yet.'}</p>
-                {!scope && <button type="button" className={v.emptyAction} onClick={() => pressRun(modeler)}>Run the study</button>}
+                <p>{scope ? t('Nothing recorded for {scope} yet.', { scope: <span className="font-mono">{scope}</span> }) : t('No runs yet.')}</p>
+                {!scope && <button type="button" className={v.emptyAction} onClick={() => pressRun(modeler)}>{t('Run the study')}</button>}
               </div>
             ) : (
               <ol className="relative overflow-x-clip" data-testid="provenance-log">
@@ -214,20 +214,18 @@ export function ProvenanceView() {
                         {g.pendingBranch && (
                           <span
                             className="inline-flex items-center gap-1 text-[0.6875rem] text-danger-500/90 whitespace-nowrap"
-                            title="The next run re-runs from here"
+                            title={t('The next run re-runs from here')}
                           >
                             <i className={`${ICONS.branch} size-3 shrink-0`} aria-hidden="true" />
-                            branches here
-                          </span>
+                            {t('branches here')}</span>
                         )}
                         {r.action === 'invalidated' && !r.isDocument && !r.what && (
                           <span
                             className="inline-flex items-center gap-1 text-[0.6875rem] text-warning-600/90 whitespace-nowrap"
-                            title="Re-runs on every run"
+                            title={t('Re-runs on every run')}
                           >
                             <i className={`${ICONS.pin} size-3 shrink-0`} aria-hidden="true" />
-                            re-run pin
-                          </span>
+                            {t('re-run pin')}</span>
                         )}
                         {recordDetails(r).map(([label, value]) => (
                           <span
@@ -256,8 +254,8 @@ export function ProvenanceView() {
                               type="button"
                               onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
                               className="text-ink-faint hover:text-danger-600 transition-colors cursor-pointer"
-                              title="Invalidate: the next run re-runs this step and what depends on it"
-                              aria-label={`Invalidate ${r.action} record of ${r.scopeId}`}
+                              title={t('Invalidate: the next run re-runs this step and what depends on it')}
+                              aria-label={t('Invalidate {action} record of {scopeId}', { action: r.action, scopeId: r.scopeId })}
                             >
                               <i className={`${ICONS.close} size-3.5 block`} aria-hidden="true"></i>
                             </button>

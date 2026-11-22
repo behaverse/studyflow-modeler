@@ -7,14 +7,15 @@
 
 import { cell, useCell } from '@modeler/app/cell';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 export type ViewId = 'schedule' | 'checklist' | 'provenance';
 
 /** The views, as the drawer's tabs and the command palette's Show commands (`commands/table.ts`) name them. */
 export const VIEWS: readonly { id: ViewId; label: string; icon: string; keywords: string }[] = [
-  { id: 'schedule', label: 'Schedule', icon: ICONS.schedule, keywords: 'timeline gantt durations' },
-  { id: 'checklist', label: 'Checklist', icon: ICONS.checkbox, keywords: 'todo tasks review' },
-  { id: 'provenance', label: 'Provenance', icon: ICONS.history, keywords: 'runs history record' },
+  { id: 'schedule', label: t('Schedule'), icon: ICONS.schedule, keywords: 'timeline gantt durations' },
+  { id: 'checklist', label: t('Checklist'), icon: ICONS.checkbox, keywords: 'todo tasks review' },
+  { id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record' },
 ];
 
 type State = { open: ViewId | null; last: ViewId; maximized: boolean; scope?: string };

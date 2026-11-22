@@ -3,6 +3,7 @@ import { defaultPrintSize, figureSize } from '@modeler/export/commands';
 import { pixelsAcross, type PrintSize } from '@modeler/export/printSize';
 import { saveDialog as s } from '@modeler/export/styles';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 /** The print size a dialog asks for a TIFF: the size offered for the figure, or what the user typed over it. */
 export type PrintSizeState = {
@@ -48,27 +49,27 @@ export function PrintSizeFields({ size }: { size: PrintSizeState }) {
         min="1"
         step="0.1"
         inputMode="decimal"
-        aria-label="Width in mm"
+        aria-label={t('Width in mm')}
         data-testid="export-print-width"
         data-units={figure?.width}
         value={fields.widthMm}
         onChange={(e) => setTyped({ ...fields, widthMm: e.target.value })}
         className={s.numberField}
       />
-      <span>mm wide, at</span>
+      <span>{t('mm wide, at')}</span>
       <input
         type="number"
         min="1"
         step="1"
         inputMode="numeric"
-        aria-label="Dots per inch"
+        aria-label={t('Dots per inch')}
         data-testid="export-print-dpi"
         value={fields.dpi}
         onChange={(e) => setTyped({ ...fields, dpi: e.target.value })}
         className={s.numberField}
       />
-      <span>dpi</span>
-      {pixels && <span className="text-ink-muted" data-testid="export-print-pixels">{pixels.width} × {pixels.height} px</span>}
+      <span>{t('dpi')}</span>
+      {pixels && <span className="text-ink-muted" data-testid="export-print-pixels">{t('{width} × {height} px', { width: pixels.width, height: pixels.height })}</span>}
     </div>
   );
 }

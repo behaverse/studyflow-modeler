@@ -7,6 +7,7 @@ import { reportingDocuments, type ReportingDocument } from '@modeler/skillModule
 import { choice, dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 type Props = { isOpen: boolean; onClose: () => void };
 
@@ -41,17 +42,16 @@ export function ReportingDialog({ isOpen, onClose }: Props) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Reporting Diagram View"
+      title={t('Reporting Diagram View')}
       size="lg"
       testId="reporting-dialog"
     >
       {documents.length === 0 ? (
         <p className={d.empty}>
-          No reporting guideline is on.
-        </p>
+          {t('No reporting guideline is on.')}</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-1 mb-4" role="tablist" aria-label="Reporting documents">
+          <div className="flex flex-wrap gap-1 mb-4" role="tablist" aria-label={t('Reporting documents')}>
             {documents.map((document) => (
               <button
                 key={document.id}
@@ -83,8 +83,7 @@ export function ReportingDialog({ isOpen, onClose }: Props) {
               className={d.primaryBtn}
             >
               <i className={ICONS.download}></i>
-              SVG
-            </button>
+              {t('SVG')}</button>
           </div>
         </>
       )}

@@ -11,6 +11,7 @@ import { useReview, useRevision, useScope, useSelection } from '@modeler/editor/
 import type { ReviewChange } from '@modeler/review/store';
 import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 /** What a review says of the inspected element: what the version on disk did to it, and that it reads only. */
 function reviewNote(change: ReviewChange | undefined): string {
@@ -36,7 +37,7 @@ function Header({ element, model, selected, review }: {
   return (
     <>
       <h1 className={s.headerTitle} title={name}>
-        {selected === 1 && <span className={s.selectedDot} title="Selected on the canvas" />}
+        {selected === 1 && <span className={s.selectedDot} title={t('Selected on the canvas')} />}
         <span className={s.headerName}>{name}</span>
       </h1>
       <h2 className={s.headerSubtitle}>{getTypeName(model, element)}</h2>
@@ -181,7 +182,7 @@ function ResizeHandle({ width, onResize, onCommit }: Props) {
       data-testid="inspector-resize-handle"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize inspector"
+      aria-label={t('Resize inspector')}
       aria-valuenow={Math.round(width)}
       tabIndex={0}
       onPointerDown={startDrag}

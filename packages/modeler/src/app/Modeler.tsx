@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { ICONS } from '@modeler/icons';
 import { surface } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 const s = {
   root: 'relative flex flex-1 h-full',
@@ -33,9 +34,9 @@ export function Starting() {
   return (
     <div className={s.starting} data-testid="modeler-app">
       <div className={s.loading} data-testid="modeler-loading">
-        <div role="status" className={s.loadingSpinner} aria-label="Loading modeler">
+        <div role="status" className={s.loadingSpinner} aria-label={t('Loading modeler')}>
           <span className={s.loadingIcon}></span>
-          <span className="sr-only">Loading...</span>
+          <span className="sr-only">{t('Loading...')}</span>
         </div>
       </div>
     </div>
@@ -48,7 +49,7 @@ export function StartFailed({ error }: { error: unknown }) {
     <div className={s.starting} data-testid="modeler-app">
       <div className={s.bootError} data-testid="modeler-boot-error" role="alert">
         <p className={s.bootErrorText}>
-          The modeler could not start. Reload the page to try again.  {error instanceof Error ? error.message : String(error)}
+          {t('The modeler could not start. Reload the page to try again. {reason}', { reason: error instanceof Error ? error.message : String(error) })}
         </p>
       </div>
     </div>

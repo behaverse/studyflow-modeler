@@ -20,6 +20,7 @@ import {
   type ExportFormatId,
 } from '@modeler/diagram/formats';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 export type SaveDiagramCommand = {
   type: 'SaveDiagram';
@@ -44,7 +45,7 @@ export type SaveOutcome =
 /** One place to say a write failed. */
 function reportWriteFailure(name: string, err: unknown): void {
   console.error(`Could not write ${name}.`, err);
-  notify('error', `Could not write ${name}: ${err instanceof Error ? err.message : String(err)}`);
+  notify('error', t('Could not write {name}: {reason}', { name, reason: err instanceof Error ? err.message : String(err) }));
 }
 
 export async function runSaveDiagram(modeler: Editor, command: SaveDiagramCommand): Promise<SaveOutcome> {
@@ -135,7 +136,7 @@ async function saveInPlace(modeler: Editor, auto: boolean, print?: PrintSize): P
     case 'saved':
       return 'saved';
     case 'blocked':
-      if (!auto) notify('error', `The browser did not grant permission to write ${linked.name}. Use "Save As..." to choose the file again.`);
+      if (!auto) notify('error', t('The browser did not grant permission to write {name}. Use "Save As..." to choose the file again.', { name: linked.name }));
       return 'skipped';
     case 'conflict':
       // Said once while it stands, not on every tick of a debounced auto-save.
@@ -163,7 +164,7 @@ export async function saveLinkedFile(modeler: Editor): Promise<boolean> {
   }
   // Permission has to be re-granted from inside the gesture; `SaveDiagram` alone cannot ask.
   if (state === 'blocked' && !(await modeler.link.reconnect())) {
-    notify('error', `The browser did not grant permission to write ${file.name}. Save it somewhere new instead.`);
+    notify('error', t('The browser did not grant permission to write {name}. Save it somewhere new instead.', { name: file.name }));
     return true;
   }
   await runSaveDiagram(modeler, { type: 'SaveDiagram' });

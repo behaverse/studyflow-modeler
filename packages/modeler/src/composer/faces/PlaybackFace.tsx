@@ -2,6 +2,7 @@ import { commandHint, performCommand } from '@modeler/commands/table';
 import { useCommandContext } from '@modeler/commands/useCommands';
 import { composer as s } from '@modeler/composer/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** A simulation's transport: it plays or holds, steps on from a hold, and stops. Its keys are the commands' own. */
 export function PlaybackFace() {
@@ -12,14 +13,14 @@ export function PlaybackFace() {
     <>
       <span className={s.label}>
         <i className={ICONS.simulate} aria-hidden="true" />
-        {paused ? 'Paused' : 'Simulating'}
+        {paused ? t('Paused') : t('Simulating')}
       </span>
       <span className="flex-1" />
       <button
         type="button"
         className={s.playPause}
-        title={`${paused ? 'Play' : 'Pause'} (${commandHint('simulation-pause')})`}
-        aria-label={paused ? 'Resume simulation' : 'Pause simulation'}
+        title={t(paused ? 'Play ({key})' : 'Pause ({key})', { key: commandHint('simulation-pause') ?? '' })}
+        aria-label={paused ? t('Resume simulation') : t('Pause simulation')}
         onClick={() => performCommand(context, 'simulation-pause')}
       >
         <i className={paused ? ICONS.play : ICONS.pause} aria-hidden="true" />
@@ -27,16 +28,16 @@ export function PlaybackFace() {
       <button
         type="button"
         className={s.transport}
-        title={paused ? `Step to where a token arrives next (${commandHint('simulation-step')})` : 'Pause to step'}
-        aria-label="Step simulation"
+        title={paused ? t('Step to where a token arrives next ({key})', { key: commandHint('simulation-step') ?? '' }) : t('Pause to step')}
+        aria-label={t('Step simulation')}
         disabled={!paused}
         onClick={() => performCommand(context, 'simulation-step')}
       >
         <i className={ICONS.chevronRight} aria-hidden="true" />
       </button>
-      <button type="button" title="Stop simulation" className={s.stop} onClick={() => performCommand(context, 'simulate')}>
+      <button type="button" title={t('Stop simulation')} className={s.stop} onClick={() => performCommand(context, 'simulate')}>
         <i className={ICONS.stop} aria-hidden="true" />
-        Stop</button>
+        {t('Stop')}</button>
     </>
   );
 }

@@ -37,6 +37,7 @@ import { matchesTerms, wordsOf } from '@modeler/popup/search';
 import { choice } from '@modeler/ui/styles';
 import { uiScale } from '@modeler/ui/scale';
 import type { PopupPosition } from '@modeler/editor/popupMenus';
+import { t } from '@modeler/i18n';
 
 /** One row (list variant) or one swatch (swatches variant). */
 export type PopupMenuItem = {
@@ -301,7 +302,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
         maxHeight: Math.min(MAX_HEIGHT * uiScale(), window.innerHeight - 2 * MARGIN),
       }}
       role="dialog"
-      aria-label={menu.title ?? 'Menu'}
+      aria-label={menu.title ?? t('Menu')}
       data-testid="popup-menu"
     >
       {menu.title && <div className={s.header}>{menu.title}</div>}
@@ -313,8 +314,8 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
             ref={searchRef}
             type="text"
             className={s.searchInput}
-            placeholder={view?.placeholder ?? menu.placeholder ?? 'Search...'}
-            aria-label="Search"
+            placeholder={view?.placeholder ?? menu.placeholder ?? t('Search...')}
+            aria-label={t('Search')}
             data-testid="popup-menu-search"
             value={query}
             onChange={(event) => {
@@ -329,7 +330,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
       {variant === 'list' && (views.length > 1 || filters.length > 0) && (
         <div className={s.controls}>
           {views.length > 1 && (
-            <div className={choice.track} role="group" aria-label="View">
+            <div className={choice.track} role="group" aria-label={t('View')}>
               {views.map((option) => (
                 <button
                   key={option.id}
@@ -350,8 +351,8 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
             </div>
           )}
           {filters.length > 0 && (
-            <div className={s.filters} role="group" aria-label="Show">
-              {[{ id: '', label: 'All' }, ...filters].map((option) => (
+            <div className={s.filters} role="group" aria-label={t('Show')}>
+              {[{ id: '', label: t('All') }, ...filters].map((option) => (
                 <button
                   key={option.id}
                   type="button"
@@ -374,7 +375,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
       )}
 
       {flat.length === 0 && (
-        <div className={s.empty}>{menu.emptyText ?? 'No matching elements'}</div>
+        <div className={s.empty}>{menu.emptyText ?? t('No matching elements')}</div>
       )}
 
       {variant === 'swatches' && flat.length > 0 && (
@@ -453,7 +454,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
                           <button
                             type="button"
                             className={item.pin.pinned ? s.cardPinOn : s.cardPin}
-                            title={item.pin.pinned ? 'Unpin from the tools' : 'Pin to the tools'}
+                            title={item.pin.pinned ? t('Unpin from the tools') : t('Pin to the tools')}
                             aria-label={`${item.pin.pinned ? 'Unpin' : 'Pin'} ${item.label}`}
                             aria-pressed={item.pin.pinned}
                             data-testid={`popup-menu-pin-${item.id}`}
@@ -491,7 +492,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
                     <button
                       type="button"
                       className={item.pin.pinned ? s.pinOn : s.pin}
-                      title={item.pin.pinned ? 'Unpin from the tools' : 'Pin to the tools'}
+                      title={item.pin.pinned ? t('Unpin from the tools') : t('Pin to the tools')}
                       aria-label={`${item.pin.pinned ? 'Unpin' : 'Pin'} ${item.label}`}
                       aria-pressed={item.pin.pinned}
                       data-testid={`popup-menu-pin-${item.id}`}

@@ -15,6 +15,7 @@ import { ICONS } from '@modeler/icons';
 import { LAYOUT_FORMATS } from '@modeler/layout/commands';
 import type { ReportingDocument } from '@modeler/skillModules';
 import { VIEWS, type ViewId } from '@modeler/views/store';
+import { t } from '@modeler/i18n';
 
 /** What a command reads, and the doors it opens (`commands/useCommands.ts` builds it). */
 export type CommandContext = {
@@ -70,7 +71,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'new',
     group: MENU_GROUP,
     searchOnly: true,
-    label: 'New...',
+    label: t('New...'),
     icon: ICONS.fileNew,
     // The start page: the empty study, every shipped example as a template, and the files opened lately.
     keywords: 'example gallery template blank empty recent start',
@@ -80,7 +81,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'open',
     group: MENU_GROUP,
     searchOnly: true,
-    label: 'Open File...',
+    label: t('Open File...'),
     icon: ICONS.folderOpen,
     // Takes any diagram format, and the foreign ones skills open, converted on the way in.
     run: (context) => context.openDialog('open'),
@@ -89,7 +90,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'save-as',
     group: MENU_GROUP,
     searchOnly: true,
-    label: 'Save As...',
+    label: t('Save As...'),
     icon: ICONS.save,
     // Format and destination live here; this is where an unlinked study gets its file.
     keys: [{ key: 's', mod: true, shift: true }, { key: 's', mod: true }],
@@ -100,7 +101,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'save',
     group: MENU_GROUP,
     searchOnly: true,
-    label: (context) => `Save ${context.fileName}`,
+    label: (context) => t('Save {fileName}', { fileName: context.fileName ?? '' }),
     icon: ICONS.save,
     keys: [{ key: 's', mod: true }],
     keywords: 'overwrite write file',
@@ -116,7 +117,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'settings',
     group: MENU_GROUP,
     searchOnly: true,
-    label: 'Settings',
+    label: t('Settings'),
     icon: ICONS.gear,
     keywords: 'app preferences',
     run: (context) => context.openSettings(),
@@ -125,7 +126,7 @@ export const COMMANDS: readonly Command[] = [
     id: 'help',
     group: MENU_GROUP,
     searchOnly: true,
-    label: 'Help',
+    label: t('Help'),
     icon: ICONS.help,
     keywords: 'docs documentation manual guide',
     run: (context) => context.openUrl(URLS.docs),
@@ -134,7 +135,7 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'run',
     group: 'Run',
-    label: 'Run',
+    label: t('Run'),
     icon: ICONS.run,
     // The composer's own press: it asks first when the plan has problems, and claims the runner's tab in this gesture.
     run: (context) => context.pressRun(),
@@ -142,14 +143,14 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'simulate',
     group: 'Run',
-    label: (context) => (context.isSimulating ? 'Stop Simulation' : 'Start Simulation'),
+    label: (context) => (context.isSimulating ? t('Stop Simulation') : t('Start Simulation')),
     icon: (context) => (context.isSimulating ? ICONS.stop : ICONS.simulate),
     run: (context) => context.send({ type: 'ToggleSimulation' }),
   },
   {
     id: 'simulation-pause',
     group: 'Run',
-    label: (context) => (context.isPaused ? 'Resume Simulation' : 'Pause Simulation'),
+    label: (context) => (context.isPaused ? t('Resume Simulation') : t('Pause Simulation')),
     icon: (context) => (context.isPaused ? ICONS.play : ICONS.pause),
     keys: [{ key: ' ' }],
     when: (context) => context.isSimulating,
@@ -158,7 +159,7 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'simulation-step',
     group: 'Run',
-    label: 'Step Simulation',
+    label: t('Step Simulation'),
     icon: ICONS.chevronRight,
     keys: [{ key: 'ArrowRight' }],
     when: (context) => context.isSimulating,
@@ -172,7 +173,7 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'reset-zoom',
     group: 'View',
-    label: 'Reset Zoom',
+    label: t('Reset Zoom'),
     icon: ICONS.fullscreen,
     paletteKey: '0',
     run: (context) => context.send({ type: 'ResetZoom' }).catch(warnOnFailure('Zoom to fit')),
@@ -188,7 +189,7 @@ export const COMMANDS: readonly Command[] = [
   ...VIEWS.map(({ id, label, icon, keywords }): Command => ({
     id: `view-${id}`,
     group: 'View',
-    label: `Show ${label}`,
+    label: t('Show {label}', { label }),
     icon,
     keywords,
     // `p` on a selected element opens its provenance alone (`commandPalette/CommandPalette.tsx`).
@@ -198,7 +199,7 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'view-manuscript',
     group: 'View',
-    label: 'View as Manuscript...',
+    label: t('View as Manuscript...'),
     icon: ICONS.manuscript,
     keywords: 'figure svg png drawio paper export',
     run: (context) => context.openDialog('manuscript'),
@@ -206,7 +207,7 @@ export const COMMANDS: readonly Command[] = [
   {
     id: 'view-reporting',
     group: 'View',
-    label: 'View as Reporting Diagram...',
+    label: t('View as Reporting Diagram...'),
     icon: ICONS.reporting,
     // Found by the guideline and document names the skills in use give.
     keywords: (context) => `guideline ${context.documents.map((document) => `${document.guideline} ${document.label}`).join(' ')}`,

@@ -5,6 +5,7 @@ import { review as s } from '@modeler/composer/styles';
 import { ICONS } from '@modeler/icons';
 import { useReview } from '@modeler/editor/hooks';
 import type { ReviewChange } from '@modeler/review/store';
+import { t } from '@modeler/i18n';
 
 const KIND_ICONS: Record<ReviewChange['kind'], string> = { added: ICONS.added, changed: ICONS.changed, removed: ICONS.removed };
 const KIND_NAMES: Record<ReviewChange['kind'], string> = { added: 'Added', changed: 'Changed', removed: 'Removed' };
@@ -24,22 +25,21 @@ export function ReviewFace() {
     <>
       <span className={s.label}>
         <i className={ICONS.review} aria-hidden="true" />
-        Review
-      </span>
+        {t('Review')}</span>
       <Popover className="flex min-w-0">
-        <PopoverButton className={s.summary} title="What the version on disk changes" data-testid="review-changes">
-          <span className="shrink-0">{count} {count === 1 ? 'change' : 'changes'} in</span>
+        <PopoverButton className={s.summary} title={t('What the version on disk changes')} data-testid="review-changes">
+          <span className="shrink-0">{t('{count} changes in', { count })}</span>
           <span className={s.file}>{review.file}</span>
           <i className={`${ICONS.caretDown} ${s.caret}`} aria-hidden="true" />
         </PopoverButton>
         <PopoverPanel anchor="top start" className={s.list} data-testid="review-list">
-          <div className={s.listHeader}>Changes on disk</div>
+          <div className={s.listHeader}>{t('Changes on disk')}</div>
           {review.changes.map((change) => (
             <CloseButton
               key={`${change.kind}-${change.id}`}
               className={s.row}
               disabled={change.kind === 'removed'}
-              title={change.kind === 'removed' ? `${KIND_NAMES.removed}: no longer in the study` : `${KIND_NAMES[change.kind]}: show it`}
+              title={change.kind === 'removed' ? t('{removed}: no longer in the study', { removed: KIND_NAMES.removed }) : t('{kind}: show it', { kind: KIND_NAMES[change.kind] })}
               onClick={() => { void executeCommand(modeler, { type: 'GoToElement', id: change.id }); }}
             >
               <i className={`${KIND_ICONS[change.kind]} ${s.kind[change.kind]}`} aria-label={KIND_NAMES[change.kind]} />
@@ -53,19 +53,17 @@ export function ReviewFace() {
       <button
         type="button"
         className={s.discard}
-        title="Keep yours; the next save writes it"
+        title={t('Keep yours; the next save writes it')}
         onClick={() => { void executeCommand(modeler, { type: 'DiscardReview' }); }}
       >
-        Discard
-      </button>
+        {t('Discard')}</button>
       <button
         type="button"
         className={s.accept}
-        title="Keep the version on disk, as one step you can undo"
+        title={t('Keep the version on disk, as one step you can undo')}
         onClick={() => { void executeCommand(modeler, { type: 'AcceptReview' }); }}
       >
-        Accept
-      </button>
+        {t('Accept')}</button>
     </>
   );
 }

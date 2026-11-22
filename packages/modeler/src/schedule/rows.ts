@@ -6,6 +6,7 @@ import { isExpandable } from '@core/document/outline';
 import type { ElementRecord, Font } from '@canvas/index.ts';
 import type { Editor } from '@modeler/editor/port';
 import { DEFAULT_STROKE } from '@modeler/shape/colors';
+import { t } from '@modeler/i18n';
 
 type TimingAttrs = {
   onset?: string;
@@ -159,7 +160,7 @@ function checklistProgress(model: StudyModel, element: Element): { pct: number; 
     total += 1;
     if (line.checked) checked += 1;
   }
-  return total > 0 ? { pct: (100 * checked) / total, label: `${checked} of ${total} items`, text: `${checked}/${total}` } : undefined;
+  return total > 0 ? { pct: (100 * checked) / total, label: t('{checked} of {total} items', { checked, total }), text: `${checked}/${total}` } : undefined;
 }
 
 /**

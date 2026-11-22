@@ -19,6 +19,7 @@ import { ICONS } from '@modeler/icons';
 import { openRecentFile } from '@modeler/open/openFile';
 import { Modal } from '@modeler/ui/Modal';
 import { border, choice, dialog as d, divider, radius, sectionLabel, surface } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 const g = {
   /** The start page scrolls as one where the window is short. */
@@ -85,7 +86,7 @@ function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
         <button
           type="button"
           data-testid="new-diagram-blank"
-          aria-label="Empty study"
+          aria-label={t('Empty study')}
           onClick={onBlank}
           disabled={!!opening}
           className={g.card}
@@ -94,7 +95,7 @@ function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
             <i className={`${opening === BLANK ? g.thumbSpinner : ICONS.fileNew} ${g.blankIcon}`}></i>
           </div>
           <div className={g.body}>
-            <span className={g.title}>Empty study</span>
+            <span className={g.title}>{t('Empty study')}</span>
           </div>
         </button>
       </li>
@@ -214,19 +215,18 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="New Study"
+      title={t('New Study')}
       size="lg"
       testId="gallery-dialog"
     >
       {view === 'start' ? (
         <div className={g.page}>
           <Prompt />
-          <section aria-label="Templates">
+          <section aria-label={t('Templates')}>
             <div className={g.head}>
-              <h4 className={g.label}>Templates</h4>
+              <h4 className={g.label}>{t('Templates')}</h4>
               <button type="button" autoFocus={turned} className={g.all} onClick={() => turnTo('templates')}>
-                All templates
-                <i className={ICONS.chevronRight} aria-hidden="true" />
+                {t('All templates')}<i className={ICONS.chevronRight} aria-hidden="true" />
               </button>
             </div>
             <ul className={g.row}>
@@ -248,8 +248,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
           <div className={g.filters}>
             <button type="button" autoFocus className={g.back} onClick={() => turnTo('start')}>
               <i className={ICONS.chevronLeft} aria-hidden="true" />
-              Back
-            </button>
+              {t('Back')}</button>
             <span className={g.rule} aria-hidden="true" />
             {['all', ...shelves].map((shelf) => (
               <button
@@ -260,7 +259,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
                 onClick={() => setFilter(shelf)}
                 className={`${g.chip} ${filter === shelf ? g.chipActive : g.chipIdle}`}
               >
-                {shelf === 'all' ? 'All' : shelfLabel(shelf)}
+                {shelf === 'all' ? t('All') : shelfLabel(shelf)}
               </button>
             ))}
           </div>

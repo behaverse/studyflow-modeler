@@ -19,6 +19,7 @@ import { addMenu } from '@modeler/popup/addMenu';
 import { PopupMenu } from '@modeler/popup/PopupMenu';
 import type { PopupPosition } from '@modeler/editor/popupMenus';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** The +'s key among the flyouts': its panel opens where they do, and one thing is open at a time. */
 const ADD = 'add';
@@ -169,7 +170,7 @@ export function Palette({ className = '' }: { className?: string }) {
       <div className={palette.stack} onMouseEnter={() => { if (!pinnedGroup) setOpenGroup(null); }}>
         {pinned.map((entry) => <PinnedTool key={entry.id} entry={entry} handlers={dragHandlers} />)}
         <PaletteButton
-          title="Add..."
+          title={t('Add...')}
           className={palette.addButton}
           ariaExpanded={addOpen}
           onClick={toggleAdd}

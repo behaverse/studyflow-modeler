@@ -7,6 +7,7 @@ import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { dialog as d, textField } from '@modeler/ui/styles';
 import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
+import { t } from '@modeler/i18n';
 
 /**
  * The checklists, a view in the drawer under the canvas: every element's, and how much of it is done. A tick checks an
@@ -46,14 +47,14 @@ export function ChecklistView() {
   return (
     <>
       <div className={v.bar}>
-        {boxes.length > 0 ? <span><strong>{done}</strong> of {boxes.length} done</span> : <span>No checklists yet.</span>}
+        {boxes.length > 0 ? <span>{t('{done} of {total} done', { done: <strong>{done}</strong>, total: boxes.length })}</span> : <span>{t('No checklists yet.')}</span>}
         <form className="ml-auto" onSubmit={add}>
           <input
             className={`${textField.input} h-7 w-64 max-w-full text-xs`}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={`Add an item to ${targetName}`}
-            aria-label="New checklist item"
+            placeholder={t('Add an item to {targetName}', { targetName: String(targetName) })}
+            aria-label={t('New checklist item')}
           />
         </form>
       </div>

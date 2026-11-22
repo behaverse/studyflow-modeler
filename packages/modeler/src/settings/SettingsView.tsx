@@ -23,6 +23,7 @@ import { Row, SectionHeader, SelectControl, ToggleControl } from '@modeler/setti
 import type { SettingsSection } from '@modeler/settings/sections';
 import { SKILL_SETTINGS_SECTIONS } from '@modeler/skillModules';
 import { settingsView as s } from '@modeler/settings/styles';
+import { t } from '@modeler/i18n';
 
 function useSettings(): {
   settings: Settings;
@@ -40,11 +41,11 @@ function useSettings(): {
 function AboutSection() {
   return (
     <>
-      <SectionHeader title="About" />
+      <SectionHeader title={t('About')} />
 
-      <Row label="Version" control={<span className={s.valueChip}>{APP_VERSION}</span>} />
+      <Row label={t('Version')} control={<span className={s.valueChip}>{APP_VERSION}</span>} />
       <Row
-        label="Source code"
+        label={t('Source code')}
         control={
           <a
             href={URLS.githubRepo}
@@ -52,16 +53,14 @@ function AboutSection() {
             rel="noreferrer"
             className={s.inlineBtn}
           >
-            GitHub ↗
-          </a>
+            {t('GitHub ↗')}</a>
         }
       />
       <Row
-        label="Documentation"
+        label={t('Documentation')}
         control={
           <a href={URLS.docs} target="_blank" rel="noreferrer" className={s.inlineBtn}>
-            Docs ↗
-          </a>
+            {t('Docs ↗')}</a>
         }
       />
     </>
@@ -73,13 +72,13 @@ function EditorSection() {
 
   return (
     <>
-      <SectionHeader title="Editor" />
+      <SectionHeader title={t('Editor')} />
 
       <Row
-        label="Snap to grid"
+        label={t('Snap to grid')}
         control={
           <ToggleControl
-            label="Snap to grid"
+            label={t('Snap to grid')}
             checked={settings.snapToGrid}
             onChange={(snapToGrid) => update({ snapToGrid })}
           />
@@ -88,26 +87,26 @@ function EditorSection() {
 
 
       <Row
-        label="Auto-save"
+        label={t('Auto-save')}
         control={
           <SelectControl
-            label="Auto-save"
+            label={t('Auto-save')}
             value={settings.diagramAutoSave}
             onChange={(diagramAutoSave) => update({ diagramAutoSave })}
             options={[
-              { value: 'off', label: 'Off' },
-              { value: 'local', label: 'On (this browser)' },
+              { value: 'off', label: t('Off') },
+              { value: 'local', label: t('On (this browser)') },
             ]}
           />
         }
       />
 
       <Row
-        label="Write to the opened file"
-        help={supportsFileSystemAccess() ? undefined : 'Needs Chrome or Edge.'}
+        label={t('Write to the opened file')}
+        help={supportsFileSystemAccess() ? undefined : t('Needs Chrome or Edge.')}
         control={
           <ToggleControl
-            label="Write to the opened file"
+            label={t('Write to the opened file')}
             checked={settings.autoSaveToFile && supportsFileSystemAccess()}
             onChange={(autoSaveToFile) => update({ autoSaveToFile })}
             disabled={!supportsFileSystemAccess()}
@@ -144,25 +143,23 @@ function ExtensionsSection() {
     if (!on) return;
     setTurningOn(prefix);
     loadEnabledSchemas(modeler)
-      .catch((err) => notify('error', `Could not load it: ${err instanceof Error ? err.message : String(err)}`))
+      .catch((err) => notify('error', t('Could not load it: {reason}', { reason: err instanceof Error ? err.message : String(err) })))
       .finally(() => setTurningOn(undefined));
   }
 
   return (
     <>
-      <SectionHeader title="Extensions" />
+      <SectionHeader title={t('Extensions')} />
 
       {leaving.length > 0 && (
         <div className={`${s.pending} sticky top-0 z-10`}>
           <p className={`${s.rowHelp} flex items-center gap-1.5`}>
-            Turned off after a reload.
-            <button
+            {t('Turned off after a reload.')}<button
               type="button"
               className={`ms-2 shrink-0 ${s.inlineBtn}`}
               onClick={() => window.location.reload()}
             >
-              Reload now
-            </button>
+              {t('Reload now')}</button>
           </p>
         </div>
       )}
@@ -170,9 +167,9 @@ function ExtensionsSection() {
       {SCHEMA_LOAD_FAILURES.map((failure) => (
         <Row
           key={failure.sourceName}
-          label={`${failure.sourceName} (not loaded)`}
-          help={`Couldn't be read: ${failure.message}`}
-          control={<i className={`${ICONS.warning} text-danger-600`} title="Failed to load" aria-label="Failed to load" />}
+          label={t('{sourceName} (not loaded)', { sourceName: failure.sourceName })}
+          help={t("Couldn't be read: {message}", { message: failure.message })}
+          control={<i className={`${ICONS.warning} text-danger-600`} title={t('Failed to load')} aria-label={t('Failed to load')} />}
         />
       ))}
 
@@ -186,7 +183,7 @@ function ExtensionsSection() {
             help={diagnostics.length > 0 ? diagnostics.join('; ') : undefined}
             control={
               <ToggleControl
-                label={`Load the ${schema.name} elements`}
+                label={t('Load the {name} elements', { name: schema.name })}
                 checked={schema.required || !disabled.has(schema.prefix)}
                 onChange={(on) => toggle(schema.prefix, on)}
                 disabled={schema.required || turningOn !== undefined}
@@ -200,8 +197,8 @@ function ExtensionsSection() {
         <Row
           key={model.prefix}
           label={<>{model.name}<i className={`${ICONS.lock} ms-1.5 text-xs text-ink-faint`} role="img" title="installed" aria-label="installed" /></>}
-          help={`studyflow skill add ${skill}`}
-          control={<ToggleControl label={`Load the ${model.name} elements`} checked onChange={() => {}} disabled />}
+          help={t('studyflow skill add {skill}', { skill })}
+          control={<ToggleControl label={t('Load the {name} elements', { name: model.name })} checked onChange={() => {}} disabled />}
         />
       ))}
     </>
@@ -226,17 +223,17 @@ function PrivacySection() {
 
   return (
     <>
-      <SectionHeader title="Privacy" />
+      <SectionHeader title={t('Privacy')} />
 
       <Row
-        label="Local storage"
+        label={t('Local storage')}
         help={storageHelp}
         control={
           <button
             type="button"
             className={s.inlineBtnDanger}
             onClick={() => {
-              if (window.confirm('Clear all local data, including settings and the saved study? This cannot be undone.')) {
+              if (window.confirm(t('Clear all local data, including settings and the saved study? This cannot be undone.'))) {
                 clearAllLocalData();
                 // The open study stays on the canvas, in no file: its link is among what was cleared.
                 modeler.link.unlink();
@@ -244,17 +241,15 @@ function PrivacySection() {
               }
             }}
           >
-            Clear all local data
-          </button>
+            {t('Clear all local data')}</button>
         }
       />
 
       <Row
-        label="Reset settings"
+        label={t('Reset settings')}
         control={
           <button type="button" className={s.inlineBtn} onClick={reset}>
-            Reset to defaults
-          </button>
+            {t('Reset to defaults')}</button>
         }
       />
     </>
@@ -263,11 +258,11 @@ function PrivacySection() {
 
 // A skill's pages (an account it signs in to) sit between the app's own and Privacy and About.
 const SECTIONS: SettingsSection[] = [
-  { id: 'editor', label: 'Editor', icon: 'tabler--pencil', Component: EditorSection },
-  { id: 'extensions', label: 'Extensions', icon: 'lucide--blocks', Component: ExtensionsSection },
+  { id: 'editor', label: t('Editor'), icon: 'tabler--pencil', Component: EditorSection },
+  { id: 'extensions', label: t('Extensions'), icon: 'lucide--blocks', Component: ExtensionsSection },
   ...SKILL_SETTINGS_SECTIONS,
-  { id: 'privacy', label: 'Privacy', icon: 'tabler--shield-check', Component: PrivacySection },
-  { id: 'about', label: 'About', icon: 'tabler--info-circle', Component: AboutSection },
+  { id: 'privacy', label: t('Privacy'), icon: 'tabler--shield-check', Component: PrivacySection },
+  { id: 'about', label: t('About'), icon: 'tabler--info-circle', Component: AboutSection },
 ];
 
 export function SettingsView({ onClose }: { onClose: () => void }) {
@@ -275,9 +270,9 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
   const ActiveSection = SECTIONS.find((sec) => sec.id === active)!.Component;
 
   return (
-    <Modal isOpen onClose={onClose} title="Settings" size="xl" testId="settings-view">
+    <Modal isOpen onClose={onClose} title={t('Settings')} size="xl" testId="settings-view">
       <div className={s.body}>
-        <nav className={s.sidebar} aria-label="Settings sections">
+        <nav className={s.sidebar} aria-label={t('Settings sections')}>
           <ul className={s.sidebarList}>
             {SECTIONS.map((sec) => (
               <li key={sec.id}>

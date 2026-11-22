@@ -8,6 +8,7 @@ import { BPMN } from '@core/constants';
 import { idOf, isElement } from '@core/model/index';
 import { HelpTooltip } from '@modeler/inspector/widgets';
 import { field as fld } from '@modeler/inspector/styles';
+import { t } from '@modeler/i18n';
 
 const TRANSFORMATION_DESCRIPTION = '`slot = selection`, either half optional.';
 
@@ -27,8 +28,7 @@ export function WireTransformationSection({ element }: { element: any }) {
   return (
     <Field className={fld.field}>
       <Label className={fld.label}>
-        Transformation
-        <HelpTooltip name="transformation" description={TRANSFORMATION_DESCRIPTION} />
+        {t('Transformation')}<HelpTooltip name="transformation" description={TRANSFORMATION_DESCRIPTION} />
       </Label>
       <ExpressionRow
         name="bpmn:transformation"

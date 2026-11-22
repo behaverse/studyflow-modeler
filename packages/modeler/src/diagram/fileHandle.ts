@@ -9,6 +9,7 @@
  * and the caller falls back to `<input type=file>` and a download.
  */
 import { formatAccept, OPENABLE_ACCEPT, type ExportFormat } from '@modeler/diagram/formats';
+import { t } from '@modeler/i18n';
 
 export function supportsFileSystemAccess(): boolean {
   return typeof window !== 'undefined'
@@ -69,6 +70,6 @@ export async function pickSaveTarget(
 /** The file types the open picker offers, read from the format catalog so a new format cannot drift from it. */
 export const DIAGRAM_OPEN_ACCEPT: PickAccept = {
   accept: OPENABLE_ACCEPT,
-  description: 'Studyflow diagram',
+  description: t('Studyflow diagram'),
   id: 'studyflow-diagram',
 };

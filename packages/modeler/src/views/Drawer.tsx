@@ -13,6 +13,7 @@ import { useInspectorWidth } from '@modeler/inspector/visibility';
 import { ICONS } from '@modeler/icons';
 import { VIEWS, closeView, maximizeViews, openView, useViews } from '@modeler/views/store';
 import { drawer as s } from '@modeler/views/styles';
+import { t } from '@modeler/i18n';
 
 /** Where the drawer ends on the right: clear of the inspector while it shows. */
 const GAP = 8;
@@ -44,11 +45,11 @@ export function Drawer() {
         style={maximized ? undefined : { right: inspector > 0 ? inspector + 2 * GAP : GAP }}
         data-covers={maximized ? undefined : 'bottom'}
         data-testid="views-drawer"
-        aria-label="Views"
+        aria-label={t('Views')}
         {...(maximized ? { role: 'dialog', 'aria-modal': true } : {})}
       >
         <header className={s.header}>
-          <div className={s.tabs} role="tablist" aria-label="Views">
+          <div className={s.tabs} role="tablist" aria-label={t('Views')}>
             {VIEWS.map(({ id, label }) => (
               <button
                 key={id}
@@ -66,13 +67,13 @@ export function Drawer() {
             <button
               type="button"
               className={s.close}
-              title={maximized ? 'Back under the canvas' : 'Fill the window'}
-              aria-label={maximized ? 'Restore views' : 'Maximize views'}
+              title={maximized ? t('Back under the canvas') : t('Fill the window')}
+              aria-label={maximized ? t('Restore views') : t('Maximize views')}
               onClick={() => maximizeViews(!maximized)}
             >
               <i className={maximized ? ICONS.fullscreenExit : ICONS.fullscreen} aria-hidden="true" />
             </button>
-            <button type="button" className={s.close} title="Close" aria-label="Close views" onClick={closeView}>
+            <button type="button" className={s.close} title={t('Close')} aria-label={t('Close views')} onClick={closeView}>
               <i className={ICONS.close} aria-hidden="true" />
             </button>
           </div>

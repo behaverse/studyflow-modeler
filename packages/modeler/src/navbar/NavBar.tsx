@@ -9,6 +9,7 @@ import { ICONS } from '@modeler/icons';
 import { showInspector, useInspectorShown } from '@modeler/inspector/visibility';
 import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
 import { choice } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 /**
  * The top row: the study's bar (the app's menu and the file), where you are in the study, and the inspector's toggle.
@@ -37,8 +38,8 @@ export function NavBar() {
         {mode !== 'replay' && !canvasView && <Breadcrumbs />}
         {mode === 'edit' && SKILL_CANVAS_VIEWS.length > 0 && (
           <div className={`${row.bar} ${row.panel} flex`} data-covers="top">
-            <div className={choice.track} role="tablist" aria-label="Show the study as">
-              {[{ id: undefined, label: 'Flow' }, ...SKILL_CANVAS_VIEWS].map(({ id, label }) => (
+            <div className={choice.track} role="tablist" aria-label={t('Show the study as')}>
+              {[{ id: undefined, label: t('Flow') }, ...SKILL_CANVAS_VIEWS].map(({ id, label }) => (
                 <button
                   key={label}
                   type="button"

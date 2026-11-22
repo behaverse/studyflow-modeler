@@ -5,6 +5,7 @@ import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
 import { BPMN } from '@core/constants';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -59,11 +60,10 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
     return (
       <NodePanel>
         <h2 className={nodeStyles.title}>{title}</h2>
-        <p className={nodeStyles.subtitle}>Thank you for taking part. Press Begin when you are ready.</p>
+        <p className={nodeStyles.subtitle}>{t('Thank you for taking part. Press Begin when you are ready.')}</p>
         <div className={nodeStyles.actions}>
           <button type="button" className={nodeStyles.primaryButton} onClick={() => complete()}>
-            Begin
-          </button>
+            {t('Begin')}</button>
         </div>
       </NodePanel>
     );
@@ -72,17 +72,16 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
   return (
     <NodePanel>
       <h2 className={nodeStyles.title}>{title}</h2>
-      <p className={nodeStyles.subtitle}>Informed consent</p>
+      <p className={nodeStyles.subtitle}>{t('Informed consent')}</p>
       {form && 'error' in form ? (
         <p className={nodeStyles.body} role="alert">{form.error}</p>
       ) : (
         <>
           {form && 'pdf' in form
-            ? <iframe src={form.pdf} title="Consent form" className={nodeStyles.consentFrame} />
-            : <div className={nodeStyles.consentBox}>{form?.text ?? 'Loading the consent form...'}</div>}
+            ? <iframe src={form.pdf} title={t('Consent form')} className={nodeStyles.consentFrame} />
+            : <div className={nodeStyles.consentBox}>{form?.text ?? t('Loading the consent form...')}</div>}
           <p className={nodeStyles.subtitle}>
-            Please read the form above, then choose whether to take part.
-          </p>
+            {t('Please read the form above, then choose whether to take part.')}</p>
         </>
       )}
       <div className={nodeStyles.actions}>
@@ -94,8 +93,7 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
             abort('consent-declined');
           }}
         >
-          Decline
-        </button>
+          {t('Decline')}</button>
         <button
           type="button"
           className={nodeStyles.primaryButton}
@@ -106,8 +104,7 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
             complete();
           }}
         >
-          I consent
-        </button>
+          {t('I consent')}</button>
       </div>
     </NodePanel>
   );

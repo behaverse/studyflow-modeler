@@ -6,6 +6,7 @@ import { contentDigest } from '@core/checks/materials';
 import { persisted, STORAGE_KEYS, stringCodec, type WriteResult } from '@core/storage';
 import { cell } from '@modeler/app/cell';
 import { notify } from '@modeler/app/noticeStore';
+import { t } from '@modeler/i18n';
 
 const autosaveStore = persisted<string>(STORAGE_KEYS.autosaveDiagram, stringCodec, '');
 
@@ -51,8 +52,8 @@ function reportOnce(kind: 'quota' | 'unavailable'): void {
   if (!firstTime(kind)) return;
   notify('warning',
     kind === 'quota'
-      ? 'Browser storage is full, so auto-save stopped. Save the study to keep it.'
-      : 'This browser keeps no local storage, so auto-save is off. Save the study to keep it.');
+      ? t('Browser storage is full, so auto-save stopped. Save the study to keep it.')
+      : t('This browser keeps no local storage, so auto-save is off. Save the study to keep it.'));
 }
 
 export function clearAutosavedDiagram(): void {

@@ -1,5 +1,6 @@
 import { ICONS } from '@modeler/icons';
 import { radius, space } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 const s = {
   box: `flex flex-col gap-2 p-3 shrink-0 ${radius.card} border border-line-control bg-field/60 cursor-not-allowed`,
@@ -20,16 +21,15 @@ export function Prompt() {
     <div className={s.box} data-testid="new-prompt">
       <textarea
         disabled
-        aria-label="Describe a study or an analysis"
-        placeholder="Describe a study or an analysis..."
+        aria-label={t('Describe a study or an analysis')}
+        placeholder={t('Describe a study or an analysis...')}
         className={s.input}
       />
       <div className={s.foot}>
         <span className={s.note}>
-          <span className={s.soon}>Soon</span>
-          Use a template below
-        </span>
-        <button type="button" disabled aria-label="Create from the description" className={s.send}>
+          <span className={s.soon}>{t('Soon')}</span>
+          {t('Use a template below')}</span>
+        <button type="button" disabled aria-label={t('Create from the description')} className={s.send}>
           <i className={ICONS.moveUp} aria-hidden="true" />
         </button>
       </div>

@@ -15,7 +15,7 @@ import {
   Textarea,
 } from '@headlessui/react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
-import { t } from '@modeler/i18n';
+import { attributeLabel, t } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
 import { PLACEHOLDER } from '@core/placeholder';
 import { feelSyntaxError } from '@core/expression/feel';
@@ -42,12 +42,11 @@ export function ExpressionRow({ name, placeholder, value, onCommit }: {
   return (
     <div className="flex items-stretch gap-1">
       <span
-        title={error ?? 'FEEL, the expression language of DMN, in every runtime'}
+        title={error ?? t('FEEL, the expression language of DMN, in every runtime')}
         className={`shrink-0 w-11 grid place-items-center rounded-md border border-line bg-field
           text-[0.6875rem] ${error ? 'text-danger-600' : 'text-ink-muted'}`}
       >
-        FEEL
-      </span>
+        {t('FEEL')}</span>
       <Textarea
         invalid={Boolean(error)}
         name={name}
@@ -74,7 +73,7 @@ export function ExpressionInput({ attrDef }: { attrDef: AttributeSpec }) {
   return (
     <Field className={s.field}>
       <Label className={s.label}>
-        {t(attrDef)}
+        {attributeLabel(attrDef)}
         <HelpTooltip name={attributeName} description={attrDef?.description} />
       </Label>
       <ExpressionRow
@@ -104,7 +103,7 @@ export function EnumListInput({ attrDef }: Props) {
   return (
     <>
       <Label className={s.label}>
-        {t(attrDef)}
+        {attributeLabel(attrDef)}
         <HelpTooltip name={name} description={attrDef?.description} wide={false} />
       </Label>
       <div className={s.arrayList}>
@@ -155,13 +154,13 @@ export function ArrayInput({ attrDef }: Props) {
   return (
     <>
       <Label className={s.label}>
-        {t(attrDef)}
+        {attributeLabel(attrDef)}
         <span className={s.labelActions}>
           <HelpTooltip name={fullName} description={attrDef?.description} />
           <button
             type="button"
-            aria-label="Add another item"
-            title="Add another item"
+            aria-label={t('Add another item')}
+            title={t('Add another item')}
             onClick={handleAdd}
             className={s.labelAddBtn}
           >
@@ -183,7 +182,7 @@ export function ArrayInput({ attrDef }: Props) {
             />
             <button
               type="button"
-              aria-label="Remove"
+              aria-label={t('Remove')}
               onClick={() => handleRemoveAt(i)}
               className={s.stateRemoveBtn}
             >
@@ -233,12 +232,12 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
   return (
     <>
       <Label className={s.label}>
-        {t(attrDef)}
+        {attributeLabel(attrDef)}
         <span className={s.labelActions}>
           <HelpTooltip name={name} description={attrDef?.description} />
           <button
             type="button"
-            aria-label="Add checklist item"
+            aria-label={t('Add checklist item')}
             onClick={() => addItem()}
             className={s.labelAddBtn}
           >
@@ -264,9 +263,9 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
               )}
               <WrapInput
                 ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[index] = el; }}
-                aria-label={`Checklist item ${index + 1}`}
+                aria-label={t('Checklist item {number}', { number: index + 1 })}
                 value={line.text}
-                placeholder={line.kind === 'task' ? 'Item...' : ''}
+                placeholder={line.kind === 'task' ? t('Item...') : ''}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) => patch(index, { ...line, text: e.target.value })}
                 onBlur={flush}
                 onKeyDown={onKeyDown(index)}
@@ -274,7 +273,7 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
               />
               <button
                 type="button"
-                aria-label={`Remove checklist item ${index + 1}`}
+                aria-label={t('Remove checklist item {number}', { number: index + 1 })}
                 onClick={() => update(lines.filter((_, i) => i !== index))}
                 className={s.stateRemoveBtn}
               >
@@ -299,12 +298,12 @@ export function EnumInput({ attrDef }: Props) {
   return (
     <>
       <Label className={s.label}>
-        {t(attrDef)}
+        {attributeLabel(attrDef)}
         <HelpTooltip name={name} description={attrDef?.description} wide={false} />
       </Label>
       <Picker
         name={name}
-        ariaLabel={t(attrDef)}
+        ariaLabel={attributeLabel(attrDef)}
         value={value}
         literalValues={literalValues}
         onCommit={commit}
@@ -397,7 +396,7 @@ function EditableEnumCombobox({ name, ariaLabel, value, literalValues, onCommit 
             commitIfChanged(resolveTyped(literalValues, event.target.value));
           }}
         />
-        <ComboboxButton className={s.comboChevronBtn} aria-label="Show suggestions">
+        <ComboboxButton className={s.comboChevronBtn} aria-label={t('Show suggestions')}>
           <i className={s.comboChevronIcon} aria-hidden="true"></i>
         </ComboboxButton>
         <ComboboxOptions

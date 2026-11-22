@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Field, Fieldset, Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react';
 import { attributeOverridesIn, type AttributeOverride } from '@core/model/parameters';
 import type { AttributeSpec } from '@core/notation';
-import { t } from '@modeler/i18n';
+import { attributeLabel } from '@modeler/i18n';
 import { useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
 import { isAttributeVisible } from '@modeler/inspector/categories';
 import { elementKey } from '@modeler/inspector/element';
@@ -68,7 +68,7 @@ export function CategoryTabs({ element, categories, readOnly = false }: Props) {
               `${s.tabBase} ${selected ? s.tabSelected : s.tabUnselected}`
             }
           >
-            {t(name)}
+            {attributeLabel(name)}
           </Tab>
         ))}
       </TabList>

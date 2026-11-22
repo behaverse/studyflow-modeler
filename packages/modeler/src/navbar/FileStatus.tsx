@@ -11,6 +11,7 @@ import { APP_NAME } from '@modeler/constants';
 import { describeFile, type Status } from '@modeler/navbar/fileState';
 import { fileStatus as s } from '@modeler/navbar/styles';
 import { FileName } from '@modeler/ui/FileName';
+import { t } from '@modeler/i18n';
 
 const keepsBrowserCopy = () => getSettings().diagramAutoSave === 'local';
 const writesToFile = () => getSettings().autoSaveToFile;
@@ -58,20 +59,20 @@ export function FileStatus() {
         data-file-state={link.file ? link.state : undefined}
         className={s.title}
       >
-        <span className={s.name}>{name ? <FileName name={name} truncate /> : 'Untitled'}</span>
+        <span className={s.name}>{name ? <FileName name={name} truncate /> : t('Untitled')}</span>
         <span className={`${s.status} ${tone || 'text-ink-muted'}`}>
           <StatusWords status={status} />
         </span>
       </PopoverButton>
 
       <PopoverPanel anchor="bottom" className={s.card} data-testid="file-card">
-        <div className={s.cardName}>{name ? <FileName name={name} /> : 'Untitled'}</div>
+        <div className={s.cardName}>{name ? <FileName name={name} /> : t('Untitled')}</div>
         <div className={`${s.cardStatus} ${tone || 'text-ink-secondary'}`}>
           <StatusWords status={status} />
         </div>
         {lastSaved && (
           <div className={s.cardText}>
-            Last saved {new Date(lastSaved).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+            {t('Last saved {when}', { when: new Date(lastSaved).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) })}
           </div>
         )}
         {detail && <p className={s.cardText}>{detail}</p>}

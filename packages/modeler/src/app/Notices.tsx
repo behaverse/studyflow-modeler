@@ -1,6 +1,7 @@
 import { dismissNotice, useNotices, type NoticeKind } from '@modeler/app/noticeStore';
 import { radius, shadow, surface } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** A notice is a panel: plain for information, tinted for a warning or an error. */
 const KIND_STYLES: Record<NoticeKind, string> = {
@@ -27,8 +28,8 @@ export function Notices() {
           <span className="flex-1">{notice.text}</span>
           <button
             type="button"
-            aria-label="Dismiss"
-            title="Dismiss"
+            aria-label={t('Dismiss')}
+            title={t('Dismiss')}
             onClick={() => dismissNotice(notice.id)}
             className="inline-flex items-center justify-center size-5 -mr-1 shrink-0 rounded-md opacity-70 hover:opacity-100 hover:bg-hovered cursor-pointer"
           >

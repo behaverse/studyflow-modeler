@@ -1,4 +1,4 @@
-import { t } from '@modeler/i18n';
+import { attributeLabel } from '@modeler/i18n';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { HelpTooltip } from '@modeler/inspector/widgets';
@@ -21,7 +21,7 @@ export function MessageSection({ element }: { element: any }) {
   return (
     <div className={s.field} data-testid="message-section">
       <div className={s.label}>
-        {t('messageRef')}
+        {attributeLabel('messageRef')}
         <HelpTooltip name="messageRef" description={MESSAGE_DESCRIPTION} />
       </div>
       <PlainEnumSelect

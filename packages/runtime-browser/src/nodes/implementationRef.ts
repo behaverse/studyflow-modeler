@@ -5,6 +5,7 @@ import { yamlText } from '@core/model/index';
 import { attributeOf, readString, type FlowNode } from '@runner/flow';
 import type { Studyflow } from '@runner/studyflow';
 import type { ValidationIssue } from '@runner/nodes/types';
+import { t } from '@runner/i18n';
 
 /** BPMN's `implementation` attribute plus the node's `additionalArguments` YAML body. */
 export type Implementation = {
@@ -62,14 +63,14 @@ export function validateImplementations(studyflow: Studyflow): ValidationIssue[]
       } catch (err) {
         issues.push({
           nodeId: node.id,
-          message: `additionalArguments is not valid YAML: ${(err as Error).message}. Check the indentation and quoting.`,
+          message: t('additionalArguments is not valid YAML: {message}. Check the indentation and quoting.', { message: (err as Error).message }),
         });
         continue;
       }
       if (loaded == null || typeof loaded !== 'object' || Array.isArray(loaded)) {
         issues.push({
           nodeId: node.id,
-          message: 'additionalArguments must be a YAML mapping of argument names to values, one per line, e.g. "column: rt".',
+          message: t('additionalArguments must be a YAML mapping of argument names to values, one per line, e.g. "column: rt".'),
         });
       }
     }

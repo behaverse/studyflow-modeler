@@ -13,7 +13,7 @@ import {
   ListboxOptions,
 } from '@headlessui/react';
 import { useState } from 'react';
-import { t } from '@modeler/i18n';
+import { attributeLabel, t } from '@modeler/i18n';
 import { BPMN } from '@core/constants';
 import { actorIn, bandsOf, isTypedChoreography } from '@core/model/choreography';
 import { idOf, type Value } from '@core/model/index';
@@ -39,7 +39,7 @@ export function ChoreographyParticipantsSection({ element }: { element: any }) {
 
 /** The label of an actor's kind, which is its pool's kind. */
 function kindLabel(kind: ParticipantKind | undefined): string {
-  return kind?.label ?? t('kindUntyped');
+  return kind?.label ?? attributeLabel('kindUntyped');
 }
 
 /**
@@ -87,17 +87,17 @@ function ParticipantField({ element, field, participant, label, help, declared, 
             name={`choreography:${field}`}
             aria-label={`${field} band`}
             className={s.comboInput}
-            placeholder={typed ? t('participantFromPool') : undefined}
+            placeholder={typed ? attributeLabel('participantFromPool') : undefined}
             displayValue={() => name}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { setQuery(''); commitText(e.currentTarget.value); } }}
             onBlur={(e) => { setQuery(''); commitText(e.currentTarget.value); }}
           />
-          <ComboboxButton className={s.comboChevronBtn} aria-label={`${field} band choices`}>
+          <ComboboxButton className={s.comboChevronBtn} aria-label={t('{field} band choices', { field })}>
             <i className={s.comboChevronIcon} aria-hidden="true"></i>
           </ComboboxButton>
           <ComboboxOptions anchor="bottom start" className={s.comboOptions}>
-            {!q && <ComboboxOption value="" className={s.comboOption}>{t('participantNone')}</ComboboxOption>}
+            {!q && <ComboboxOption value="" className={s.comboOption}>{attributeLabel('participantNone')}</ComboboxOption>}
             {options.map((p: any) => (
               <ComboboxOption key={p.id} value={p.id} className={s.comboOption}>
                 {p.name || p.id}{participantKind(model, p) ? ` (${kindLabel(participantKind(model, p))})` : ''}
@@ -108,15 +108,15 @@ function ParticipantField({ element, field, participant, label, help, declared, 
       </div>
       {participant && (
         <div className="mt-1 text-xs text-ink-muted" data-testid={`choreography-${field}-kind`}>
-          {t('participantKind')}: {kindLabel(kind)}
+          {attributeLabel('participantKind')}: {kindLabel(kind)}
           {' · '}
           <button
             type="button"
             className={s.overriddenSource}
-            title={t('participantPool')}
+            title={attributeLabel('participantPool')}
             onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(participant.id) })}
           >
-            {t('participantPool')}
+            {attributeLabel('participantPool')}
           </button>
         </div>
       )}
@@ -137,7 +137,7 @@ export function ActorKindSection({ element }: { element: any }) {
   return (
     <Field className={s.field}>
       <Label className={s.label}>
-        {t('participantKind')}
+        {attributeLabel('participantKind')}
         <HelpTooltip name="participantKind" description={KIND_HELP} />
       </Label>
       <div data-testid="participant-kind">
@@ -165,21 +165,21 @@ function ParticipantFields({ element }: { element: any }) {
 
   if (typed) {
     // A cognitive task presents itself (its upper band reads from the task); its one participant takes it.
-    return <ParticipantField element={element} field="bottom" participant={actorIn(model, element)} label={t('participant')} help={TAKER_HELP} declared={declared} typed />;
+    return <ParticipantField element={element} field="bottom" participant={actorIn(model, element)} label={attributeLabel('participant')} help={TAKER_HELP} declared={declared} typed />;
   }
 
   return (
     <>
-      <ParticipantField element={element} field="top" participant={refs[0]} label={t('participantTop')} help={TOP_HELP} declared={declared} typed={false} fallback={bands.top} />
-      <ParticipantField element={element} field="bottom" participant={refs[1]} label={t('participantBottom')} help={BOTTOM_HELP} declared={declared} typed={false} fallback={bands.bottom} />
+      <ParticipantField element={element} field="top" participant={refs[0]} label={attributeLabel('participantTop')} help={TOP_HELP} declared={declared} typed={false} fallback={bands.top} />
+      <ParticipantField element={element} field="bottom" participant={refs[1]} label={attributeLabel('participantBottom')} help={BOTTOM_HELP} declared={declared} typed={false} fallback={bands.bottom} />
       <Field className={s.field}>
         <Label className={s.label}>
-          {t('initiatingParticipant')}
+          {attributeLabel('initiatingParticipant')}
           <HelpTooltip name="initiatingParticipantRef" description={INITIATOR_HELP} />
         </Label>
         <div className={s.selectWrapper}>
           <Listbox value={bands.initiator} onChange={commitInitiator}>
-            <ListboxButton aria-label="Initiator" className={s.listboxBtn}>
+            <ListboxButton aria-label={t('Initiator')} className={s.listboxBtn}>
               {bands.initiator === 'top' ? bands.top : bands.bottom}
             </ListboxButton>
             <span className={s.comboChevronIndicator} aria-hidden="true">

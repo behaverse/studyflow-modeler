@@ -15,13 +15,14 @@ import { PrintSizeFields, usePrintSize } from '@modeler/export/PrintSizeFields';
 import { saveDialog as s } from '@modeler/export/styles';
 import { SKILL_SAVE_DESTINATIONS } from '@modeler/skillModules';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /**
  * Where the diagram goes: this machine, or a place a skill sends it (a server it publishes to). Whether it lands
  * locally as a file the user places or as a download depends on the browser, so the dialog does not ask.
  */
 const DESTINATIONS = [
-  { id: 'local', label: 'Local', icon: ICONS.thisMachine, hint: '' },
+  { id: 'local', label: t('Local'), icon: ICONS.thisMachine, hint: '' },
   ...SKILL_SAVE_DESTINATIONS,
 ];
 
@@ -73,10 +74,10 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Save" size="sm" testId="save-dialog">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('Save')} size="sm" testId="save-dialog">
       <div className={s.row}>
-        <span className={s.rowLabel}>To</span>
-        <div className={s.segmented} role="group" aria-label="Destination">
+        <span className={s.rowLabel}>{t('To')}</span>
+        <div className={s.segmented} role="group" aria-label={t('Destination')}>
           {DESTINATIONS.map((option) => (
             <button
               key={option.id}
@@ -97,7 +98,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
       {Panel ? <Panel onClose={onClose} /> : (
         <>
           <div className={`${s.row} mt-3`}>
-            <label htmlFor="export-format-select" className={s.rowLabel}>Format</label>
+            <label htmlFor="export-format-select" className={s.rowLabel}>{t('Format')}</label>
             <div className={s.selectWrapper}>
               <select
                 id="export-format-select"
@@ -122,7 +123,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
 
           {formatId === 'tif' && size.fields && (
             <div className={`${s.row} mt-3`}>
-              <label htmlFor="export-print-width" className={s.rowLabel}>Print</label>
+              <label htmlFor="export-print-width" className={s.rowLabel}>{t('Print')}</label>
               <PrintSizeFields size={size} />
             </div>
           )}
@@ -131,7 +132,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
             <span className={s.filename} data-testid="export-filename">{filename}</span>
             <Button type="button" onClick={runLocal} disabled={busy || !size.printable} data-testid="save-submit" className={s.primaryBtn}>
               <i className={localIcon}></i>
-              {busy ? 'Working...' : localAction}
+              {busy ? t('Working...') : localAction}
             </Button>
           </div>
           {error && <p className={s.error}>{error}</p>}

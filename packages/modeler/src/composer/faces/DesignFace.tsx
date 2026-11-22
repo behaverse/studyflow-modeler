@@ -7,6 +7,7 @@ import { SelectionChip } from '@modeler/composer/SelectionChip';
 import { composer as s } from '@modeler/composer/styles';
 import { ICONS } from '@modeler/icons';
 import { toggleViews, useViews } from '@modeler/views/store';
+import { t } from '@modeler/i18n';
 
 /**
  * The composer's face while designing, the `design` face and the `selection` one: whether the plan is ready to run,
@@ -21,15 +22,15 @@ export function DesignFace({ issues, selection }: { issues: Issue[]; selection: 
       <Readiness issues={issues} />
       {selection.length > 0 && <SelectionChip ids={selection} />}
       <Prompt />
-      <button type="button" title="Views" aria-label="Views" aria-pressed={!!views.open} className={s.views} onClick={toggleViews}>
+      <button type="button" title={t('Views')} aria-label={t('Views')} aria-pressed={!!views.open} className={s.views} onClick={toggleViews}>
         <i className={ICONS.views} aria-hidden="true" />
       </button>
-      <button type="button" title="Simulate the study" aria-label="Simulate" className={s.play} onClick={() => performCommand(context, 'simulate')}>
+      <button type="button" title={t('Simulate the study')} aria-label={t('Simulate')} className={s.play} onClick={() => performCommand(context, 'simulate')}>
         <i className={ICONS.play} aria-hidden="true" />
       </button>
       {/* Run: one press wherever it is pressed (`composer/run.ts`), which asks first when the plan has problems. */}
-      <button type="button" title="Open this study in the runner" className={s.run} onClick={() => performCommand(context, 'run')}>
-        Run<i className={ICONS.openOut} aria-hidden="true" />
+      <button type="button" title={t('Open this study in the runner')} className={s.run} onClick={() => performCommand(context, 'run')}>
+        {t('Run')}<i className={ICONS.openOut} aria-hidden="true" />
       </button>
     </>
   );

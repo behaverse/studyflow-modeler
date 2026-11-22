@@ -20,6 +20,7 @@ import { useCommandContext, useCommandKeys } from '@modeler/commands/useCommands
 import { selectionCommands } from '@modeler/contextPad/actions';
 import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/commandPalette/types';
 import { openView } from '@modeler/views/store';
+import { t } from '@modeler/i18n';
 
 // Structural, so both React's synthetic events and raw window KeyboardEvents fit.
 type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
@@ -192,15 +193,15 @@ export function CommandPalette({ ref }: Props) {
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder="Search commands and elements..."
+              placeholder={t('Search commands and elements...')}
               className={cp.searchInput}
-              aria-label="Search commands"
+              aria-label={t('Search commands')}
               data-testid="command-palette-search"
             />
           </div>
           <div ref={listRef} className={cp.list}>
             {filtered.length === 0 ? (
-              <div className={cp.empty}>No matching commands.</div>
+              <div className={cp.empty}>{t('No matching commands.')}</div>
             ) : (
               grouped.map(([group, items]) => (
                 <div key={group}>

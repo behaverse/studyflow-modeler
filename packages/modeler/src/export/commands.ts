@@ -10,6 +10,7 @@ import { dropUnresolvedIcons, embedBpmnIntoSvg, exportSize, exportToPng, exportT
 import { stampTrailForExport } from '@modeler/provenance/trail';
 import { getStoredUserEmail } from '@modeler/provenance/user';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 export type ExportDiagramCommand = {
   type: 'ExportDiagram';
@@ -116,7 +117,7 @@ export function stampProvenance(modeler: Editor, format: ExportFormat): void {
 export function sayPastedImagesLeftOut(modeler: Editor, format: ExportFormat): void {
   const count = modeler.study.pastedImages().size;
   if (count === 0 || keepsPastedImages(format)) return;
-  notify('warning', `${format.extension} leaves out ${count === 1 ? 'the image' : `the ${count} images`} pasted on the canvas: only a .studyflow.png or a .studyflow.tif keeps them.`);
+  notify('warning', t('{extension} leaves out the {count} images pasted on the canvas: only a .studyflow.png or a .studyflow.tif keeps them.', { extension: format.extension, count }));
 }
 
 /** The bytes of the diagram in one format. Shared with saving, which writes them straight to disk. */

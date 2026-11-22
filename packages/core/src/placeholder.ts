@@ -1,7 +1,8 @@
 /**
  * A placeholder, `{name}` or `{name.field}`, the one form every reader takes (docs/reference.qmd, "Placeholders"): a
- * study's texts, the engine and the runners, and the views. A view may end one in `:%`, which draws a number as a
- * percentage (`{max_unanswered:%}`, 0.2 as 20%); a runner leaves that as written.
+ * study's texts, the engine and the runners, the views, and the apps' own words (`t('Last saved {when}')`). A view, and
+ * an app's words, may end one in `:%`, which draws a number as a percentage (`{max_unanswered:%}`, 0.2 as 20%); a
+ * runner leaves that as written.
  */
 
 /**

@@ -16,6 +16,7 @@ import {
 } from '@modeler/provenance/records';
 import { elementsOf, useReplayHighlights } from '@modeler/provenance/replay';
 import { divider } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 const SPEEDS = [
   { label: '½×', ms: 1600 },
@@ -130,36 +131,35 @@ function ReplayTimeline({ onClose }: Props) {
         <div className="flex items-center gap-1 h-10 pl-1">
           <span
             className={`${control.label} ${control.mode.replay} pr-2`}
-            title="Plays the run back on the canvas"
+            title={t('Plays the run back on the canvas')}
           >
             <i className={ICONS.replay} aria-hidden="true" />
-            Replay
-          </span>
+            {t('Replay')}</span>
           {total === 0 ? (
-            <p className={`flex-1 text-sm text-ink-muted italic`}>No provenance yet.</p>
+            <p className={`flex-1 text-sm text-ink-muted italic`}>{t('No provenance yet.')}</p>
           ) : (
             <>
-              <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title="Start" aria-label="Jump to start">
+              <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title={t('Start')} aria-label={t('Jump to start')}>
                 <i className={ICONS.jumpToStart} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => step(-1)} disabled={at <= 0} className={btn} title="Back" aria-label="Step back">
+              <button type="button" onClick={() => step(-1)} disabled={at <= 0} className={btn} title={t('Back')} aria-label={t('Step back')}>
                 <i className={ICONS.chevronLeft} aria-hidden="true" />
               </button>
-              <button type="button" onClick={togglePlay} className={control.primaryIcon} title={playing ? 'Pause (space)' : 'Play the timeline (space)'} aria-label={playing ? 'Pause' : 'Play'}>
+              <button type="button" onClick={togglePlay} className={control.primaryIcon} title={playing ? t('Pause (space)') : t('Play the timeline (space)')} aria-label={playing ? t('Pause') : t('Play')}>
                 <i className={playing ? ICONS.pause : ICONS.play} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => step(1)} disabled={at >= total} className={btn} title="Forward" aria-label="Step forward">
+              <button type="button" onClick={() => step(1)} disabled={at >= total} className={btn} title={t('Forward')} aria-label={t('Step forward')}>
                 <i className={ICONS.chevronRight} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => jump(total)} disabled={at >= total} className={btn} title="End" aria-label="Jump to end">
+              <button type="button" onClick={() => jump(total)} disabled={at >= total} className={btn} title={t('End')} aria-label={t('Jump to end')}>
                 <i className={ICONS.jumpToEnd} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
                 className={`${control.quiet} font-mono`}
-                title="Speed"
-                aria-label={`Speed ${SPEEDS[speedIdx].label}`}
+                title={t('Speed')}
+                aria-label={t('Speed {label}', { label: SPEEDS[speedIdx].label })}
               >
                 {SPEEDS[speedIdx].label}
               </button>
@@ -177,14 +177,13 @@ function ReplayTimeline({ onClose }: Props) {
                   <span className={`text-xs font-mono text-ink-muted shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
                 </div>
               ) : (
-                <p className={`flex-1 text-xs text-ink-muted italic`}>Before the first record.</p>
+                <p className={`flex-1 text-xs text-ink-muted italic`}>{t('Before the first record.')}</p>
               )}
               <span className={`text-[0.6875rem] font-mono text-ink-muted whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
             </>
           )}
-          <button type="button" onClick={onClose} className={control.secondary} title="Stop the replay and bring the inspector back" aria-label="Close replay">
-            Close
-          </button>
+          <button type="button" onClick={onClose} className={control.secondary} title={t('Stop the replay and bring the inspector back')} aria-label={t('Close replay')}>
+            {t('Close')}</button>
         </div>
         {total > 0 && (
           <div
@@ -192,12 +191,12 @@ function ReplayTimeline({ onClose }: Props) {
             className="relative h-7 mx-2 mb-1.5 cursor-ew-resize touch-none select-none"
             role="slider"
             tabIndex={0}
-            aria-label="Replay position"
+            aria-label={t('Replay position')}
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={at}
             aria-valuetext={current ? `${at} of ${total}: ${current.action} ${scopeName(current)}` : `0 of ${total}`}
-            title="Scrub through the timeline as of any moment"
+            title={t('Scrub through the timeline as of any moment')}
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); scrub(e.clientX); }}
             onPointerMove={(e) => { if (e.buttons & 1) scrub(e.clientX); }}
           >

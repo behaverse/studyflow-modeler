@@ -4,6 +4,7 @@ import { APP_MENU, commandById, performCommand, shownCommand } from '@modeler/co
 import { useCommandContext } from '@modeler/commands/useCommands';
 import { ICONS } from '@modeler/icons';
 import { appMenu as s } from '@modeler/navbar/styles';
+import { t } from '@modeler/i18n';
 
 /**
  * The app's menu: its logo, and its name where the row has room. It holds the app's own commands and nothing else: the
@@ -16,12 +17,12 @@ export function AppMenu() {
   return (
     <>
       <Menu>
-        <MenuButton title="Studyflow menu" aria-label="Studyflow menu" className={s.button}>
+        <MenuButton title={t('Studyflow menu')} aria-label={t('Studyflow menu')} className={s.button}>
           <img src={logo_image} className={s.logo} alt="" />
           <span className={s.name}>
-            <span className={s.nameLight}>Studyflow</span>
+            <span className={s.nameLight}>{t('Studyflow')}</span>
             <br />
-            <span className={s.nameBold}>Modeler</span>
+            <span className={s.nameBold}>{t('Modeler')}</span>
           </span>
           <i className={`${ICONS.caretDown} ${s.caret}`} aria-hidden="true" />
         </MenuButton>

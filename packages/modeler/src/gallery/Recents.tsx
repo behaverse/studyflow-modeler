@@ -2,6 +2,7 @@ import type { RecentFile } from '@modeler/diagram/recentFiles';
 import { ICONS } from '@modeler/icons';
 import { FileName } from '@modeler/ui/FileName';
 import { dialog as d, item, sectionLabel } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 const s = {
   label: `${sectionLabel} flex items-center h-6 mb-1`,
@@ -25,9 +26,9 @@ type Props = {
 /** The New dialog's recent files (`diagram/recentFiles.ts`), newest first: a press opens one again. */
 export function Recents({ files, opening, disabled, onOpen }: Props) {
   return (
-    <section aria-label="Recent" data-testid="recent-files">
-      <h4 className={s.label}>Recent</h4>
-      {files.length === 0 && <p className={s.empty}>No recent files</p>}
+    <section aria-label={t('Recent')} data-testid="recent-files">
+      <h4 className={s.label}>{t('Recent')}</h4>
+      {files.length === 0 && <p className={s.empty}>{t('No recent files')}</p>}
       <ul className={s.list}>
         {files.map((file, index) => (
           // Two files in different folders can share a name, and a handle shows no path: the place in the list tells them apart.

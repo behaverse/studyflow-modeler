@@ -6,7 +6,7 @@ import Prism from 'prismjs';
 import 'prismjs/components/prism-yaml';
 import 'prismjs/components/prism-python';
 import 'prismjs/themes/prism.css';
-import { t } from '@modeler/i18n';
+import { attributeLabel, t } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
 import { useInspectedModel } from '@modeler/inspector/hooks';
 import { readAttribute } from '@core/model/index';
@@ -19,9 +19,9 @@ import { Modal } from '@modeler/ui/Modal';
 import { dialog as d } from '@modeler/ui/styles';
 
 const SCRIPT_LANGUAGES = [
-  { value: '', label: 'Engine default' },
-  { value: 'python', label: 'Python' },
-  { value: 'javascript', label: 'JavaScript' },
+  { value: '', label: t('Engine default') },
+  { value: 'python', label: t('Python') },
+  { value: 'javascript', label: t('JavaScript') },
 ];
 
 const GRAMMARS: Record<string, any> = {
@@ -66,22 +66,22 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
   return (
     <>
       <Button className={s.openButton} onClick={showEditorModal}>
-        <i className={ICONS.pencil} aria-hidden="true" /> Edit {t(attrDef)}
+        <i className={ICONS.pencil} aria-hidden="true" />{' '}{t('Edit {name}', { name: attributeLabel(attrDef) })}
       </Button>
       <Modal
         isOpen={modalOpen}
         onClose={closeModal}
-        title={`Edit ${t(attrDef)}`}
+        title={t('Edit {name}', { name: attributeLabel(attrDef) })}
         size="xl"
         footer={(
           <>
-            <Button className={d.secondaryBtn} onClick={closeModal}>Cancel</Button>
-            <Button className={d.primaryBtn} onClick={saveModal}>Save</Button>
+            <Button className={d.secondaryBtn} onClick={closeModal}>{t('Cancel')}</Button>
+            <Button className={d.primaryBtn} onClick={saveModal}>{t('Save')}</Button>
           </>
         )}
       >
         <div className={s.body}>
-          <label className={s.label}>Language</label>
+          <label className={s.label}>{t('Language')}</label>
           <div className={s.selectWrapper}>
             {languageAttr ? (
               <Select value={modalLanguage} onChange={(e) => setModalLanguage(e.target.value)} className={s.select}>
@@ -91,12 +91,12 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
               </Select>
             ) : (
               <Select value="YAML" disabled className={s.select}>
-                <option value="YAML">YAML</option>
+                <option value="YAML">{t('YAML')}</option>
               </Select>
             )}
             <i className={s.selectChevron} aria-hidden="true" />
           </div>
-          <label className={`${s.label} mt-4`}>Body</label>
+          <label className={`${s.label} mt-4`}>{t('Body')}</label>
           <div className={s.editorFrame}>
             <Editor
               value={modalValue}
@@ -123,8 +123,7 @@ export function SchemaEditor({ attrDef }: { attrDef: AttributeSpec }) {
   return (
     <>
       <p className="mt-1 px-1 text-[0.6875rem]/4 text-ink-muted">
-        Edited as text.
-      </p>
+        {t('Edited as text.')}</p>
       <CodeEditor attrDef={attrDef} />
     </>
   );
@@ -173,17 +172,17 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
   return (
     <>
       <Button className={s.openButton} onClick={open}>
-        <i className={ICONS.table} aria-hidden="true" /> Edit columns
+        <i className={ICONS.table} aria-hidden="true" />{' '}{t('Edit columns')}
       </Button>
       <Modal
         isOpen={modalOpen}
         onClose={close}
-        title={`Edit columns: ${t(attrDef)}`}
+        title={t('Edit columns: {name}', { name: attributeLabel(attrDef) })}
         size="xl"
         footer={(
           <>
-            <Button className={d.secondaryBtn} onClick={close}>Cancel</Button>
-            <Button className={d.primaryBtn} onClick={save}>Save</Button>
+            <Button className={d.secondaryBtn} onClick={close}>{t('Cancel')}</Button>
+            <Button className={d.primaryBtn} onClick={save}>{t('Save')}</Button>
           </>
         )}
       >
@@ -192,15 +191,13 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
             <div className={s.formats}>
               <label className={s.formatRadio}>
                 <input type="radio" name="schema-format" value="csvw" checked={format === 'csvw'} onChange={() => setFormat('csvw')} className={s.radio} />
-                CSVW JSON-LD
-              </label>
+                {t('CSVW JSON-LD')}</label>
               <label className={s.formatRadio}>
                 <input type="radio" name="schema-format" value="linkml" checked={format === 'linkml'} onChange={() => setFormat('linkml')} className={s.radio} />
-                LinkML YAML
-              </label>
+                {t('LinkML YAML')}</label>
             </div>
             <button type="button" className={s.quietLink} onClick={() => setShowSource((v) => !v)}>
-              {showSource ? 'Hide source' : 'View source'}
+              {showSource ? t('Hide source') : t('View source')}
             </button>
           </div>
 
@@ -212,17 +209,17 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                 <thead>
                   <tr className={s.head}>
                     <th className={`${s.headCell} w-8`}></th>
-                    <th className={s.headCell}>Name</th>
-                    <th className={`${s.headCell} w-32`}>Datatype</th>
-                    <th className={s.headCell}>Description</th>
-                    <th className={`${s.headCell} w-14`}>Req.</th>
+                    <th className={s.headCell}>{t('Name')}</th>
+                    <th className={`${s.headCell} w-32`}>{t('Datatype')}</th>
+                    <th className={s.headCell}>{t('Description')}</th>
+                    <th className={`${s.headCell} w-14`}>{t('Req.')}</th>
                     <th className={`${s.headCell} w-24`}></th>
                   </tr>
                 </thead>
                 <tbody>
                   {columns.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className={s.empty}>No columns yet.</td>
+                      <td colSpan={6} className={s.empty}>{t('No columns yet.')}</td>
                     </tr>
                   ) : (
                     columns.map((c, idx) => (
@@ -267,13 +264,13 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                           />
                         </td>
                         <td className={`${s.cell} text-right whitespace-nowrap`}>
-                          <button type="button" onClick={() => moveColumn(idx, -1)} disabled={idx === 0} title="Move up" aria-label="Move up" className={s.rowButton}>
+                          <button type="button" onClick={() => moveColumn(idx, -1)} disabled={idx === 0} title={t('Move up')} aria-label={t('Move up')} className={s.rowButton}>
                             <i className={ICONS.moveUp} aria-hidden="true" />
                           </button>
-                          <button type="button" onClick={() => moveColumn(idx, 1)} disabled={idx === columns.length - 1} title="Move down" aria-label="Move down" className={s.rowButton}>
+                          <button type="button" onClick={() => moveColumn(idx, 1)} disabled={idx === columns.length - 1} title={t('Move down')} aria-label={t('Move down')} className={s.rowButton}>
                             <i className={ICONS.moveDown} aria-hidden="true" />
                           </button>
-                          <button type="button" onClick={() => removeColumn(idx)} title="Remove column" aria-label="Remove column" className={s.removeButton}>
+                          <button type="button" onClick={() => removeColumn(idx)} title={t('Remove column')} aria-label={t('Remove column')} className={s.removeButton}>
                             <i className={ICONS.close} aria-hidden="true" />
                           </button>
                         </td>
@@ -285,8 +282,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
               <div className={s.tableFoot}>
                 <button type="button" onClick={addColumn} className={s.addButton}>
                   <i className={ICONS.plus} aria-hidden="true" />
-                  Add column
-                </button>
+                  {t('Add column')}</button>
               </div>
             </div>
           )}

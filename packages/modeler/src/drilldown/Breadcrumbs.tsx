@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState, Fragment } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { goToCrumb, planeCrumbs, type Crumb } from '@modeler/drilldown/commands';
 import { breadcrumbs as s } from '@modeler/drilldown/styles';
+import { t } from '@modeler/i18n';
 
 /** `className` places it in the nav bar's row. */
 export function Breadcrumbs({ className = '' }: { className?: string }) {
@@ -38,7 +39,7 @@ export function Breadcrumbs({ className = '' }: { className?: string }) {
       className={`${s.root} ${className}`}
       data-testid="drilldown-breadcrumbs"
       data-covers="top"
-      aria-label="Diagram plane"
+      aria-label={t('Diagram plane')}
     >
       {crumbs.map((crumb, index) => (
         <Fragment key={crumb.id}>

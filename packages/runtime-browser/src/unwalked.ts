@@ -4,6 +4,7 @@ import { findByFlowNode, waitsForTime } from '@runner/nodes/registry';
 import { peopleOf } from '@runner/session';
 import type { Studyflow } from '@runner/studyflow';
 import type { AnyNodeDefinition, ValidationIssue } from '@runner/nodes/types';
+import { t } from '@runner/i18n';
 
 /**
  * The parts of the notation a page cannot carry. They are refused before the first screen, so the study is never
@@ -52,17 +53,17 @@ export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDe
       const unwritten = handed.answers ? [] : element.outputs;
       if (handed.answers) for (const { target } of element.outputs) if (target && graph.uriOf(target)) held.add(target);
       if (unread.length + unwritten.length > 0) {
-        issues.push({ nodeId: element.id, severity: 'warning', message: `'${label}' reads or writes data along drawn edges, which this runtime's screens do not fill. ${locally}` });
+        issues.push({ nodeId: element.id, severity: 'warning', message: t("'{label}' reads or writes data along drawn edges, which this runtime's screens do not fill. {locally}", { label, locally }) });
       }
     }
     // A step of a schema's type no screen takes is passed over, but for a gateway, which the walk decides whatever its
     // type: by its flows' conditions, or by a draw.
     if (node?.extensionType && !screen && !GATEWAY_TYPES.has(element.type) && element.type !== 'parallelGateway') {
-      issues.push({ nodeId: element.id, severity: 'warning', message: `This runtime has no screen for a ${node.extensionType}: the run passes over this step without one.` });
+      issues.push({ nodeId: element.id, severity: 'warning', message: t('This runtime has no screen for a {extensionType}: the run passes over this step without one.', { extensionType: node.extensionType }) });
     }
   }
   for (const id of held) {
-    issues.push({ nodeId: id, severity: 'warning', message: `'${elements[id].name || id}' is kept at ${graph.uriOf(id)}, which this runtime neither loads nor saves. ${locally}` });
+    issues.push({ nodeId: id, severity: 'warning', message: t("'{name}' is kept at {uri}, which this runtime neither loads nor saves. {locally}", { name: elements[id].name || id, uri: String(graph.uriOf(id)), locally }) });
   }
   const people = peopleOf(elements);
   for (const flow of Object.values(elements).filter((element) => element.type === 'messageFlow')) {
@@ -74,12 +75,12 @@ export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDe
       if (!element) continue;
       const label = element.name || element.id;
       if (element.type === 'participant' && !element.attributes.processRef && !people.has(element.id)) {
-        issues.push({ nodeId: flow.id, message: `'${label}' is a pool no one in the page plays, so no one answers what ${flow.id} carries. ${locally}` });
+        issues.push({ nodeId: flow.id, message: t("'{label}' is a pool no one in the page plays, so no one answers what {id} carries. {locally}", { label, id: flow.id, locally }) });
       }
       const node = studyflow.flowNodes.get(element.id);
       const screen = node && findByFlowNode(nodes, node);
       if (screen && !('fallback' in screen.match) && !waitsForTime(node)) {
-        issues.push({ nodeId: flow.id, message: `'${label}' is a screen, and a screen does not exchange messages along ${flow.id}. ${locally}` });
+        issues.push({ nodeId: flow.id, message: t("'{label}' is a screen, and a screen does not exchange messages along {id}. {locally}", { label, id: flow.id, locally }) });
       }
     }
   }

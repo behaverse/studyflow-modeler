@@ -10,6 +10,7 @@ import { notify } from '@modeler/app/noticeStore';
 import { executeCommand } from '@modeler/commandBus';
 import { problemsOf } from '@modeler/composer/hooks';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 /** The problems Run is asking about, while it asks. */
 const question = cell<Issue[] | null>(null);
@@ -32,7 +33,7 @@ export async function startRun(modeler: Editor): Promise<void> {
   try {
     await executeCommand(modeler, { type: 'OpenRunner', target });
   } catch (err) {
-    notify('error', err instanceof Error ? err.message : 'Could not start the runner. Try again, or reload the page.');
+    notify('error', err instanceof Error ? err.message : t('Could not start the runner. Try again, or reload the page.'));
   } finally {
     starting.set(false);
   }

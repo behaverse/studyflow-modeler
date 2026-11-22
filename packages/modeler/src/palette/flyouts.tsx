@@ -4,6 +4,7 @@ import type { AddEntry } from '@modeler/palette/catalog';
 import type { PaletteDraggable, PaletteDragHandlers } from '@modeler/palette/usePaletteDrag';
 import { paletteFlyout } from '@modeler/palette/styles';
 import { PaletteIcon } from '@modeler/palette/PaletteIcon';
+import { t } from '@modeler/i18n';
 
 /* Positions imperatively: React state would bail out on an unchanged offset and leave the cleared transform behind on re-opens. */
 function useFlyoutPosition(isOpen: boolean) {
@@ -80,7 +81,7 @@ export function Popup({ group, entries, isOpen, handlers }: PopupProps) {
           key={entry.id}
           draggable={entry}
           icon={entry.icon}
-          title={`Create ${entry.label}${entry.skill ? ` (${entry.skill.name})` : ''}`}
+          title={entry.skill ? t('Create {label} ({skill})', { label: entry.label, skill: entry.skill.name }) : t('Create {label}', { label: entry.label })}
           label={entry.label}
           handlers={handlers}
         />

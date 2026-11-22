@@ -1,6 +1,7 @@
 /** The entries the context pad offers for a selection, as data; the host renders and wires them. */
 
 import { BPMN, STUDYFLOW } from '@core/constants.ts';
+import { t } from '@modeler/i18n';
 
 export type ContextPadAction =
   | 'append.end-event'
@@ -72,34 +73,34 @@ export function contextPadEntries(context: ContextPadContext): ContextPadEntry[]
   const shape = single && context.isShape && !context.isLabel;
 
   if (shape && context.canAppend) {
-    entries.push({ action: 'append.end-event', title: 'Append end event', icon: 'end-event', append: END_EVENT_APPEND });
+    entries.push({ action: 'append.end-event', title: t('Append end event'), icon: 'end-event', append: END_EVENT_APPEND });
   }
   if (single && (shape || context.isConnection) && context.canAnnotate) {
-    entries.push({ action: 'append.text-annotation', title: 'Add text annotation', icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
+    entries.push({ action: 'append.text-annotation', title: t('Add text annotation'), icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
   }
-  if (shape && context.canAppend) entries.push({ action: 'append', title: 'Append element', icon: 'append' });
-  if (shape && context.canReplace) entries.push({ action: 'replace', title: 'Change element', icon: 'wrench' });
+  if (shape && context.canAppend) entries.push({ action: 'append', title: t('Append element'), icon: 'append' });
+  if (shape && context.canReplace) entries.push({ action: 'replace', title: t('Change element'), icon: 'wrench' });
 
-  entries.push({ action: 'delete', title: 'Delete', icon: 'trash' });
-  entries.push({ action: 'set-color', title: 'Style', icon: 'palette' });
+  entries.push({ action: 'delete', title: t('Delete'), icon: 'trash' });
+  entries.push({ action: 'set-color', title: t('Style'), icon: 'palette' });
 
   if (single && context.isConnection && context.canToggleDefault) {
     entries.push({
       action: 'flow.toggle-default',
-      title: context.isDefault ? 'Unset default flow' : 'Set as default flow',
+      title: context.isDefault ? t('Unset default flow') : t('Set as default flow'),
       icon: 'default-flow',
     });
   }
-  if (single && context.isConnection) entries.push({ action: 'flow.reroute', title: 'Re-route', icon: 'reroute' });
-  if (shape && context.canConnect) entries.push({ action: 'connect', title: 'Connect to other element', icon: 'connect' });
+  if (single && context.isConnection) entries.push({ action: 'flow.reroute', title: t('Re-route'), icon: 'reroute' });
+  if (shape && context.canConnect) entries.push({ action: 'connect', title: t('Connect to other element'), icon: 'connect' });
   if (single && context.isChoreographyTask) {
-    entries.push({ action: 'choreography.swap-initiator', title: 'Switch initiator', icon: 'swap' });
+    entries.push({ action: 'choreography.swap-initiator', title: t('Switch initiator'), icon: 'swap' });
   }
   if (shape && context.isExpandable) {
     entries.push({ action: 'expand.toggle', ...(context.isExpanded
-      ? { title: 'Collapse', icon: 'collapse' as const }
-      : { title: 'Expand', icon: 'expand' as const }) });
-    if (context.hasPlane) entries.push({ action: 'drilldown', title: 'Open contents', icon: 'open' });
+      ? { title: t('Collapse'), icon: 'collapse' as const }
+      : { title: t('Expand'), icon: 'expand' as const }) });
+    if (context.hasPlane) entries.push({ action: 'drilldown', title: t('Open contents'), icon: 'open' });
   }
   return entries;
 }

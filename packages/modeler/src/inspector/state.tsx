@@ -12,6 +12,7 @@ import { HelpTooltip } from '@modeler/inspector/widgets';
 import { getDataStores, getStateProperties, isScopeContainer, itemTypeOptions, storeOf } from '@modeler/inspector/stateProperties';
 import { field as s } from '@modeler/inspector/styles';
 import { WrapInput } from '@modeler/inspector/WrapInput';
+import { t } from '@modeler/i18n';
 
 const SCOPE_DESCRIPTION = 'Values that last while this runs.';
 
@@ -37,8 +38,7 @@ export function StateSection() {
       {/* Deliberately not a headlessui Field: it would label every control "Properties", losing each row's own name. */}
       <div className={s.field}>
         <div className={s.label}>
-          Properties
-          <span className={s.labelActions}>
+          {t('Properties')}<span className={s.labelActions}>
             <HelpTooltip
               testId="state-scope-help"
               name={BPMN.Property}
@@ -47,8 +47,8 @@ export function StateSection() {
             <button
               type="button"
               data-testid="add-property"
-              aria-label="Add a property"
-              title="Add a property"
+              aria-label={t('Add a property')}
+              title={t('Add a property')}
               onClick={() => dispatch({ action: 'add' })}
               className={s.labelAddBtn}
             >
@@ -63,7 +63,7 @@ export function StateSection() {
             <div key={property.id} className={s.listRow}>
               <WrapInput
                 name={`property-${property.id}`}
-                aria-label={`Property name (${property.id})`}
+                aria-label={t('Property name ({id})', { id: property.id })}
                 placeholder="name"
                 value={property.name}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -79,7 +79,7 @@ export function StateSection() {
               />
               <button
                 type="button"
-                aria-label={`Remove ${property.name || property.id}`}
+                aria-label={t('Remove {name}', { name: property.name || property.id })}
                 onClick={() => dispatch({ action: 'remove', propertyId: property.id })}
                 className={s.stateRemoveBtn}
               >
@@ -100,15 +100,13 @@ export function StateSection() {
                 <span className={s.stateLockedValue}>{typeof value === 'string' ? value : JSON.stringify(value)}</span>
               </div>
               <div className={s.overriddenNote}>
-                Set by{' '}
-                <button
-                  type="button"
-                  className={s.overriddenSource}
-                  onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(source.id) })}
-                >
-                  {String(source.name || source.id)}
-                </button>
-                ; read-only inside.
+                {t('Set by {source}; read-only inside.', { source: <button
+                    type="button"
+                    className={s.overriddenSource}
+                    onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(source.id) })}
+                  >
+                    {String(source.name || source.id)}
+                  </button> })}
               </div>
             </div>
           ))}
@@ -137,14 +135,13 @@ export function DataStoresSection() {
     <div data-testid="data-stores-section">
       <div className={s.field}>
         <div className={s.label}>
-          Data stores
-          <span className={s.labelActions}>
+          {t('Data stores')}<span className={s.labelActions}>
             <HelpTooltip testId="data-stores-help" name={BPMN.DataStore} description={STORES_DESCRIPTION} />
             <button
               type="button"
               data-testid="add-data-store"
-              aria-label="Add a data store"
-              title="Add a data store"
+              aria-label={t('Add a data store')}
+              title={t('Add a data store')}
               onClick={() => dispatch({ action: 'add' })}
               className={s.labelAddBtn}
             >
@@ -159,7 +156,7 @@ export function DataStoresSection() {
             <div key={store.id} className={s.listRow}>
               <WrapInput
                 name={`store-${store.id}`}
-                aria-label={`Data store name (${store.id})`}
+                aria-label={t('Data store name ({id})', { id: store.id })}
                 placeholder="name"
                 value={store.name}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
@@ -175,7 +172,7 @@ export function DataStoresSection() {
               />
               <button
                 type="button"
-                aria-label={`Remove ${store.name || store.id}`}
+                aria-label={t('Remove {name}', { name: store.name || store.id })}
                 onClick={() => dispatch({ action: 'remove', storeId: store.id })}
                 className={s.stateRemoveBtn}
               >
@@ -203,11 +200,11 @@ export function DataStoreReferenceSection() {
 
   return (
     <div data-testid="data-store-field" className={s.field}>
-      <div className={s.label}>Data store</div>
+      <div className={s.label}>{t('Data store')}</div>
       <div className={s.stateRow}>
         <SuggestField
           testId="data-store-name"
-          label="Data store"
+          label={t('Data store')}
           placeholder="none"
           none="none"
           value={store ? String(store.name || store.id) : ''}
@@ -232,7 +229,7 @@ function ItemTypeField({ propertyId, value, options, onCommit, testId }: ItemTyp
   return (
     <SuggestField
       testId={testId ?? `property-type-${propertyId}`}
-      label={`Item type (${propertyId})`}
+      label={t('Item type ({propertyId})', { propertyId })}
       placeholder="untyped"
       none="untyped"
       value={value}
@@ -289,13 +286,13 @@ function SuggestField({ testId, label, placeholder, none, value, options, onComm
           onChange={(event) => setQuery(event.target.value)}
           onBlur={(event) => commit(event.target.value)}
         />
-        <ComboboxButton className={s.stateTypeChevronBtn} aria-label={`Suggestions (${label})`}>
+        <ComboboxButton className={s.stateTypeChevronBtn} aria-label={t('Suggestions ({label})', { label })}>
           <i className={s.stateTypeChevron} aria-hidden="true" />
         </ComboboxButton>
         <ComboboxOptions anchor="bottom end" className={s.stateTypeOptions}>
           {isNew && (
             <ComboboxOption value={query.trim()} className={s.stateTypeOption}>
-              <span className={s.stateTypeNew}>Use </span>{query.trim()}
+              <span className={s.stateTypeNew}>{t('Use')}</span>{' '}{query.trim()}
             </ComboboxOption>
           )}
           {!q && (

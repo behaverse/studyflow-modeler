@@ -19,14 +19,14 @@ import { t } from '@modeler/i18n';
 
 
 const ALIGNMENTS: { align: TextAlign; glyph: string; label: string }[] = [
-  { align: 'left', glyph: ICONS.alignLeft, label: 'Align left' },
-  { align: 'center', glyph: ICONS.alignCenter, label: 'Align center' },
-  { align: 'right', glyph: ICONS.alignRight, label: 'Align right' },
+  { align: 'left', glyph: ICONS.alignLeft, label: t('Align left') },
+  { align: 'center', glyph: ICONS.alignCenter, label: t('Align center') },
+  { align: 'right', glyph: ICONS.alignRight, label: t('Align right') },
 ];
 
 /** A caption's ink: black and the element palette's own strokes. With none picked, text takes the element's stroke. */
 const INKS: { label: string; color: string }[] = [
-  { label: 'Black', color: BLACK_TEXT },
+  { label: t('Black'), color: BLACK_TEXT },
   ...ELEMENT_COLORS.flatMap((color) => (color.stroke ? [{ label: color.label, color: color.stroke }] : [])),
 ];
 
@@ -103,7 +103,7 @@ export function PopupMenus() {
             items: [
               ...ALIGNMENTS.map(({ align, glyph, label }): PopupMenuItem => ({
                 id: `align-${align}`,
-                label: t(label),
+                label: label,
                 glyph,
                 pressed: font?.align === align,
                 keepOpen: true,
@@ -194,7 +194,7 @@ export function PopupMenus() {
           icon: entry.icon,
           keywords: entry.keywords,
           ...(entry.skill ? { tag: entry.skill.name } : {}),
-          title: `Change to ${entry.label}`,
+          title: t('Change to {label}', { label: entry.label }),
           onSelect: () => {
             executeCommand(modeler, {
               type: 'ReplaceElement',

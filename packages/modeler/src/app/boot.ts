@@ -25,6 +25,7 @@ import type { Editor } from '@modeler/editor/port';
 import { openDiagramFile } from '@modeler/open/openFile';
 import { getSettings } from '@modeler/settings/store';
 import { surface } from '@modeler/ui/styles';
+import { t } from '@modeler/i18n';
 
 export async function boot(doc: Document): Promise<Editor> {
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
@@ -101,6 +102,6 @@ async function openFromUrl(editor: Editor, url: string, page: string): Promise<v
     if (served) await openDiagramFile(editor, served, servedFileHandle(url, name));
     else await openDiagramFile(editor, new File([await response.blob()], name));
   } catch (err) {
-    notify('error', `Could not open ${url}: ${err instanceof Error ? err.message : String(err)}`);
+    notify('error', t('Could not open {url}: {reason}', { url, reason: err instanceof Error ? err.message : String(err) }));
   }
 }

@@ -7,6 +7,7 @@ import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
 import { viewOf } from '@runner/nodes/message/view';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -57,13 +58,12 @@ function MessageScreen({ job, session, complete }: NodeProps<MessageJob>) {
             className={nodeStyles.textarea}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            aria-label="Your answer"
-            placeholder="Your answer"
+            aria-label={t('Your answer')}
+            placeholder={t('Your answer')}
           />
           <div className={nodeStyles.actions}>
             <button type="button" className={nodeStyles.primaryButton} onClick={() => reply(text)}>
-              Send
-            </button>
+              {t('Send')}</button>
           </div>
         </>
       )}

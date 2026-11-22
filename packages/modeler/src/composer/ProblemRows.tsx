@@ -4,6 +4,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/commandBus';
 import { composer as s } from '@modeler/composer/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** A fix's button, by what it adds. */
 const FIX_LABELS: Record<string, string> = { [BPMN.EndEvent]: 'Add end' };
@@ -38,7 +39,7 @@ export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPi
             onFixed?.();
           }}
         >
-          {FIX_LABELS[issue.fix.append] ?? 'Fix'}
+          {FIX_LABELS[issue.fix.append] ?? t('Fix')}
         </button>
       )}
     </div>

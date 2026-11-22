@@ -6,6 +6,7 @@
 import type { LinkSnapshot } from '@modeler/diagram/link';
 import { MOD_LABEL } from '@modeler/constants';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** Where the study's edits go. */
 export type Place =
@@ -59,16 +60,16 @@ function placeOf({ link, keepsBrowserCopy }: FileStateInput): Place {
 }
 
 function statusOf({ link, canPickFiles }: FileStateInput, place: Place, writesEachEdit: boolean): Status {
-  if (place === 'copy') return { icon: ICONS.download, label: canPickFiles ? 'Opened as a copy' : 'Saves as a download' };
-  if (place === 'browser') return { icon: ICONS.browser, label: 'Only in this browser' };
-  if (place === 'unsaved') return { icon: ICONS.warning, label: 'Not saved', tone: 'warning' };
+  if (place === 'copy') return { icon: ICONS.download, label: canPickFiles ? t('Opened as a copy') : t('Saves as a download') };
+  if (place === 'browser') return { icon: ICONS.browser, label: t('Only in this browser') };
+  if (place === 'unsaved') return { icon: ICONS.warning, label: t('Not saved'), tone: 'warning' };
   switch (link.state) {
-    case 'blocked': return { icon: ICONS.lock, label: 'Needs permission', tone: 'warning' };
-    case 'conflict': return { icon: ICONS.warning, label: 'Changed on disk', tone: 'warning' };
-    case 'error': return { icon: ICONS.warning, label: 'Save failed', tone: 'error' };
-    case 'clean': return { ...ON_DISK, label: 'Saved' };
+    case 'blocked': return { icon: ICONS.lock, label: t('Needs permission'), tone: 'warning' };
+    case 'conflict': return { icon: ICONS.warning, label: t('Changed on disk'), tone: 'warning' };
+    case 'error': return { icon: ICONS.warning, label: t('Save failed'), tone: 'error' };
+    case 'clean': return { ...ON_DISK, label: t('Saved') };
     // With every edit written, an unsaved edit is one about to be.
-    default: return { ...ON_DISK, label: link.state === 'saving' || writesEachEdit ? 'Saving...' : 'Unsaved changes' };
+    default: return { ...ON_DISK, label: link.state === 'saving' || writesEachEdit ? t('Saving...') : t('Unsaved changes') };
   }
 }
 
@@ -87,13 +88,13 @@ function detailOf({ link, formatAutoSaves }: FileStateInput, place: Place, write
 /** The one save the state calls for, if any. Saving elsewhere is the app menu's Save As. */
 function actionsOf({ link, canPickFiles }: FileStateInput, place: Place, writesEachEdit: boolean): FileAction[] {
   // With no file there is no name or format to save as, so the Save dialog asks for both.
-  if (place === 'browser' || place === 'unsaved') return [{ label: 'Save...', run: 'saveAs', primary: true }];
+  if (place === 'browser' || place === 'unsaved') return [{ label: t('Save...'), run: 'saveAs', primary: true }];
   const actions: FileAction[] = [];
-  if (place === 'copy') actions.push({ label: canPickFiles ? 'Save...' : 'Download', run: 'save', primary: true });
-  else if (link.state === 'blocked') actions.push({ label: 'Allow editing', run: 'save', primary: true });
-  else if (link.state === 'conflict') actions.push({ label: 'Replace the file', run: 'save', primary: true });
-  else if (link.state === 'error') actions.push({ label: 'Try again', run: 'save', primary: true });
-  else if (link.state === 'dirty' && !writesEachEdit) actions.push({ label: 'Save', run: 'save', primary: true });
+  if (place === 'copy') actions.push({ label: canPickFiles ? t('Save...') : t('Download'), run: 'save', primary: true });
+  else if (link.state === 'blocked') actions.push({ label: t('Allow editing'), run: 'save', primary: true });
+  else if (link.state === 'conflict') actions.push({ label: t('Replace the file'), run: 'save', primary: true });
+  else if (link.state === 'error') actions.push({ label: t('Try again'), run: 'save', primary: true });
+  else if (link.state === 'dirty' && !writesEachEdit) actions.push({ label: t('Save'), run: 'save', primary: true });
   return actions;
 }
 

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 import { dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 const SIZES = { sm: d.panelSm, md: d.panelMd, lg: d.panelLg, xl: d.panelXl, full: d.panelFull } as const;
 
@@ -43,13 +44,13 @@ export function Modal({ isOpen, onClose, title, size = 'lg', help, actions, foot
                   type="button"
                   onClick={() => setMaximized((v) => !v)}
                   className={d.headerButton}
-                  title={maximized ? 'Restore the dialog' : 'Fill the window'}
-                  aria-label={maximized ? 'Restore' : 'Maximize'}
+                  title={maximized ? t('Restore the dialog') : t('Fill the window')}
+                  aria-label={maximized ? t('Restore') : t('Maximize')}
                 >
                   <i className={`${maximized ? ICONS.fullscreenExit : ICONS.fullscreen} size-3.5 block`}></i>
                 </button>
               )}
-              <button type="button" onClick={onClose} className={d.headerButton} title="Close (Esc)" aria-label="Close">
+              <button type="button" onClick={onClose} className={d.headerButton} title={t('Close (Esc)')} aria-label={t('Close')}>
                 <i className={`${ICONS.close} size-3.5 block`}></i>
               </button>
             </DialogTitle>

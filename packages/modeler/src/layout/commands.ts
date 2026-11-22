@@ -6,12 +6,13 @@ import type { LayoutFormat } from '@canvas/index.ts';
 import { notify } from '@modeler/app/noticeStore';
 import type { Editor } from '@modeler/editor/port';
 import { ICONS } from '@modeler/icons';
+import { t } from '@modeler/i18n';
 
 /** The formats, in the order the palette lists them: each part whichever way reads best, then the flow across the page, and down it. */
 export const LAYOUT_FORMATS: readonly { format: LayoutFormat; label: string; icon: string; keywords: string }[] = [
-  { format: 'mixed', label: 'Auto Layout', icon: ICONS.layout, keywords: 'tidy arrange clean up mixed readable best fit wrap lines' },
-  { format: 'horizontal', label: 'Auto Layout: Horizontal', icon: ICONS.layoutHorizontal, keywords: 'tidy arrange clean up across left to right' },
-  { format: 'vertical', label: 'Auto Layout: Vertical', icon: ICONS.layoutVertical, keywords: 'tidy arrange clean up down top to bottom' },
+  { format: 'mixed', label: t('Auto Layout'), icon: ICONS.layout, keywords: 'tidy arrange clean up mixed readable best fit wrap lines' },
+  { format: 'horizontal', label: t('Auto Layout: Horizontal'), icon: ICONS.layoutHorizontal, keywords: 'tidy arrange clean up across left to right' },
+  { format: 'vertical', label: t('Auto Layout: Vertical'), icon: ICONS.layoutVertical, keywords: 'tidy arrange clean up down top to bottom' },
 ];
 
 export type AutoLayoutCommand = {
@@ -23,6 +24,6 @@ export type AutoLayoutCommand = {
 export function runAutoLayout(modeler: Editor, command: AutoLayoutCommand): void {
   const result = modeler.study.layout({ format: command.format });
   const { label } = LAYOUT_FORMATS.find(({ format }) => format === command.format)!;
-  if (!result.ok) notify('warning', `${label} did not run: ${result.reason}.`);
+  if (!result.ok) notify('warning', t('{label} did not run: {reason}.', { label, reason: result.reason ?? '' }));
   else modeler.canvas.zoom('fit');
 }

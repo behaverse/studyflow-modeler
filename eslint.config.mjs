@@ -81,6 +81,31 @@ const THEME_COLOUR = {
   message: 'A colour of the chrome or the runner is the theme\'s (assets/css/app.css): `text-ink-muted`, `bg-hovered`, `border-line`, `text-danger-700`, `bg-runner-accent`. Add a token there when none says what this one is for.',
 };
 
+// The words an app shows go through `t` (src/i18n.ts in the modeler and the browser runner), written in English where
+// they are used and listed in the app's src/locales/en.json, which is what a translator translates. Words are a
+// capitalised word or two words together; an id, a class or a key is neither.
+const CLASSES = '(text-|bg-|border|flex|items-|justify-|gap-|font-|[pm][trblxy]?-|[wh]-|min-|max-|rounded|grid|leading-|tracking-|line-clamp|truncate|shrink|inline|block|absolute|relative|ring|shadow|cursor-|transition|opacity-|z-)';
+const WORDS = `/^(?!.*(^|\\s)${CLASSES})([A-Z][a-z]|.*[a-z]{2,}([ ,:;]|\\. ) ?[a-z]{2,})/`;
+const SHOWN = '/^(title|aria-label|placeholder|alt|label|help|hint|description|heading|caption|summary|tooltip|message|empty|subtitle|detail)$/';
+// A text is the value itself, or a branch of a choice between two (`a ? 'One' : 'Other'`, `a && 'One'`, `() => 'One'`).
+const textIn = (holder) => ['Literal', 'TemplateLiteral > TemplateElement', 'ConditionalExpression > Literal',
+  'ConditionalExpression > TemplateLiteral > TemplateElement', 'LogicalExpression > Literal', 'ArrowFunctionExpression > Literal',
+  'ArrowFunctionExpression > TemplateLiteral > TemplateElement', 'ArrowFunctionExpression > ConditionalExpression > Literal']
+  .map((path) => `${holder} > ${path}`)
+  .map((selector) => selector.replace(/(Literal|TemplateElement)$/, (node) => (node === 'Literal' ? `Literal[value=${WORDS}]` : `TemplateElement[value.raw=${WORDS}]`)));
+const TEXT_IN_CODE = {
+  selector: [
+    `JSXText[value=${WORDS}]`,
+    ...textIn(`JSXAttribute[name.name=${SHOWN}]`),
+    ...textIn(`JSXAttribute[name.name=${SHOWN}] > JSXExpressionContainer`),
+    ...textIn(':matches(JSXElement, JSXFragment) > JSXExpressionContainer'),
+    ...textIn(`:matches(Property[key.name=${SHOWN}], Property[key.value=${SHOWN}])`),
+    `CallExpression[callee.name=/^(notify|confirm|alert)$/] > :matches(Literal[value=/ /], TemplateLiteral)`,
+    `CallExpression[callee.property.name=/^(confirm|alert)$/] > :matches(Literal[value=/ /], TemplateLiteral)`,
+  ].join(', '),
+  message: 'Words an app shows go through `t` (src/i18n.ts): `t(\'Last saved {when}\', { when })`, with the text listed in src/locales/en.json.',
+};
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -248,6 +273,11 @@ export default [
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, THEME_COLOUR, ...NAMES] },
   },
   {
+    files: ['packages/runtime-browser/src/**/*.{ts,tsx}'],
+    ignores: ['**/styles.ts'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, THEME_COLOUR, TEXT_IN_CODE, ...NAMES] },
+  },
+  {
     files: ['packages/canvas/src/**/*.ts'],
     rules: {
       'no-restricted-properties': ['error',
@@ -261,6 +291,12 @@ export default [
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, ...NAMES] },
+  },
+  // The modeler's words are its language file's; an export's own text (formats/) is the file's.
+  {
+    files: ['packages/modeler/src/**/*.{ts,tsx}'],
+    ignores: ['packages/modeler/src/formats/**', 'packages/modeler/src/provenance/records.ts', '**/styles.ts', 'packages/modeler/src/icons.ts'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, TEXT_IN_CODE, ...NAMES] },
   },
   // The provenance's lanes are a categorical palette of their own: each lane's class beside its hex, which the replay's
   // SVG token is drawn in.

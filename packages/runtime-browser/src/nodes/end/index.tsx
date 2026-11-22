@@ -11,6 +11,7 @@ import {
   type CompletionCodeType,
 } from '@runner/nodes/end/completionCode';
 import { BPMN } from '@core/constants';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -66,25 +67,23 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
 
   return (
     <NodePanel>
-      <h2 className={nodeStyles.title}>Study complete</h2>
+      <h2 className={nodeStyles.title}>{t('Study complete')}</h2>
       <p className={nodeStyles.subtitle}>
-        Thank you for participating.{!code && !redirectUrl && ' You can close this page now.'}
+        {t('Thank you for participating.')}{!code && !redirectUrl && <>{' '}{t('You can close this page now.')}</>}
       </p>
 
       {code && (
         <div className={nodeStyles.completionBox}>
-          <div className={nodeStyles.completionLabel}>Your completion code</div>
+          <div className={nodeStyles.completionLabel}>{t('Your completion code')}</div>
           <div className={nodeStyles.completionCode}>{code}</div>
           <p className={nodeStyles.subtitle}>
-            Copy this code back into the page that sent you here. You need it to be credited.
-          </p>
+            {t('Copy this code back into the page that sent you here. You need it to be credited.')}</p>
         </div>
       )}
 
       {redirectUrl && (
         <div className={nodeStyles.redirectInfo}>
-          We will send you back in {countdown}s to{' '}
-          <span className="break-all">{redirectUrl}</span>
+          {t('We will send you back in {seconds}s to {url}', { seconds: countdown ?? '', url: <span className="break-all">{redirectUrl}</span> })}
         </div>
       )}
 
@@ -95,8 +94,7 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
             className={nodeStyles.primaryButton}
             onClick={() => { window.location.href = redirectUrl; }}
           >
-            Go back now
-          </button>
+            {t('Go back now')}</button>
         </div>
       )}
     </NodePanel>

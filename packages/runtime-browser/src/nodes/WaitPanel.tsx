@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
+import { t } from '@runner/i18n';
 
 /** The field the session adds to a timer event's job as the walk starts waiting: when the wait ends, in ms since the epoch. */
 export type Waiting = { until?: number };
@@ -33,7 +34,7 @@ export function WaitPanel({ title, until, children }: { title: string; until?: n
       <h2 className={nodeStyles.title}>{title}</h2>
       {children}
       {until !== undefined && (
-        <p className={nodeStyles.countdown} role="timer" aria-label="Time left">
+        <p className={nodeStyles.countdown} role="timer" aria-label={t('Time left')}>
           {clock(Math.max(0, Math.ceil((until - now) / 1000)))}
         </p>
       )}

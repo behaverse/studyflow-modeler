@@ -7,6 +7,7 @@ import type { RunObserver } from '@runner/observers';
 import { Aborted, Session } from '@runner/session';
 import { Studyflow } from '@runner/studyflow';
 import { readParticipant, readSubjectId } from '@runner/subject';
+import { t } from '@runner/i18n';
 
 /** How a screen ended: its step done, or refused for a reason. */
 export type NodeOutcome =
@@ -84,9 +85,8 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
     }
 
     // A value the link leaves unset is the first thing to fix, before the checks read a study missing it.
-    const them = unbound.length === 1 ? 'it' : 'them';
     const issues: ValidationIssue[] = unbound.length > 0
-      ? [{ message: `This study expects ${unbound.join(', ')} to be set, and this link does not set ${them}. Add ${them} to the address, e.g. &${unbound[0]}=...` }]
+      ? [{ message: t('This study expects {names} to be set, and this link does not set them. Add them to the address, e.g. &{first}=...', { count: unbound.length, names: unbound.join(', '), first: unbound[0] }) }]
       : await validate(studyflow, nodes, view.log);
     for (const issue of issues) view.log(issue.severity === 'warning' ? 'skip' : 'error', named(issue));
     const blocking = issues.filter((issue) => issue.severity !== 'warning');

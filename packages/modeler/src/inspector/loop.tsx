@@ -1,7 +1,7 @@
 /** The loop section: an activity's `loopCharacteristics`. Pure helpers in `loopCharacteristics.ts`. */
 import { Checkbox, Field, Input, Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
 import type { ChangeEvent } from 'react';
-import { t } from '@modeler/i18n';
+import { attributeLabel, t } from '@modeler/i18n';
 import { getAttributeSpec } from '@core/element';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
@@ -77,17 +77,17 @@ export function LoopSection() {
     <div data-testid="loop-section">
       <Field className={s.field}>
         <Label className={s.label}>
-          {t('loopKind')}
+          {attributeLabel('loopKind')}
           <HelpTooltip name="loopCharacteristics" description={KIND_DESCRIPTION} />
         </Label>
         <div className={s.selectWrapper}>
           <Listbox value={kind} onChange={setKind}>
             <ListboxButton
               data-testid="loop-kind"
-              aria-label={t('loopKind')}
+              aria-label={attributeLabel('loopKind')}
               className={s.listboxBtn}
             >
-              {t(`loopKind-${kind}`)}
+              {attributeLabel(`loopKind-${kind}`)}
             </ListboxButton>
             <span className={s.comboChevronIndicator} aria-hidden="true">
               <i className={s.comboChevronIcon}></i>
@@ -95,7 +95,7 @@ export function LoopSection() {
             <ListboxOptions anchor="bottom start" className={s.listboxOptions}>
               {KIND_OPTIONS.map((option) => (
                 <ListboxOption key={option} value={option} className={s.comboOption}>
-                  {t(`loopKind-${option}`)}
+                  {attributeLabel(`loopKind-${option}`)}
                 </ListboxOption>
               ))}
             </ListboxOptions>
@@ -107,19 +107,19 @@ export function LoopSection() {
         <>
           <Field className={s.field}>
             <Label className={s.label}>
-              {t('loopCondition')}
+              {attributeLabel('loopCondition')}
               <HelpTooltip name="loopCondition" description={conditionDef?.description} />
             </Label>
             <ExpressionRow
               name="loopCondition"
-              placeholder="score < 0.9"
+              placeholder={t('score < 0.9')}
               value={expressionText(loopCharacteristics?.loopCondition)}
               onCommit={(next) => setField('loopCondition', next)}
             />
           </Field>
           <Field className={s.field}>
             <Label className={s.label}>
-              {t('loopMaximum')}
+              {attributeLabel('loopMaximum')}
               <HelpTooltip name="loopMaximum" description={LOOP_MAXIMUM_DESCRIPTION} />
             </Label>
             <Input
@@ -143,7 +143,7 @@ export function LoopSection() {
                 >
                   <CheckIcon />
                 </Checkbox>
-                <Label className={s.checkLabel}>{t('testBefore')}</Label>
+                <Label className={s.checkLabel}>{attributeLabel('testBefore')}</Label>
               </span>
               <HelpTooltip name="testBefore" description={TEST_BEFORE_DESCRIPTION} wide={false} />
             </div>

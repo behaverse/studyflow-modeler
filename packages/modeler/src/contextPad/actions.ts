@@ -8,12 +8,12 @@ import { executeCommand } from '@modeler/commandBus';
 import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/editor/popupMenus';
 import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry, type ContextPadIcon } from '@modeler/contextPad/entries';
 import { ICONS } from '@modeler/icons';
-import { t } from '@modeler/i18n';
 import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import type { ElementRecord } from '@canvas/index.ts';
 import type { PaletteCommand } from '@modeler/commandPalette/types';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 /**
  * The entry table (`entries.ts`) names its icons symbolically, so it stays a pure table the unit spec pins; this maps
@@ -37,9 +37,9 @@ export const PAD_ICONS: Record<ContextPadIcon, string> = {
 
 /** The three entries that open a menu, and the menu's heading. */
 const MENUS: Partial<Record<ContextPadAction, { id: PopupMenuId; title: string }>> = {
-  append: { id: APPEND_MENU, title: 'Append element' },
-  replace: { id: REPLACE_MENU, title: 'Change element' },
-  'set-color': { id: COLOR_MENU, title: 'Style' },
+  append: { id: APPEND_MENU, title: t('Append element') },
+  replace: { id: REPLACE_MENU, title: t('Change element') },
+  'set-color': { id: COLOR_MENU, title: t('Style') },
 };
 
 /**
@@ -93,7 +93,7 @@ export function padContext(modeler: Editor, records: readonly ElementRecord[]): 
 export function applyPadEntry(modeler: Editor, entry: ContextPadEntry, records: readonly ElementRecord[], menuAt?: { x: number; y: number }): void {
   const menu = MENUS[entry.action];
   if (menu) {
-    if (menuAt) openPopupMenu(modeler, menu.id, { ...menuAt, cursor: { ...menuAt } }, { title: t(menu.title), width: 260 });
+    if (menuAt) openPopupMenu(modeler, menu.id, { ...menuAt, cursor: { ...menuAt } }, { title: menu.title, width: 260 });
     return;
   }
   const element = records.length === 1 ? records[0] : undefined;
@@ -150,7 +150,7 @@ const MINOR_WORDS = new Set(['a', 'an', 'as', 'and', 'of', 'on', 'or', 'the', 't
 
 /** A pad title as a palette row: Title Case, as menu commands are, and "..." on one that opens a menu. */
 function commandLabel(entry: ContextPadEntry): string {
-  const words = t(entry.title).split(' ').map((word, index) =>
+  const words = entry.title.split(' ').map((word, index) =>
     index > 0 && MINOR_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1));
   return `${words.join(' ')}${MENUS[entry.action] ? '...' : ''}`;
 }

@@ -7,6 +7,7 @@ import { documentationOf } from '@core/model/index';
 import { readString } from '@runner/flow';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
+import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
   interface JobsByType {
@@ -26,7 +27,7 @@ function ParticipantRow({ name, initiates }: { name: string; initiates: boolean 
   return (
     <div className="flex items-baseline gap-2">
       <span className="font-medium text-ink-strong">{name}</span>
-      {initiates && <span className="text-xs text-ink-faint">initiates</span>}
+      {initiates && <span className="text-xs text-ink-faint">{t('initiates')}</span>}
     </div>
   );
 }
@@ -45,8 +46,7 @@ function Choreography({ job, complete }: NodeProps<ChoreographyJob>) {
       {documentation && <div className={nodeStyles.body}>{documentation}</div>}
       <div className={nodeStyles.actions}>
         <button type="button" className={nodeStyles.primaryButton} onClick={() => complete()}>
-          Continue
-        </button>
+          {t('Continue')}</button>
       </div>
     </NodePanel>
   );

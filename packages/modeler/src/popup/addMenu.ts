@@ -19,6 +19,7 @@ import { mustDragToAppend, type AddWhat } from '@modeler/popup/commands';
 import type { PopupMenuItem, PopupMenuModel } from '@modeler/popup/PopupMenu';
 import type { PopupPosition } from '@modeler/editor/popupMenus';
 import type { Editor } from '@modeler/editor/port';
+import { t } from '@modeler/i18n';
 
 /** Where a pick goes: after the pointer (the tools' +), to a point on screen (a double click), after an element, or on a flow (its +), between its ends. */
 export type AddTo =
@@ -28,7 +29,7 @@ export type AddTo =
   | { kind: 'flow'; id: string; from: string; between: [string, string] };
 
 /** The filter BPMN's own entries answer to; a skill's answer to its prefix. */
-const OWN = { id: 'bpmn', label: 'BPMN' };
+const OWN = { id: 'bpmn', label: t('BPMN') };
 
 /** Wide enough for the shipped skills' filters on two rows. */
 const PANEL_WIDTH = 340;
@@ -116,8 +117,8 @@ export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], a
     width: PANEL_WIDTH,
     search: true,
     views: [
-      { id: 'elements', label: 'Elements', placeholder: placeholderFor(to, 'elements') },
-      { id: 'templates', label: 'Templates', placeholder: placeholderFor(to, 'templates') },
+      { id: 'elements', label: t('Elements'), placeholder: placeholderFor(to, 'elements') },
+      { id: 'templates', label: t('Templates'), placeholder: placeholderFor(to, 'templates') },
     ],
     filters: [...filters].map(([id, label]) => ({ id, label })),
     ...(entries.length === 0 ? { emptyText: 'Nothing can follow this element' } : {}),

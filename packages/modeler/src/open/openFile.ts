@@ -14,6 +14,7 @@ import { servedFileHandle } from '@modeler/diagram/servedFile';
 import { IMPORTABLE_FORMATS, OPENABLE_EXTENSIONS, OPENERS, importableFormatFor } from '@modeler/diagram/formats';
 import type { Editor } from '@modeler/editor/port';
 import { pastedImagesIn, printSizeOf, studyText } from '@modeler/open/decode';
+import { t } from '@modeler/i18n';
 
 const OPEN_INVALID_MESSAGE = `Choose a ${[
   ...IMPORTABLE_FORMATS.map((format) => format.extension),
@@ -99,7 +100,7 @@ export async function openDiagramFile(
   } catch (err: any) {
     // The file by its name, and what went wrong in the reader's first line; the rest (a parser's position, a snippet) is the console's.
     const reason = String(err?.message ?? '').split('\n')[0].trim();
-    notify('error', reason ? `Could not open ${file.name}: ${reason}` : OPEN_FAILURE_MESSAGE);
+    notify('error', reason ? t('Could not open {name}: {reason}', { name: file.name, reason }) : OPEN_FAILURE_MESSAGE);
     console.error(err);
     return false;
   }
@@ -156,13 +157,13 @@ export async function openRecentFile(modeler: Editor, recent: RecentFile): Promi
   const handle = 'handle' in recent ? recent.handle : servedFileHandle(recent.url, recent.name);
   const permission = await ensureWritePermission(handle, { request: true }).catch(() => 'denied' as const);
   if (permission !== 'granted') {
-    notify('error', `The browser did not grant permission to open ${recent.name}.`);
+    notify('error', t('The browser did not grant permission to open {name}.', { name: recent.name }));
     return false;
   }
   const file = await readFile(handle);
   if (!file) {
     await forgetRecentFile(recent);
-    notify('error', `${recent.name} is no longer where it was.`);
+    notify('error', t('{name} is no longer where it was.', { name: recent.name }));
     return false;
   }
   return openDiagramFile(modeler, file, handle);

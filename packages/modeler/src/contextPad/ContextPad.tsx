@@ -24,8 +24,8 @@ import { contextPad as s } from '@modeler/contextPad/styles';
 import { useIsSimulating } from '@modeler/simulation/useIsSimulating';
 import { InlineInspector } from '@modeler/inspector/InlineInspector';
 import { useInspectorShown } from '@modeler/inspector/visibility';
-import { t } from '@modeler/i18n';
 import type { ElementRecord } from '@canvas/index.ts';
+import { t } from '@modeler/i18n';
 
 /** Where a tooltip sits relative to the pointer: the offsets a native `title` bubble uses. */
 const TOOLTIP_GAP = 4;
@@ -140,14 +140,12 @@ export function ContextPad() {
         className={inline ? s.inline : s.root}
         style={{ visibility: 'hidden' }}
         data-testid="context-pad"
-        {...(inline ? {} : { role: 'toolbar', 'aria-label': 'Selected element actions' })}
+        {...(inline ? {} : { role: 'toolbar', 'aria-label': t('Selected element actions') })}
         onMouseLeave={clearPreview}
       >
-        <div className={inline ? s.inlineActions : 'contents'} {...(inline ? { role: 'toolbar', 'aria-label': 'Selected element actions' } : {})}>
+        <div className={inline ? s.inlineActions : 'contents'} {...(inline ? { role: 'toolbar', 'aria-label': t('Selected element actions') } : {})}>
         {entries.map((entry) => {
-          /* `entries.ts` stays a pure table of English keys, which its unit spec pins, so the locale is
-             applied here, at render time, as for the rest of the chrome. */
-          const title = t(entry.title);
+          const { title } = entry;
           return (
             <button
               key={entry.action}

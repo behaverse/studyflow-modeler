@@ -7,6 +7,7 @@ import { ICONS } from '@modeler/icons';
 import { DEFAULT_FILL, DEFAULT_STROKE } from '@modeler/shape/colors';
 import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
+import { t } from '@modeler/i18n';
 
 /** What an empty schedule offers: a length for every step, to change from there. */
 const TYPICAL = 'PT5M';
@@ -85,15 +86,15 @@ export function ScheduleView() {
     <>
             {!hasRows ? (
               <div className={v.empty}>
-                <p>No step has a length yet.</p>
+                <p>{t('No step has a length yet.')}</p>
                 {unscheduledSteps(modeler).length > 0 && (
-                  <button type="button" className={v.emptyAction} onClick={giveLengths}>Give each step 5 min</button>
+                  <button type="button" className={v.emptyAction} onClick={giveLengths}>{t('Give each step 5 min')}</button>
                 )}
               </div>
             ) : (
               <div ref={bodyRef} className="pr-2">
                 <div className="overflow-x-auto">
-                  <svg width={labelW + chartW + TICK_W / 2} height={height} role="img" aria-label="Schedule chart">
+                  <svg width={labelW + chartW + TICK_W / 2} height={height} role="img" aria-label={t('Schedule chart')}>
                     <defs>
                       {/* The canvas's directed-association head, in the stroke of the path that carries it, small enough to sit in the gap between two rows. */}
                       <marker id="schedule-arrow" markerWidth={7} markerHeight={7} refX={6} refY={3.5} orient="auto" markerUnits="userSpaceOnUse">
@@ -117,7 +118,7 @@ export function ScheduleView() {
                     {/* An arrow in its source's colour but lighter, so it reads as that bar's continuation without competing with it. */}
                     {edges.map((e) => (
                       <path key={e.key} d={dependencyPath(e.a, e.b)} fill="none" stroke={e.a.stroke} strokeWidth={1.5} opacity={0.55} markerEnd="url(#schedule-arrow)">
-                        <title>{labelOf.get(e.to)} after {labelOf.get(e.from)}</title>
+                        <title>{t('{step} after {before}', { step: labelOf.get(e.to) ?? '', before: labelOf.get(e.from) ?? '' })}</title>
                       </path>
                     ))}
                     {visible.map((r) => {
@@ -156,7 +157,7 @@ export function ScheduleView() {
                               <span className="flex items-start">
                                 {/* The caret sits on the first line, at the text's own size. */}
                                 {r.group && (
-                                  <button type="button" onClick={(event) => { event.stopPropagation(); toggle(r.id); }} className={`${d.titleAction} mr-1.5 flex h-4 shrink-0 items-center`} aria-expanded={!collapsed.has(r.id)} aria-label={collapsed.has(r.id) ? 'Expand' : 'Collapse'}>
+                                  <button type="button" onClick={(event) => { event.stopPropagation(); toggle(r.id); }} className={`${d.titleAction} mr-1.5 flex h-4 shrink-0 items-center`} aria-expanded={!collapsed.has(r.id)} aria-label={collapsed.has(r.id) ? t('Expand') : t('Collapse')}>
                                     <i className={`${ICONS.chevronRight} size-2.5 block transition-transform ${collapsed.has(r.id) ? '' : 'rotate-90'}`}></i>
                                   </button>
                                 )}

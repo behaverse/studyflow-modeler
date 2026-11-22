@@ -14,6 +14,7 @@ import { InspectorContext } from '@modeler/inspector/hooks';
 import { AttributeInput } from '@modeler/inspector/registry';
 import { field as fld, inline as s } from '@modeler/inspector/styles';
 import { showInspector } from '@modeler/inspector/visibility';
+import { t } from '@modeler/i18n';
 
 /** The fields under the pad's actions, read again after every edit, and the way to the rest. */
 export function InlineInspector({ id }: { id: string }) {
@@ -34,8 +35,7 @@ export function InlineInspector({ id }: { id: string }) {
         ))}
       </div>
       <button type="button" className={s.more} onClick={() => showInspector(true)}>
-        All properties
-        <i className={ICONS.chevronRight} aria-hidden="true" />
+        {t('All properties')}<i className={ICONS.chevronRight} aria-hidden="true" />
       </button>
     </InspectorContext.Provider>
   );

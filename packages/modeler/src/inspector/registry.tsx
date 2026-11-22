@@ -2,7 +2,7 @@ import { createElement, useState } from 'react';
 import type { ChangeEvent, ComponentType } from 'react';
 import { Checkbox, Label, Textarea } from '@headlessui/react';
 import { WIDGET_NAMES, type AttributeSpec, type WidgetName } from '@core/notation';
-import { t } from '@modeler/i18n';
+import { attributeLabel } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
 import { executeCommand } from '@modeler/commandBus';
 import { ArrayInput, ChecklistInput, EnumInput, EnumListInput, ExpressionInput } from '@modeler/inspector/inputs';
@@ -15,6 +15,7 @@ import type { Element } from '@core/model/index';
 import type { AttributeOverride } from '@core/model/parameters';
 import { resolvePlaceholdersIn } from '@core/model/state';
 import { field as s } from '@modeler/inspector/styles';
+import { t } from '@modeler/i18n';
 
 const TYPING_DEBOUNCE_MS = 400;
 
@@ -43,7 +44,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
     <>
       <Label className={s.label}>
         <span>
-          {t(attrDef)}
+          {attributeLabel(attrDef)}
           {attrDef.meta?.unit && <span className={s.unit}>{attrDef.meta.unit}</span>}
         </span>
         <HelpTooltip name={name} description={attrDef?.description} />
@@ -70,7 +71,7 @@ function BooleanInput({ attrDef }: { attrDef: AttributeSpec }) {
         <Checkbox checked={value} onChange={commit} className={s.checkbox}>
           <CheckIcon />
         </Checkbox>
-        <Label className={s.checkLabel}>{t(attrDef)}</Label>
+        <Label className={s.checkLabel}>{attributeLabel(attrDef)}</Label>
       </span>
       <HelpTooltip name={name} description={attrDef?.description} wide={false} />
     </div>
@@ -103,7 +104,7 @@ function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
           <Checkbox checked={isSet} onChange={handleToggle} className={s.checkbox}>
             <CheckIcon />
           </Checkbox>
-          <Label className={s.checkLabel}>{t(attrDef)}</Label>
+          <Label className={s.checkLabel}>{attributeLabel(attrDef)}</Label>
         </span>
         <HelpTooltip name={name} description={attrDef?.description} />
       </div>
@@ -133,7 +134,7 @@ export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec;
         key={String(from.id)}
         type="button"
         className={s.overriddenSource}
-        title={`Select ${label}`}
+        title={t('Select {label}', { label })}
         onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(from.id) })}
       >
         {label}
@@ -146,18 +147,20 @@ export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec;
       <Label className={s.label}>
         <span className={s.overriddenLabel}>
           <i className={`${ICONS.wired} text-xs text-ink-faint`} aria-hidden="true" />
-          {t(attrDef)}
+          {attributeLabel(attrDef)}
           {attrDef.meta?.unit && <span className={s.unit}>{attrDef.meta.unit}</span>}
         </span>
         <HelpTooltip name={name} description={attrDef?.description} />
       </Label>
       <WrapInput name={name} value={shown} readOnly disabled className={s.overriddenInput} />
       <div className={s.overriddenNote} data-testid={`overridden-${attrDef.ns.localName}`}>
-        Set by {first && source(first)}
-        {others.length > 0 && <> and {others.map(source)}, which a run refuses</>}
-        {' '}(<code>{override.attribute}</code>).
+        {t(others.length > 0 ? 'Set by {source} and {others}, which a run refuses ({attribute}).' : 'Set by {source} ({attribute}).', {
+          source: first && source(first),
+          others: others.map(source),
+          attribute: <code>{override.attribute}</code>,
+        })}
         {own != null && own !== '' && String(own) !== shown && (
-          <> This element's own value, <code>{String(own)}</code>, is not used.</>
+          <>{' '}{t("This element's own value, {own}, is not used.", { own: <code>{String(own)}</code> })}</>
         )}
       </div>
     </>

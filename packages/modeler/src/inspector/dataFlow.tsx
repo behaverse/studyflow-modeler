@@ -10,6 +10,7 @@ import { HelpTooltip } from '@modeler/inspector/widgets';
 import { getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/inspector/dataNeighbors';
 import { getPropertiesInScope } from '@modeler/inspector/stateProperties';
 import { field as s } from '@modeler/inspector/styles';
+import { t } from '@modeler/i18n';
 
 const INPUT_DESCRIPTION = 'What this step reads, slot by slot (`X = folds[\'train\']`).';
 
@@ -62,9 +63,9 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
           {neighbor.outerScope && (
             <span
               className={s.dataFlowScope}
-              title={`Declared in ${neighbor.outerScope}, which is drawn on its own canvas.`}
+              title={t('Declared in {outerScope}, which is drawn on its own canvas.', { outerScope: neighbor.outerScope })}
             >
-              in {neighbor.outerScope}
+              {t('in {scope}', { scope: neighbor.outerScope })}
             </span>
           )}
         </div>
@@ -81,7 +82,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
     const binding = (
       // A textarea rather than an input, because an input cannot wrap a long expression.
       <Textarea
-        aria-label={`Transformation for ${neighbor.name}`}
+        aria-label={t('Transformation for {name}', { name: neighbor.name })}
         rows={1}
         placeholder={direction === 'input' ? neighbor.name : 'result'}
         value={neighbor.binding ?? ''}
@@ -99,7 +100,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
         {direction === 'output' ? <>{name}{equals}{binding}</> : <>{binding}{equals}{name}</>}
         <button
           type="button"
-          aria-label={`Unbind ${neighbor.name}`}
+          aria-label={t('Unbind {name}', { name: neighbor.name })}
           onClick={() => dispatch({ action: 'unbind', direction, associationId })}
           className={s.stateRemoveBtn}
         >
@@ -127,7 +128,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
               >
                 <ListboxButton
                   data-testid={`bind-${direction}`}
-                  aria-label={`Add ${direction} association`}
+                  aria-label={t('Add {direction} association', { direction })}
                   className={s.labelAddBtn}
                 >
                   <i className={`${ICONS.plus} text-base`} />
