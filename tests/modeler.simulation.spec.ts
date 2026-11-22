@@ -8,7 +8,7 @@ import { examplePath, exampleXml, gotoModeler, runPaletteCommand } from './utils
  * expanded sub-processes are walked through their own start events, and a drill-down
  * mid-animation hides tokens off its plane instead of restarting them. `sklearn_pipeline`
  * ships an expanded (`prepare_data`) and a collapsed (`select_model`) sub-process. How a token
- * ends: it pops at an end event, and bounces where its walk stopped short of one.
+ * ends: it pops at an end event, and stays where its walk stopped short of one.
  */
 
 async function openExample(page: Page, name: string, xml?: string): Promise<void> {
@@ -32,10 +32,11 @@ const tokens = (page: Page, selector: string) => page.locator(selector).evaluate
 const inside = (p: { cx: number; cy: number }, b: { x: number; y: number; w: number; h: number }, pad = 2) =>
   p.cx >= b.x - pad && p.cx <= b.x + b.w + pad && p.cy >= b.y - pad && p.cy <= b.y + b.h + pad;
 
-/** Each token's centre and the animation it plays: a pop at an end, a bounce where a walk stopped. */
+/** Each token's centre, the animation it plays (a pop at an end) and its opacity (0 as it fades). */
 const tokenStyles = (page: Page) => page.locator('.studyflow-simulation-token').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect();
-  return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, animation: (el as SVGElement).style.animationName };
+  const { animationName, opacity } = (el as SVGElement).style;
+  return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, animation: animationName, opacity };
 }));
 
 /** Two pools: one walks to its end event, the other stops short of one, at a task no flow leaves. */
@@ -125,7 +126,7 @@ const drilldown = (page: Page, id: string) => shape(page, id).click({ position: 
   .then(() => page.getByTestId('context-pad-drilldown').click());
 
 test.describe('token simulation', () => {
-  test('tokens walk into an expanded sub-process, survive leaving a drilled-down plane, and pop at an end or bounce where they stop', async ({ page }) => {
+  test('tokens walk into an expanded sub-process, survive leaving a drilled-down plane, and pop at an end or stand where they stop', async ({ page }) => {
     await openExample(page, 'sklearn_pipeline');
     const app = page.getByTestId('modeler-app');
     await page.getByRole('button', { name: /^simulate$/i }).click();
@@ -190,15 +191,21 @@ test.describe('token simulation', () => {
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token')).some((t) => t.shown)).toBe(true);
 
     // Another study opened mid-simulation starts over. A token that reaches its end event pops there; one whose walk
-    // stops short bounces where it stopped.
+    // stops short stays where it stopped, side by side with the ones that stopped there before. A run starts only while
+    // fewer than five tokens walk, two to a run here, so with four in `Stuck` at once, one at least has stayed. Five
+    // stand side by side; the sixth takes the place of the oldest, which fades.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'ends.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(ENDS_AND_STOPS) });
     await expect(shape(page, 'Stuck')).toBeVisible();
     await expect(app).toHaveClass(/simulation-active/);
     const [done, stuck] = await Promise.all([box(shape(page, 'Done')), box(shape(page, 'Stuck'))]);
     await expect.poll(async () => (await tokenStyles(page)).some((t) => t.animation === 'token-pop' && inside(t, done)),
       { intervals: [50], timeout: 10_000 }).toBe(true);
-    await expect.poll(async () => (await tokenStyles(page)).some((t) => t.animation === 'token-bounce' && inside(t, stuck, 12)),
-      { timeout: 10_000 }).toBe(true);
+    await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token')).filter((t) => inside(t, stuck)).length,
+      { timeout: 10_000 }).toBeGreaterThan(3);
+    await expect.poll(async () => (await tokenStyles(page)).some((t) => t.opacity === '0'),
+      { intervals: [50], timeout: 15_000 }).toBe(true);
+    expect((await tokens(page, '.studyflow-simulation-token'))
+      .filter((t) => t.cy >= stuck.y && t.cy <= stuck.y + stuck.h && t.cx > stuck.x + stuck.w + 2), 'none stands past the task').toHaveLength(0);
 
     // A pool of several instances walks each on a token of its own and sends its message once the last has ended, so
     // the pool that message starts runs to its end.

@@ -25,7 +25,7 @@ const TOKEN_RADIUS = 8;
 const TOKEN_SPEED = 200;
 const ACTIVITY_PAUSE_MS = 500;
 const SPAWN_INTERVAL_MS = 1000;
-const MAX_BOUNCING_PER_ELEMENT = 5;
+const MAX_STANDING_PER_ELEMENT = 5;
 /** How long a step may play before it gives up waiting for a token to arrive (a walk that waits on another). */
 const STEP_LIMIT_MS = 4000;
 
@@ -78,7 +78,7 @@ interface Token {
   /** The node or flow it is on: decides whether it is on screen in the current drill-down scope. */
   at: string;
   hidden: boolean;
-  bouncing: boolean;
+  standing: boolean;
   done: boolean;
   /** Settles the move the walk is waiting for. */
   arrive?: () => void;
@@ -189,7 +189,7 @@ export default class TokenSimulator {
   /** From a pause: plays until the next token reaches an element (a new run's first, when none is under way). */
   step(): void {
     if (!this.active || !this.paused || this.stepping) return;
-    const underWay = this.tokens().some((token) => !token.done && !token.bouncing);
+    const underWay = this.tokens().some((token) => !token.done && !token.standing);
     this.stepping = true;
     this.stepPlayed = 0;
     this.arrived = false;
@@ -202,7 +202,7 @@ export default class TokenSimulator {
     this.layer?.classList.remove('studyflow-simulation-paused');
     if (spawn && !this.spawning) {
       this.spawning = window.setInterval(() => {
-        if (this.tokens().filter((token) => !token.done && !token.hidden && !token.bouncing).length < TOKEN_LOOKS.length) this.spawnRun();
+        if (this.tokens().filter((token) => !token.done && !token.hidden && !token.standing).length < TOKEN_LOOKS.length) this.spawnRun();
       }, SPAWN_INTERVAL_MS);
     }
     this.lastTimestamp = performance.now();
@@ -213,7 +213,7 @@ export default class TokenSimulator {
     if (this.spawning) clearInterval(this.spawning);
     if (this.frame) cancelAnimationFrame(this.frame);
     this.spawning = this.frame = null;
-    // What CSS animates (a bounce, a pop) holds still with the rest.
+    // What CSS animates (a pop) holds still with the rest.
     if (this.active) this.layer?.classList.add('studyflow-simulation-paused');
   }
 
@@ -284,7 +284,7 @@ export default class TokenSimulator {
     const settle = (): void => {
       if (run.over) return;
       run.over = true;
-      for (const token of run.tokens.values()) if (!token.done) this.bounce(token);
+      for (const token of run.tokens.values()) if (!token.done) this.stand(token);
     };
     walk.run().then(settle, settle);
   }
@@ -343,7 +343,7 @@ export default class TokenSimulator {
     this.lastTimestamp = timestamp;
     for (const token of this.tokens()) {
       this.syncVisibility(token);
-      if (token.bouncing || token.done) continue;
+      if (token.standing || token.done) continue;
       if (token.pauseRemaining > 0) {
         token.pauseRemaining -= dt * 1000;
         if (token.pauseRemaining <= 0) this.settle(token);
@@ -380,7 +380,7 @@ export default class TokenSimulator {
     this.layer!.appendChild(svg);
     const token: Token = {
       svg, shape: look.shape, cx: at.x, cy: at.y, path: [], segLengths: [], totalDist: 0, travelled: 0,
-      pauseRemaining: 0, at: element, hidden: false, bouncing: false, done: false,
+      pauseRemaining: 0, at: element, hidden: false, standing: false, done: false,
     };
     this.place(token, at.x, at.y);
     this.syncVisibility(token);
@@ -414,29 +414,26 @@ export default class TokenSimulator {
     setTimeout(() => token.svg.remove(), 450);
   }
 
-  /** Where a walk stopped short of an end event, its token stays, bouncing; only so many stand on one element. */
-  private bounce(token: Token): void {
-    const here = this.tokens().filter((other) => other.bouncing && other.at === token.at);
-    if (here.length >= MAX_BOUNCING_PER_ELEMENT) this.fadeOut(here[0]);
+  /** Where a walk stopped short of an end event, its token stays, side by side with the others there. Only so many
+   * stand on one element: past that, the oldest fades and the newcomer takes its place, so the row stays on it. */
+  private stand(token: Token): void {
+    const here = this.tokens().filter((other) => other.standing && !other.done && other.at === token.at);
     const element = this.host.study.get(token.at);
-    if (element?.bounds) {
+    if (here.length >= MAX_STANDING_PER_ELEMENT) {
+      this.fadeOut(here[0]);
+      this.place(token, here[0].cx, here[0].cy);
+    } else if (element?.bounds) {
       const anchor = tokenAnchor(element);
-      this.place(token, anchor.x + (here.length - (MAX_BOUNCING_PER_ELEMENT - 1) / 2) * TOKEN_RADIUS * 2.5, anchor.y);
+      this.place(token, anchor.x + (here.length - (MAX_STANDING_PER_ELEMENT - 1) / 2) * TOKEN_RADIUS * 2.5, anchor.y);
     }
-    token.bouncing = true;
-    token.svg.style.transformOrigin = `${token.cx}px ${token.cy}px`;
-    token.svg.style.animation = 'token-bounce 0.5s ease-in-out infinite alternate';
+    token.standing = true;
   }
 
   private ensureKeyframes(): void {
-    if (document.getElementById('token-bounce-keyframes')) return;
+    if (document.getElementById('token-keyframes')) return;
     const style = document.createElement('style');
-    style.id = 'token-bounce-keyframes';
+    style.id = 'token-keyframes';
     style.textContent = `
-    @keyframes token-bounce {
-      0%   { transform: translateY(0); }
-      100% { transform: translateY(-8px); }
-    }
     @keyframes token-pop {
       0%   { transform: scale(1); opacity: 1; }
       40%  { transform: scale(1.8); opacity: 0.8; }
