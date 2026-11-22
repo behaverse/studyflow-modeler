@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { ICONS } from '@modeler/app/icons';
 import { field as s } from '@modeler/features/inspector/styles';
 

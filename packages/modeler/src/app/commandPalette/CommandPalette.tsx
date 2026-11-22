@@ -1,7 +1,6 @@
 import { Dialog, DialogPanel } from '@headlessui/react';
 import {
   useCallback,
-  useContext,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -9,7 +8,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ModeContext } from '@modeler/app/contexts';
+import { useMode } from '@modeler/app/mode';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
@@ -42,7 +41,7 @@ export function CommandPalette({ ref }: Props) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const modeler = useModeler();
-  const { mode } = useContext(ModeContext);
+  const mode = useMode(modeler);
   const { dialog } = useDialogs();
   const context = useCommandContext();
 

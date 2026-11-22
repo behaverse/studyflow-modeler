@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { MANUSCRIPT_FORMATS } from '@modeler/app/diagram/formats';
 import { PrintSizeFields, usePrintSize } from '@modeler/app/export/PrintSizeFields';
 import { dropUnresolvedIcons, padSvg } from '@modeler/app/export/svgEmbedding';

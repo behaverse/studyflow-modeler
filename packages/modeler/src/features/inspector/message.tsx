@@ -1,5 +1,5 @@
 import { attributeLabel } from '@modeler/app/i18n';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { HelpTooltip } from '@modeler/features/inspector/widgets';
 import { PlainEnumSelect } from '@modeler/features/inspector/inputs';

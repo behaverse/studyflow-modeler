@@ -3,7 +3,7 @@ import { Button } from '@headlessui/react';
 import { Modal } from '@modeler/app/ui/Modal';
 import { useModeler } from '@modeler/app/useModeler';
 import { useDiagramName } from '@modeler/app/diagram/useDiagramName';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { defaultSaveFormat, saveFilename } from '@modeler/app/diagram/save';
 import {

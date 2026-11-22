@@ -21,7 +21,7 @@ import { URLS } from '@modeler/app/constants';
 import { PLACEHOLDER } from '@core/placeholder';
 import { feelSyntaxError, namesAt } from '@core/expression/feel';
 import { parseChecklistLines, serializeChecklistLines, type ChecklistLine } from '@core/document';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useAttributeState, useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
 import { readAttribute } from '@core/model/index';

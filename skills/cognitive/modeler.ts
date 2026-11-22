@@ -1,7 +1,7 @@
 /** The cognitive skill's contribution to the modeler: the example the New dialog leads with. */
-import type { ModelerModule } from '@modeler/skillModules';
+import type { SkillModule } from '@modeler/app/feature';
 
-const module: ModelerModule = {
+const module: SkillModule = {
   featured: ['cognitive_battery'],
 };
 

@@ -7,7 +7,7 @@ import type { Issue } from '@core/checks';
 import { cell, useCell } from '@modeler/app/cell';
 import { openRunnerTab } from '@modeler/features/run/commands';
 import { notify } from '@modeler/app/noticeStore';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { problemsOf } from '@modeler/app/composer/hooks';
 import type { Editor } from '@modeler/app/editor/port';
 import { t } from '@modeler/app/i18n';

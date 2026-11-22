@@ -3,7 +3,7 @@ import type { AttributeSpec } from '@core/notation';
 import type { Element, StudyModel } from '@core/model/index';
 import { readAttribute } from '@core/model/index';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 
 export const InspectorContext = createContext<{ element: Element | undefined; model: StudyModel | undefined }>({
   element: undefined,

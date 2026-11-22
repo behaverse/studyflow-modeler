@@ -5,7 +5,7 @@ import { useState, type ChangeEvent } from 'react';
 import { ICONS } from '@modeler/app/icons';
 import { BPMN } from '@core/constants';
 import { wiredPropertiesIn } from '@core/model/parameters';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
 import { GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';

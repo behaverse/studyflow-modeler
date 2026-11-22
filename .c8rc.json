@@ -17,6 +17,7 @@
     "**/dist/**",
     "packages/electron/**",
     "**/packages/modeler/src/app/editor/port.ts",
+    "**/packages/modeler/src/app/feature.ts",
     "**/packages/runtime-browser/src/jobs.ts",
     "**/packages/runtime-browser/src/nodes/types.ts",
     "**/packages/runtime-browser/src/observers.ts",

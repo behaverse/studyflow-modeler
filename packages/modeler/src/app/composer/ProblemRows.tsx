@@ -1,7 +1,7 @@
 import type { Issue } from '@core/checks';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';

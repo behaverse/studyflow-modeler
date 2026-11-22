@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { withTask, withTaskChecked } from '@core/document';
 import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/features/checklist/groups';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
 import { dialog as d, textField } from '@modeler/app/ui/styles';
 import { showElement } from '@modeler/app/views/hooks';

@@ -1,6 +1,6 @@
-import { useContext } from 'react';
 import { showCanvasView, useCanvasView } from '@modeler/app/canvasView';
-import { ModeContext } from '@modeler/app/contexts';
+import { useMode } from '@modeler/app/mode';
+import { useModeler } from '@modeler/app/useModeler';
 import { Breadcrumbs } from '@modeler/app/drilldown/Breadcrumbs';
 import { AppMenu } from '@modeler/app/navbar/AppMenu';
 import { FileStatus } from '@modeler/app/navbar/FileStatus';
@@ -16,7 +16,7 @@ import { t } from '@modeler/app/i18n';
  * This places them; each draws itself. What you can do with the study is the composer's, at the bottom.
  */
 export function NavBar() {
-  const { mode } = useContext(ModeContext);
+  const mode = useMode(useModeler());
   const isInspectorVisible = useInspectorShown();
   const canvasView = useCanvasView();
   const inspectorTitle = isInspectorVisible ? 'Hide Inspector' : 'Show Inspector';

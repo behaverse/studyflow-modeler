@@ -1,0 +1,26 @@
+/**
+ * The app's own features, in the order they depend on each other: each is the `index.ts` of a folder here, and a
+ * feature another needs comes before it. The entry (`index.tsx`) hands boot this list and the skills' features; the
+ * core reads none of it but the type of the bus's commands below.
+ */
+
+import type { CORE_BUS } from '@modeler/app/bus';
+
+export const FEATURES = [] as const;
+
+type UnionToIntersection<U> =
+  (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;
+
+type BusOf<M> = M extends { bus: infer B } ? B : never;
+
+type Handlers = UnionToIntersection<(typeof CORE_BUS)[number] | BusOf<(typeof FEATURES)[number]>>;
+
+type RunKey = Extract<keyof Handlers, `run${string}`>;
+
+/** Every command the bus carries: the core's, and those of every feature's `bus`. */
+export type ControllerCommand = { [K in RunKey]: Parameters<Handlers[K]>[1] }[RunKey];
+
+/** What the handler of `C` answers. */
+export type CommandResult<C extends ControllerCommand> = {
+  [K in RunKey]: C extends Parameters<Handlers[K]>[1] ? Awaited<ReturnType<Handlers[K]>> : never;
+}[RunKey];

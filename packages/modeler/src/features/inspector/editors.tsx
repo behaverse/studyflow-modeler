@@ -10,7 +10,7 @@ import { attributeLabel, t } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { readAttribute } from '@core/model/index';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useAttributeState } from '@modeler/features/inspector/hooks';
 import { parseSchemaBody, type SchemaColumn, type SchemaFormat } from '@core/document';
 import { DATATYPES, editedFormat, serialize } from '@modeler/features/inspector/schemaFormats';

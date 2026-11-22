@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useCanvasView } from '@modeler/app/canvasView';
 import { Modeler } from '@modeler/app/Modeler';
-import { ModeContext, ModelerContext, SettingsViewContext, type AppMode } from '@modeler/app/contexts';
+import { ModelerContext, SettingsViewContext } from '@modeler/app/contexts';
+import { useMode } from '@modeler/app/mode';
 import { DialogHost, DialogProvider } from '@modeler/app/Dialogs';
 import { NavBar } from '@modeler/app/navbar/NavBar';
 import { Composer } from '@modeler/app/composer/Composer';
@@ -12,46 +13,29 @@ import { Palette } from '@modeler/features/palette/Palette';
 import { PopupMenus } from '@modeler/features/palette/popup/PopupMenus';
 import { ContextPad } from '@modeler/features/contextPad/ContextPad';
 import { SettingsView } from '@modeler/app/settings/SettingsView';
-import { useIsSimulating } from '@modeler/app/simulation/useIsSimulating';
 import { useInspectorShown } from '@modeler/features/inspector/visibility';
 import { ViewsDialog } from '@modeler/app/views/ViewsDialog';
-import { useReview } from '@modeler/app/editor/hooks';
 import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
-import { attachReviewWatch } from '@modeler/app/review/watch';
 import type { Editor } from '@modeler/app/editor/port';
 
 /** The app around `editor`, the one `boot` made before the page rendered this. */
 export function App({ editor: modeler }: { editor: Editor }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isReplaying, setIsReplaying] = useState(false);
   // Closed, a selected step shows the inline inspector on the canvas; the nav bar's toggle and its All properties open it.
   const isInspectorVisible = useInspectorShown();
   // A skill's view stands in for the canvas while editing (`CanvasView`).
   const shownView = useCanvasView();
   const canvasView = SKILL_CANVAS_VIEWS.find((view) => view.id === shownView);
-  const isSimulating = useIsSimulating(modeler);
-  // A version written into the linked file elsewhere waits for the user over everything else (`app/review/`).
-  const review = useReview(modeler);
-  const mode: AppMode = review ? 'review' : isReplaying ? 'replay' : isSimulating ? 'simulation' : 'edit';
-  const modeValue = useMemo(() => ({
-    mode,
-    openReplay: () => setIsReplaying(true),
-    exitReplay: () => setIsReplaying(false),
-  }), [mode]);
+  // A version written into the linked file elsewhere waits for the user over everything else (`app/mode.ts`).
+  const mode = useMode(modeler);
 
   // The editor fitted its first diagram before the app drew its chrome over the canvas: fit it again, clear of it.
   useEffect(() => {
     modeler.canvas.zoom('fit');
   }, [modeler]);
 
-  // The linked file is watched for a version written into it elsewhere, which comes in for review while editing.
-  const modeRef = useRef(mode);
-  useEffect(() => { modeRef.current = mode; }, [mode]);
-  useEffect(() => attachReviewWatch(modeler, () => modeRef.current !== 'edit'), [modeler]);
-
   return (
     <ModelerContext.Provider value={modeler}>
-      <ModeContext.Provider value={modeValue}>
       <SettingsViewContext.Provider value={{ openSettings: () => setIsSettingsOpen(true) }}>
       <DialogProvider>
         <div className={`App flex flex-col h-screen${mode === 'edit' ? '' : ` ${mode}-active`}${canvasView && mode === 'edit' ? ' canvas-view-active' : ''}`} data-testid="modeler-app">
@@ -87,7 +71,6 @@ export function App({ editor: modeler }: { editor: Editor }) {
         </div>
       </DialogProvider>
       </SettingsViewContext.Provider>
-      </ModeContext.Provider>
     </ModelerContext.Provider>
   );
 }

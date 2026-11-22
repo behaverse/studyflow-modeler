@@ -1,85 +1,23 @@
-import type { ComponentType } from 'react';
+/**
+ * The skills' features: each skill whose `SKILL.md` names a modeler module (`metadata.modeler`) gives what it adds in
+ * its `modeler.ts` (`SkillModule`), and becomes a feature named after the skill, which the entry hands boot after the
+ * app's own (`index.tsx`).
+ */
+
 import type { TypeCatalog } from '@core/notation';
 import { SKILLS, schemasOfSkill } from '@core/notation/loader';
 import type { SkillManifest } from '@core/notation/skill';
-import type { Metamodel } from '@core/model/metamodel';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
-import type { Editor } from '@modeler/app/editor/port';
 import type { SaveDestination } from '@modeler/app/export/destinations';
-import type { InspectorSection } from '@modeler/features/inspector/sections';
+import type { CanvasView, FeatureModule, InspectorSection, Opener, ReportingDocument, SkillModule } from '@modeler/app/feature';
 import type { SettingsSection } from '@modeler/app/settings/sections';
-
-/** The context "Open" passes to a skill that converts a foreign file. */
-export type OpenContext = {
-  /** The file's name without its extension, for naming what it becomes. */
-  name: string;
-  /** The metamodel of the enabled schemas, to spell the study with. */
-  metamodel: Metamodel;
-  /** Tell the user what the conversion changed. */
-  warn(message: string): void;
-};
-
-/** A foreign format a skill opens. Nothing writes one: "Open" converts it to BPMN XML on the way in. */
-export type Opener = {
-  label: string;
-  extension: string;
-  mimeType: string;
-  /** The file as a `.studyflow.yaml`. */
-  toStudyflow(text: string, context: OpenContext): string;
-};
-
-/**
- * A document a reporting guideline asks for, such as a participant flow or a schedule of visits. A skill draws it
- * from the diagram, and the Reporting Diagram view lists it and shows the drawing. The study stores none of it.
- */
-export type ReportingDocument = {
-  /** Unique among the skills: it names the file a download writes (`consort-2025-flow`). */
-  id: string;
-  /** The guideline that asks for it: `CONSORT 2025`. */
-  guideline: string;
-  /** The guideline's name for it: `Participant flow`. */
-  label: string;
-  /** One sentence on what it shows and what it reads off the diagram. */
-  description: string;
-  /** The picture, drawn from the study as it stands, or the sentence saying why this study has none. */
-  draw(modeler: Pick<Editor, 'study'>): { svg: string } | { unavailable: string };
-};
-
-/**
- * A view of the study a skill shows in the canvas's place, switched in the nav bar beside Flow. It reads the study and
- * edits it through the commands the canvas uses.
- */
-export type CanvasView = {
-  /** Unique among the skills. */
-  id: string;
-  /** Its name on the nav bar's switch. */
-  label: string;
-  View: ComponentType;
-};
-
-/** The default export of a skill's `modeler.ts`: the projections the modeler writes, the foreign formats it opens,
- * the inspector sections it adds, its pages of Settings, the places "Save" can send a study besides this machine,
- * the reporting documents it draws, the examples the New dialog leads with, and the views it shows in the canvas's
- * place. */
-export type ModelerModule = {
-  exports?: ExportFormat[];
-  opens?: Opener[];
-  sections?: InspectorSection[];
-  settings?: SettingsSection[];
-  destinations?: SaveDestination[];
-  documents?: ReportingDocument[];
-  /** The skill's examples the New dialog shows before All templates is pressed, each by its file's name less
-   * `.studyflow.yaml`: `cognitive_battery`. */
-  featured?: string[];
-  canvasViews?: CanvasView[];
-};
 
 // Loads every skill's `modeler.ts` eagerly, because the format lists are built once, at load. The module is
 // always that file; `metadata.modeler` in `SKILL.md` says that the skill has one.
-const modules = import.meta.glob('@skills/*/modeler.ts', { eager: true, import: 'default' }) as Record<string, ModelerModule>;
+const modules = import.meta.glob('@skills/*/modeler.ts', { eager: true, import: 'default' }) as Record<string, SkillModule>;
 
-function loadSkillModules(): { skill: SkillManifest; module: ModelerModule }[] {
-  const loaded: { skill: SkillManifest; module: ModelerModule }[] = [];
+function loadSkillModules(): { skill: SkillManifest; module: SkillModule }[] {
+  const loaded: { skill: SkillManifest; module: SkillModule }[] = [];
   for (const skill of SKILLS) {
     if (!skill.modelerModule) continue;
     const key = Object.keys(modules).find((path) => path.endsWith(`/${skill.name}/${skill.modelerModule}`));
@@ -94,6 +32,11 @@ function loadSkillModules(): { skill: SkillManifest; module: ModelerModule }[] {
 
 const BY_SKILL = loadSkillModules();
 const LOADED = BY_SKILL.map(({ module }) => module);
+
+/** Each skill's feature: its name and its manifest's description, over what its `modeler.ts` adds. */
+export const SKILL_FEATURES: readonly FeatureModule[] = BY_SKILL.map(({ skill, module }) => ({
+  feature: { ...module, id: skill.name, label: skill.name, description: skill.description },
+}));
 
 export const SKILL_EXPORT_FORMATS: ExportFormat[] = LOADED.flatMap((module) => module.exports ?? []);
 /** The examples the skills feature, each as `<skill>/<example>`. */

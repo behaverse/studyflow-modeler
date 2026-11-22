@@ -7,7 +7,7 @@ import { SettingsViewContext } from '@modeler/app/contexts';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { commandForKey, performCommand, type CommandContext } from '@modeler/app/commands/table';
 import { isKeyTaken } from '@modeler/app/composer/keys';
 import { pressRun } from '@modeler/features/run/run';

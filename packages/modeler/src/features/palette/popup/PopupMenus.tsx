@@ -1,12 +1,12 @@
-import { useContext, useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { FontPatch, TextAlign } from '@canvas/index.ts';
 import { eventDefinitionTypeOf } from '@core/element';
 import { toLocalName } from '@core/naming';
 import { humanizeLabel } from '@core/notation';
 import { useCell } from '@modeler/app/cell';
-import { ModeContext } from '@modeler/app/contexts';
+import { useMode } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useRevision } from '@modeler/app/editor/hooks';
 import { ADD_HERE_MENU, APPEND_MENU, COLOR_MENU, INSERT_MENU, REPLACE_MENU, closePopupMenu, openMenu, type PopupMenuId } from '@modeler/features/palette/popupMenus';
 import { ICONS } from '@modeler/app/icons';
@@ -38,7 +38,7 @@ export function PopupMenus() {
   const open = useCell(openMenu);
   /** Followed so the Add panel's pins show a click at once. */
   const pinned = usePinned();
-  const { mode } = useContext(ModeContext);
+  const mode = useMode(modeler);
   // An Add panel asked for outside editing is not shown, and is let go; so is one open as editing stops.
   const refused = open !== null && mode !== 'edit' && ADDS.includes(open.id);
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { CloseButton, Popover, PopoverButton, PopoverPanel } from '@headlessui/react';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { review as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { useReview } from '@modeler/app/editor/hooks';

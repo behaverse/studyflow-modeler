@@ -1,4 +1,4 @@
-import type { AppMode } from '@modeler/app/contexts';
+import type { AppMode } from '@modeler/app/mode';
 
 /**
  * What the composer shows. `home` invites a first step on a blank study, `design` holds the commands and the way to

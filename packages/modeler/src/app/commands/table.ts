@@ -7,13 +7,13 @@
  * What a command reaches, it reaches through its context, so this table reads no module but data and runs in Node.
  */
 import type { DialogId } from '@modeler/app/Dialogs';
-import type { ControllerCommand } from '@modeler/commandBus';
+import type { ControllerCommand } from '@modeler/features/index.ts';
 import { pressesShortcut, shortcutLabel, type Shortcut } from '@modeler/app/commands/keys';
 import { URLS } from '@modeler/app/constants';
 import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
 import { LAYOUT_FORMATS } from '@modeler/features/layout/commands';
-import type { ReportingDocument } from '@modeler/skillModules';
+import type { ReportingDocument } from '@modeler/app/feature';
 import { VIEWS, type ViewId } from '@modeler/app/views/store';
 import { t } from '@modeler/app/i18n';
 
@@ -31,7 +31,7 @@ export type CommandContext = {
   openSettings: () => void;
   openView: (id: ViewId) => void;
   openUrl: (url: string) => void;
-  /** Sends a command on the editor's bus (`commandBus.ts`). */
+  /** Sends a command on the editor's bus (`app/editor/bus.ts`). */
   send: (command: ControllerCommand) => Promise<unknown>;
   /** The composer's Run press, which asks first when the plan has problems (`features/run/run.ts`). */
   pressRun: () => void;

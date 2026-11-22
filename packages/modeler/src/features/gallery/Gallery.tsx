@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { schemasOfSkill } from '@core/notation/loader';
 import { notify } from '@modeler/app/noticeStore';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { filenameStem } from '@modeler/app/diagram/file';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { recentFiles, type RecentFile } from '@modeler/app/diagram/recentFiles';

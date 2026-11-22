@@ -4,7 +4,7 @@
  * offer different things under one name.
  */
 
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/popupMenus';
 import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry, type ContextPadIcon } from '@modeler/features/contextPad/entries';
 import { ICONS } from '@modeler/app/icons';

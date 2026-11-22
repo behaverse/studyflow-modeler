@@ -3,7 +3,7 @@ import type { ChangeEvent, ComponentType } from 'react';
 import { Checkbox, Label, Textarea } from '@headlessui/react';
 import { WIDGET_NAMES, type AttributeSpec, type WidgetName } from '@core/notation';
 import { attributeLabel } from '@modeler/app/i18n';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { ArrayInput, ChecklistInput, EnumInput, EnumListInput, ExpressionInput } from '@modeler/features/inspector/inputs';
 import { CodeEditor, SchemaEditor } from '@modeler/features/inspector/editors';
 import { CheckIcon, GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';

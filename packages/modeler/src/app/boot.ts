@@ -1,8 +1,9 @@
 /**
- * Starting the modeler, in the order it happens: the schemas the Settings leave on and the installed skills', the
- * study (the copy this browser kept, else a new one), the editor on a canvas of its own, the app's commands and its
- * auto-save on it, the file the last session was linked to, and the file `?open=` names. The page renders the app
- * once this has an editor to hand it (`index.tsx`), so no view waits for one.
+ * Starting the modeler, in the order it happens: the features it is handed, on or off by the Settings; the schemas the
+ * Settings leave on and the installed skills'; the study (the copy this browser kept, else a new one); the editor on a
+ * canvas of its own, the core's commands and those of the features that are on, and auto-save; the file the last
+ * session was linked to, and the file `?open=` names; then the watch on the linked file, and what each feature runs on
+ * the editor. The page renders the app once this has an editor to hand it (`index.tsx`), so no view waits for one.
  */
 import new_diagram from '#assets/new_diagram.studyflow.yaml?raw';
 import { Study } from '@canvas/index.ts';
@@ -11,7 +12,11 @@ import { loadSchemas } from '@core/notation/loader';
 import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
 import { notify } from '@modeler/app/noticeStore';
 import { enabledSchemas } from '@modeler/app/skills';
-import { connectCommandBus } from '@modeler/commandBus';
+import { CORE_BUS, connectBus } from '@modeler/app/bus';
+import type { FeatureModule } from '@modeler/app/feature';
+import { activeFeatures, keepFeatures, resolveFeatures } from '@modeler/app/features';
+import { modeOf } from '@modeler/app/mode';
+import { attachReviewWatch } from '@modeler/app/review/watch';
 import { attachAutosave } from '@modeler/app/diagram/autosave';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { getExportFormat, type ExportFormat, type ExportFormatId } from '@modeler/app/diagram/formats';
@@ -27,7 +32,8 @@ import { getSettings } from '@modeler/app/settings/store';
 import { surface } from '@modeler/app/ui/styles';
 import { t } from '@modeler/app/i18n';
 
-export async function boot(doc: Document): Promise<Editor> {
+export async function boot(doc: Document, features: readonly FeatureModule[]): Promise<Editor> {
+  keepFeatures(resolveFeatures(features, []));
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
   const draft = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
   const { study, copy } = await firstStudy(draft, metamodel);
@@ -37,7 +43,7 @@ export async function boot(doc: Document): Promise<Editor> {
   container.className = `grow ${surface.canvas}`;
   container.dataset.testid = 'modeler-canvas';
   const editor = mountEditor({ container, study, linkStore: browserLinkStore });
-  connectCommandBus(editor);
+  connectBus(editor, [...CORE_BUS, ...activeFeatures().flatMap(({ bus }) => (bus ? [bus] : []))]);
   attachAutosave(editor);
   attachPastedImageNotice(editor);
 
@@ -45,6 +51,9 @@ export async function boot(doc: Document): Promise<Editor> {
   await pickLinkBackUp(editor, open === null ? copy : undefined)
     .catch((err) => console.warn('Could not restore the linked file.', err));
   if (open !== null) await openFromUrl(editor, open, doc.location.href);
+  // The linked file is watched for a version written into it elsewhere, which comes in for review while editing.
+  attachReviewWatch(editor, () => modeOf(editor) !== 'edit');
+  for (const { feature } of activeFeatures()) feature.attach?.(editor);
   return editor;
 }
 

@@ -1,16 +1,17 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-import { commandById } from '@modeler/app/commands/table';
-
-import { runPaletteCommand } from './utils';
+import { openCommandPalette } from './utils';
 
 /**
- * Runs an app command (`packages/modeler/src/app/commands/table.ts`) from the palette, found by the label the table gives it,
- * so a spec names a command by its id and a new label is written once. Apart from `utils.ts`, which the packages' specs
- * share and which reads none of the modeler.
+ * Runs an app command from the palette by its id, which the palette's search matches and its row carries
+ * (`data-command`), as `packages/cli/src/convert.ts` finds Save As: a spec names a command by its id, whatever its label
+ * says, and reads no table, so a command declared in a feature is found as one declared in the core.
  */
 export async function runAppCommand(page: Page, id: string): Promise<void> {
-  const { label } = commandById(id);
-  if (typeof label !== 'string') throw new Error(`'${id}' is named by the app's state: find it with runPaletteCommand.`);
-  await runPaletteCommand(page, label);
+  await openCommandPalette(page);
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: /search/i }).fill(id);
+  const row = dialog.locator(`[data-command="${id}"]`);
+  await expect(row).toBeVisible();
+  await row.click();
 }

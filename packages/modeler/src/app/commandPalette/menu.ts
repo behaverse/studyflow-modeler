@@ -1,4 +1,4 @@
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { offeredCommands, performCommand, shownCommand, type CommandContext } from '@modeler/app/commands/table';
 import { ICONS } from '@modeler/app/icons';
 import { getPaletteIconForBpmnType } from '@modeler/app/shape/groups';

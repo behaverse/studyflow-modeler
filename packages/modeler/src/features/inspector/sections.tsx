@@ -3,7 +3,7 @@
  * schemas declare, and draws for the inspected element when it applies to it, nothing otherwise. The modeler's own
  * are listed here; a skill adds more in its `modeler.ts` (`sections`).
  */
-import type { ComponentType } from 'react';
+import type { InspectorSection } from '@modeler/app/feature';
 import { DataFlowSection } from '@modeler/features/inspector/dataFlow';
 import { LoopSection } from '@modeler/features/inspector/loop';
 import { MessageSection } from '@modeler/features/inspector/message';
@@ -11,14 +11,6 @@ import { ActorKindSection, ChoreographyParticipantsSection } from '@modeler/feat
 import { DataStoreReferenceSection, DataStoresSection, StateSection } from '@modeler/features/inspector/state';
 import { WireTransformationSection } from '@modeler/features/inspector/transformation';
 import { SKILL_INSPECTOR_SECTIONS } from '@modeler/skillModules';
-
-export type InspectorSection = {
-  /** Unique among the sections. */
-  name: string;
-  /** The category, as the schemas name it, whose tab shows the section. */
-  tab: string;
-  Section: ComponentType<{ element: any }>;
-};
 
 const OWN: InspectorSection[] = [
   { name: 'state', tab: 'Execution', Section: StateSection },

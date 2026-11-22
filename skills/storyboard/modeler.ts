@@ -1,9 +1,9 @@
 /** The storyboard skill's contribution to the modeler: the study as its participant's session, shown in the canvas's
  * place. Loaded when the view is first shown. */
 import { lazy } from 'react';
-import type { ModelerModule } from '@modeler/skillModules';
+import type { SkillModule } from '@modeler/app/feature';
 
-const module: ModelerModule = {
+const module: SkillModule = {
   canvasViews: [{
     id: 'storyboard',
     label: 'Storyboard',

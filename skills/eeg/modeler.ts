@@ -2,7 +2,7 @@
  * NIDM-Results, the neuroimaging data model's provenance of the diagram's data operations. */
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { hasTag, type ExportedElement, type ExportModel } from '@modeler/app/export/model';
-import type { ModelerModule } from '@modeler/skillModules';
+import type { SkillModule } from '@modeler/app/feature';
 import { nidmFormat } from '@skills/eeg/modeler/nidm';
 
 type GenericRecord = Record<string, unknown>;
@@ -105,4 +105,4 @@ export const format: ExportFormat = {
   encode: ({ exportModel }) => exportToArtemis(exportModel()),
 };
 
-export default { exports: [format, nidmFormat] } satisfies ModelerModule;
+export default { exports: [format, nidmFormat] } satisfies SkillModule;

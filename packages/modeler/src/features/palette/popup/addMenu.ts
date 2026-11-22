@@ -10,7 +10,7 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { isBpmnSubtypeOf } from '@core/notation';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { addEntries, byKind, type AddEntry } from '@modeler/features/palette/catalog';
 import { togglePin } from '@modeler/features/palette/pins';
 import { templatePicture } from '@modeler/features/palette/templatePicture';

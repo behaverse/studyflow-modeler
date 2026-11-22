@@ -3,7 +3,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import type { AddWhat } from '@modeler/app/shape/add';
 import type { Editor } from '@modeler/app/editor/port';
 

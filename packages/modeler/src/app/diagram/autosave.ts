@@ -7,7 +7,7 @@
  * page loaded again picks the link up only with the copy it speaks of. So it never shows a study under a file that
  * holds another, marked saved, for its next edit to write over.
  */
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { autoSavable } from '@modeler/app/diagram/formats';
 import { clearAutosavedDiagram, copyDigest, reportAutosaveFailure, saveAutosavedDiagram } from '@modeler/app/diagram/draft';
 import type { LinkedFile } from '@modeler/app/diagram/link';

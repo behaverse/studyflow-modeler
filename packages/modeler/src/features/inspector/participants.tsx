@@ -18,7 +18,7 @@ import { BPMN } from '@core/constants';
 import { actorIn, bandsOf, isTypedChoreography } from '@core/model/choreography';
 import { idOf, type Value } from '@core/model/index';
 import { listParticipants, participantKind, participantKinds, type ParticipantKind } from '@core/model/choreography';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';

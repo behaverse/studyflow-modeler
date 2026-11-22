@@ -1,5 +1,5 @@
 /** The jspsych skill's contribution to the modeler: opening a timeline as a studyflow. */
-import type { ModelerModule } from '@modeler/skillModules';
+import type { SkillModule } from '@modeler/app/feature';
 
 import { buildStudyflowYaml } from './studyflowDocument';
 import { importJsPsychTimeline } from './timeline';
@@ -18,4 +18,4 @@ export default {
       return buildStudyflowYaml(study, metamodel);
     },
   }],
-} satisfies ModelerModule;
+} satisfies SkillModule;

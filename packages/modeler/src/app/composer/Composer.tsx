@@ -1,5 +1,5 @@
-import { useContext, useEffect } from 'react';
-import { ModeContext } from '@modeler/app/contexts';
+import { useEffect } from 'react';
+import { exitReplay, useMode } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { faceOf } from '@modeler/app/composer/face';
 import { DesignFace } from '@modeler/app/composer/faces/DesignFace';
@@ -26,7 +26,7 @@ import { useSelection } from '@modeler/app/editor/hooks';
  */
 export function Composer() {
   const modeler = useModeler();
-  const { mode, exitReplay } = useContext(ModeContext);
+  const mode = useMode(modeler);
   const selection = useSelection(modeler);
   const blank = useIsBlank(modeler);
   const problems = useProblems(modeler);

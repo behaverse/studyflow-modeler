@@ -1,4 +1,4 @@
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import type { Editor } from '@modeler/app/editor/port';
 import { closeView } from '@modeler/app/views/store';
 

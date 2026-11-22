@@ -34,7 +34,7 @@ export interface Editor {
   link: FileLink;
   /** The version written into the linked file elsewhere that stands on the canvas for review, when one does. */
   review: ReviewState;
-  /** The app's commands on this editor (`commandBus.ts`). */
+  /** The app's commands on this editor (`bus.ts`), whose handlers boot connects (`app/bus.ts`). */
   commands: CommandBus;
   simulation: EditorSimulation;
   destroy(): void;

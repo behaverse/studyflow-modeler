@@ -1,6 +1,6 @@
 /** The transformation of a data association, the inspector's one field for a wire: `slot = selection`. */
 import { Field, Label } from '@headlessui/react';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { ExpressionRow } from '@modeler/features/inspector/inputs';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';

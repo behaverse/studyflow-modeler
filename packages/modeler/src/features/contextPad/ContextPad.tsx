@@ -16,7 +16,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { contextPadEntries, type ContextPadAppend, type ContextPadEntry } from '@modeler/features/contextPad/entries';
 import { PAD_ICONS, actionableSelection, padContext, applyPadEntry } from '@modeler/features/contextPad/actions';
 import { newShape } from '@modeler/app/shape/newShape';

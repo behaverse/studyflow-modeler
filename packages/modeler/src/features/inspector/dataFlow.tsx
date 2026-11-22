@@ -2,7 +2,7 @@
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions, Textarea } from '@headlessui/react';
 import type { ChangeEvent } from 'react';
 import { ICONS } from '@modeler/app/icons';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useRevision } from '@modeler/app/editor/hooks';
 import { useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';

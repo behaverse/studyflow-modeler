@@ -1,8 +1,8 @@
-import { useContext, useMemo, useState } from 'react';
-import { ModeContext } from '@modeler/app/contexts';
+import { useMemo, useState } from 'react';
+import { openReplay } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { TOOL } from '@modeler/app/version';
-import { executeCommand } from '@modeler/commandBus';
+import { executeCommand } from '@modeler/app/editor/bus';
 import { getStoredUserEmail } from '@modeler/app/provenance/user';
 import {
   assignLanes,
@@ -38,7 +38,6 @@ export function ProvenanceView() {
   const modeler = useModeler();
   const selection = useSelection(modeler);
   const { scope } = useViews();
-  const { openReplay } = useContext(ModeContext);
   const revision = useRevision(modeler);
 
   const [showReused, setShowReused] = useState(true);

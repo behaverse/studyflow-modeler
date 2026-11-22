@@ -1,6 +1,7 @@
 import type { Editor } from '@modeler/app/editor/port';
 import type { ExportModel } from '@modeler/app/export/model';
-import { SKILL_EXPORT_FORMATS, SKILL_OPENERS, type Opener } from '@modeler/skillModules';
+import type { Opener } from '@modeler/app/feature';
+import { SKILL_EXPORT_FORMATS, SKILL_OPENERS } from '@modeler/skillModules';
 import { DRAWIO_FORMATS } from '@modeler/features/drawio/drawio';
 import { LINKML_FORMATS } from '@modeler/features/linkml/linkml';
 import { t } from '@modeler/app/i18n';

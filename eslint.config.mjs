@@ -40,11 +40,19 @@ const FEATURE_NAMES = readdirSync(FEATURES, { withFileTypes: true }).filter((ent
 const CORE_IMPORTS_NO_FEATURE = 'The modeler\'s core (src/app/) imports no feature: it reads what the features give through the points it offers, and a feature imports the core.';
 const THROUGH_ITS_INDEX = 'A feature is reached only through its index.ts, which says what the rest may use of it.';
 const PAST_AN_INDEX = ['@modeler/features/*/**', '!@modeler/features/*/index', '!@modeler/features/*/index.ts'];
+// The list of features is the entry's to hand boot; the core reads from it only the type of the bus's commands.
+const FEATURE_LIST = { name: '@modeler/features/index.ts', allowTypeImports: true, message: CORE_IMPORTS_NO_FEATURE };
+// Nor does a feature or a skill read the lists the entry hands boot: what other features give, it reads through the core.
+const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/skillModules'].map((name) => ({
+  name,
+  message: 'The list of features and the skills\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.',
+}));
 // The files that still reach past that boundary, each until the part it reaches gives what it needs through its index
 // or through the core's points. The list only shrinks.
 const REACHING_PAST = [
   'packages/modeler/src/app/App.tsx',
   'packages/modeler/src/app/Dialogs.tsx',
+  'packages/modeler/src/app/bus.ts',
   'packages/modeler/src/app/commandPalette/CommandPalette.tsx',
   'packages/modeler/src/app/commands/table.ts',
   'packages/modeler/src/app/commands/useCommands.ts',
@@ -54,7 +62,10 @@ const REACHING_PAST = [
   'packages/modeler/src/app/views/ViewsDialog.tsx',
   'packages/modeler/src/features/contextPad/ContextPad.tsx',
   'packages/modeler/src/features/contextPad/actions.ts',
+  'packages/modeler/src/features/gallery/examples/entries.ts',
+  'packages/modeler/src/features/inspector/sections.tsx',
   'packages/modeler/src/features/provenance/Provenance.tsx',
+  'packages/modeler/src/features/reporting/Reporting.tsx',
   'skills/storyboard/modeler/Storyboard.tsx',
 ];
 
@@ -78,6 +89,11 @@ const MODULE_STATE = {
 const PAGE_STATE = {
   selector: MODULE_STATE.selector,
   message: 'A module holds no state: what belongs to the open study is a field of the editor (app/editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
+};
+// Boot keeps the features after every module has loaded, so a point is read when it is needed, never as a module loads.
+const CONTRIBUTIONS_AT_LOAD = {
+  selector: 'CallExpression[callee.name="contributions"]:not(:function CallExpression)',
+  message: 'contributions() is empty until boot has run: read a point inside the function or component that needs it.',
 };
 
 // A type the code names is named through its map (packages/core/src/constants.ts: `BPMN`, `BPMNDI`, `STUDYFLOW`, `PROV`),
@@ -186,7 +202,8 @@ export default [
     ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: [...MODELER_IMPORTS, { group: ['@modeler/features/**'], message: CORE_IMPORTS_NO_FEATURE }],
+        paths: [FEATURE_LIST],
+        patterns: [...MODELER_IMPORTS, { group: ['@modeler/features/**', '!@modeler/features/index.ts'], message: CORE_IMPORTS_NO_FEATURE }],
       }],
     },
   },
@@ -196,6 +213,7 @@ export default [
     ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', {
+        paths: THE_ENTRYS,
         patterns: [...MODELER_IMPORTS, { group: [...PAST_AN_INDEX, `!@modeler/features/${name}/**`], message: THROUGH_ITS_INDEX }],
       }],
     },
@@ -204,7 +222,7 @@ export default [
     files: ['skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
     ignores: REACHING_PAST,
     rules: {
-      'no-restricted-imports': ['error', { patterns: [...MODELER_IMPORTS, { group: PAST_AN_INDEX, message: THROUGH_ITS_INDEX }] }],
+      'no-restricted-imports': ['error', { paths: THE_ENTRYS, patterns: [...MODELER_IMPORTS, { group: PAST_AN_INDEX, message: THROUGH_ITS_INDEX }] }],
     },
   },
   {
@@ -342,19 +360,19 @@ export default [
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, ...NAMES] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, CONTRIBUTIONS_AT_LOAD, THEME_COLOUR, ...NAMES] },
   },
   // The modeler's words are its language file's; an export's own text (draw.io's, LinkML's) is the file's.
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}'],
     ignores: ['packages/modeler/src/features/drawio/drawio.ts', 'packages/modeler/src/features/linkml/linkml.ts', 'packages/modeler/src/features/provenance/records.ts', '**/styles.ts', 'packages/modeler/src/app/icons.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, TEXT_IN_CODE, ...NAMES] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, CONTRIBUTIONS_AT_LOAD, THEME_COLOUR, TEXT_IN_CODE, ...NAMES] },
   },
   // The provenance's lanes are a categorical palette of their own: each lane's class beside its hex, which the replay's
   // SVG token is drawn in.
   {
     files: ['packages/modeler/src/features/provenance/records.ts'],
-    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, ...NAMES] },
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, CONTRIBUTIONS_AT_LOAD, ...NAMES] },
   },
   {
     files: ['packages/cli/src/**/*.ts', 'packages/desktop/*.ts', 'packages/runtime-local/src/**/*.ts'],
