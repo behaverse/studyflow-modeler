@@ -6,7 +6,7 @@ import {
   TEXT_ANNOTATION_APPEND,
   type ContextPadAction,
   type ContextPadContext,
-} from '@modeler/contextPad/entries';
+} from '@modeler/features/contextPad/entries';
 
 /**
  * The entries the per-shape context pad offers, as a table. The pad's other half,

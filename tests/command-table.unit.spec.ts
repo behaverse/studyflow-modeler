@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { APP_MENU, commandById, commandForKey, type CommandContext } from '@modeler/commands/table';
+import { APP_MENU, commandById, commandForKey, type CommandContext } from '@modeler/app/commands/table';
 
 /** The state a key is pressed in; nothing a key resolution reaches is called. */
 function contextOf(state: Partial<CommandContext>): CommandContext {

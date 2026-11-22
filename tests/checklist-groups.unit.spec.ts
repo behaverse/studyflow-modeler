@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { collectChecklistGroups } from '@modeler/checklist/groups';
+import { collectChecklistGroups } from '@modeler/features/checklist/groups';
 import { loadYaml } from '../packages/canvas/tests/canvasHarness';
 
 /** A sub-process whose name cites the last run's state (docs/reference.qmd, "Placeholders"), carrying a checklist. */

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { CommandBus } from '@modeler/editor/bus';
+import { CommandBus } from '@modeler/app/editor/bus';
 
 test('a command is run by the one handler of its type, whose answer is the command\'s', async () => {
   const bus = new CommandBus();

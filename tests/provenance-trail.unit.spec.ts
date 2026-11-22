@@ -4,9 +4,9 @@ import { Study } from '@canvas/index.ts';
 import { xmlToStudy } from '@core/document';
 import type { StudyModel } from '@core/model/index';
 import { studyText } from '@core/model/yaml';
-import { FileLink, type LinkStore } from '@modeler/diagram/link';
-import type { Editor } from '@modeler/editor/port';
-import { readTrail, stampTrailForExport, trailTimestamp } from '@modeler/provenance/trail';
+import { FileLink, type LinkStore } from '@modeler/app/diagram/link';
+import type { Editor } from '@modeler/app/editor/port';
+import { readTrail, stampTrailForExport, trailTimestamp } from '@modeler/app/provenance/trail';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
 

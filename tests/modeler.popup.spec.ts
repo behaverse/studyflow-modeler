@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './e2e';
 
-import { ELEMENT_COLORS } from '@modeler/shape/colors';
+import { ELEMENT_COLORS } from '@modeler/app/shape/colors';
 
 import { addPaletteElement, gotoModeler, pressOnCanvas } from './utils';
 

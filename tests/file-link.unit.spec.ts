@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
-import type { ExportFormat } from '@modeler/diagram/formats';
-import { FileLink, type LinkStore, type StoredLink } from '@modeler/diagram/link';
+import type { ExportFormat } from '@modeler/app/diagram/formats';
+import { FileLink, type LinkStore, type StoredLink } from '@modeler/app/diagram/link';
 import { freshMetamodel } from './schemas';
 
 /**
- * The link between the open study and its file (`diagram/link.ts`), driven as saving and auto-save drive it. What the
+ * The link between the open study and its file (`app/diagram/link.ts`), driven as saving and auto-save drive it. What the
  * nav bar says of each state is `file-state.unit.spec.ts`'s, and a page loaded again with a browser's own handles
  * `modeler.save.spec.ts`'s.
  */

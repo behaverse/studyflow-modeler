@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { getAttributesByCategory, inlineFields } from '@modeler/inspector/categories';
+import { getAttributesByCategory, inlineFields } from '@modeler/features/inspector/categories';
 import { studyModel } from './schemas';
 
 test('a tab lists id and name as order 0: before an attribute of order 1', () => {

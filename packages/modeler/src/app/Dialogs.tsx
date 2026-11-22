@@ -1,12 +1,12 @@
 import { createContext, createElement, useCallback, useContext, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
-import { useDiagramPicker } from '@modeler/open/openFile';
-import { GalleryDialog } from '@modeler/gallery/Gallery';
-import { OpenDialog } from '@modeler/open/Open';
-import { SaveDialog } from '@modeler/export/Save';
+import { useDiagramPicker } from '@modeler/app/open/openFile';
+import { GalleryDialog } from '@modeler/features/gallery/Gallery';
+import { OpenDialog } from '@modeler/app/open/Open';
+import { SaveDialog } from '@modeler/app/export/Save';
 
 /** The app's dialogs, opened from the command palette, a key, or the nav bar's file card. The views have their own
- * (`views/ViewsDialog.tsx`), opened by `openView`. */
+ * (`app/views/ViewsDialog.tsx`), opened by `openView`. */
 export type DialogId = 'gallery' | 'open' | 'save';
 
 type DialogProps = { isOpen: boolean; onClose: () => void; scopeId?: string; onBrowse?: () => void };

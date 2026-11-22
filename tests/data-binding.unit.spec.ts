@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import { isElement, type Element } from '@core/model/index';
-import type { Editor } from '@modeler/editor/port';
-import { runUpdateDataBinding, runUpdateTransformation } from '@modeler/inspector/commands';
+import type { Editor } from '@modeler/app/editor/port';
+import { runUpdateDataBinding, runUpdateTransformation } from '@modeler/features/inspector/commands';
 import { freshMetamodel } from './schemas';
 
 /**

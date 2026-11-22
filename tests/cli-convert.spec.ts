@@ -5,7 +5,7 @@ import path from 'node:path';
 import { expect, test } from './e2e';
 
 import { extractStudyflowFromPng, extractStudyflowFromSvg, extractStudyflowFromTiff, pngSize, tiffResolution, tiffSize } from '@core/document';
-import { pixelsAcross, widthOnPaper } from '@modeler/export/printSize';
+import { pixelsAcross, widthOnPaper } from '@modeler/app/export/printSize';
 import { examplePath } from '@tests/utils';
 
 /** `studyflow convert --modeler` draws a new picture by driving the modeler, in any image format. */

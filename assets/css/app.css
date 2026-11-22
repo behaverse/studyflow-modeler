@@ -52,7 +52,7 @@
 }
 
 /*
- * The modeler's look follows macOS (`surface`, `button` and the rest in packages/modeler/src/ui/styles.ts, the typeface
+ * The modeler's look follows macOS (`surface`, `button` and the rest in packages/modeler/src/app/ui/styles.ts, the typeface
  * and sizes in assets/css/modeler.css): warm greys that do not glare, and one accent, a softened violet, where macOS
  * puts the system blue (focus rings, selection, menu highlights, the default button).
  *

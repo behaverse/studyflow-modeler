@@ -6,8 +6,8 @@
 import { parseStudy } from '@core/document';
 import { loadSchemas, SCHEMA_NAMES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
-import { getSettings } from '@modeler/settings/store';
-import type { Editor } from '@modeler/editor/port';
+import { getSettings } from '@modeler/app/settings/store';
+import type { Editor } from '@modeler/app/editor/port';
 
 /** The shipped schemas the Settings leave on: what the boot loads. */
 export function enabledSchemas(): string[] {

@@ -2,7 +2,7 @@ import { xmlToStudy } from '@core/document';
 import { StudyModel, type Element } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { readStudy } from '@core/model/yaml';
-import { buildExportModel, type ExportModel } from '@modeler/export/model';
+import { buildExportModel, type ExportModel } from '@modeler/app/export/model';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
 

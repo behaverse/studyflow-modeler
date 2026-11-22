@@ -4,12 +4,12 @@ import { Study } from '@canvas/index.ts';
 import { studyToXml, xmlToStudy } from '@core/document';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 import { studyText } from '@core/model/yaml';
-import { ICONS } from '@modeler/icons';
-import { runInvalidateProvenanceRecord } from '@modeler/provenance/commands';
+import { ICONS } from '@modeler/app/icons';
+import { runInvalidateProvenanceRecord } from '@modeler/features/provenance/commands';
 import {
   applyStatuses, assignLanes, collectProvenance, displayOrder, recordDetails, voids,
-} from '@modeler/provenance/records';
-import { appendTrailEntry } from '@modeler/provenance/trail';
+} from '@modeler/features/provenance/records';
+import { appendTrailEntry } from '@modeler/app/provenance/trail';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
 

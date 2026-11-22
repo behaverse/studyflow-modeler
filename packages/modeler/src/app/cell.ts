@@ -3,7 +3,7 @@
  * view under the canvas, the settings as read). `set` is the one way to change it, and tells every follower; a
  * component follows it with `useCell`.
  *
- * What belongs to the open study is not kept this way: that is a field of the editor (`editor/port.ts`).
+ * What belongs to the open study is not kept this way: that is a field of the editor (`app/editor/port.ts`).
  */
 import { useSyncExternalStore } from 'react';
 

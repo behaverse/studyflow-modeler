@@ -92,7 +92,7 @@ async function openStudyflow(page: any, origin: string, name: string, studyflow:
 
 /** Export the open diagram as `format` (its studyflow always embedded) and return the bytes. */
 async function exportImage(page: any, format: ImageFormat, print: PrintSize): Promise<Buffer> {
-  // Save As, found in the palette by its id (packages/modeler/src/commands/table.ts), whatever its label says.
+  // Save As, found in the palette by its id (packages/modeler/src/app/commands/table.ts), whatever its label says.
   await page.getByTestId('composer-prompt').click();
   await page.getByTestId('command-palette-search').fill('save-as');
   await page.locator('[data-command="save-as"]').click();

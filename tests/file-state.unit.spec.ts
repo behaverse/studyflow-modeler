@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import type { LinkSnapshot, LinkedFile, LinkState } from '@modeler/diagram/link';
-import { describeFile, type FileStateInput, type Place } from '@modeler/navbar/fileState';
+import type { LinkSnapshot, LinkedFile, LinkState } from '@modeler/app/diagram/link';
+import { describeFile, type FileStateInput, type Place } from '@modeler/app/navbar/fileState';
 
 /** A linked file in `state`; only its name and timestamp reach the nav bar. */
 const linked = (state: LinkState, message?: string): LinkSnapshot => ({

@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import * as yaml from 'js-yaml';
 
-import { exportToLinkML } from '@modeler/formats/linkml';
+import { exportToLinkML } from '@modeler/features/linkml/linkml';
 import { exampleExportModel, fakeExportModel, wrapperElement } from '@tests/exporterFixture';
 import { exampleNames } from '@tests/utils';
 

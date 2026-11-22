@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-import { compareExamples, galleryCategories, leadingExamples, UNCATEGORIZED } from '@modeler/examples/catalog';
+import { compareExamples, galleryCategories, leadingExamples, UNCATEGORIZED } from '@modeler/features/gallery/examples/catalog';
 import { documentationOf, type StudyModel } from '@core/model/index';
-import { exampleMetadata } from '@modeler/examples/metadata';
-import { drawPreview } from '@modeler/examples/preview';
+import { exampleMetadata } from '@modeler/features/gallery/examples/metadata';
+import { drawPreview } from '@modeler/features/gallery/examples/preview';
 import { installDocument } from '../packages/canvas/tests/canvasHarness';
 import { studyModel } from './schemas';
 import { exampleNames, exampleText, exampleXml } from './utils';

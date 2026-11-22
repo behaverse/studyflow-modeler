@@ -1,5 +1,5 @@
 import { createContext } from 'react';
-import type { Editor } from '@modeler/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 
 const noop = () => {};
 

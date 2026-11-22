@@ -1,6 +1,6 @@
 /** The behaverse skill's contribution to the modeler: its page of Settings (the account, and recording runs), and
  * "Save" to the Behaverse server. */
-import { ICONS } from '@modeler/icons';
+import { ICONS } from '@modeler/app/icons';
 import type { ModelerModule } from '@modeler/skillModules';
 import { AccountSection } from '@skills/behaverse/modeler/AccountSection';
 import { PublishPanel } from '@skills/behaverse/modeler/PublishPanel';

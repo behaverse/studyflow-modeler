@@ -2,7 +2,7 @@
  * A reporting guideline, as this skill models one: its name, and the documents it asks of a study that the diagram can
  * draw. A guideline is one module exporting one {@link Guideline}, listed in `guidelines.ts`; nothing else names it.
  */
-import type { Editor } from '@modeler/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 
 /** A document as drawn, or the sentence saying why this study has none. */
 export type Drawn = { svg: string } | { unavailable: string };

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
-import { describeChanges } from '@modeler/review/changes';
+import { describeChanges } from '@modeler/app/review/changes';
 
 import { studyModel } from './schemas';
 

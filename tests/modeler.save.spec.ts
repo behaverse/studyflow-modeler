@@ -285,7 +285,7 @@ test.describe('Saving back into the opened file', () => {
 test.describe('A linked file, once the page is loaded again', () => {
   /** The copy of the study this browser keeps. */
   const copy = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram);
-  /** The link the page keeps for its next load, as IndexedDB holds it (`diagram/handleStore.ts`): how it says the file stands. */
+  /** The link the page keeps for its next load, as IndexedDB holds it (`app/diagram/handleStore.ts`): how it says the file stands. */
   const keptLink = (page: Page) => page.evaluate(() => new Promise<{ dirty: boolean } | undefined>((resolve) => {
     const opening = indexedDB.open('studyflow-modeler');
     opening.onerror = () => resolve(undefined);

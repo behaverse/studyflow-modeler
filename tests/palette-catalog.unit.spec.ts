@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 import { type TypeEntry } from '@core/notation';
-import { KINDS, TEMPLATES, addEntries, byKind, isAddable, type AddEntry } from '@modeler/palette/catalog';
-import { matchesTerms, wordsOf } from '@modeler/popup/search';
+import { KINDS, TEMPLATES, addEntries, byKind, isAddable, type AddEntry } from '@modeler/features/palette/catalog';
+import { matchesTerms, wordsOf } from '@modeler/features/palette/popup/search';
 import { freshMetamodel } from '@tests/schemas';
 
 /** The shipped schemas' catalog, which the skills' half of the list reads. */

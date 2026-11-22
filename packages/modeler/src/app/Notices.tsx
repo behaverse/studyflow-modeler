@@ -1,7 +1,7 @@
 import { dismissNotice, useNotices, type NoticeKind } from '@modeler/app/noticeStore';
-import { radius, shadow, surface } from '@modeler/ui/styles';
-import { ICONS } from '@modeler/icons';
-import { t } from '@modeler/i18n';
+import { radius, shadow, surface } from '@modeler/app/ui/styles';
+import { ICONS } from '@modeler/app/icons';
+import { t } from '@modeler/app/i18n';
 
 /** A notice is a panel: plain for information, tinted for a warning or an error. */
 const KIND_STYLES: Record<NoticeKind, string> = {

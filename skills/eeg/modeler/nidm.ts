@@ -3,9 +3,9 @@
  * `prov:Entity`, each data operation a `prov:Activity` that `prov:used` its inputs and generated its outputs. Nothing
  * reads it back.
  */
-import type { ExportFormat } from '@modeler/diagram/formats';
+import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { toLocalName } from '@core/naming';
-import type { ExportedElement, ExportModel } from '@modeler/export/model';
+import type { ExportedElement, ExportModel } from '@modeler/app/export/model';
 
 const PREFIXES = `@prefix prov:  <http://www.w3.org/ns/prov#> .
 @prefix nidm:  <http://purl.org/nidash/nidm#> .

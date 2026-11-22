@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { xmlToStudy } from '@core/document';
 import type { Element, StudyModel } from '@core/model/index';
-import { getInferredDataNeighbors } from '@modeler/inspector/dataNeighbors';
-import { getPropertiesInScope, getStateProperties, isScopeContainer } from '@modeler/inspector/stateProperties';
+import { getInferredDataNeighbors } from '@modeler/features/inspector/dataNeighbors';
+import { getPropertiesInScope, getStateProperties, isScopeContainer } from '@modeler/features/inspector/stateProperties';
 import { freshMetamodel, studyModel } from './schemas';
 import { exampleNames as examples, exampleText, exampleXml } from './utils';
 

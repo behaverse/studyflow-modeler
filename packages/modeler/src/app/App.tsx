@@ -3,22 +3,22 @@ import { useCanvasView } from '@modeler/app/canvasView';
 import { Modeler } from '@modeler/app/Modeler';
 import { ModeContext, ModelerContext, SettingsViewContext, type AppMode } from '@modeler/app/contexts';
 import { DialogHost, DialogProvider } from '@modeler/app/Dialogs';
-import { NavBar } from '@modeler/navbar/NavBar';
-import { Composer } from '@modeler/composer/Composer';
-import { PaletteProvider } from '@modeler/commandPalette/PaletteProvider';
+import { NavBar } from '@modeler/app/navbar/NavBar';
+import { Composer } from '@modeler/app/composer/Composer';
+import { PaletteProvider } from '@modeler/app/commandPalette/PaletteProvider';
 import { Notices } from '@modeler/app/Notices';
-import { Panel as InspectorPanel } from '@modeler/inspector/Panel';
-import { Palette } from '@modeler/palette/Palette';
-import { PopupMenus } from '@modeler/popup/PopupMenus';
-import { ContextPad } from '@modeler/contextPad/ContextPad';
-import { SettingsView } from '@modeler/settings/SettingsView';
-import { useIsSimulating } from '@modeler/simulation/useIsSimulating';
-import { useInspectorShown } from '@modeler/inspector/visibility';
-import { ViewsDialog } from '@modeler/views/ViewsDialog';
-import { useReview } from '@modeler/editor/hooks';
+import { Panel as InspectorPanel } from '@modeler/features/inspector/Panel';
+import { Palette } from '@modeler/features/palette/Palette';
+import { PopupMenus } from '@modeler/features/palette/popup/PopupMenus';
+import { ContextPad } from '@modeler/features/contextPad/ContextPad';
+import { SettingsView } from '@modeler/app/settings/SettingsView';
+import { useIsSimulating } from '@modeler/app/simulation/useIsSimulating';
+import { useInspectorShown } from '@modeler/features/inspector/visibility';
+import { ViewsDialog } from '@modeler/app/views/ViewsDialog';
+import { useReview } from '@modeler/app/editor/hooks';
 import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
-import { attachReviewWatch } from '@modeler/review/watch';
-import type { Editor } from '@modeler/editor/port';
+import { attachReviewWatch } from '@modeler/app/review/watch';
+import type { Editor } from '@modeler/app/editor/port';
 
 /** The app around `editor`, the one `boot` made before the page rendered this. */
 export function App({ editor: modeler }: { editor: Editor }) {
@@ -30,7 +30,7 @@ export function App({ editor: modeler }: { editor: Editor }) {
   const shownView = useCanvasView();
   const canvasView = SKILL_CANVAS_VIEWS.find((view) => view.id === shownView);
   const isSimulating = useIsSimulating(modeler);
-  // A version written into the linked file elsewhere waits for the user over everything else (`review/`).
+  // A version written into the linked file elsewhere waits for the user over everything else (`app/review/`).
   const review = useReview(modeler);
   const mode: AppMode = review ? 'review' : isReplaying ? 'replay' : isSimulating ? 'simulation' : 'edit';
   const modeValue = useMemo(() => ({

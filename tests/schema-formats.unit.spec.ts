@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { parseSchemaBody, type SchemaColumn } from '@core/document';
-import { editedFormat, serialize } from '@modeler/inspector/schemaFormats';
+import { editedFormat, serialize } from '@modeler/features/inspector/schemaFormats';
 
 /** The schema editor writes a `studyflow:Schema` body back in the format it read, and core reads its columns from it. */
 

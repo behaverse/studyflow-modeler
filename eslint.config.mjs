@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import js from '@eslint/js'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
@@ -6,7 +7,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 // The enforced boundaries: core/ is framework-free and names no bpmn-js service; moddle is core/document's, which
 // reads and writes BPMN XML with it; the modeler and the browser runtime never import each other (what both need
 // lives in core/, their shared localStorage in @core/storage); the modeler reaches the canvas through its index
-// only; and the canvas's study/ needs no DOM.
+// only; the modeler's core (src/app/) imports none of its features, and a feature or a skill reaches a feature only
+// through that feature's index.ts; and the canvas's study/ needs no DOM.
 
 // What reaches moddle: the library itself, and core/document's modules but its surface (the barrel, the images, the
 // digest, the schema body, the outline geometry).
@@ -27,6 +29,35 @@ const NO_ARG_DATE = { selector: 'NewExpression[callee.name="Date"][arguments.len
 // Nor does the canvas: a study tells the time by the clock in its options, which is the machine's where none is given.
 const STUDYS_OWN = 'The canvas reads no clock and draws no number of its own: a study takes its clock from its options (`clock`), and core/engine/machine.ts names the machine\'s.';
 
+// What the modeler may not import, whichever part of it: the browser runtime, and the canvas past its index.
+const MODELER_IMPORTS = [
+  { group: ['@runner/*'], message: 'modeler/ may not import from runner/. Move shared code into packages/core/.' },
+  { group: ['@canvas/*', '!@canvas/index.ts'], message: 'The canvas\'s surface is packages/canvas/src/index.ts; export what the modeler needs there.' },
+];
+// The modeler's core is src/app/; each part the app can do without is a folder of src/features/.
+const FEATURES = 'packages/modeler/src/features';
+const FEATURE_NAMES = readdirSync(FEATURES, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+const CORE_IMPORTS_NO_FEATURE = 'The modeler\'s core (src/app/) imports no feature: it reads what the features give through the points it offers, and a feature imports the core.';
+const THROUGH_ITS_INDEX = 'A feature is reached only through its index.ts, which says what the rest may use of it.';
+const PAST_AN_INDEX = ['@modeler/features/*/**', '!@modeler/features/*/index', '!@modeler/features/*/index.ts'];
+// The files that still reach past that boundary, each until the part it reaches gives what it needs through its index
+// or through the core's points. The list only shrinks.
+const REACHING_PAST = [
+  'packages/modeler/src/app/App.tsx',
+  'packages/modeler/src/app/Dialogs.tsx',
+  'packages/modeler/src/app/commandPalette/CommandPalette.tsx',
+  'packages/modeler/src/app/commands/table.ts',
+  'packages/modeler/src/app/commands/useCommands.ts',
+  'packages/modeler/src/app/composer/Composer.tsx',
+  'packages/modeler/src/app/diagram/formats.ts',
+  'packages/modeler/src/app/navbar/NavBar.tsx',
+  'packages/modeler/src/app/views/ViewsDialog.tsx',
+  'packages/modeler/src/features/contextPad/ContextPad.tsx',
+  'packages/modeler/src/features/contextPad/actions.ts',
+  'packages/modeler/src/features/provenance/Provenance.tsx',
+  'skills/storyboard/modeler/Storyboard.tsx',
+];
+
 // Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what
 // the importer depends on. A stylesheet and a Prism language are what is left to import for their effect.
 const SIDE_EFFECT_IMPORT = {
@@ -46,7 +77,7 @@ const MODULE_STATE = {
 // The modeler has state the whole page shares (the notices, the settings, the open menu), which no object owns.
 const PAGE_STATE = {
   selector: MODULE_STATE.selector,
-  message: 'A module holds no state: what belongs to the open study is a field of the editor (editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
+  message: 'A module holds no state: what belongs to the open study is a field of the editor (app/editor/port.ts), and what the whole page shares is a `cell` (app/cell.ts).',
 };
 
 // A type the code names is named through its map (packages/core/src/constants.ts: `BPMN`, `BPMNDI`, `STUDYFLOW`, `PROV`),
@@ -146,13 +177,34 @@ export default [
   // Each app may import itself but not the other.
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-imports': ['error', { patterns: MODELER_IMPORTS }] },
+  },
+  // The modeler's core imports none of its features. These blocks replace the one above for their files, so they
+  // carry its patterns too.
+  {
+    files: ['packages/modeler/src/app/**/*.{ts,tsx}'],
+    ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', {
-        patterns: [
-          { group: ['@runner/*'], message: 'modeler/ may not import from runner/. Move shared code into packages/core/.' },
-          { group: ['@canvas/*', '!@canvas/index.ts'], message: 'The canvas\'s surface is packages/canvas/src/index.ts; export what the modeler needs there.' },
-        ],
+        patterns: [...MODELER_IMPORTS, { group: ['@modeler/features/**'], message: CORE_IMPORTS_NO_FEATURE }],
       }],
+    },
+  },
+  // A feature reaches another only through that feature's index.ts, and a skill's modeler code reaches one so too.
+  ...FEATURE_NAMES.map((name) => ({
+    files: [`${FEATURES}/${name}/**/*.{ts,tsx}`],
+    ignores: REACHING_PAST,
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [...MODELER_IMPORTS, { group: [...PAST_AN_INDEX, `!@modeler/features/${name}/**`], message: THROUGH_ITS_INDEX }],
+      }],
+    },
+  })),
+  {
+    files: ['skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    ignores: REACHING_PAST,
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [...MODELER_IMPORTS, { group: PAST_AN_INDEX, message: THROUGH_ITS_INDEX }] }],
     },
   },
   {
@@ -292,16 +344,16 @@ export default [
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, ...NAMES] },
   },
-  // The modeler's words are its language file's; an export's own text (formats/) is the file's.
+  // The modeler's words are its language file's; an export's own text (draw.io's, LinkML's) is the file's.
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}'],
-    ignores: ['packages/modeler/src/formats/**', 'packages/modeler/src/provenance/records.ts', '**/styles.ts', 'packages/modeler/src/icons.ts'],
+    ignores: ['packages/modeler/src/features/drawio/drawio.ts', 'packages/modeler/src/features/linkml/linkml.ts', 'packages/modeler/src/features/provenance/records.ts', '**/styles.ts', 'packages/modeler/src/app/icons.ts'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, TEXT_IN_CODE, ...NAMES] },
   },
   // The provenance's lanes are a categorical palette of their own: each lane's class beside its hex, which the replay's
   // SVG token is drawn in.
   {
-    files: ['packages/modeler/src/provenance/records.ts'],
+    files: ['packages/modeler/src/features/provenance/records.ts'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, ...NAMES] },
   },
   {

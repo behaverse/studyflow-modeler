@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { JSDOM } from 'jsdom';
 
-import { padSvg } from '@modeler/export/svgEmbedding';
+import { padSvg } from '@modeler/app/export/svgEmbedding';
 
 /** A tight bounding box clips stroke halves, arrowheads and overhanging labels, so an exported figure is padded. */
 

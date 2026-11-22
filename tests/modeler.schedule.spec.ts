@@ -3,7 +3,7 @@ import { expect, test } from './e2e';
 import { examplePath, gotoModeler, studyName } from './utils';
 import { runAppCommand } from './appCommands';
 
-/** The Schedule view on a scheduled study: what it draws is laid out by schedule/rows.ts (tests/schedule-rows.unit.spec.ts). */
+/** The Schedule view on a scheduled study: what it draws is laid out by app/schedule/rows.ts (tests/schedule-rows.unit.spec.ts). */
 
 test('the Schedule view draws a scheduled study as a row per step and group under one axis, joins a step to what it waits on, and a group folds its rows away and back', async ({ page }) => {
   await gotoModeler(page);

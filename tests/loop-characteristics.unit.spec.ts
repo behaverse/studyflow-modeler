@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import type { Element } from '@core/model/index';
-import { runUpdateLoopCharacteristics } from '@modeler/inspector/commands';
-import { loopKindOf } from '@modeler/inspector/loopCharacteristics';
-import type { Editor } from '@modeler/editor/port';
+import { runUpdateLoopCharacteristics } from '@modeler/features/inspector/commands';
+import { loopKindOf } from '@modeler/features/inspector/loopCharacteristics';
+import type { Editor } from '@modeler/app/editor/port';
 import { freshMetamodel } from './schemas';
 
 /** `UpdateLoopCharacteristics` writes every `loopCharacteristics` change through the study, one commit each. */

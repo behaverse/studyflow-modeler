@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { ModelerContext } from '@modeler/app/contexts';
-import type { Editor } from '@modeler/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 
 /** The editor. The app is rendered with one, so under `App` it is always there. */
 export function useModeler(): Editor {

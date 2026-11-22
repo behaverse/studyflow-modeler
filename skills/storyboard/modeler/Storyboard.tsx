@@ -9,13 +9,13 @@
 import { Fragment, useMemo, type MouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
-import { useMetamodel, useRevision, useSelection } from '@modeler/editor/hooks';
+import { useMetamodel, useRevision, useSelection } from '@modeler/app/editor/hooks';
 import { executeCommand } from '@modeler/commandBus';
-import { InlineInspector } from '@modeler/inspector/InlineInspector';
-import { ICONS } from '@modeler/icons';
-import { useInspectorWidth } from '@modeler/inspector/visibility';
-import { addEntries } from '@modeler/palette/catalog';
-import { unscheduledSteps } from '@modeler/schedule/rows';
+import { InlineInspector } from '@modeler/features/inspector/InlineInspector';
+import { ICONS } from '@modeler/app/icons';
+import { useInspectorWidth } from '@modeler/features/inspector/visibility';
+import { addEntries } from '@modeler/features/palette/catalog';
+import { unscheduledSteps } from '@modeler/app/schedule/rows';
 import { sessionOf, spokenLength, spokenMinutes, type SessionStep } from '@skills/storyboard/modeler/session';
 import { storyboard as s } from '@skills/storyboard/modeler/styles';
 

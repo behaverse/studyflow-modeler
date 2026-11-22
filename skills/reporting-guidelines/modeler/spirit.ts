@@ -13,7 +13,7 @@
 import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
-import { collectScheduleRows, tickLabel, type Row } from '@modeler/schedule/rows';
+import { collectScheduleRows, tickLabel, type Row } from '@modeler/app/schedule/rows';
 import type { Guideline } from '@skills/reporting-guidelines/modeler/guideline';
 import { hasTag, laneOf, nameOf, participantFlowOf, topLevelIn, type ParticipantFlow } from '@skills/reporting-guidelines/modeler/participantFlow';
 import { INK, escapeXml, num, svgDocument, withoutCount, wrap } from '@skills/reporting-guidelines/modeler/svg';

@@ -2,7 +2,7 @@ import { expect, test } from './e2e';
 
 import { extractStudyflowFromPng, pngSize } from '@core/document/png';
 import { extractStudyflowFromTiff, isTiff, tiffResolution, tiffSize } from '@core/document/tiff';
-import { pixelsAcross, widthOnPaper } from '@modeler/export/printSize';
+import { pixelsAcross, widthOnPaper } from '@modeler/app/export/printSize';
 
 import { gotoModeler, readDownload, readDownloadText } from './utils';
 import { runAppCommand } from './appCommands';

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 
 import { useModeler } from '@modeler/app/useModeler';
-import { ICONS } from '@modeler/icons';
-import { surface } from '@modeler/ui/styles';
-import { t } from '@modeler/i18n';
+import { ICONS } from '@modeler/app/icons';
+import { surface } from '@modeler/app/ui/styles';
+import { t } from '@modeler/app/i18n';
 
 const s = {
   root: 'relative flex flex-1 h-full',

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import type { Editor } from '@modeler/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 import { publishStudy } from '@skills/behaverse/modeler/publish';
 
 test('publishing posts the study under its name, encoded as one path segment, and hands back the preview link', async () => {

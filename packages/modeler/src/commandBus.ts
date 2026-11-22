@@ -1,20 +1,21 @@
-import * as app from '@modeler/app/commands';
-import * as diagram from '@modeler/diagram/commands';
-import * as saveDiagram from '@modeler/diagram/save';
-import * as exportDiagram from '@modeler/export/commands';
-import * as inspector from '@modeler/inspector/commands';
-import * as layout from '@modeler/layout/commands';
-import * as palette from '@modeler/palette/commands';
-import * as popup from '@modeler/popup/commands';
-import * as provenance from '@modeler/provenance/commands';
-import * as review from '@modeler/review/commands';
-import * as shape from '@modeler/shape/commands';
-import * as simulation from '@modeler/simulation/commands';
-import type { Editor } from '@modeler/editor/port';
+import * as add from '@modeler/app/shape/add';
+import * as diagram from '@modeler/app/diagram/commands';
+import * as saveDiagram from '@modeler/app/diagram/save';
+import * as exportDiagram from '@modeler/app/export/commands';
+import * as inspector from '@modeler/features/inspector/commands';
+import * as layout from '@modeler/features/layout/commands';
+import * as palette from '@modeler/features/palette/commands';
+import * as popup from '@modeler/features/palette/popup/commands';
+import * as provenance from '@modeler/features/provenance/commands';
+import * as review from '@modeler/app/review/commands';
+import * as run from '@modeler/features/run/commands';
+import * as shape from '@modeler/app/shape/commands';
+import * as simulation from '@modeler/features/simulation/commands';
+import type { Editor } from '@modeler/app/editor/port';
 
 /* A command joins the bus by being listed here; command type `X` dispatches to `runX`. */
 const FEATURES = [
-  app, diagram, exportDiagram, inspector, layout, palette, popup, provenance, review, saveDiagram, shape, simulation,
+  add, diagram, exportDiagram, inspector, layout, palette, popup, provenance, review, run, saveDiagram, shape, simulation,
 ] as const;
 
 type UnionToIntersection<U> =
@@ -38,7 +39,7 @@ export async function executeCommand<C extends ControllerCommand>(modeler: Edito
 /**
  * Makes every `runX` the handler of the commands of type `X`, so `commands.send({ type: 'X' })` runs it. The canvas
  * cannot import `@modeler/*`, so it reaches an app command this way: the editor sends `OpenAppendMenu`, `OpenAddMenu`
- * and `OpenInsertMenu` for it (`editor/mount.ts`).
+ * and `OpenInsertMenu` for it (`app/editor/mount.ts`).
  *
  * Called once at boot (`app/boot.ts`). The editor's `destroy()` clears the bus, and these handlers with it.
  */

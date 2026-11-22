@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { faceOf, type Face, type FaceInput } from '@modeler/composer/face';
+import { faceOf, type Face, type FaceInput } from '@modeler/app/composer/face';
 
 /** Each row: the app's state, then the composer's face; the first rule that applies wins. */
 const ROWS: [situation: string, input: FaceInput, face: Face][] = [

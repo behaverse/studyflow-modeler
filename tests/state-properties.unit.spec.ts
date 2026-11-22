@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import type { Element } from '@core/model/index';
-import { runSetDataStore, runUpdateDataStores, runUpdateStateProperties } from '@modeler/inspector/commands';
-import { getDataStores, getPropertiesInScope, itemTypeOptions } from '@modeler/inspector/stateProperties';
-import type { Editor } from '@modeler/editor/port';
+import { runSetDataStore, runUpdateDataStores, runUpdateStateProperties } from '@modeler/features/inspector/commands';
+import { getDataStores, getPropertiesInScope, itemTypeOptions } from '@modeler/features/inspector/stateProperties';
+import type { Editor } from '@modeler/app/editor/port';
 import { freshMetamodel, studyModel } from './schemas';
 
 /** State as BPMN's own declared variables. */

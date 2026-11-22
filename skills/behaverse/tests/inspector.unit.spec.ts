@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { getAttributesByCategory } from '@modeler/inspector/categories';
+import { getAttributesByCategory } from '@modeler/features/inspector/categories';
 import { studyModel } from '@tests/schemas';
 
 test('the inspector files a task\'s build under Execution, as Build, after its instrument and timeline', () => {

@@ -3,11 +3,11 @@ import type { TypeCatalog } from '@core/notation';
 import { SKILLS, schemasOfSkill } from '@core/notation/loader';
 import type { SkillManifest } from '@core/notation/skill';
 import type { Metamodel } from '@core/model/metamodel';
-import type { ExportFormat } from '@modeler/diagram/formats';
-import type { Editor } from '@modeler/editor/port';
-import type { SaveDestination } from '@modeler/export/destinations';
-import type { InspectorSection } from '@modeler/inspector/sections';
-import type { SettingsSection } from '@modeler/settings/sections';
+import type { ExportFormat } from '@modeler/app/diagram/formats';
+import type { Editor } from '@modeler/app/editor/port';
+import type { SaveDestination } from '@modeler/app/export/destinations';
+import type { InspectorSection } from '@modeler/features/inspector/sections';
+import type { SettingsSection } from '@modeler/app/settings/sections';
 
 /** The context "Open" passes to a skill that converts a foreign file. */
 export type OpenContext = {

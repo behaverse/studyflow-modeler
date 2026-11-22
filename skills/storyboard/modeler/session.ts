@@ -7,7 +7,7 @@
 import { BPMN } from '@core/constants';
 import { graphOf, type GraphNode } from '@core/checks/graph';
 import { documentationOf, idOf, isElement, type Element, type StudyModel } from '@core/model/index';
-import { durationOf, parseDurationMin } from '@modeler/schedule/rows';
+import { durationOf, parseDurationMin } from '@modeler/app/schedule/rows';
 
 export type SessionStep = {
   id: string;

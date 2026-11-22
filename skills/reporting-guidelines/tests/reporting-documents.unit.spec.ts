@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { collectScheduleRows } from '@modeler/schedule/rows';
+import { collectScheduleRows } from '@modeler/app/schedule/rows';
 import reporting from '@skills/reporting-guidelines/modeler';
 import { consortFlow } from '@skills/reporting-guidelines/modeler/consort';
 import { participantFlowOf } from '@skills/reporting-guidelines/modeler/participantFlow';

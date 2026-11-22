@@ -1,0 +1,94 @@
+/**
+ * `mountEditor`: put a canvas on a study in a container and hand back the {@link Editor}.
+ * Everything schema-, document- or app-shaped is assembled here and injected: the icon
+ * resolver and the simulator.
+ */
+
+import { Canvas, renderSvg } from '@canvas/index.ts';
+import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
+import { FileLink, type LinkStore } from '@modeler/app/diagram/link';
+import { resolveIcon } from '@modeler/app/draw/icons';
+import { CommandBus } from '@modeler/app/editor/bus';
+import TokenSimulator from '@modeler/app/simulation/TokenSimulator';
+import { getSettings, subscribeSettings } from '@modeler/app/settings/store';
+import type { Editor, EditorSimulation } from '@modeler/app/editor/port';
+import { ReviewState } from '@modeler/app/review/store';
+
+export type MountEditorOptions = {
+  container: HTMLElement;
+  /** The study the editor opens on. */
+  study: Study;
+  /** Where the editor's link to a file is kept across loads of the page. */
+  linkStore: LinkStore;
+};
+
+/** Room left between the diagram and the app's chrome, in CSS pixels. */
+const CHROME_GAP = 8;
+
+/**
+ * How far the app's floating chrome reaches into the canvas from each edge, measured now: every element marked
+ * `data-covers="<edge>"` (the palette, the nav bar, the inspector), while it shows.
+ */
+function coveredEdges(container: HTMLElement): Insets {
+  const view = container.getBoundingClientRect();
+  const insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  for (const element of container.ownerDocument.querySelectorAll<HTMLElement>('[data-covers]')) {
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    const reach = { top: box.bottom - view.top, right: view.right - box.left, bottom: view.bottom - box.top, left: box.right - view.left };
+    const edge = element.dataset.covers as keyof typeof reach;
+    if (edge in reach) insets[edge] = Math.max(insets[edge], reach[edge] + CHROME_GAP);
+  }
+  return insets;
+}
+
+export function mountEditor(options: MountEditorOptions): Editor {
+  const { study } = options;
+  // The app's drawing options, for the canvas and for a picture of it.
+  const drawing: CanvasOptions = { iconResolver: (key, element) => resolveIcon(study.model.metamodel.catalog, key, element) };
+  const canvas = new Canvas(options.container, study, { ...drawing, insets: () => coveredEdges(options.container) });
+
+  const link = new FileLink(study, options.linkStore);
+
+  // The app's commands. The canvas cannot import the app, so what it asks of it (a menu to open) it asks as an
+  // event, sent on as a command.
+  const commands = new CommandBus();
+  const stopHearingCanvas = [
+    canvas.on('appendMenu', (ids) => void commands.send({ type: 'OpenAppendMenu', ids }).catch(() => undefined)),
+    canvas.on('addMenu', (at) => void commands.send({ type: 'OpenAddMenu', at }).catch(() => undefined)),
+    canvas.on('insertMenu', ({ edge, at }) => void commands.send({ type: 'OpenInsertMenu', edge, at }).catch(() => undefined)),
+  ];
+
+  const simulator = new TokenSimulator({ study, canvas });
+  const simulation: EditorSimulation = {
+    toggle: () => simulator.toggle(),
+    isActive: () => simulator.isActive(),
+    pause: () => simulator.pause(),
+    resume: () => simulator.resume(),
+    step: () => simulator.step(),
+    isPaused: () => simulator.isPaused(),
+    subscribe: (listener) => simulator.subscribe(listener),
+  };
+
+  const applySettings = (): void => canvas.setSnapToGrid(getSettings().snapToGrid);
+  applySettings();
+  const unsubscribeSettings = subscribeSettings(applySettings);
+
+  return {
+    toSvg: (svg) => renderSvg(study, { ...drawing, document: options.container.ownerDocument, scope: canvas.scope, ...svg }),
+    study,
+    canvas,
+    link,
+    review: new ReviewState(),
+    commands,
+    simulation,
+    destroy: () => {
+      simulator.dispose();
+      link.dispose();
+      unsubscribeSettings();
+      for (const stop of stopHearingCanvas) stop();
+      canvas.destroy();
+      commands.clear();
+    },
+  };
+}

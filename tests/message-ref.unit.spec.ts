@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import * as yaml from 'js-yaml';
 
 import { Study } from '@canvas/index.ts';
-import type { Editor } from '@modeler/editor/port';
-import { runUpdateMessage } from '@modeler/inspector/commands';
-import { messageStructureOf } from '@modeler/inspector/stateProperties';
+import type { Editor } from '@modeler/app/editor/port';
+import { runUpdateMessage } from '@modeler/features/inspector/commands';
+import { messageStructureOf } from '@modeler/features/inspector/stateProperties';
 import { freshMetamodel } from './schemas';
 
 /** A message flow's Message field: `messageRef` -> `bpmn:Message` -> `itemRef` -> `bpmn:ItemDefinition.structureRef`. */

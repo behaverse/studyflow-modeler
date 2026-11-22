@@ -1,4 +1,4 @@
-import { material } from '@modeler/ui/styles';
+import { material } from '@modeler/app/ui/styles';
 
 export const storyboard = {
   /** Over the canvas, which it stands in for, between the top row and the composer; clear of the inspector (inline). */

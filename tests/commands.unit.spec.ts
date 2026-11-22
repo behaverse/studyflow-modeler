@@ -20,7 +20,7 @@ const sources = walk(SRC).map((path) => ({ path, text: readFileSync(path, 'utf8'
 const exportsHandlers = (text: string) => /^export (?:async )?function run[A-Z]/m.test(text);
 
 // A module joins the bus by being listed in `FEATURES`. `commandBus.ts` cannot be imported
-// here (`diagram/commands.ts` carries a `?raw` import), so its list is read as text.
+// here (`app/diagram/commands.ts` carries a `?raw` import), so its list is read as text.
 const bus = readFileSync(join(MODELER, 'commandBus.ts'), 'utf8');
 const imported = new Map(
   [...bus.matchAll(/^import \* as (\w+) from '@modeler\/([\w/]+)';$/gm)].map((m) => [m[1], join(MODELER, `${m[2]}.ts`)]),

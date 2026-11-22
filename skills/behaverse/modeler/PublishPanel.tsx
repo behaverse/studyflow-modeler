@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Button, Description, Field, Input, Label } from '@headlessui/react';
 import { useModeler } from '@modeler/app/useModeler';
-import { saveDialog as s } from '@modeler/export/styles';
-import { ICONS } from '@modeler/icons';
-import { dialog as d } from '@modeler/ui/styles';
+import { saveDialog as s } from '@modeler/app/export/styles';
+import { ICONS } from '@modeler/app/icons';
+import { dialog as d } from '@modeler/app/ui/styles';
 import { API_DOCS, getApiKey } from '@skills/behaverse/account';
 import { publishStudy } from '@skills/behaverse/modeler/publish';
 

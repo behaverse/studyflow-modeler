@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { exportToDrawio } from '@modeler/formats/drawio';
+import { exportToDrawio } from '@modeler/features/drawio/drawio';
 
 /** The BPMN -> draw.io mapping, over hand-built records and the elements behind them. */
 

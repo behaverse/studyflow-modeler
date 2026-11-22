@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { studyToXml } from '@core/document';
 import { StudyModel, type Element } from '@core/model/index';
-import { getAttributesByCategory } from '@modeler/inspector/categories';
+import { getAttributesByCategory } from '@modeler/features/inspector/categories';
 import { freshMetamodel, studyModel } from './schemas';
 
 /** The executable surface across the task family. */

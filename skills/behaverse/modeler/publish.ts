@@ -1,4 +1,4 @@
-import type { Editor } from '@modeler/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 import { API_BASE } from '@skills/behaverse/account';
 
 /** The study, as BPMN XML, posted to the Behaverse server under `studyName`: the link to its preview. */
