@@ -6,7 +6,7 @@ import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useRevision } from '@modeler/editor/hooks';
 import { useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
-import { HelpTooltip } from '@modeler/inspector/widgets';
+import { HelpTooltip, Reference } from '@modeler/inspector/widgets';
 import { getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/inspector/dataNeighbors';
 import { getPropertiesInScope } from '@modeler/inspector/stateProperties';
 import { field as s } from '@modeler/inspector/styles';
@@ -49,33 +49,29 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   };
 
   const row = (direction: Direction, neighbor: DataNeighbor) => {
+    // The name a binding binds is fixed: the reference it is, one click from where it is shown.
+    const reference = (
+      <Reference
+        name={neighbor.name}
+        id={neighbor.at}
+        title={neighbor.outerScope
+          ? t('Go to {name} in {scope}', { name: neighbor.name, scope: neighbor.outerScope })
+          : t('Go to {name}', { name: neighbor.name })}
+      />
+    );
     if (!neighbor.declared || !neighbor.associationId) {
-      const label = !neighbor.binding
-        ? neighbor.name
-        : direction === 'output'
-          ? `${neighbor.name} = ${neighbor.binding}`
-          : `${neighbor.binding} = ${neighbor.name}`;
+      const bound = neighbor.binding && <span className={s.dataFlowText}>{direction === 'output' ? `= ${neighbor.binding}` : `${neighbor.binding} =`}</span>;
       return (
-        <div key={`${direction}-${neighbor.name}`} className={s.dataFlowScoped}>
-          <div className={s.dataFlowRow}>
-            <span className={s.dataFlowValue} title={`${label} (${neighbor.kind})`}>{label}</span>
-          </div>
-          {neighbor.outerScope && (
-            <span
-              className={s.dataFlowScope}
-              title={t('Declared in {outerScope}, which is drawn on its own canvas.', { outerScope: neighbor.outerScope })}
-            >
-              {t('in {scope}', { scope: neighbor.outerScope })}
-            </span>
-          )}
+        <div key={`${direction}-${neighbor.name}`} className={s.dataFlowRow}>
+          <span className={s.dataFlowValue} title={neighbor.kind}>
+            {direction === 'output' ? <>{reference}{bound}</> : <>{bound}{reference}</>}
+          </span>
         </div>
       );
     }
 
     const associationId = neighbor.associationId;
-    const name = (
-      <span className={s.dataFlowFixed} title={`${neighbor.name} (${neighbor.kind})`}>{neighbor.name}</span>
-    );
+    const name = <span className={s.bindReference}>{reference}</span>;
     const equals = (
       <span className={s.dataFlowEquals} aria-hidden="true">=</span>
     );
@@ -96,7 +92,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
       />
     );
     return (
-      <div key={associationId} className={s.listRow}>
+      <div key={associationId} className={s.bindRow}>
         {direction === 'output' ? <>{name}{equals}{binding}</> : <>{binding}{equals}{name}</>}
         <button
           type="button"
@@ -114,13 +110,14 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
     const available = unbound(direction);
     return (
       <div className={s.field}>
-        <div className={s.label}>
-          {label}
+        <div className={s.wideLabel}>
+          <HelpTooltip
+            name={`bpmn:Data${direction === 'input' ? 'Input' : 'Output'}Association`}
+            description={description}
+          >
+            {label}
+          </HelpTooltip>
           <span className={s.labelActions}>
-            <HelpTooltip
-              name={`bpmn:Data${direction === 'input' ? 'Input' : 'Output'}Association`}
-              description={description}
-            />
             {available.length > 0 && (
               <Listbox
                 value=""
@@ -154,7 +151,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   };
 
   return (
-    <div data-testid={`data-flow-${direction}s`}>
+    <div data-testid={`data-flow-${direction}s`} className={s.section}>
       {direction === 'input'
         ? group('Inputs', INPUT_DESCRIPTION)
         : group('Outputs', OUTPUT_DESCRIPTION)}

@@ -1,5 +1,7 @@
 import { BPMN, STUDYFLOW } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
+import { listParticipants } from '@core/model/choreography';
+import { wiredPropertiesIn } from '@core/model/parameters';
 
 export type StateProperty = {
   id: string;
@@ -129,4 +131,31 @@ export function getDataStores(model: StudyModel): StateProperty[] {
 export function storeOf(model: StudyModel, reference: Element): Element | undefined {
   const store = model.get(idOf(reference.dataStoreRef) ?? undefined);
   return store && model.host(store) === BPMN.DataStore ? store : undefined;
+}
+
+/** The element that shows `node` on the canvas: itself, or for a process the pool that stands for it, if one does. */
+export function shownBy(model: StudyModel, node: Element): Element {
+  if (!model.isA(node, BPMN.Process)) return node;
+  return listParticipants(model).find((pool) => idOf(pool.processRef) === String(node.id)) ?? node;
+}
+
+/** Where a name a formula reads is shown: the id a link to it goes to, and that element's name. */
+export type NameShown = { id: string; label: string };
+
+/**
+ * What each name a formula on `element` may read stands for, by the element that shows it: a property, by the scope
+ * that declares it (a process by the pool that stands for it), and a value the Parameters wired into a sub-process
+ * set, by those Parameters. An inner scope's name shadows an outer one's.
+ */
+export function namesInScope(model: StudyModel, element: Element): Map<string, NameShown> {
+  const names = new Map<string, NameShown>();
+  const labelOf = (node: Element) => (typeof node.name === 'string' && node.name) || String(node.id);
+  const add = (name: string, shown: Element) => {
+    if (name && !names.has(name)) names.set(name, { id: String(shown.id), label: labelOf(shown) });
+  };
+  for (let node: Element | undefined = scopeOf(model, element); node; node = model.parentOf(node)) {
+    if (supportsStateProperties(model, node)) for (const property of getStateProperties(model, node)) add(property.name, shownBy(model, node));
+    if (isScopeContainer(model, node)) for (const { name, source } of wiredPropertiesIn(model, node)) add(name, source);
+  }
+  return names;
 }

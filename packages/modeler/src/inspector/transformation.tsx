@@ -28,7 +28,7 @@ export function WireTransformationSection({ element }: { element: any }) {
   return (
     <Field className={fld.field}>
       <Label className={fld.label}>
-        {t('Transformation')}<HelpTooltip name="transformation" description={TRANSFORMATION_DESCRIPTION} />
+        <HelpTooltip name="transformation" description={TRANSFORMATION_DESCRIPTION}>{t('Transformation')}</HelpTooltip>
       </Label>
       <ExpressionRow
         name="bpmn:transformation"

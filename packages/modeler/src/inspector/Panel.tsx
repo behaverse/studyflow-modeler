@@ -13,12 +13,11 @@ import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/editor/port';
 import { t } from '@modeler/i18n';
 
-/** What a review says of the inspected element: what the version on disk did to it, and that it reads only. */
-function reviewNote(change: ReviewChange | undefined): string {
-  const then = 'Read-only until you accept or discard it.';
-  if (change?.kind === 'added') return `New in the version on disk. ${then}`;
-  if (change?.kind === 'changed' && change.what.length > 0) return `Changed on disk: ${change.what.join(', ')}. ${then}`;
-  return 'Read-only while you review the version on disk.';
+/** What a review says of the inspected element: what the version on disk did to it, if anything. Its fields read only, and look it. */
+function reviewNote(change: ReviewChange | undefined): string | undefined {
+  if (change?.kind === 'added') return t('New in the version on disk.');
+  if (change?.kind === 'changed' && change.what.length > 0) return t('Changed on disk: {what}.', { what: change.what.join(', ') });
+  return undefined;
 }
 
 /**
@@ -40,8 +39,8 @@ function Header({ element, model, selected, review }: {
         {selected === 1 && <span className={s.selectedDot} title={t('Selected on the canvas')} />}
         <span className={s.headerName}>{name}</span>
       </h1>
-      <h2 className={s.headerSubtitle}>{getTypeName(model, element)}</h2>
-      {review && <p className={s.headerReview} data-testid="inspector-review">{reviewNote(review.change)}</p>}
+      <h2 className={`${s.headerSubtitle} ${selected === 1 ? s.headerSubtitleUnderName : ''}`}>{getTypeName(model, element)}</h2>
+      {review && reviewNote(review.change) && <p className={s.headerReview} data-testid="inspector-review">{reviewNote(review.change)}</p>}
     </>
   );
 }

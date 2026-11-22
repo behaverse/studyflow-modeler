@@ -21,8 +21,7 @@ export function MessageSection({ element }: { element: any }) {
   return (
     <div className={s.field} data-testid="message-section">
       <div className={s.label}>
-        {attributeLabel('messageRef')}
-        <HelpTooltip name="messageRef" description={MESSAGE_DESCRIPTION} />
+        <HelpTooltip name="messageRef" description={MESSAGE_DESCRIPTION}>{attributeLabel('messageRef')}</HelpTooltip>
       </div>
       <PlainEnumSelect
         name="messageRef"

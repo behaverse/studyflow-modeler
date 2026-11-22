@@ -82,10 +82,18 @@ export type GoToElementCommand = {
   id: string;
 };
 
-/** Show the element `id`: the plane that draws it, with it selected and brought to the middle of the view. */
+/**
+ * Show the element `id`: the plane that draws it, with it selected and brought to the middle of the view. The root is
+ * shown as the whole study with nothing selected, which the inspector shows it for.
+ */
 export function runGoToElement(modeler: Editor, command: GoToElementCommand): void {
   const record = modeler.study.get(command.id);
-  if (!record || record.kind === 'root' || record.kind === 'label') return;
+  if (record?.kind === 'root') {
+    modeler.canvas.setScope(undefined);
+    modeler.canvas.select(null);
+    return;
+  }
+  if (!record || record.kind === 'label') return;
   modeler.canvas.setScope(record.plane);
   modeler.canvas.select([record.id]);
   modeler.canvas.reveal(record.id);

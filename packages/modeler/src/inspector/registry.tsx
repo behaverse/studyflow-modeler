@@ -3,11 +3,10 @@ import type { ChangeEvent, ComponentType } from 'react';
 import { Checkbox, Label, Textarea } from '@headlessui/react';
 import { WIDGET_NAMES, type AttributeSpec, type WidgetName } from '@core/notation';
 import { attributeLabel } from '@modeler/i18n';
-import { ICONS } from '@modeler/icons';
 import { executeCommand } from '@modeler/commandBus';
 import { ArrayInput, ChecklistInput, EnumInput, EnumListInput, ExpressionInput } from '@modeler/inspector/inputs';
 import { CodeEditor, SchemaEditor } from '@modeler/inspector/editors';
-import { CheckIcon, HelpTooltip } from '@modeler/inspector/widgets';
+import { CheckIcon, GoTo, HelpTooltip } from '@modeler/inspector/widgets';
 import { WrapInput } from '@modeler/inspector/WrapInput';
 import { useAttributeState, useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
 import { readAttribute } from '@core/model/index';
@@ -42,12 +41,11 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
 
   return (
     <>
-      <Label className={s.label}>
-        <span>
+      <Label className={isMarkdown ? s.wideLabel : s.label}>
+        <HelpTooltip name={name} description={attrDef?.description}>
           {attributeLabel(attrDef)}
           {attrDef.meta?.unit && <span className={s.unit}>{attrDef.meta.unit}</span>}
-        </span>
-        <HelpTooltip name={name} description={attrDef?.description} />
+        </HelpTooltip>
       </Label>
       {isMarkdown ? (
         <Textarea name={name} onChange={handleChange} onBlur={flush} value={value} rows={4} className={s.textArea} />
@@ -55,7 +53,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
         <WrapInput name={name} onChange={handleChange} onBlur={flush} value={String(value ?? '')} className={s.textInput} readOnly={fixed} />
       )}
       {resolved !== value && (
-        <div className="px-1 text-[0.6875rem] text-ink-muted truncate" title={resolved}>→ {resolved}</div>
+        <div className={`${s.note} truncate`} title={resolved}>→ {resolved}</div>
       )}
     </>
   );
@@ -65,16 +63,16 @@ function BooleanInput({ attrDef }: { attrDef: AttributeSpec }) {
   const { value, commit } = useAttributeState<boolean>(attrDef, (raw) => !!raw);
   const name = attrDef.ns.name;
 
+  // The checkbox stands where a label does, its own label where a value does (`field.field`).
   return (
-    <div className={s.booleanRow}>
-      <span className={s.booleanGroup}>
-        <Checkbox checked={value} onChange={commit} className={s.checkbox}>
-          <CheckIcon />
-        </Checkbox>
-        <Label className={s.checkLabel}>{attributeLabel(attrDef)}</Label>
-      </span>
-      <HelpTooltip name={name} description={attrDef?.description} wide={false} />
-    </div>
+    <>
+      <Checkbox checked={value} onChange={commit} className={s.checkbox}>
+        <CheckIcon />
+      </Checkbox>
+      <Label className={s.checkLabel}>
+        <HelpTooltip name={name} description={attrDef?.description} wide={false}>{attributeLabel(attrDef)}</HelpTooltip>
+      </Label>
+    </>
   );
 }
 
@@ -99,15 +97,12 @@ function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
 
   return (
     <>
-      <div className={s.booleanRow}>
-        <span className={s.booleanGroup}>
-          <Checkbox checked={isSet} onChange={handleToggle} className={s.checkbox}>
-            <CheckIcon />
-          </Checkbox>
-          <Label className={s.checkLabel}>{attributeLabel(attrDef)}</Label>
-        </span>
-        <HelpTooltip name={name} description={attrDef?.description} />
-      </div>
+      <Checkbox checked={isSet} onChange={handleToggle} className={s.checkbox}>
+        <CheckIcon />
+      </Checkbox>
+      <Label className={s.checkLabel}>
+        <HelpTooltip name={name} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
+      </Label>
       {isSet && (
         <WrapInput
           name={name}
@@ -120,49 +115,50 @@ function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
   );
 }
 
-/** An attribute a Parameters object sets: its value shown, never edited here, with the object that sets it one click away. */
+/**
+ * An attribute a Parameters object sets: its value dashed, never edited here, and the link before its label to the
+ * object that sets it. Two objects that set it are a conflict a run refuses, said under the value.
+ */
 export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec; override: AttributeOverride }) {
   const { element, modeler } = useAttributeState<unknown>(attrDef, (raw) => raw);
   const model = useInspectedModel();
   const name = attrDef.ns.name;
   const shown = typeof override.value === 'string' ? override.value : JSON.stringify(override.value);
   const own = readAttribute(model, element, name);
-  const source = (from: Element) => {
-    const label = String(from.name || from.id);
-    return (
-      <button
-        key={String(from.id)}
-        type="button"
-        className={s.overriddenSource}
-        title={t('Select {label}', { label })}
-        onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(from.id) })}
-      >
-        {label}
-      </button>
-    );
-  };
+  const nameOf = (from: Element) => String(from.name || from.id);
+  const source = (from: Element) => (
+    <button
+      key={String(from.id)}
+      type="button"
+      className={s.overriddenSource}
+      onClick={() => executeCommand(modeler, { type: 'GoToElement', id: String(from.id) })}
+    >
+      {nameOf(from)}
+    </button>
+  );
   const [first, ...others] = override.sources;
+  const setBy = own != null && own !== '' && String(own) !== shown
+    ? t("Set by {source}. This element's own value, {own}, is not used.", { source: nameOf(first), own: String(own) })
+    : t('Set by {source}', { source: nameOf(first) });
   return (
     <>
       <Label className={s.label}>
-        <span className={s.overriddenLabel}>
-          <i className={`${ICONS.wired} text-xs text-ink-faint`} aria-hidden="true" />
+        <GoTo id={String(first.id)} title={setBy} testId={`overridden-${attrDef.ns.localName}`} />
+        <HelpTooltip name={name} description={attrDef?.description}>
           {attributeLabel(attrDef)}
           {attrDef.meta?.unit && <span className={s.unit}>{attrDef.meta.unit}</span>}
-        </span>
-        <HelpTooltip name={name} description={attrDef?.description} />
+        </HelpTooltip>
       </Label>
       <WrapInput name={name} value={shown} readOnly disabled className={s.overriddenInput} />
-      <div className={s.overriddenNote} data-testid={`overridden-${attrDef.ns.localName}`}>
-        {t(others.length > 0 ? 'Set by {source} and {others}, which a run refuses ({attribute}).' : 'Set by {source} ({attribute}).', {
-          source: first && source(first),
-          others: others.map(source),
-          attribute: <code>{override.attribute}</code>,
-        })}
-        {own != null && own !== '' && String(own) !== shown && (
-          <>{' '}{t("This element's own value, {own}, is not used.", { own: <code>{String(own)}</code> })}</>
-        )}
-      </div>
+      {others.length > 0 && (
+        <div className={s.note}>
+          {t('Set by {source} and {others}, which a run refuses ({attribute}).', {
+            source: source(first),
+            others: others.map(source),
+            attribute: <code>{override.attribute}</code>,
+          })}
+        </div>
+      )}
     </>
   );
 }

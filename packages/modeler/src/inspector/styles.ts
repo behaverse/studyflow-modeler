@@ -1,8 +1,9 @@
 import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, textField, tip } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
-/** A field's box: the hairline, the field's fill, and the focus ring round all it holds. */
-const box = 'flex items-stretch border border-line-field bg-field overflow-hidden focus-within:ring-[3px] focus-within:ring-accent/30 focus-within:border-accent/70';
+/** A row of fields at rest (a list's item, a suggestion field): a value's faint fill, a field's while one is edited. */
+const quietRow = `relative flex items-stretch rounded bg-sunken hover:bg-sunken-hover focus-within:bg-field
+                  focus-within:ring-[3px] focus-within:ring-accent/30`;
 
 export const inspector = {
   /* Under the nav bar's row, as the palette is on the left. */
@@ -20,101 +21,133 @@ export const inspector = {
                  after:bg-ink-strong/0 hover:after:bg-ink-strong/20 focus-visible:after:bg-ink-strong/40
                  after:transition-colors`,
 
-  headerTitle: 'flex items-center gap-1.5 text-base font-semibold px-4 pt-4 text-ink-strong tracking-tight',
+  headerTitle: 'flex items-center gap-1.5 text-sm font-semibold px-3 pt-2.5 text-ink-strong tracking-tight',
   /** The selection's accent: the same as its outline on the canvas and the composer's chip. */
   selectedDot: 'size-2 shrink-0 rounded-full bg-accent',
   headerName: 'min-w-0 truncate',
-  headerSubtitle: `text-[0.6875rem] text-left font-mono px-4 pb-2 text-ink-muted`,
+  headerSubtitle: `text-[0.6875rem] text-left font-mono px-3 pb-1.5 text-ink-muted`,
+  /** The type under the name rather than under the dot: the panel's 12, the dot's 8 and the gap's 6. */
+  headerSubtitleUnderName: 'pl-[1.625rem]',
   /** A review's note, in the colour of what it marks as changed on the canvas. */
-  headerReview: 'px-4 pb-2 -mt-1 text-xs text-warning-800',
+  headerReview: 'px-3 pb-1.5 -mt-0.5 text-xs text-warning-800',
 
-  tabList: `flex flex-wrap gap-1 px-4 pb-3 border-b ${divider.edge}`,
-  tabBase: `${choice.base} focus:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/30`,
+  /** The tabs as the choice chips (`choice`), smaller, onto a second row when the panel is narrow. */
+  tabList: `flex flex-wrap gap-px px-2 pb-1.5 border-b ${divider.edge}`,
+  tabBase: `inline-flex items-center h-5.5 px-1.5 ${radius.button} text-xs font-medium transition-colors cursor-pointer
+            focus:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/30`,
   tabSelected: choice.selected,
   tabUnselected: choice.idle,
-  /** 16 round the fields, with each field's own 8 aside (`field.field`). */
-  tabPanels: 'px-2 pt-4 pb-1',
-  tabPanel: radius.card,
+  tabPanels: 'px-2.5 py-2',
+  /** A tab's fields as one grid (`field.field`): the labels' column as wide as the longest of them, up to 7.5rem. */
+  tabPanel: `grid grid-cols-[fit-content(7.5rem)_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-start ${radius.card}`,
 } as const;
 
-/* ponytail: inspector fields wear a 0.20 border, under the 3:1 control minimum. The field fill, the label
-   and the focus ring identify them; darken if audited. */
-export const field = {
-  /** `group/field`: a field's help icon shows while the field is hovered or holds the focus. */
-  field: 'group/field mx-2 pb-3',
+/**
+ * A value at rest: a faint fill and no frame, as a property list draws it; a field again, with its frame and the focus
+ * ring, while it is edited. One 24px row: a 20px line, 1px of padding and the 1px border above and below.
+ */
+const quiet = `rounded border border-transparent bg-sunken hover:bg-sunken-hover placeholder-ink-faint focus:bg-field focus:border-accent/70 focus:outline-none focus:ring-[3px] focus:ring-accent/30
+               disabled:bg-transparent disabled:hover:bg-transparent disabled:text-ink-secondary disabled:cursor-default`;
 
-  label: 'flex items-center justify-between mb-1.5 text-sm font-semibold',
+export const field = {
+  /**
+   * A field is a row of its tab's grid (`inspector.tabPanel`, `inline.fields`), whose columns it shares: its label in
+   * the first, its value and what follows it in the second. A checkbox stands where a label does, at the column's end
+   * by its own label, which stands where a value does; a list, or a text of paragraphs, runs across both under its
+   * label (`wideLabel`).
+   */
+  field: 'col-span-full grid grid-cols-subgrid items-start gap-y-0.5 *:min-w-0',
+  /** A section's fields, rows of the same grid. */
+  section: 'col-span-full grid grid-cols-subgrid items-start gap-y-0.5',
+
+  /** Muted, 24 tall beside a one-line value; a long one wraps rather than cuts. Hovered, it shows its help. */
+  label: 'col-start-1 flex items-center gap-1 min-h-6 py-0.5 text-xs/5 text-ink-muted',
+  /** The label of a list, or of a text of paragraphs: across the panel, its add button at the end. */
+  wideLabel: 'col-span-full flex items-center justify-between gap-1 min-h-6 text-xs/5 text-ink-muted',
   labelActions: 'flex items-center gap-1',
   labelAddBtn: 'w-5 h-5 flex items-center justify-center rounded text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
-  /** Flex rather than inline: baseline alignment left the `?` two pixels above the `+`. */
-  helpAnchor: `relative inline-flex items-center justify-center w-5 h-5
-               opacity-0 group-hover/field:opacity-100 group-focus-within/field:opacity-100 transition-opacity`,
-  helpIcon: `${ICONS.help} text-base text-ink-faint cursor-help`,
+  /** The link to what a field refers to (`GoTo`): before its label, or at the start of its row. */
+  goTo: 'shrink-0 inline-flex items-center justify-center size-4 rounded text-xs text-accent enabled:hover:text-accent-hover cursor-pointer disabled:text-ink-faint disabled:cursor-default',
+  /** A label's text, which shows the attribute's name and description while the pointer rests on it. */
+  helpAnchor: 'min-w-0 break-words',
   helpTooltip: `fixed w-48 ${tip.help} z-[260]`,
   helpTooltipWide: `fixed w-64 ${tip.help} z-[260]`,
   helpTooltipName: 'font-mono text-xs font-bold text-cream-50',
 
-  unit: `ml-1 text-xs text-ink-muted`,
+  unit: `ml-1 text-ink-faint`,
+  /** What a value says under itself: the value a placeholder stands for, what sets it. */
+  note: 'col-start-2 px-1.5 text-[0.6875rem]/4 text-ink-muted',
   /** An attribute a Parameters object sets: dashed and dimmed, with the lock by its name, so it reads as not editable here. */
-  overriddenLabel: 'flex items-center gap-1',
-  overriddenInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-dashed border-line-strong bg-sunken font-mono text-sm/5 text-ink-secondary cursor-not-allowed',
-  overriddenNote: 'mt-1 px-1 text-[0.6875rem]/4 text-ink-muted',
+  overriddenInput: 'block min-h-6 px-1.5 py-px w-full rounded border border-dashed border-line-strong bg-sunken font-sans text-[0.8125rem]/5 text-ink-secondary cursor-not-allowed',
   overriddenSource: 'font-semibold text-ink underline decoration-dotted underline-offset-2 hover:text-ink-strong cursor-pointer',
-  /** A field's text: 32 tall on one line (5 + 20 + 5, inside the hairline), taller as `WrapInput` wraps it. */
-  textInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-line-field bg-field font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  /** A field's text: one line, taller as `WrapInput` wraps it; in the value's column, under a checkbox's label too. */
+  textInput: `col-start-2 block min-h-6 px-1.5 py-px w-full font-sans text-[0.8125rem]/5 text-ink-strong ${quiet}`,
   /** What makes a `WrapInput` grow with its text rather than scroll it. */
   wrap: 'resize-none overflow-hidden [field-sizing:content] break-words',
-  textArea: 'px-2.5 py-1.5 w-full rounded-md border border-line-field bg-field font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  /** A text of paragraphs, across the panel under its label. */
+  textArea: `col-span-full px-1.5 py-1 w-full font-sans text-[0.8125rem]/5 text-ink-strong ${quiet}`,
+
+  /** A formula (`ExpressionRow`): its text as code across the value's column, beside its label and the row under it,
+   *  where its language stands under the label. At rest, the names it reads that stand for something are drawn over
+   *  the text as references (`reference`), the text itself under them; edited, it is text. */
+  expressionField: 'relative min-w-0 row-span-2',
+  expressionLanguage: 'col-start-1 justify-self-start -mt-1 text-[0.625rem]/3 font-medium tracking-wide hover:underline underline-offset-2',
+  expressionInput: `block min-h-6 px-1.5 py-px w-full font-mono text-xs/5 ${quiet}`,
+  expressionText: 'text-ink-strong',
+  expressionUnder: 'absolute inset-0 text-transparent',
+  expressionOver: `relative z-10 min-h-6 px-1.5 py-px rounded border border-transparent bg-sunken font-mono text-xs/5
+                   text-ink-strong whitespace-pre-wrap break-words pointer-events-none`,
+  /** A name a binding or a formula reads, drawn as the reference it is: a pill, one click from what it names. */
+  reference: `inline-flex items-center gap-0.5 h-4.5 px-1.5 rounded-full bg-accent/12 enabled:hover:bg-accent/20 text-accent
+              font-mono text-xs/4 not-italic whitespace-nowrap align-baseline cursor-pointer pointer-events-auto disabled:cursor-default`,
+  referenceIcon: 'text-[0.6875rem]',
 
   selectWrapper: 'relative',
-  select: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-line-field bg-field text-sm text-ink-strong focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
-  selectChevron: `${ICONS.caretDown} pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 text-ink-faint`,
-
-  comboInput: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-line-field bg-field font-mono text-sm text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
-  comboChevronBtn: 'absolute top-0 right-0 h-full w-7 flex items-center justify-center text-ink-faint hover:text-ink-strong cursor-pointer',
-  comboChevronIndicator: 'pointer-events-none absolute top-0 right-0 h-full w-7 flex items-center justify-center text-ink-faint',
+  comboInput: `appearance-none h-6 pl-1.5 pr-7 w-full font-sans text-[0.8125rem]/5 text-ink-strong ${quiet}`,
+  comboChevronBtn: 'absolute top-0 right-0 h-full w-6 flex items-center justify-center text-ink-faint hover:text-ink-strong cursor-pointer',
+  comboChevronIndicator: 'pointer-events-none absolute top-0 right-0 h-full w-6 flex items-center justify-center text-ink-faint',
   comboChevronIcon: `${ICONS.caretDown} text-xs`,
   comboOptions: `z-[240] w-[var(--input-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
   comboOption: 'px-2.5 py-1.5 rounded-md text-sm text-ink data-[focus]:bg-hovered data-[selected]:font-semibold cursor-pointer',
   comboOptionHint: `block text-xs/4 font-normal text-ink-muted`,
 
-  listboxBtn: 'appearance-none h-8 px-2.5 pr-8 w-full text-left rounded-md border border-line-field bg-field text-sm text-ink-strong focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70 cursor-pointer',
+  listboxBtn: `appearance-none h-6 pl-1.5 pr-7 w-full text-left truncate cursor-pointer text-[0.8125rem]/5 text-ink-strong ${quiet}`,
   listboxOptions: `z-[240] w-[var(--button-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
   labelMenuOptions: `z-[240] min-w-48 max-w-[min(20rem,calc(100vw-2rem))] w-max max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
 
-  /** A checkbox row: the box and its label centred on one line, the field label's 6 below it, as a label's own. */
-  booleanRow: 'flex items-center justify-between mb-1.5',
-  booleanGroup: 'flex items-center gap-2',
-  /** A checkbox's label: the field label's type, without its margin, which would lift it off the box's centre. */
-  checkLabel: 'text-sm font-semibold cursor-pointer',
-  checkbox: 'group block size-4 rounded border border-line-checkbox bg-field data-[checked]:bg-accent data-[checked]:border-accent',
+  /** A checkbox in a label's place, at its end beside its own label; 24 tall with its 4 above and below. */
+  checkbox: 'group block justify-self-end my-1 size-4 rounded border border-line-checkbox bg-field data-[checked]:bg-accent data-[checked]:border-accent data-[disabled]:opacity-60',
   checkboxIcon: 'stroke-cream-50 opacity-0 group-data-[checked]:opacity-100',
+  /** A checkbox's label in a value's place, its text where a value's text starts (inside the same 1px border). */
+  checkLabel: 'flex items-center min-h-6 px-1.5 border border-transparent text-[0.8125rem]/5 text-ink cursor-pointer',
+  /** The literals of an enum list, a checkbox each, in the value's place. */
+  checkList: 'flex flex-col',
+  checkItem: 'flex items-center gap-2 min-h-6 px-1.5',
+  checkItemLabel: 'text-[0.8125rem]/5 text-ink cursor-pointer',
 
-  arrayList: 'flex flex-col gap-1 mt-1',
-  /** Boxes stacked as one group (an array's items, a checklist, the properties): one hairline between two of them, and
-   *  only the group's outer corners round. */
-  boxList: 'flex flex-col mt-1',
-  /** A box in a `boxList`. Below the first, its top edge is the hairline of the box above, which the focused one draws
-   *  in the accent over its neighbours. */
-  listRow: `${box} relative rounded-none first:rounded-t-md last:rounded-b-md not-first:border-t-0 focus-within:z-10
-            not-first:focus-within:shadow-[0_-1px_0_0_color-mix(in_oklab,var(--color-accent)_70%,transparent)]`,
+  arrayList: 'col-span-full flex flex-col gap-0.5',
+  /** A list's items (an array's, a checklist's, the properties), across the panel under its label, a row each. */
+  boxList: 'col-span-full flex flex-col gap-0.5',
+  listRow: quietRow,
 
   dataFlowRow: 'flex items-center gap-1.5',
-  /* Names wrap rather than truncate: an ellipsis would hide the name's suffix, which a reader scans for. */
-  dataFlowFixed: 'flex-1 min-w-0 px-2 py-1 bg-transparent font-mono text-sm/6 text-ink-muted break-words',
-  dataFlowBindInput: 'flex-1 min-w-0 px-2 py-1 bg-sunken font-mono text-sm/6 text-ink-strong placeholder-ink-faint focus:outline-none resize-none [field-sizing:content] break-words',
-  dataFlowEquals: 'shrink-0 self-start py-1 px-0.5 font-mono text-sm/6 text-ink-faint select-none',
-  dataFlowValue: `flex-1 min-w-0 px-2.5 py-[3px] rounded-md border border-dashed border-line-field bg-cream-100 font-mono italic text-sm/6 text-ink-muted break-words`,
-  dataFlowScoped: 'flex flex-col',
-  dataFlowScope: `px-2 italic text-[0.6875rem] text-ink-muted truncate`,
+  /** A binding: the name it binds, a `reference`, and the part to edit, a field of code; nothing round the two. */
+  bindRow: 'flex items-start gap-1',
+  /** A flex box, so the pill sits at its 3px and not on a line of text. */
+  bindReference: 'flex mt-[3px] shrink-0',
+  dataFlowBindInput: `flex-1 min-w-0 px-1.5 py-px font-mono text-xs/5 text-ink-strong resize-none [field-sizing:content] break-words ${quiet}`,
+  dataFlowEquals: 'shrink-0 self-start py-0.5 px-0.5 font-mono text-xs/5 text-ink-faint select-none',
+  /** Data a step reads or writes with no binding of its own here: dashed, as what is not edited here. */
+  dataFlowValue: `flex-1 min-w-0 flex flex-wrap items-center gap-1 px-1.5 py-px rounded border border-dashed border-line-field font-mono italic text-xs/5 text-ink-muted break-words`,
+  dataFlowText: 'min-w-0',
 
-  /** A box alone, its corners round. */
-  stateRow: `${box} rounded-md`,
-  stateNameInput: 'flex-1 min-w-0 px-2 py-1.5 bg-transparent border-0 font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none',
-  stateTypeField: 'relative shrink-0 flex items-stretch w-[8rem] border-l border-line bg-sunken focus-within:bg-hovered',
+  /** A suggestion field alone, in a value's place. */
+  stateRow: quietRow,
+  stateNameInput: 'flex-1 min-w-0 px-1.5 py-0.5 bg-transparent border-0 font-sans text-[0.8125rem]/5 text-ink-strong placeholder-ink-faint focus:outline-none',
+  stateTypeField: 'relative shrink-0 flex items-stretch w-[7rem] border-l border-line',
   /** A suggestion field alone in its row: the store a data store reference shows. */
   stateSuggestWide: 'relative flex-1 min-w-0 flex items-stretch',
-  stateTypeInput: 'w-full min-w-0 pl-2 pr-6 py-1 bg-transparent border-0 font-mono text-sm/6 text-ink-muted placeholder-ink-faint placeholder:italic focus:outline-none',
+  stateTypeInput: 'w-full min-w-0 pl-1.5 pr-5 py-0.5 bg-transparent border-0 font-mono text-xs/5 text-ink-muted placeholder-ink-faint placeholder:italic focus:outline-none',
   stateTypeChevronBtn: 'absolute top-0 right-0 h-full w-5 flex items-center justify-center text-ink-faint hover:text-ink-strong cursor-pointer',
   stateTypeChevron: `${ICONS.caretDown} shrink-0 text-[0.6875rem] text-ink-faint`,
   stateTypeOptions: `z-[240] w-max min-w-[var(--input-width)] max-w-[15rem] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
@@ -122,15 +155,18 @@ export const field = {
   stateTypeUntyped: `font-sans italic text-ink-muted`,
   stateTypeNew: `font-sans text-ink-muted`,
   /** A property the Parameters wired into the sub-process set: the value where a declared one's type sits, no remove. */
-  stateLocked: 'flex items-center gap-1.5 h-8 rounded-md border border-dashed border-line-strong bg-sunken px-2.5 font-mono text-sm text-ink-secondary cursor-not-allowed',
+  stateLocked: 'flex items-center gap-1.5 min-h-6 rounded border border-dashed border-line-strong bg-sunken px-1.5 font-sans text-[0.8125rem]/5 text-ink-secondary cursor-not-allowed',
   stateLockedValue: `ml-auto truncate text-ink-muted`,
-  stateRemoveBtn: 'shrink-0 w-7 flex items-center justify-center border-l border-line text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
+  stateRemoveBtn: 'shrink-0 w-6 flex items-center justify-center rounded text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
 } as const;
 
 /** The inspector's editors of code and of a schema's columns: the button that opens one, and what its dialog (`Modal`)
  *  holds, on the shared fields, cards and buttons. */
 export const codeEditor = {
-  openButton: `${button.base} ${button.secondary} w-full mt-2`,
+  /** Across the panel: the button names what it edits, so it takes no label of its own. */
+  openButton: `${button.base} ${button.secondary} col-span-full w-full my-1`,
+  /** What the button edits the value as, across the panel above it. */
+  note: 'col-span-full px-1.5 text-[0.6875rem]/4 text-ink-muted',
   body: 'flex flex-col flex-1 min-h-0',
   label: `${dialog.label} block mb-1.5`,
   selectWrapper: 'relative',
@@ -162,29 +198,11 @@ export const codeEditor = {
 } as const;
 
 /**
- * The inline inspector (`InlineInspector.tsx`): the inspector's own fields as a compact property list, one 24px row
- * each, a muted label and its value beside it. The rows are one grid: the labels' column is as wide as the longest of
- * them (up to 6rem, then it cuts), and the fields themselves are `contents`, their label and input the grid's own
- * items. A field with no label of its own (a checkbox row) keeps to the values' column. A value is drawn quiet: a
- * faint fill with no frame, lifted to a field while it is edited, and a text grows with its lines. Each class is
- * written out, since Tailwind reads them as text.
+ * The inline inspector (`InlineInspector.tsx`): the inspector's own fields (`field`) as a compact property list, in a
+ * grid of the same two columns as a tab's (`inspector.tabPanel`), the labels' up to 6rem.
  */
 export const inline = {
-  fields: `grid grid-cols-[fit-content(6rem)_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 p-1.5
-           max-h-[45vh] overflow-y-auto
-           [&>div]:contents [&>div>*]:col-start-2 [&>div>label]:col-start-1
-           [&_label]:mb-0 [&_label]:min-w-0 [&_label]:pl-1 [&_label]:text-xs [&_label]:font-normal [&_label]:text-ink-muted
-           [&_label>span]:truncate
-           [&_textarea]:min-h-6 [&_textarea]:px-1.5 [&_textarea]:py-0.5 [&_textarea]:rounded [&_textarea]:border-transparent
-           [&_textarea]:bg-sunken [&_textarea]:font-sans [&_textarea]:text-[0.8125rem]/5 [&_textarea]:max-h-24
-           [&_textarea]:[field-sizing:content] [&_textarea]:resize-none
-           [&_textarea:hover]:bg-sunken-hover [&_textarea:focus]:bg-field
-           [&_[aria-haspopup=listbox]]:h-6 [&_[aria-haspopup=listbox]]:pl-1.5 [&_[aria-haspopup=listbox]]:pr-6
-           [&_[aria-haspopup=listbox]]:rounded [&_[aria-haspopup=listbox]]:border-transparent
-           [&_[aria-haspopup=listbox]]:bg-sunken [&_[aria-haspopup=listbox]]:text-[0.8125rem]
-           [&_[aria-haspopup=listbox]]:truncate [&_[aria-haspopup=listbox]:hover]:bg-sunken-hover
-           [&_input]:h-6 [&_input]:px-1.5 [&_input]:rounded [&_input]:border-transparent [&_input]:bg-sunken
-           [&_input]:font-sans [&_input]:text-[0.8125rem] [&_input:hover]:bg-sunken-hover [&_input:focus]:bg-field`,
+  fields: 'grid grid-cols-[fit-content(6rem)_minmax(0,1fr)] gap-x-1.5 gap-y-0.5 items-start p-1.5 max-h-[45vh] overflow-y-auto',
   more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-ink-muted
          hover:text-ink-strong hover:bg-hovered cursor-pointer transition-colors`,
 } as const;

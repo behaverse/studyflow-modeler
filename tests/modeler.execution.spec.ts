@@ -194,15 +194,15 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   const instrument = inspector.locator('[name$="instrument"]');
   await expect(instrument).toHaveValue('WO');
   await expect(instrument).toBeDisabled();
-  // The notice names the object that sets it and the value it overrides; the wording is the UI's.
+  // The link before its label names the object that sets it and the value it overrides; the wording is the UI's.
   const overridden = inspector.getByTestId('overridden-instrument');
-  await expect(overridden).toContainText(/WhichOne settings/);
-  await expect(overridden).toContainText(/\bNB\b/);
+  await expect(overridden).toHaveAttribute('title', /WhichOne settings/);
+  await expect(overridden).toHaveAttribute('title', /\bNB\b/);
   // The same object sets the timeline, so that field is locked too, naming it.
   await expect(inspector.locator('[name$="timeline"]')).toHaveValue('SimonTask');
   await expect(inspector.locator('[name$="timeline"]')).toBeDisabled();
 
-  await inspector.getByRole('button', { name: 'WhichOne settings', exact: true }).first().click();
+  await overridden.click();
   await expect(inspector).toContainText('studyflow:Parameters');
 
   // Wired into a sub-process, they are its properties, read-only beside the ones it declares.
@@ -211,5 +211,5 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   const wired = inspector.getByTestId('wired-property-speed');
   await expect(wired).toContainText('speed');
   await expect(wired).toContainText('20');
-  await expect(wired).toContainText(/Knobs/);
+  await expect(wired.getByRole('button', { name: /Knobs/ })).toBeVisible();
 });

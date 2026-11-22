@@ -21,7 +21,7 @@ import { listParticipants, participantKind, participantKinds, type ParticipantKi
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedModel } from '@modeler/inspector/hooks';
-import { HelpTooltip } from '@modeler/inspector/widgets';
+import { GoTo, HelpTooltip } from '@modeler/inspector/widgets';
 import { PlainEnumSelect } from '@modeler/inspector/inputs';
 import { field as s } from '@modeler/inspector/styles';
 
@@ -46,8 +46,8 @@ function kindLabel(kind: ParticipantKind | undefined): string {
  * One band of a choreography-shaped task, the same for a plain choreography task and a typed one (a cognitive
  * task). It is an editable select over every actor the file declares: typed text names an actor or renames the
  * band's own, and "None" clears it. A typed task has one such band, for the actor who takes it; when it is empty,
- * the pool the task sits in takes it. The actor's kind shows under the field. It is set on the pool, which the
- * button on that line selects.
+ * the pool the task sits in takes it. The link before the label goes to the actor's pool, where its kind is set,
+ * and names that kind.
  */
 function ParticipantField({ element, field, participant, label, help, declared, typed, fallback = '' }: {
   element: any; field: 'top' | 'bottom'; participant: any; label: string; help: string; declared: any[]; typed: boolean; fallback?: string;
@@ -72,8 +72,14 @@ function ParticipantField({ element, field, participant, label, help, declared, 
   return (
     <Field className={s.field}>
       <Label className={s.label}>
-        {label}
-        <HelpTooltip name="participantRef" description={help} />
+        {participant && (
+          <GoTo
+            id={String(participant.id)}
+            title={t('Go to {name}: {kind}', { name: String(participant.name || participant.id), kind: kindLabel(kind) })}
+            testId={`choreography-${field}-kind`}
+          />
+        )}
+        <HelpTooltip name="participantRef" description={help}>{label}</HelpTooltip>
       </Label>
       <div className={s.selectWrapper}>
         <Combobox
@@ -106,20 +112,6 @@ function ParticipantField({ element, field, participant, label, help, declared, 
           </ComboboxOptions>
         </Combobox>
       </div>
-      {participant && (
-        <div className="mt-1 text-xs text-ink-muted" data-testid={`choreography-${field}-kind`}>
-          {attributeLabel('participantKind')}: {kindLabel(kind)}
-          {' · '}
-          <button
-            type="button"
-            className={s.overriddenSource}
-            title={attributeLabel('participantPool')}
-            onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(participant.id) })}
-          >
-            {attributeLabel('participantPool')}
-          </button>
-        </div>
-      )}
     </Field>
   );
 }
@@ -137,8 +129,7 @@ export function ActorKindSection({ element }: { element: any }) {
   return (
     <Field className={s.field}>
       <Label className={s.label}>
-        {attributeLabel('participantKind')}
-        <HelpTooltip name="participantKind" description={KIND_HELP} />
+        <HelpTooltip name="participantKind" description={KIND_HELP}>{attributeLabel('participantKind')}</HelpTooltip>
       </Label>
       <div data-testid="participant-kind">
         <PlainEnumSelect
@@ -174,8 +165,7 @@ function ParticipantFields({ element }: { element: any }) {
       <ParticipantField element={element} field="bottom" participant={refs[1]} label={attributeLabel('participantBottom')} help={BOTTOM_HELP} declared={declared} typed={false} fallback={bands.bottom} />
       <Field className={s.field}>
         <Label className={s.label}>
-          {attributeLabel('initiatingParticipant')}
-          <HelpTooltip name="initiatingParticipantRef" description={INITIATOR_HELP} />
+          <HelpTooltip name="initiatingParticipantRef" description={INITIATOR_HELP}>{attributeLabel('initiatingParticipant')}</HelpTooltip>
         </Label>
         <div className={s.selectWrapper}>
           <Listbox value={bands.initiator} onChange={commitInitiator}>

@@ -1,6 +1,7 @@
 import { BPMN } from '@core/constants';
 import { isBpmnSubtypeOf } from '@core/notation';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { shownBy } from '@modeler/inspector/stateProperties';
 
 const DATA_BPMN_TYPES = [
   BPMN.DataObject,
@@ -36,6 +37,8 @@ function kindOf(model: StudyModel, element: Element): string {
 }
 
 export type DataNeighbor = {
+  /** The id of what shows the data element, which a link to it goes to: itself, or for a property the scope that declares it. */
+  at: string;
   name: string;
   /** The association's transformation body (`slot = selection`, each half optional); unset means the whole value flows. */
   binding?: string;
@@ -78,6 +81,7 @@ export function getInferredDataNeighbors(model: StudyModel, element: Element, di
     return ends
       .filter((end) => isDataElement(model, end) && !!nameOf(end))
       .map((end): DataNeighbor => ({
+        at: String(shownBy(model, (model.isA(end, BPMN.Property) ? model.parentOf(end) : undefined) ?? end).id),
         name: nameOf(end)!,
         binding,
         declared: model.isA(end, BPMN.Property),

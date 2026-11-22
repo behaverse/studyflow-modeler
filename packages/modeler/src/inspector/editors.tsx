@@ -122,8 +122,7 @@ export function SchemaEditor({ attrDef }: { attrDef: AttributeSpec }) {
   if (format) return <ColumnEditor attrDef={attrDef} edited={format} />;
   return (
     <>
-      <p className="mt-1 px-1 text-[0.6875rem]/4 text-ink-muted">
-        {t('Edited as text.')}</p>
+      <p className={s.note}>{t('Edited as text.')}</p>
       <CodeEditor attrDef={attrDef} />
     </>
   );

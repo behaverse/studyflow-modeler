@@ -44,18 +44,18 @@ test('a choreography task names its two participants; a cognitive task names who
   // The presenting side is the task itself: no top band, no initiator to pick; the kind is the pool's.
   await expect(inspector.locator('input[name="choreography:top"]')).toHaveCount(0);
   await expect(inspector.getByRole('button', { name: /initiator/i })).toHaveCount(0);
-  await expect(inspector.getByTestId('choreography-bottom-kind')).toContainText(/language model/i);
+  await expect(inspector.getByTestId('choreography-bottom-kind')).toHaveAttribute('title', /language model/i);
 
   // Typing a new name declares an actor for this task, drawn as a collapsed pool under the rest; untyped, it reads as such.
   await taker.fill('Subject');
   await taker.press('Enter');
   await expect(shape).toContainText('Subject');
-  await expect(inspector.getByTestId('choreography-bottom-kind')).toContainText(/untyped/i);
+  await expect(inspector.getByTestId('choreography-bottom-kind')).toHaveAttribute('title', /untyped/i);
   const subjectPool = page.locator('[data-element-type="bpmn:Participant"]', { hasText: 'Subject' });
   await expect(subjectPool).toHaveCount(1);
 
-  // The actor's kind, and that kind's settings, are set on its pool, which the band's kind line selects; they reach the file.
-  await inspector.getByRole('button', { name: /select the pool/i }).click();
+  // The actor's kind, and that kind's settings, are set on its pool, which the link by the band's label goes to; they reach the file.
+  await inspector.getByTestId('choreography-bottom-kind').click();
   await expect(inspector.getByTestId('participant-kind')).toBeVisible();
   await inspector.getByRole('button', { name: /actor kind/i }).click();
   await page.getByRole('option', { name: /^Software$/i }).click();
@@ -67,7 +67,7 @@ test('a choreography task names its two participants; a cognitive task names who
   expect(studyflowText).toContain('implementation: python://lab.bots.random');
   expect(studyflowText).toContain('expanded: false');
   await shape.click();
-  await expect(inspector.getByTestId('choreography-bottom-kind')).toContainText(/software/i);
+  await expect(inspector.getByTestId('choreography-bottom-kind')).toHaveAttribute('title', /software/i);
 
   // None clears the band: the task draws plain and the pool it sits in takes it, and the actor's pool goes with its last band.
   await inspector.locator('button[aria-label="bottom band choices"]').click();

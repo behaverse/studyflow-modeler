@@ -35,16 +35,6 @@ export function runUpdateAttributes(modeler: Editor, command: UpdateAttributesCo
   modeler.study.batch({ steps });
 }
 
-export type SelectElementCommand = {
-  type: 'SelectElement';
-  id: string;
-};
-
-/** Selects the element with `id`, when the canvas holds it. */
-export function runSelectElement(modeler: Editor, command: SelectElementCommand): void {
-  modeler.canvas.select(command.id);
-}
-
 
 export type UpdateChoreographyParticipantsCommand = {
   type: 'UpdateChoreographyParticipants';

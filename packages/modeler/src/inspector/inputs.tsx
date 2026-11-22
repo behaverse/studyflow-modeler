@@ -14,50 +14,82 @@ import {
   ListboxOptions,
   Textarea,
 } from '@headlessui/react';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { attributeLabel, t } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
+import { URLS } from '@modeler/constants';
 import { PLACEHOLDER } from '@core/placeholder';
-import { feelSyntaxError } from '@core/expression/feel';
+import { feelSyntaxError, namesAt } from '@core/expression/feel';
 import { parseChecklistLines, serializeChecklistLines, type ChecklistLine } from '@core/document';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useAttributeState, useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
 import { readAttribute } from '@core/model/index';
 import { filterOptions, resolveTyped, toggleLiteral, toOptions, type Option } from '@modeler/inspector/options';
-import { CheckIcon, HelpTooltip } from '@modeler/inspector/widgets';
+import { CheckIcon, HelpTooltip, Reference } from '@modeler/inspector/widgets';
+import { namesInScope } from '@modeler/inspector/stateProperties';
 import { field as s } from '@modeler/inspector/styles';
 import { WrapInput } from '@modeler/inspector/WrapInput';
 
 type Props = { attrDef: AttributeSpec };
 
-/** An expression field. Every Studyflow expression is FEEL; text that is not valid FEEL shows why beside the field. */
+/**
+ * An expression field, after its label in a field's row. Every Studyflow expression is FEEL, which the word under the
+ * label says and links to the docs on, red with the reason on hover when the text is not FEEL. At rest, each name it reads that stands for
+ * something in scope (`namesInScope`) is drawn as a reference over the text, one click from where it is shown; the
+ * text itself is the field, edited as written once it holds the focus.
+ */
 export function ExpressionRow({ name, placeholder, value, onCommit }: {
   name: string;
   placeholder?: string;
   value: string;
   onCommit: (next: string) => void;
 }) {
+  const element = useInspectedElement();
+  const model = useInspectedModel();
+  const [editing, setEditing] = useState(false);
   const error = value.trim() ? feelSyntaxError(value.replace(PLACEHOLDER, (_match, path: string) => path)) : undefined;
+  const known = !editing && !error && element ? namesInScope(model, element) : undefined;
+  const references = known ? namesAt(value).filter((at) => known.has(at.name)) : [];
+
+  const drawn: ReactNode[] = [];
+  let next = 0;
+  for (const at of references) {
+    const shown = known!.get(at.name)!;
+    drawn.push(value.slice(next, at.from));
+    drawn.push(
+      <Reference key={at.from} name={value.slice(at.from, at.to)} id={shown.id} title={t('Go to {name}', { name: shown.label })} icon={false} focusable={false} />,
+    );
+    next = at.to;
+  }
+  drawn.push(value.slice(next));
+
   return (
-    <div className="flex items-stretch gap-1">
-      <span
-        title={error ?? t('FEEL, the expression language of DMN, in every runtime')}
-        className={`shrink-0 w-11 grid place-items-center rounded-md border border-line bg-field
-          text-[0.6875rem] ${error ? 'text-danger-600' : 'text-ink-muted'}`}
+    <>
+      <div className={s.expressionField}>
+        <Textarea
+          invalid={Boolean(error)}
+          name={name}
+          rows={1}
+          placeholder={placeholder}
+          value={value}
+          onFocus={() => setEditing(true)}
+          onBlur={() => setEditing(false)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+          onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onCommit(e.target.value.replace(/\s*\n\s*/g, ' '))}
+          className={`${s.expressionInput} ${s.wrap} ${references.length > 0 ? s.expressionUnder : s.expressionText}`}
+        />
+        {references.length > 0 && <div className={s.expressionOver} aria-hidden="true">{drawn}</div>}
+      </div>
+      <a
+        href={URLS.feel}
+        target="_blank"
+        rel="noreferrer"
+        title={error ?? t('FEEL, the expression language of DMN, in every runtime: its reference')}
+        className={`${s.expressionLanguage} ${error ? 'text-danger-600' : 'text-ink-faint'}`}
       >
-        {t('FEEL')}</span>
-      <Textarea
-        invalid={Boolean(error)}
-        name={name}
-        rows={1}
-        placeholder={placeholder}
-        value={value}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
-        onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onCommit(e.target.value.replace(/\s*\n\s*/g, ' '))}
-        className={`${s.textInput} flex-1`}
-      />
-    </div>
+        {t('FEEL')}</a>
+    </>
   );
 }
 
@@ -71,10 +103,9 @@ export function ExpressionInput({ attrDef }: { attrDef: AttributeSpec }) {
   const value = typeof raw === 'string' ? raw : '';
 
   return (
-    <Field className={s.field}>
+    <>
       <Label className={s.label}>
-        {attributeLabel(attrDef)}
-        <HelpTooltip name={attributeName} description={attrDef?.description} />
+        <HelpTooltip name={attributeName} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
       </Label>
       <ExpressionRow
         name={attributeName}
@@ -83,7 +114,7 @@ export function ExpressionInput({ attrDef }: { attrDef: AttributeSpec }) {
           executeCommand(modeler, { type: 'UpdateAttribute', element, attributeName, value: next });
         }}
       />
-    </Field>
+    </>
   );
 }
 
@@ -103,16 +134,15 @@ export function EnumListInput({ attrDef }: Props) {
   return (
     <>
       <Label className={s.label}>
-        {attributeLabel(attrDef)}
-        <HelpTooltip name={name} description={attrDef?.description} wide={false} />
+        <HelpTooltip name={name} description={attrDef?.description} wide={false}>{attributeLabel(attrDef)}</HelpTooltip>
       </Label>
-      <div className={s.arrayList}>
+      <div className={s.checkList}>
         {options.map((option) => (
-          <Field key={option.value} className={s.booleanGroup}>
+          <Field key={option.value} className={s.checkItem}>
             <Checkbox checked={values.includes(option.value)} onChange={() => commit(toggleLiteral(options, values, option.value))} className={s.checkbox}>
               <CheckIcon />
             </Checkbox>
-            <Label className="text-sm/6 text-ink cursor-pointer" title={option.description}>{option.name}</Label>
+            <Label className={s.checkItemLabel} title={option.description}>{option.name}</Label>
           </Field>
         ))}
       </div>
@@ -153,20 +183,17 @@ export function ArrayInput({ attrDef }: Props) {
 
   return (
     <>
-      <Label className={s.label}>
-        {attributeLabel(attrDef)}
-        <span className={s.labelActions}>
-          <HelpTooltip name={fullName} description={attrDef?.description} />
-          <button
-            type="button"
-            aria-label={t('Add another item')}
-            title={t('Add another item')}
-            onClick={handleAdd}
-            className={s.labelAddBtn}
-          >
-            <i className={`${ICONS.plus} text-base`} />
-          </button>
-        </span>
+      <Label className={s.wideLabel}>
+        <HelpTooltip name={fullName} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
+        <button
+          type="button"
+          aria-label={t('Add another item')}
+          title={t('Add another item')}
+          onClick={handleAdd}
+          className={s.labelAddBtn}
+        >
+          <i className={`${ICONS.plus} text-base`} />
+        </button>
       </Label>
 
       <div className={s.boxList}>
@@ -231,19 +258,16 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
 
   return (
     <>
-      <Label className={s.label}>
-        {attributeLabel(attrDef)}
-        <span className={s.labelActions}>
-          <HelpTooltip name={name} description={attrDef?.description} />
-          <button
-            type="button"
-            aria-label={t('Add checklist item')}
-            onClick={() => addItem()}
-            className={s.labelAddBtn}
-          >
-            <i className={`${ICONS.plus} text-base`} />
-          </button>
-        </span>
+      <Label className={s.wideLabel}>
+        <HelpTooltip name={name} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
+        <button
+          type="button"
+          aria-label={t('Add checklist item')}
+          onClick={() => addItem()}
+          className={s.labelAddBtn}
+        >
+          <i className={`${ICONS.plus} text-base`} />
+        </button>
       </Label>
       {lines.length > 0 && (
         <div className={s.boxList}>
@@ -256,10 +280,10 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                   // A tick is one click, not a typing burst: it is written at once.
                   onChange={() => { patch(index, { ...line, checked: !line.checked }); flush(); }}
                   aria-label={`${line.checked ? 'Uncheck' : 'Check'} ${line.text || 'item'}`}
-                  className="ml-2 my-auto shrink-0 accent-ink-secondary"
+                  className="ml-1.5 my-auto shrink-0 accent-ink-secondary"
                 />
               ) : (
-                <span className="ml-2 my-auto shrink-0 text-ink-faint" aria-hidden="true">•</span>
+                <span className="ml-1.5 my-auto shrink-0 text-ink-faint" aria-hidden="true">•</span>
               )}
               <WrapInput
                 ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[index] = el; }}
@@ -298,8 +322,7 @@ export function EnumInput({ attrDef }: Props) {
   return (
     <>
       <Label className={s.label}>
-        {attributeLabel(attrDef)}
-        <HelpTooltip name={name} description={attrDef?.description} wide={false} />
+        <HelpTooltip name={name} description={attrDef?.description} wide={false}>{attributeLabel(attrDef)}</HelpTooltip>
       </Label>
       <Picker
         name={name}

@@ -74,11 +74,10 @@ export function LoopSection() {
     : undefined;
 
   return (
-    <div data-testid="loop-section">
+    <div data-testid="loop-section" className={s.section}>
       <Field className={s.field}>
         <Label className={s.label}>
-          {attributeLabel('loopKind')}
-          <HelpTooltip name="loopCharacteristics" description={KIND_DESCRIPTION} />
+          <HelpTooltip name="loopCharacteristics" description={KIND_DESCRIPTION}>{attributeLabel('loopKind')}</HelpTooltip>
         </Label>
         <div className={s.selectWrapper}>
           <Listbox value={kind} onChange={setKind}>
@@ -107,8 +106,7 @@ export function LoopSection() {
         <>
           <Field className={s.field}>
             <Label className={s.label}>
-              {attributeLabel('loopCondition')}
-              <HelpTooltip name="loopCondition" description={conditionDef?.description} />
+              <HelpTooltip name="loopCondition" description={conditionDef?.description}>{attributeLabel('loopCondition')}</HelpTooltip>
             </Label>
             <ExpressionRow
               name="loopCondition"
@@ -119,8 +117,7 @@ export function LoopSection() {
           </Field>
           <Field className={s.field}>
             <Label className={s.label}>
-              {attributeLabel('loopMaximum')}
-              <HelpTooltip name="loopMaximum" description={LOOP_MAXIMUM_DESCRIPTION} />
+              <HelpTooltip name="loopMaximum" description={LOOP_MAXIMUM_DESCRIPTION}>{attributeLabel('loopMaximum')}</HelpTooltip>
             </Label>
             <Input
               name="loopMaximum"
@@ -133,20 +130,17 @@ export function LoopSection() {
             />
           </Field>
           <Field className={s.field}>
-            <div className={s.booleanRow}>
-              <span className={s.booleanGroup}>
-                <Checkbox
-                  name="testBefore"
-                  checked={loopCharacteristics?.testBefore === true}
-                  onChange={(checked: boolean) => setField('testBefore', checked)}
-                  className={s.checkbox}
-                >
-                  <CheckIcon />
-                </Checkbox>
-                <Label className={s.checkLabel}>{attributeLabel('testBefore')}</Label>
-              </span>
-              <HelpTooltip name="testBefore" description={TEST_BEFORE_DESCRIPTION} wide={false} />
-            </div>
+            <Checkbox
+              name="testBefore"
+              checked={loopCharacteristics?.testBefore === true}
+              onChange={(checked: boolean) => setField('testBefore', checked)}
+              className={s.checkbox}
+            >
+              <CheckIcon />
+            </Checkbox>
+            <Label className={s.checkLabel}>
+              <HelpTooltip name="testBefore" description={TEST_BEFORE_DESCRIPTION} wide={false}>{attributeLabel('testBefore')}</HelpTooltip>
+            </Label>
           </Field>
         </>
       )}

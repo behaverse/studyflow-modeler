@@ -8,7 +8,7 @@ import { wiredPropertiesIn } from '@core/model/parameters';
 import { executeCommand } from '@modeler/commandBus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedElement, useInspectedModel } from '@modeler/inspector/hooks';
-import { HelpTooltip } from '@modeler/inspector/widgets';
+import { GoTo, HelpTooltip } from '@modeler/inspector/widgets';
 import { getDataStores, getStateProperties, isScopeContainer, itemTypeOptions, storeOf } from '@modeler/inspector/stateProperties';
 import { field as s } from '@modeler/inspector/styles';
 import { WrapInput } from '@modeler/inspector/WrapInput';
@@ -34,27 +34,23 @@ export function StateSection() {
     executeCommand(modeler, { type: 'UpdateStateProperties', element, ...command });
 
   return (
-    <div data-testid="state-section">
+    <div data-testid="state-section" className={s.section}>
       {/* Deliberately not a headlessui Field: it would label every control "Properties", losing each row's own name. */}
       <div className={s.field}>
-        <div className={s.label}>
-          {t('Properties')}<span className={s.labelActions}>
-            <HelpTooltip
-              testId="state-scope-help"
-              name={BPMN.Property}
-              description={SCOPE_DESCRIPTION}
-            />
-            <button
-              type="button"
-              data-testid="add-property"
-              aria-label={t('Add a property')}
-              title={t('Add a property')}
-              onClick={() => dispatch({ action: 'add' })}
-              className={s.labelAddBtn}
-            >
-              <i className={`${ICONS.plus} text-base`} />
-            </button>
-          </span>
+        <div className={s.wideLabel}>
+          <HelpTooltip testId="state-scope-help" name={BPMN.Property} description={SCOPE_DESCRIPTION}>
+            {t('Properties')}
+          </HelpTooltip>
+          <button
+            type="button"
+            data-testid="add-property"
+            aria-label={t('Add a property')}
+            title={t('Add a property')}
+            onClick={() => dispatch({ action: 'add' })}
+            className={s.labelAddBtn}
+          >
+            <i className={`${ICONS.plus} text-base`} />
+          </button>
         </div>
 
         {properties.length > 0 && (
@@ -89,25 +85,14 @@ export function StateSection() {
           ))}
         </div>
         )}
-        {/* What the Parameters wired in is read-only, each with a note: apart from the boxes above. */}
+        {/* What the Parameters wired in, dashed and read-only, each linked to what sets it: apart from the rows above. */}
         {wired.length > 0 && (
         <div className={s.arrayList}>
           {wired.map(({ name, value, source }) => (
-            <div key={`wired:${name}`} data-testid={`wired-property-${name}`}>
-              <div className={s.stateLocked}>
-                <i className={`${ICONS.wired} text-xs text-ink-faint`} aria-hidden="true" />
-                {name}
-                <span className={s.stateLockedValue}>{typeof value === 'string' ? value : JSON.stringify(value)}</span>
-              </div>
-              <div className={s.overriddenNote}>
-                {t('Set by {source}; read-only inside.', { source: <button
-                    type="button"
-                    className={s.overriddenSource}
-                    onClick={() => executeCommand(modeler, { type: 'SelectElement', id: String(source.id) })}
-                  >
-                    {String(source.name || source.id)}
-                  </button> })}
-              </div>
+            <div key={`wired:${name}`} data-testid={`wired-property-${name}`} className={s.stateLocked}>
+              <GoTo id={String(source.id)} title={t('Set by {source}', { source: String(source.name || source.id) })} />
+              {name}
+              <span className={s.stateLockedValue}>{typeof value === 'string' ? value : JSON.stringify(value)}</span>
             </div>
           ))}
         </div>
@@ -132,22 +117,22 @@ export function DataStoresSection() {
     executeCommand(modeler, { type: 'UpdateDataStores', element, ...command });
 
   return (
-    <div data-testid="data-stores-section">
+    <div data-testid="data-stores-section" className={s.section}>
       <div className={s.field}>
-        <div className={s.label}>
-          {t('Data stores')}<span className={s.labelActions}>
-            <HelpTooltip testId="data-stores-help" name={BPMN.DataStore} description={STORES_DESCRIPTION} />
-            <button
-              type="button"
-              data-testid="add-data-store"
-              aria-label={t('Add a data store')}
-              title={t('Add a data store')}
-              onClick={() => dispatch({ action: 'add' })}
-              className={s.labelAddBtn}
-            >
-              <i className={`${ICONS.plus} text-base`} />
-            </button>
-          </span>
+        <div className={s.wideLabel}>
+          <HelpTooltip testId="data-stores-help" name={BPMN.DataStore} description={STORES_DESCRIPTION}>
+            {t('Data stores')}
+          </HelpTooltip>
+          <button
+            type="button"
+            data-testid="add-data-store"
+            aria-label={t('Add a data store')}
+            title={t('Add a data store')}
+            onClick={() => dispatch({ action: 'add' })}
+            className={s.labelAddBtn}
+          >
+            <i className={`${ICONS.plus} text-base`} />
+          </button>
         </div>
 
         {stores.length > 0 && (
