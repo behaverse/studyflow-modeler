@@ -30,6 +30,54 @@ export function namesIn(written: string): Set<string> {
   return names;
 }
 
+/** Where a name an expression reads stands in it. */
+export type NameAt = {
+  /** The name it reads, a path by the name it starts from. */
+  name: string;
+  /** Its span in the text as written: the path that follows it, and a `{name}` citation's braces, included. */
+  from: number;
+  to: number;
+};
+
+/**
+ * Where an expression reads each name, in reading order (`congruency_test.pvalue` and `alpha` in
+ * `congruency_test.pvalue < alpha`). A function's name is not one, nor a context's key (`statistic` in `{statistic: x}`).
+ */
+export function namesAt(written: string): NameAt[] {
+  // The text feelin reads, each citation as its name, and for each of its offsets the offset in the text as written.
+  let expression = '';
+  const at: number[] = [];
+  const citations: { name: [number, number]; whole: [number, number] }[] = [];
+  let next = 0;
+  const keep = (from: number, to: number) => {
+    for (let i = from; i < to; i++) { expression += written[i]; at.push(i); }
+  };
+  for (const match of written.matchAll(PLACEHOLDER)) {
+    const start = match.index + match[0].indexOf(match[1]);
+    keep(next, match.index);
+    keep(start, start + match[1].length);
+    citations.push({ name: [start, start + match[1].length], whole: [match.index, match.index + match[0].length] });
+    next = match.index + match[0].length;
+  }
+  keep(next, written.length);
+
+  const found: NameAt[] = [];
+  parseExpression(expression, {}, undefined).iterate({
+    enter(node) {
+      if (node.type.name !== 'VariableName') return;
+      const parent = node.node.parent;
+      if (parent?.type.name === 'FunctionInvocation' && parent.firstChild?.from === node.from) return;
+      let end = node.to;
+      for (let up = parent; up?.type.name === 'PathExpression' && up.from === node.from; up = up.parent) end = up.to;
+      const span: [number, number] = [at[node.from], at[end - 1] + 1];
+      const citation = citations.find(({ name }) => name[0] === span[0] && name[1] === span[1]);
+      const [from, to] = citation?.whole ?? span;
+      found.push({ name: expression.slice(node.from, node.to), from, to });
+    },
+  });
+  return found;
+}
+
 /** The FEEL functions a study may call: both evaluators have them (feelin, and packages/runtime-local/python/feel.py's subset). */
 const FUNCTIONS = new Set(['not', 'contains', 'starts with', 'ends with', 'substring after', 'substring before', 'upper case',
   'lower case', 'string length', 'count', 'sum', 'min', 'max', 'mean', 'abs', 'is defined']);

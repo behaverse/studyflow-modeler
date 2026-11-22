@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { evaluateFeel } from '@core/expression/feel';
+import { evaluateFeel, namesAt } from '@core/expression/feel';
 
 /** [expression, context, value | {error: true}]: the rows packages/runtime-local/python/feel.py must agree with too (test_feel.py). */
 const rows: [string, Record<string, unknown>, unknown][] = JSON.parse(
@@ -20,4 +20,12 @@ test('FEEL evaluates each fixture row as the local runtime does', () => {
       expect(value, expression).toEqual(expected);
     }
   }
+});
+
+test('an expression says where it reads each name: with its path and a citation\'s braces, never a function or a key', () => {
+  const at = (text: string) => namesAt(text).map(({ name, from, to }) => [name, text.slice(from, to)]);
+  expect(at('congruency_test.pvalue < alpha')).toEqual([['congruency_test', 'congruency_test.pvalue'], ['alpha', 'alpha']]);
+  expect(at('count(xs[item > 1]) > n')).toEqual([['xs', 'xs'], ['item', 'item'], ['n', 'n']]);
+  expect(at('{statistic: result.T[1]}')).toEqual([['result', 'result.T']]);
+  expect(at('{Play.trials} > 3 and { done }')).toEqual([['Play', '{Play.trials}'], ['done', '{ done }']]);
 });
