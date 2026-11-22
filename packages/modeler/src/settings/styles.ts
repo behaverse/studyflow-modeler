@@ -5,7 +5,8 @@ export const settingsView = {
   // Inside the shared Modal frame; the sidebar and content share the panel's height.
   body: 'flex flex-col sm:flex-row flex-1 min-h-[60vh] -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 border-t border-black/[0.10]',
 
-  sidebar: `shrink-0 ${surface.sheet}
+  // On the sheet's own paper, so the sheet's round corner shows under it.
+  sidebar: `shrink-0
             overflow-x-auto sm:overflow-y-auto
             border-b sm:border-b-0 sm:border-r border-black/[0.10]
             w-full sm:w-48 md:w-60

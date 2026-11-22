@@ -236,6 +236,12 @@ test('the participant flow counts who entered, who left before allocation and wh
 });
 
 test('CONSORT words the flow box by box: a column per arm while they keep paths of their own, one box across them after', () => {
+  // Before any run no one has been counted: every box keeps CONSORT's own blank rather than a 0.
+  const unrun = studyModel(TRIAL);
+  const blank = consortFlow(unrun, participantFlowOf(unrun)!);
+  expect(blank).toMatchObject({ assessed: 'Assessed for eligibility (n= )', randomized: 'Randomized (n= )' });
+  expect(JSON.stringify(blank)).not.toMatch(/\(n=\d/);
+
   const model = studyModel(TRIAL + RUN);
   expect(consortFlow(model, participantFlowOf(model)!)).toEqual({
     study: 'A small trial',

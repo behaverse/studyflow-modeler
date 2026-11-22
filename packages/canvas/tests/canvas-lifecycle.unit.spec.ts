@@ -77,6 +77,9 @@ test('destroy hands the container back clean, so a stale canvas no longer answer
   const stale = new Canvas(host, Study.of(staleModel));
   stale.select('Task_1');
   expect(tracked.live(), 'the shortcut listener sits on the host container').toContain('keydown');
+  // The drawing takes the focus, so the host is left as it came: no second stop for the keyboard, and no ring round it.
+  expect(host.hasAttribute('tabindex'), 'the host takes no focus of its own').toBe(false);
+  expect(svgOf(stale).getAttribute('tabindex')).toBe('0');
   expect(host.contains(svgOf(stale) as unknown as Node)).toBe(true);
 
   stale.destroy();

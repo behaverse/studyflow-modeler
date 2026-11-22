@@ -107,4 +107,12 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
   // Past the time a warning clears itself: this one names what the next save drops, so it waits to be dismissed.
   await page.clock.fastForward(10_000);
   await expect(page.getByTestId('notices')).toContainText(/retired\.bpmn/);
+
+  // A file that does not read is named, with what went wrong in a line; the parser's position and the rest are the console's.
+  await open.setInputFiles({
+    name: 'broken.bpmn',
+    mimeType: 'application/xml',
+    buffer: Buffer.from('<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"><bpmn:process id="P"><bpmn:task id="T"></bpmn:process>'),
+  });
+  await expect(page.getByTestId('notices').getByRole('alert')).toHaveText(/^Could not open broken\.bpmn: [^\n]+$/);
 });

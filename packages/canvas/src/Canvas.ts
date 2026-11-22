@@ -217,8 +217,8 @@ export class Canvas {
         return made?.kind === 'edge' ? made : undefined;
       },
     });
+    // The drawing takes the focus, and its keys reach the container's listeners from there: the host is no stop of its own.
     if (!this.root.hasAttribute('tabindex')) this.root.setAttribute('tabindex', '0');
-    if (!this.container.hasAttribute('tabindex')) this.container.setAttribute('tabindex', '0');
     this.gestures = new Gestures(this, {
       create: this.create,
       connect: this.connect,

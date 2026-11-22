@@ -248,7 +248,7 @@ function summarize(group: Row, children: Row[]): void {
   if (group.progressPct === undefined && pcts.length > 0) {
     // ponytail: the plain mean over the children; weight by duration if a long step should count for more.
     group.progressPct = pcts.reduce((a, b) => a + b, 0) / pcts.length;
-    group.progress = `${Math.round(group.progressPct)}% over ${children.length} items`;
+    group.progress = `${Math.round(group.progressPct)}% over ${pcts.length} item${pcts.length === 1 ? '' : 's'}`;
     group.progressText = `${Math.round(group.progressPct)}%`;
   }
 }

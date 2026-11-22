@@ -47,10 +47,11 @@ export type ConsortFlow = {
   rows: Row[];
 };
 
-const counted = (text: string, n: number): string => `${text} (n=${n})`;
+/** A box's text with its count: `(n=12)`, or CONSORT's own blank, `(n= )`, where no run has counted. */
+type Counted = (text: string, n: number) => string;
 
 /** The exits of one kind as CONSORT lists them: their total under the kind's name, then each reason. */
-function listed(exits: Exit[], attrition: Exclude<Attrition, 'excluded'>): Line[] {
+function listed(exits: Exit[], attrition: Exclude<Attrition, 'excluded'>, counted: Counted): Line[] {
   const of = exits.filter((exit) => exit.attrition === attrition);
   if (of.length === 0) return [];
   return [
@@ -62,6 +63,7 @@ function listed(exits: Exit[], attrition: Exclude<Attrition, 'excluded'>): Line[
 /** The flow in CONSORT's words, box by box. */
 export function consortFlow(model: StudyModel, flow: ParticipantFlow): ConsortFlow {
   const { arms, shared } = flow;
+  const counted: Counted = (text, n) => `${text} (n=${flow.counted ? n : ' '})`;
   const all = arms.length === 2 ? 'both' : 'all';
   const rows: Row[] = [];
   const begun = new Set<string>();
@@ -80,23 +82,23 @@ export function consortFlow(model: StudyModel, flow: ParticipantFlow): ConsortFl
     cells: perArm((arm) => [
       { text: counted(`${WORDS.allocatedTo} ${arm.name}`, arm.allocated), style: 'head' },
       ...(arm.received === undefined ? [] : [{ text: counted(WORDS.received, arm.received), style: 'plain' } as Line]),
-      ...listed(arm.exits, 'not-received'),
+      ...listed(arm.exits, 'not-received', counted),
     ]),
   });
 
-  const followed = perArm((arm) => [...listed(arm.exits, 'lost-to-follow-up'), ...listed(arm.exits, 'discontinued')]);
+  const followed = perArm((arm) => [...listed(arm.exits, 'lost-to-follow-up', counted), ...listed(arm.exits, 'discontinued', counted)]);
   if (followed.some(Boolean)) add(WORDS.followUp, { cells: followed });
-  const followedTogether = [...listed(shared.exits, 'lost-to-follow-up'), ...listed(shared.exits, 'discontinued')];
+  const followedTogether = [...listed(shared.exits, 'lost-to-follow-up', counted), ...listed(shared.exits, 'discontinued', counted)];
   if (followedTogether.length > 0) add(WORDS.followUp, { across: [{ text: `${all[0].toUpperCase()}${all.slice(1)} groups`, style: 'head' }, ...followedTogether] });
 
   const analyzed = perArm((arm) => [
     ...(arm.completed === undefined ? [] : [{ text: counted(WORDS.analyzed, arm.completed), style: 'head' } as Line]),
-    ...listed(arm.exits, 'excluded-from-analysis'),
+    ...listed(arm.exits, 'excluded-from-analysis', counted),
   ]);
   if (analyzed.some(Boolean)) add(WORDS.analysis, { cells: analyzed });
   const analyzedTogether = [
     ...(shared.completed === undefined ? [] : [{ text: counted(`${WORDS.analyzed}, ${all} groups`, shared.completed), style: 'head' } as Line]),
-    ...listed(shared.exits, 'excluded-from-analysis'),
+    ...listed(shared.exits, 'excluded-from-analysis', counted),
   ];
   if (analyzedTogether.length > 0) add(WORDS.analysis, { across: analyzedTogether });
 

@@ -182,6 +182,8 @@ test('a pool, lane or sub-process holding scheduled elements is a group row ahea
   expect(rows.find((row) => row.id === 'Analysis')!.after).toEqual(['B']);
   expect(rows[3]).toMatchObject({ onsetMin: 1440, durationMin: 4 * 1440, progressPct: 50, stroke: '#728cb9' });
   expect(rows[3].progressText).toBeTruthy();
+  // The mean is over the children that state a progress, and says so: A alone, since B states none.
+  expect(rows[3].progress).toBe('50% over 1 item');
   // The lane spans Setup and WP and averages them; the pool is the lane again.
   expect(rows[1]).toMatchObject({ label: 'Ops', onsetMin: 0, durationMin: 5 * 1440, progressPct: 75 });
   expect(rows[0]).toMatchObject({ label: 'Site', progressPct: 75 });

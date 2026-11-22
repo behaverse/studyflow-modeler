@@ -272,7 +272,9 @@ test('the attribute a type\'s `meta.glyph` names is drawn over its icon, upper-c
   // Beside the type icon, not instead of it.
   expect(iconKeys(canvas, 'Short')).toEqual(['Task']);
   expect(glyphOf('Long')?.textContent).toBe('SART');
-  expect(Number(glyphOf('Long')!.getAttribute('font-size'))).toBeLessThan(Number(glyphOf('Short')!.getAttribute('font-size')));
+  // Smaller, so that its four letters, all of a width, take no more of the icon than two do.
+  const fontSize = (id: string) => Number(glyphOf(id)!.getAttribute('font-size'));
+  expect(4 * fontSize('Long')).toBeLessThanOrEqual(2 * fontSize('Short') + 1e-9);
   expect(glyphOf('Unset'), 'no value, no glyph').toBeNull();
   expect(glyphOf('Plain'), 'a type without meta.glyph').toBeNull();
 });

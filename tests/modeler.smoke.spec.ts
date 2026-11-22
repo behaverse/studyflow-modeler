@@ -3,7 +3,7 @@ import { expect, test } from './e2e';
 import { STORAGE_KEYS } from '@core/storage';
 
 import { SCHEMAS } from './schemas';
-import { addPaletteElement, gotoModeler, openCommandPalette, runPaletteCommand } from './utils';
+import { addPaletteElement, fileTitle, gotoModeler, openCommandPalette, runPaletteCommand } from './utils';
 
 test.describe('Studyflow modeler smoke', () => {
   test('loads the modeler shell, whose Schedule view opens in the drawer from the command palette', async ({ page }) => {
@@ -67,6 +67,10 @@ test.describe('Studyflow modeler smoke', () => {
     // Maximized, it stands as a dialog over the app; Esc puts it back under the canvas.
     await drawer.getByRole('button', { name: 'Maximize views' }).click();
     await expect(drawer).toHaveAttribute('role', 'dialog');
+    // It leaves the nav bar's file and the composer whole, above and below it.
+    const [sheet, file, bar] = await Promise.all([drawer.boundingBox(), fileTitle(page).boundingBox(), composer.boundingBox()]);
+    expect(sheet!.y, 'below the file').toBeGreaterThanOrEqual(file!.y + file!.height);
+    expect(sheet!.y + sheet!.height, 'above the composer').toBeLessThanOrEqual(bar!.y);
     await page.keyboard.press('Escape');
     await expect(drawer).not.toHaveAttribute('role', 'dialog');
   });

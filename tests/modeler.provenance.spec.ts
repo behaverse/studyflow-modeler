@@ -1,6 +1,6 @@
 import { expect, test } from './e2e';
 
-import { gotoModeler, pressOnCanvas, runPaletteCommand } from './utils';
+import { gotoModeler, pressOnCanvas, runPaletteCommand, textContrast } from './utils';
 
 /** A study one run has stamped: the run itself on the document, and each step it executed. */
 const RUN_STAMPED = `id: run_stamped
@@ -50,6 +50,11 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await runPaletteCommand(page, 'Show Provenance');
   await expect(view).toContainText('git -C runs/demo log');
   await expect(rows).toHaveText([/^executed\s*Run_Stamped/, /^executed\s*Fit/, /^executed\s*Score/]);
+  // The times stand in one column, whether or not a row offers to invalidate its record.
+  const times = rows.getByText(/^\d{4}-\d\d-\d\d /);
+  await expect(times).toHaveCount(3);
+  const rights = await times.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
+  expect(new Set(rights).size, `right edges ${rights}`).toBe(1);
   await view.getByRole('button', { name: 'Close views' }).click();
   await expect(view).toBeHidden();
 
@@ -64,6 +69,8 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await invalidate.click();
   await expect(rows).toHaveText([/^executed\s*Fit/, /^invalidated\s*Fit\s*branches here/]);
   await expect(invalidate).toHaveCount(0);
+  // Both are red now, and their times still read on the red tint.
+  for (const time of await rows.getByText(/^\d{4}-\d\d-\d\d /).all()) expect(await textContrast(time)).toBeGreaterThan(4.5);
   await view.getByRole('button', { name: 'Undo' }).click();
   await expect(rows).toHaveText([/^executed\s*Fit/]);
   await expect(invalidate).toBeVisible();

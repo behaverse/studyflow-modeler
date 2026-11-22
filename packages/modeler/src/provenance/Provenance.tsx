@@ -244,22 +244,25 @@ export function ProvenanceView() {
                         ))}
                         <span className="flex-1" aria-hidden="true" />
                         <span
-                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-red-400' : text.muted}`}
+                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-red-700' : text.muted}`}
                           title={r.when}
                         >
                           {shortWhen(r.when) ?? '—'}
                         </span>
-                        {r.standing && (
-                          <button
-                            type="button"
-                            onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
-                            className="text-stone-500 hover:text-red-600 transition-colors cursor-pointer"
-                            title="Invalidate: the next run re-runs this step and what depends on it"
-                            aria-label={`Invalidate ${r.action} record of ${r.scopeId}`}
-                          >
-                            <i className={`${ICONS.close} size-3.5 block`} aria-hidden="true"></i>
-                          </button>
-                        )}
+                        {/* Every row keeps the button's room, so the times stand in one column. */}
+                        <span className="size-3.5 shrink-0">
+                          {r.standing && (
+                            <button
+                              type="button"
+                              onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
+                              className="text-stone-500 hover:text-red-600 transition-colors cursor-pointer"
+                              title="Invalidate: the next run re-runs this step and what depends on it"
+                              aria-label={`Invalidate ${r.action} record of ${r.scopeId}`}
+                            >
+                              <i className={`${ICONS.close} size-3.5 block`} aria-hidden="true"></i>
+                            </button>
+                          )}
+                        </span>
                       </div>
                       {r.note && (
                         <p className={`pt-0.5 px-0 text-xs italic ${red ? 'text-red-500/80' : text.muted}`}>{r.note}</p>

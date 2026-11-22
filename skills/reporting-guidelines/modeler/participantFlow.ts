@@ -13,11 +13,12 @@
  *   (`reporting:attrition`), and unsaid, a timer is a loss to follow-up and anything else a discontinuation. A
  *   boundary event that says so counts even where its path goes on to the end: one who did not receive the
  *   intervention and is followed up all the same;
- * - a count is how often a token reached the element or followed the flow (`state._meta.reached`), 0 before any run.
+ * - a count is how often a token reached the element or followed the flow (`state._meta.reached`), 0 before any run;
+ *   `counted` says whether a run has counted at all.
  */
 import { BPMN } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
-import { resolvePlaceholdersIn, resolveStateIn } from '@core/model/state';
+import { META_KEY, resolvePlaceholdersIn, resolveStateIn, type StateTree } from '@core/model/state';
 import { sentenceCase, withoutCount } from '@skills/reporting-guidelines/modeler/svg';
 
 /** The kind of attrition a leaving counts as: an exclusion before allocation, one of the vocabulary's four after it. */
@@ -64,6 +65,8 @@ export type ParticipantFlow = {
   arms: Arm[];
   /** Past where the arms' paths join. */
   shared: { exits: Exit[]; completed?: number };
+  /** Whether a run has left its counts on the study; before the first, every count is a 0 nobody took. */
+  counted: boolean;
   region(id: string): Region | undefined;
 };
 
@@ -320,5 +323,7 @@ function readFlow(model: StudyModel, container: Element, allocation: Element, gr
     ? starts.reduce((sum, start) => sum + reached(model, start.id!), 0)
     : allocated + excluded.reduce((sum, exit) => sum + exit.n, 0);
 
-  return { container, allocation, screening, entered, excluded, allocated, arms, shared, region };
+  const state: StateTree = model.study.state ?? {};
+  const counted = state[META_KEY]?.reached !== undefined;
+  return { container, allocation, screening, entered, excluded, allocated, arms, shared, counted, region };
 }

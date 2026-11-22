@@ -6,8 +6,8 @@ export const DRAWER_HEIGHT = '17rem';
 export const drawer = {
   /** Right of the tools, clear of the inspector (set inline), at the bottom. */
   root: `fixed bottom-2 left-14 z-[45] h-[17rem] max-sm:left-2 flex flex-col ${material.panel}`,
-  /** Maximized: a dialog over the app, on a backdrop that puts it back. */
-  rootMaximized: `fixed z-[240] inset-x-2 top-2 bottom-2 sm:top-8 sm:bottom-8 sm:left-1/2 sm:right-auto sm:-translate-x-1/2
+  /** Maximized: a dialog over the app, on a backdrop that puts it back, clear of the nav bar and the composer. */
+  rootMaximized: `fixed z-[240] inset-x-2 top-2 bottom-2 sm:top-14 sm:bottom-14 sm:left-1/2 sm:right-auto sm:-translate-x-1/2
                   sm:w-[min(68rem,calc(100vw-4rem))] flex flex-col ${material.sheet}`,
   backdrop: 'fixed inset-0 z-[239] bg-black/[0.20]',
   header: 'flex items-center gap-2 px-2 pt-2 pb-1.5 shrink-0',

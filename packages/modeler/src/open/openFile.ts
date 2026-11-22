@@ -97,7 +97,9 @@ export async function openDiagramFile(
     await openStudy(modeler, { filename: file.name, content, file, handle });
     return true;
   } catch (err: any) {
-    notify('error', err?.message || OPEN_FAILURE_MESSAGE);
+    // The file by its name, and what went wrong in the reader's first line; the rest (a parser's position, a snippet) is the console's.
+    const reason = String(err?.message ?? '').split('\n')[0].trim();
+    notify('error', reason ? `Could not open ${file.name}: ${reason}` : OPEN_FAILURE_MESSAGE);
     console.error(err);
     return false;
   }

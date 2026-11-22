@@ -206,7 +206,8 @@ export function drawIconText(
     'text-anchor': 'middle',
     'dominant-baseline': 'central',
     'font-family': GLYPH_FONT,
-    'font-size': glyph.length <= 2 ? size * 0.55 : size * 0.4,
+    // Its letters are all of a width, so a longer code is set smaller, to the width two letters take inside the icon.
+    'font-size': size * Math.min(0.55, 1.1 / glyph.length),
     'font-weight': 'bold',
     fill: color,
     'stroke-width': 0,
