@@ -21,6 +21,8 @@ export type Settings = {
   snapToGrid: boolean;
   /** Moddle prefixes of the shipped schemas the user turned off; a required one is never among them. */
   disabledSchemas: string[];
+  /** The ids of the app's features the user turned off (`features/index.ts`); boot reads them, so a change waits for a reload. */
+  disabledFeatures: string[];
   /** The Add panel's entries pinned to the tools, by id (`features/palette/catalog.ts`), in the order they were pinned. */
   pinnedTools: string[];
   /** The inspector, open beside the canvas. Closed, a selected step shows the inline inspector on the canvas instead. */
@@ -32,6 +34,7 @@ const DEFAULT_SETTINGS: Settings = {
   autoSaveToFile: true,
   snapToGrid: true,
   disabledSchemas: [],
+  disabledFeatures: [],
   pinnedTools: [],
   showInspector: false,
 };

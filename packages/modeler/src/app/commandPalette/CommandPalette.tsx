@@ -10,7 +10,6 @@ import {
 } from 'react';
 import { useMode } from '@modeler/app/mode';
 import { useDialogs } from '@modeler/app/Dialogs';
-import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
 import { commandPalette as cp } from '@modeler/app/commandPalette/styles';
 import { isKeyTaken } from '@modeler/app/composer/keys';
@@ -18,7 +17,6 @@ import { buildElementEntries, buildPaletteCommands } from '@modeler/app/commandP
 import { useCommandContext, useCommandKeys } from '@modeler/app/commands/useCommands';
 import { selectionCommands } from '@modeler/features/contextPad/actions';
 import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/app/commandPalette/types';
-import { openView } from '@modeler/app/views/store';
 import { t } from '@modeler/app/i18n';
 
 // Structural, so both React's synthetic events and raw window KeyboardEvents fit.
@@ -104,22 +102,11 @@ export function CommandPalette({ ref }: Props) {
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.defaultPrevented && !isOpen && !dialog && !isKeyTaken(e.target)) {
         e.preventDefault();
         open();
-        return;
-      }
-      // `p` on a selected element opens its provenance alone, in the views dialog.
-      if (isBareKey(e, 'p') && !isOpen && !dialog && !isTyping(e.target)) {
-        const selected = modeler.canvas.selection;
-        // A caption stands for what it captions.
-        const record = selected.length === 1 ? modeler.study.get(selected[0]) : undefined;
-        const scopeId = record?.kind === 'label' ? record.owner : record?.id;
-        if (!scopeId) return;
-        e.preventDefault();
-        openView('provenance', scopeId);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [modeler, isOpen, dialog, close]);
+  }, [isOpen, dialog, close]);
 
   useEffect(() => {
     if (!listRef.current) return;

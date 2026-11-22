@@ -33,7 +33,7 @@ import { surface } from '@modeler/app/ui/styles';
 import { t } from '@modeler/app/i18n';
 
 export async function boot(doc: Document, features: readonly FeatureModule[]): Promise<Editor> {
-  keepFeatures(resolveFeatures(features, []));
+  keepFeatures(resolveFeatures(features, getSettings().disabledFeatures));
   const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
   const draft = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
   const { study, copy } = await firstStudy(draft, metamodel);

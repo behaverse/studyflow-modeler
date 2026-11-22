@@ -6,7 +6,7 @@ import { Readiness } from '@modeler/app/composer/Readiness';
 import { SelectionChip } from '@modeler/app/composer/SelectionChip';
 import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
-import { toggleViews, useViews } from '@modeler/app/views/store';
+import { toggleViews, useViews, viewsOffered } from '@modeler/app/views/store';
 import { t } from '@modeler/app/i18n';
 
 /**
@@ -17,14 +17,18 @@ import { t } from '@modeler/app/i18n';
 export function DesignFace({ issues, selection }: { issues: Issue[]; selection: readonly string[] }) {
   const context = useCommandContext();
   const views = useViews();
+  const offered = viewsOffered(context);
   return (
     <>
       <Readiness issues={issues} />
       {selection.length > 0 && <SelectionChip ids={selection} />}
       <Prompt />
-      <button type="button" title={t('Views')} aria-label={t('Views')} aria-pressed={!!views.open} className={s.views} onClick={toggleViews}>
-        <i className={ICONS.views} aria-hidden="true" />
-      </button>
+      {/* The views the features give; none, and there is nothing to toggle. */}
+      {offered.length > 0 && (
+        <button type="button" title={t('Views')} aria-label={t('Views')} aria-pressed={!!views.open} className={s.views} onClick={() => toggleViews(offered)}>
+          <i className={ICONS.views} aria-hidden="true" />
+        </button>
+      )}
       <button type="button" title={t('Simulate the study')} aria-label={t('Simulate')} className={s.play} onClick={() => performCommand(context, 'simulate')}>
         <i className={ICONS.play} aria-hidden="true" />
       </button>

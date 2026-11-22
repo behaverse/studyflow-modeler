@@ -7,6 +7,8 @@
 
 import type { ComponentType } from 'react';
 import type { Metamodel } from '@core/model/metamodel';
+import type { SkillManifest } from '@core/notation/skill';
+import type { CommandContext } from '@modeler/app/commands/table';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import type { Editor } from '@modeler/app/editor/port';
 import type { SaveDestination } from '@modeler/app/export/destinations';
@@ -23,6 +25,8 @@ export type Feature = {
   needs?: readonly string[];
   /** What it runs on the editor once the app has one (`app/boot.ts`), in the list's order; answers what stops it. */
   attach?: (editor: Editor) => () => void;
+  /** Its tabs of the views dialog, each with the Show command that opens it. */
+  views?: View[];
   /** The projections it writes, among Save's formats. */
   exports?: ExportFormat[];
   /** The foreign formats it opens. */
@@ -42,8 +46,24 @@ export type Feature = {
   canvasViews?: CanvasView[];
 };
 
-/** A feature as boot is handed it: the object, and the module whose `runX` exports handle bus command `X`, if any. */
-export type FeatureModule = { readonly feature: Feature; readonly bus?: object };
+/** A feature as boot is handed it: the object, the module whose `runX` exports handle bus command `X` if any, and the
+ * manifest of the skill it is, for one of a skill's. */
+export type FeatureModule = { readonly feature: Feature; readonly bus?: object; readonly skill?: SkillManifest };
+
+/** A view of the study, a tab of the views dialog: one at a time, and each opened by its Show command too. */
+export type View = {
+  id: string;
+  /** Its tab's name, and its Show command's (`Show Schedule`). */
+  label: string;
+  icon: string;
+  /** Search terms for its Show command, for words its label lacks. */
+  keywords: string | ((context: CommandContext) => string);
+  /** Offered, as a tab and as its Show command, only while this holds. */
+  when?: (context: CommandContext) => boolean;
+  /** A bare key that opens it while the command palette is open on an empty search. */
+  paletteKey?: string;
+  View: ComponentType;
+};
 
 /** The default export of a skill's `modeler.ts`: what it adds, which `skillModules.ts` names after the skill. */
 export type SkillModule = Omit<Feature, 'id' | 'label' | 'description'>;

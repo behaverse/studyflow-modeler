@@ -59,7 +59,6 @@ const REACHING_PAST = [
   'packages/modeler/src/app/composer/Composer.tsx',
   'packages/modeler/src/app/diagram/formats.ts',
   'packages/modeler/src/app/navbar/NavBar.tsx',
-  'packages/modeler/src/app/views/ViewsDialog.tsx',
   'packages/modeler/src/features/contextPad/ContextPad.tsx',
   'packages/modeler/src/features/contextPad/actions.ts',
   'packages/modeler/src/features/gallery/examples/entries.ts',

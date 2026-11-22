@@ -5,8 +5,14 @@
  */
 
 import type { CORE_BUS } from '@modeler/app/bus';
+import * as schedule from './schedule/index.ts';
+import * as checklist from './checklist/index.ts';
+import * as provenance from './provenance/index.ts';
+import * as manuscript from './manuscript/index.ts';
+import * as reporting from './reporting/index.ts';
 
-export const FEATURES = [] as const;
+// The views dialog shows their tabs in this order.
+export const FEATURES = [schedule, checklist, provenance, manuscript, reporting] as const;
 
 type UnionToIntersection<U> =
   (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;

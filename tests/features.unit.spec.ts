@@ -18,10 +18,7 @@ const SKILLS = join(process.cwd(), 'skills');
 
 // The folders still wired the old way, each until its last part is read through the core's points; none of them can be
 // switched off yet, so a need of one is not asked for. The list only shrinks.
-const NOT_YET = [
-  'checklist', 'contextPad', 'drawio', 'gallery', 'inspector', 'layout', 'linkml', 'manuscript', 'palette', 'provenance',
-  'reporting', 'run', 'schedule', 'simulation',
-];
+const NOT_YET = ['contextPad', 'drawio', 'gallery', 'inspector', 'layout', 'linkml', 'palette', 'run', 'simulation'];
 
 const feature = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, label: id, description: id, needs } });
 const ABC = [feature('a'), feature('b', ['a']), feature('c', ['b']), feature('d')];

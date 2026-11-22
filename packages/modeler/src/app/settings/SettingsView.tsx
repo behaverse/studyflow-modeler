@@ -5,6 +5,7 @@ import { installedSchemas } from '@modeler/app/installedSchemas';
 import { useModeler } from '@modeler/app/useModeler';
 import { loadEnabledSchemas } from '@modeler/app/skills';
 import { useMetamodel } from '@modeler/app/editor/hooks';
+import { featureStates, resolveFeatures } from '@modeler/app/features';
 import { notify } from '@modeler/app/noticeStore';
 import { ICONS } from '@modeler/app/icons';
 import { APP_VERSION } from '@modeler/app/version';
@@ -122,6 +123,22 @@ function diagnosticsFor(diagnostics: readonly string[], prefix: string): string[
   return diagnostics.filter((diagnostic) => diagnostic.startsWith(`[${prefix} `) || diagnostic.startsWith(`[${prefix}]`));
 }
 
+/** A change that waits for the next load, and the way to load now. */
+function ReloadBanner({ text }: { text: string }) {
+  return (
+    <div className={`${s.pending} sticky top-0 z-10`}>
+      <p className={`${s.rowHelp} flex items-center gap-1.5`}>
+        {text}<button
+          type="button"
+          className={`ms-2 shrink-0 ${s.inlineBtn}`}
+          onClick={() => window.location.reload()}
+        >
+          {t('Reload now')}</button>
+      </p>
+    </div>
+  );
+}
+
 function ExtensionsSection() {
   const { settings, update } = useSettings();
   const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
@@ -151,18 +168,7 @@ function ExtensionsSection() {
     <>
       <SectionHeader title={t('Extensions')} />
 
-      {leaving.length > 0 && (
-        <div className={`${s.pending} sticky top-0 z-10`}>
-          <p className={`${s.rowHelp} flex items-center gap-1.5`}>
-            {t('Turned off after a reload.')}<button
-              type="button"
-              className={`ms-2 shrink-0 ${s.inlineBtn}`}
-              onClick={() => window.location.reload()}
-            >
-              {t('Reload now')}</button>
-          </p>
-        </div>
-      )}
+      {leaving.length > 0 && <ReloadBanner text={t('Turned off after a reload.')} />}
 
       {SCHEMA_LOAD_FAILURES.map((failure) => (
         <Row
@@ -201,6 +207,54 @@ function ExtensionsSection() {
           control={<ToggleControl label={t('Load the {name} elements', { name: model.name })} checked onChange={() => {}} disabled />}
         />
       ))}
+    </>
+  );
+}
+
+/**
+ * The app's own features (`features/index.ts`), each switched on or off for the next load, which boot reads. A feature
+ * that needs a switched-off one is off with it, its switch held until that one is on again.
+ */
+function FeaturesSection() {
+  const { settings, update } = useSettings();
+  const states = featureStates().filter(({ module }) => !module.skill);
+  const ids = states.map(({ module }) => module.feature.id);
+  const labelOf = (id: string) => states.find(({ module }) => module.feature.id === id)?.module.feature.label ?? id;
+  // What the next load will run with, and whether it differs from what this one runs with.
+  const next = resolveFeatures(states.map(({ module }) => module), settings.disabledFeatures);
+  const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
+  const waiting = states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
+
+  // Stored only for the features this build has, so one a later build drops is let go.
+  function toggle(id: string, on: boolean) {
+    const switchedOff = new Set(settings.disabledFeatures);
+    if (on) switchedOff.delete(id);
+    else switchedOff.add(id);
+    update({ disabledFeatures: ids.filter((other) => switchedOff.has(other)) });
+  }
+
+  return (
+    <>
+      <SectionHeader title={t('Features')} />
+      {waiting && <ReloadBanner text={t('Applies after a reload.')} />}
+      {next.map(({ module: { feature }, off }) => {
+        const heldBy = off && 'needs' in off ? (feature.needs ?? []).filter((need) => offNext.has(need)).map(labelOf) : [];
+        return (
+          <Row
+            key={feature.id}
+            label={feature.label}
+            help={heldBy.length > 0 ? t('Needs {names}', { names: heldBy.join(', ') }) : feature.description}
+            control={
+              <ToggleControl
+                label={feature.label}
+                checked={!off}
+                onChange={(on) => toggle(feature.id, on)}
+                disabled={heldBy.length > 0}
+              />
+            }
+          />
+        );
+      })}
     </>
   );
 }
@@ -260,6 +314,7 @@ function PrivacySection() {
 const SECTIONS: SettingsSection[] = [
   { id: 'editor', label: t('Editor'), icon: 'tabler--pencil', Component: EditorSection },
   { id: 'extensions', label: t('Extensions'), icon: 'lucide--blocks', Component: ExtensionsSection },
+  { id: 'features', label: t('Features'), icon: 'tabler--toggle-right', Component: FeaturesSection },
   ...SKILL_SETTINGS_SECTIONS,
   { id: 'privacy', label: t('Privacy'), icon: 'tabler--shield-check', Component: PrivacySection },
   { id: 'about', label: t('About'), icon: 'tabler--info-circle', Component: AboutSection },

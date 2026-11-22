@@ -14,7 +14,8 @@ import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
 import { LAYOUT_FORMATS } from '@modeler/features/layout/commands';
 import type { ReportingDocument } from '@modeler/app/feature';
-import { VIEWS, type ViewId } from '@modeler/app/views/store';
+import type { View } from '@modeler/app/feature';
+import { contributions } from '@modeler/app/features';
 import { t } from '@modeler/app/i18n';
 
 /** What a command reads, and the doors it opens (`app/commands/useCommands.ts` builds it). */
@@ -29,7 +30,7 @@ export type CommandContext = {
   documents: readonly ReportingDocument[];
   openDialog: (id: DialogId) => void;
   openSettings: () => void;
-  openView: (id: ViewId) => void;
+  openView: (id: string) => void;
   openUrl: (url: string) => void;
   /** Sends a command on the editor's bus (`app/editor/bus.ts`). */
   send: (command: ControllerCommand) => Promise<unknown>;
@@ -186,35 +187,33 @@ export const COMMANDS: readonly Command[] = [
     keywords,
     run: (context) => context.send({ type: 'AutoLayout', format }).catch(warnOnFailure('Auto layout')),
   })),
-  ...VIEWS.map(({ id, label, icon, keywords }): Command => ({
-    id: `view-${id}`,
-    group: 'View',
-    label: t('Show {label}', { label }),
-    icon,
-    // The reporting documents are found by the guideline and document names the skills in use give them, and
-    // offered only while a skill in use draws one.
-    keywords: id === 'reporting'
-      ? (context) => `${keywords} ${context.documents.map((document) => `${document.guideline} ${document.label}`).join(' ')}`
-      : keywords,
-    when: id === 'reporting' ? (context) => context.documents.length > 0 : undefined,
-    // `p` on a selected element opens its provenance alone (`app/commandPalette/CommandPalette.tsx`).
-    paletteKey: id === 'provenance' ? 'p' : undefined,
-    run: (context) => context.openView(id),
-  })),
 ];
 
 /** The app menu's commands, a group to each run of rows between its separators. */
 export const APP_MENU: readonly (readonly string[])[] = [['new', 'open', 'save-as'], ['settings', 'help']];
 
+/** A view's Show command, which opens it in the views dialog. */
+function showCommand({ id, label, icon, keywords, when, paletteKey }: View): Command {
+  return {
+    id: `view-${id}`, group: 'View', label: t('Show {label}', { label }), icon, keywords, when, paletteKey,
+    run: (context) => context.openView(id),
+  };
+}
+
+/** Every command, in the order the palette lists them: the core's, then the Show command of each view a feature gives. */
+export function allCommands(): Command[] {
+  return [...COMMANDS, ...contributions('views').map(showCommand)];
+}
+
 export function commandById(id: string): Command {
-  const command = COMMANDS.find((candidate) => candidate.id === id);
+  const command = allCommands().find((candidate) => candidate.id === id);
   if (!command) throw new Error(`No command '${id}' (app/commands/table.ts).`);
   return command;
 }
 
 /** The commands offered now, in the table's order. */
 export function offeredCommands(context: CommandContext): Command[] {
-  return COMMANDS.filter((command) => command.when?.(context) ?? true);
+  return allCommands().filter((command) => command.when?.(context) ?? true);
 }
 
 const read = <T>(value: Read<T>, context: CommandContext): T =>
