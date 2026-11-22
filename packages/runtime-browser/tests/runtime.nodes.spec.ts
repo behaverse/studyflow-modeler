@@ -197,6 +197,25 @@ test.describe('Studyflow runtime nodes', () => {
 
     await expect(page.getByRole('heading', { name: 'Should not appear' })).toBeHidden();
     await expect(page.getByText('aborted', { exact: true })).toBeVisible();
+    // The consent screen goes with the run, and the page says the study has ended.
+    await expect(page.getByRole('alert')).toContainText('The study has ended');
+    await expect(page.getByRole('button', { name: /i consent/i })).toHaveCount(0);
+  });
+
+  test('a consent form that does not load cannot be agreed to, and a PDF form shows as a document', async ({ page }) => {
+    await page.route('**/consent.txt', (route) => route.fulfill({ status: 404 }));
+    await runStudyflow(page, 'runner-stages-consent', CONSENT_DECLINE_XML);
+    await expect(page.getByRole('alert')).toContainText('The consent form could not be loaded.');
+    await expect(page.getByRole('button', { name: /i consent/i })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /decline/i })).toBeEnabled();
+
+    // A PDF, whatever type it is served as, is shown in the browser's viewer rather than read out as text.
+    await page.unroute('**/consent.txt');
+    await page.route('**/consent.txt', (route) => route.fulfill({ status: 200, contentType: 'application/octet-stream', body: '%PDF-1.4\n%%EOF\n' }));
+    await page.reload();
+    await expect(page.getByTitle('Consent form')).toBeVisible();
+    await expect(page.getByText('%PDF')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /i consent/i })).toBeEnabled();
   });
 
   test('a study the checks refuse, or a link missing a parameter it needs, stops on one screen naming what to fix', async ({ page }) => {
@@ -264,6 +283,8 @@ test.describe('Studyflow runtime nodes', () => {
       await page.getByRole('button', { name: /continue/i }).click();
     }
     await expect(page.getByRole('heading', { name: /complete/i })).toBeVisible();
+    // With no code and no redirect, the end screen holds its words alone: no empty row under them.
+    await expect(page.getByRole('heading', { name: /complete/i }).locator('xpath=../*[not(node())]')).toHaveCount(0);
     expect(errors).toEqual([]);
 
     const remaining = await page.evaluate(
@@ -304,6 +325,8 @@ test.describe('Studyflow runtime nodes', () => {
     await page.getByRole('button', { name: 'right', exact: true }).click();
     await expect(page.getByRole('heading', { name: /complete/i })).toBeVisible();
     await page.getByRole('button', { name: /logs/i }).click();
+    // The open drawer has one way to close it.
+    await expect(page.getByRole('button', { name: /close/i })).toHaveCount(1);
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: /download the run's record/i }).click();
     const events: { event: string; name?: string; value?: unknown }[] = fs.readFileSync(await (await download).path(), 'utf8').trim().split('\n').map((line) => JSON.parse(line));

@@ -19,30 +19,39 @@ type StartJob = {
   studyName?: string;
 };
 
+/** The consent form as read: its text, a PDF's address for the browser's own viewer, or why it is not there. */
+type Form = { text: string } | { pdf: string } | { error: string };
+
 function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
-  const [consentText, setConsentText] = useState<string | null>(null);
-  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
   const title = job.studyName || 'Study';
 
   useEffect(() => {
     if (!job.consentFormUri) return;
     let cancelled = false;
+    let pdf: string | undefined;
     fetch(job.consentFormUri)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.text();
+        return r.blob();
       })
-      .then((text) => {
-        if (!cancelled) setConsentText(text);
+      .then(async (blob) => {
+        // A PDF is known by its first bytes, whatever type the server gives it; anything else reads as text.
+        const isPdf = await blob.slice(0, 5).text() === '%PDF-';
+        const text = isPdf ? '' : await blob.text();
+        if (cancelled) return;
+        if (!isPdf) setForm({ text });
+        else setForm({ pdf: (pdf = URL.createObjectURL(blob.slice(0, blob.size, 'application/pdf'))) });
       })
       .catch((err) => {
         if (!cancelled) {
-          setFetchError('The consent form could not be loaded. Please contact the researcher before you continue.');
+          setForm({ error: 'The consent form could not be loaded. Please contact the researcher before you continue.' });
           log('error', `Could not fetch consentFormUri '${job.consentFormUri}': ${err.message}`);
         }
       });
     return () => {
       cancelled = true;
+      if (pdf) URL.revokeObjectURL(pdf);
     };
   }, [job.consentFormUri, log]);
 
@@ -60,16 +69,22 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
     );
   }
 
-  const formContent = consentText ?? fetchError ?? 'Loading the consent form...';
-
   return (
     <NodePanel>
       <h2 className={nodeStyles.title}>{title}</h2>
       <p className={nodeStyles.subtitle}>Informed consent</p>
-      <div className={nodeStyles.consentBox}>{formContent}</div>
-      <p className={nodeStyles.subtitle}>
-        Please read the form above, then choose whether to take part.
-      </p>
+      {form && 'error' in form ? (
+        <p className={nodeStyles.body} role="alert">{form.error}</p>
+      ) : (
+        <>
+          {form && 'pdf' in form
+            ? <iframe src={form.pdf} title="Consent form" className={nodeStyles.consentFrame} />
+            : <div className={nodeStyles.consentBox}>{form?.text ?? 'Loading the consent form...'}</div>}
+          <p className={nodeStyles.subtitle}>
+            Please read the form above, then choose whether to take part.
+          </p>
+        </>
+      )}
       <div className={nodeStyles.actions}>
         <button
           type="button"
@@ -84,6 +99,8 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
         <button
           type="button"
           className={nodeStyles.primaryButton}
+          // Only a form that was read can be agreed to.
+          disabled={!form || 'error' in form}
           onClick={() => {
             session.setVariable('start.consentGiven', true);
             complete();

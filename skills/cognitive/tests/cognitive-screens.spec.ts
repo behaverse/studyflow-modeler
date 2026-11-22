@@ -48,6 +48,9 @@ test('an instruction and a questionnaire are screens of their own, and a study w
   await page.getByRole('button', { name: /continue/i }).click();
 
   await expect(page.getByRole('heading', { name: /PHQ-9/ })).toBeVisible();
+  // An option's radio is hidden behind its label, so the label shows where the keyboard's focus is.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('label:has(input:focus-visible)')).not.toHaveCSS('box-shadow', 'none');
   const submit = page.getByRole('button', { name: /submit/i });
   await expect(submit).toBeDisabled();
   for (let i = 1; i <= 9; i += 1) {

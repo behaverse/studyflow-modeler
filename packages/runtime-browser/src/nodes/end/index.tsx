@@ -88,8 +88,8 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
         </div>
       )}
 
-      <div className={nodeStyles.actions}>
-        {redirectUrl && (
+      {redirectUrl && (
+        <div className={nodeStyles.actions}>
           <button
             type="button"
             className={nodeStyles.primaryButton}
@@ -97,8 +97,8 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
           >
             Go back now
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </NodePanel>
   );
 }

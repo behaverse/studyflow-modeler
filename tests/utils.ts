@@ -233,3 +233,30 @@ export async function pastePng(page: Page, width: number, height: number): Promi
     svg.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
   }, { width, height });
 }
+
+/**
+ * WCAG's contrast ratio of a text's ink against the ground under it: the backgrounds of the page down to the text,
+ * each laid over the last on a white page, as a one-pixel canvas paints them (which reads any CSS colour).
+ */
+export async function textContrast(text: Locator): Promise<number> {
+  return text.evaluate((el) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    const pen = canvas.getContext('2d', { willReadFrequently: true })!;
+    const paint = (color: string): number[] => {
+      pen.fillStyle = color;
+      pen.fillRect(0, 0, 1, 1);
+      return [...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    };
+    const luminance = (rgb: number[]): number => {
+      const [r, g, b] = rgb.map((value) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const layers: Element[] = [];
+    for (let at: Element | null = el; at; at = at.parentElement) layers.unshift(at);
+    let ground = paint('#ffffff');
+    for (const layer of layers) ground = paint(getComputedStyle(layer).backgroundColor);
+    const ink = paint(getComputedStyle(el).color);
+    const [light, dark] = [luminance(ground), luminance(ink)].sort((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+  });
+}

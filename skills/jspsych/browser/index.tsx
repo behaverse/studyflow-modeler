@@ -68,9 +68,10 @@ function JsPsych({ job, session, log, complete, abort }: NodeProps<JsPsychJob>) 
     return () => { cancelled = true; };
   }, [job, session, log, complete, abort]);
 
+  // jsPsych draws in the page's own ink, so its trials get the page it is written for, not the stage's black.
   return (
-    <div className="relative flex-1 h-full w-full">
-      {status && <p className="absolute inset-0 flex items-center justify-center text-stone-400 text-sm">{status}</p>}
+    <div className="relative flex-1 h-full w-full bg-white text-black">
+      {status && <p className="absolute inset-0 flex items-center justify-center text-stone-500 text-sm">{status}</p>}
       <div ref={stage} className="h-full w-full" />
     </div>
   );

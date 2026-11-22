@@ -69,9 +69,7 @@ function LikertForm({
         <button
           type="button"
           disabled={!allAnswered}
-          className={`${nodeStyles.primaryButton} ${
-            allAnswered ? '' : 'opacity-50 cursor-not-allowed'
-          }`}
+          className={nodeStyles.primaryButton}
           onClick={() => onSubmit(responses)}
         >
           Submit

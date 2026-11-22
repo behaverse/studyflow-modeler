@@ -231,7 +231,13 @@ export function Runner() {
     <div className={layout.page}>
       <main className={layout.body}>
         <div className={layout.stage}>
-          {currentJob && loaded ? (
+          {/* A run stopped short (consent declined, a step refused) takes its last screen down with it. */}
+          {phase === 'aborted' ? (
+            <div className={layout.terminal} role="alert">
+              <p className={layout.terminalTitle}>The study has ended</p>
+              <p className={layout.terminalBody}>You can close this page now.</p>
+            </div>
+          ) : currentJob && loaded ? (
             <NodeRenderer
               key={shown}
               nodes={loaded.nodes}
@@ -262,14 +268,12 @@ export function Runner() {
               <span>Preparing the study...</span>
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => setLogsOpen((v) => !v)}
-            className={layout.logsToggle}
-            aria-expanded={logsOpen}
-          >
-            {logsOpen ? 'Close' : 'Logs'}
-          </button>
+          {/* The open drawer closes by its own button. */}
+          {!logsOpen && (
+            <button type="button" onClick={() => setLogsOpen(true)} className={layout.logsToggle}>
+              Logs
+            </button>
+          )}
         </div>
         <aside
           className={`${layout.sidebar} ${logsOpen ? layout.sidebarOpen : layout.sidebarClosed}`}

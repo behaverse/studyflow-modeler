@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect, test } from '@tests/e2e';
 
 import { studyToXml } from '@core/document';
-import { runStudyflow } from '@tests/utils';
+import { runStudyflow, textContrast } from '@tests/utils';
 
 /** A `jspsych://` step in the browser runtime: the plugin plays with the Parameters wired into it, and its data are the step's result. */
 
@@ -60,6 +60,8 @@ test('a jspsych:// step plays its plugin with the Parameters wired into it, and 
 
   await page.getByRole('button', { name: /begin/i }).click();
   await expect(page.getByText('Press F', { exact: true })).toBeVisible();
+  // jsPsych sets its trial in the page's ink, which the stage under it must not swallow.
+  expect(await textContrast(page.getByText('Press F', { exact: true }))).toBeGreaterThan(4.5);
   await page.keyboard.press('f');
   await expect(page.getByRole('heading', { name: /complete/i })).toBeVisible();
 
