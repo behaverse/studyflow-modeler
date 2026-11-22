@@ -6,14 +6,14 @@ import { executeCommand } from '@modeler/commandBus';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { dialog as d, textField } from '@modeler/ui/styles';
 import { showElement } from '@modeler/views/hooks';
-import { drawer as v } from '@modeler/views/styles';
+import { view as v } from '@modeler/views/styles';
 import { t } from '@modeler/i18n';
 
 /**
- * The checklists, a view in the drawer under the canvas: every element's, and how much of it is done. A tick checks an
+ * The checklists, a tab of the views dialog: every element's, and how much of it is done. A tick checks an
  * item off in the study, and a new item goes on the selected element's list (the study's while nothing is selected).
- * The lists are one column, read top to bottom. The selection's list is marked, and a press on a list's name selects
- * its element.
+ * The lists are one column, read top to bottom. The selection's list is marked, and a press on a list's name shows
+ * its element on the canvas.
  */
 export function ChecklistView() {
   const modeler = useModeler();

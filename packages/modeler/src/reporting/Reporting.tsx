@@ -1,15 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Modal } from '@modeler/ui/Modal';
 import { useModeler } from '@modeler/app/useModeler';
 import { exportDiagramName } from '@modeler/diagram/name';
 import { saveBlob } from '@modeler/export/commands';
 import { reportingDocuments, type ReportingDocument } from '@modeler/skillModules';
 import { choice, dialog as d } from '@modeler/ui/styles';
+import { view as v } from '@modeler/views/styles';
 import { ICONS } from '@modeler/icons';
 import type { Editor } from '@modeler/editor/port';
 import { t } from '@modeler/i18n';
-
-type Props = { isOpen: boolean; onClose: () => void };
 
 const chip = { base: choice.base, idle: choice.idle, active: choice.selected };
 
@@ -19,33 +17,27 @@ function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | 
     return document.draw(modeler);
   } catch (err) {
     console.error(`Reporting document ${document.id} could not be drawn:`, err);
-    return { unavailable: `This document could not be drawn: ${err instanceof Error ? err.message : String(err)}` };
+    return { unavailable: t('This document could not be drawn: {reason}', { reason: err instanceof Error ? err.message : String(err) }) };
   }
 }
 
 /**
- * The documents reporting guidelines ask of a study, each drawn from the diagram as it stands by the skill that knows
- * the guideline: the view lists what the skills in use offer and shows the one picked. It reads the study and writes
- * nothing to it.
+ * The views' Reporting tab: the documents reporting guidelines ask of a study, each drawn from the diagram as it
+ * stands by the skill that knows the guideline. It lists what the skills in use offer and shows the one picked; it
+ * reads the study and writes nothing to it.
  */
-export function ReportingDialog({ isOpen, onClose }: Props) {
+export function ReportingView() {
   const modeler = useModeler();
   const { catalog } = modeler.study.model.metamodel;
-  const documents = useMemo(() => (isOpen ? reportingDocuments(catalog) : []), [isOpen, catalog]);
+  const documents = useMemo(() => reportingDocuments(catalog), [catalog]);
   const [picked, setPicked] = useState<string | undefined>();
   const current = documents.find((document) => document.id === picked) ?? documents[0];
-  const figure = useMemo(() => (isOpen && current ? drawn(modeler, current) : undefined), [isOpen, current, modeler]);
+  const figure = useMemo(() => (current ? drawn(modeler, current) : undefined), [current, modeler]);
   // An `<img>`, as the Manuscript view shows its figure: the picture keeps its own ids out of the page.
   const src = figure && 'svg' in figure ? `data:image/svg+xml;utf8,${encodeURIComponent(figure.svg)}` : undefined;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t('Reporting Diagram View')}
-      size="lg"
-      testId="reporting-dialog"
-    >
+    <div className={v.fill} data-testid="reporting-view">
       {documents.length === 0 ? (
         <p className={d.empty}>
           {t('No reporting guideline is on.')}</p>
@@ -87,6 +79,6 @@ export function ReportingDialog({ isOpen, onClose }: Props) {
           </div>
         </>
       )}
-    </Modal>
+    </div>
   );
 }

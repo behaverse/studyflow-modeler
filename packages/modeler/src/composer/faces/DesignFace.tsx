@@ -11,7 +11,7 @@ import { t } from '@modeler/i18n';
 
 /**
  * The composer's face while designing, the `design` face and the `selection` one: whether the plan is ready to run,
- * the selection as the commands' context while there is one, the commands, the views' drawer, and the ways to simulate
+ * the selection as the commands' context while there is one, the commands, the views, and the ways to simulate
  * or run.
  */
 export function DesignFace({ issues, selection }: { issues: Issue[]; selection: readonly string[] }) {

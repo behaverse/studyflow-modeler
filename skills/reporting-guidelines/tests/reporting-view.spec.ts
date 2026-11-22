@@ -12,10 +12,10 @@ test('the Reporting Diagram view lists the documents of the guidelines in use, s
   await expect(studyName(page)).toHaveValue('SPIRIT 2025 trial protocol');
   await runAppCommand(page, 'view-reporting');
 
-  const dialog = page.getByTestId('reporting-dialog');
+  const dialog = page.getByTestId('views-dialog');
   const figure = dialog.getByTestId('reporting-figure');
   // One tab per document, the first shown: the picture, drawn from the study that is open.
-  await expect(dialog.getByRole('tab')).toHaveText(['CONSORT 2025 · Participant flow', 'SPIRIT 2025 · Schedule']);
+  await expect(dialog.getByRole('tablist', { name: 'Reporting documents' }).getByRole('tab')).toHaveText(['CONSORT 2025 · Participant flow', 'SPIRIT 2025 · Schedule']);
   await expect(figure).toHaveAttribute('alt', 'CONSORT 2025: Participant flow');
   await expect.poll(() => figure.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
@@ -38,5 +38,5 @@ test('the Reporting Diagram view lists the documents of the guidelines in use, s
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
   await openCommandPalette(page);
   await expect(page.getByRole('dialog').getByRole('button', { name: /^Show Schedule/ })).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /^View as Reporting Diagram/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Show Reporting/ })).toHaveCount(0);
 });

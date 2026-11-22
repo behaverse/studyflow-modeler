@@ -42,9 +42,9 @@ studyflow validate study.studyflow.yaml
 
 ## 6. Read what ran
 
-The views button in the bar opens a drawer under the canvas: the **Schedule**, the **Checklist**, and the **Provenance** of each run.
+The views button in the bar opens the views dialog, a tab each for the **Schedule**, the **Checklist**, the **Provenance** of each run, the **Manuscript** figure, and the **Reporting** documents a guideline asks for.
 
-![](assets/img/modeler/views.png){fig-alt="The modeler with a drawer under the canvas. Its tabs read Schedule, Checklist and Provenance. The Schedule is open: a chart of bars on a time axis, one row highlighted. The same step is selected on the canvas above."}
+![](assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, Provenance, Manuscript and Reporting. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
 
 ## 7. Save it
 

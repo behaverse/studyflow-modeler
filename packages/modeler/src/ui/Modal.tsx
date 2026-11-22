@@ -9,7 +9,10 @@ const SIZES = { sm: d.panelSm, md: d.panelMd, lg: d.panelLg, xl: d.panelXl, full
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  /** The dialog's name; shown, unless `tabs` stand in its place. */
   title: string;
+  /** Tabs the dialog switches between, in the title row in place of the title. */
+  tabs?: ReactNode;
   size?: keyof typeof SIZES;
   help?: ReactNode;
   actions?: ReactNode;
@@ -20,12 +23,12 @@ type Props = {
 };
 
 /**
- * The one dialog frame: a title row of help, the feature's own actions, then the shared
- * window controls; what it holds; and, when it has buttons, a ruled footer. Every size but `sm`
- * can fill the window; Esc and the backdrop close.
+ * The one dialog frame: a title row of the title (or the dialog's tabs), help, the feature's own actions, then the
+ * shared window controls; what it holds; and, when it has buttons, a ruled footer. Every size but `sm` can fill the
+ * window; Esc and the backdrop close.
  * `transition` must stay on the panel: `dialog.panel` carries the `closed:` classes it activates.
  */
-export function Modal({ isOpen, onClose, title, size = 'lg', help, actions, footer, testId, children }: Props) {
+export function Modal({ isOpen, onClose, title, tabs, size = 'lg', help, actions, footer, testId, children }: Props) {
   const [maximized, setMaximized] = useState(false);
   const canMaximize = size !== 'sm';
   const panelSize = canMaximize && maximized ? SIZES.full : SIZES[size];
@@ -34,8 +37,9 @@ export function Modal({ isOpen, onClose, title, size = 'lg', help, actions, foot
       <div className={d.backdrop}>
         <div className={d.centerLayout}>
           <DialogPanel transition className={`${panelSize} ${d.panel}`} data-testid={testId}>
-            <DialogTitle as="h3" className={`${d.title} ${d.header}`}>
-              <span>{title}</span>
+            <div className={d.header}>
+              <DialogTitle as="h3" className={tabs ? 'sr-only' : d.title}>{title}</DialogTitle>
+              {tabs}
               {help}
               <span className="flex-1" aria-hidden="true" />
               {actions}
@@ -53,7 +57,7 @@ export function Modal({ isOpen, onClose, title, size = 'lg', help, actions, foot
               <button type="button" onClick={onClose} className={d.headerButton} title={t('Close (Esc)')} aria-label={t('Close')}>
                 <i className={`${ICONS.close} size-3.5 block`}></i>
               </button>
-            </DialogTitle>
+            </div>
             {children}
             {footer && <div className={`${d.footer} justify-end`}>{footer}</div>}
           </DialogPanel>

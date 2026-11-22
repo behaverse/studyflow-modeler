@@ -63,8 +63,8 @@ export const space = {
 
 /*
  * The chrome's design language. Four materials: a panel floats over the canvas (the nav bar's bars and trail, the
- * palette, the inspector, the context pad, the minimap, the composer, the views drawer), a menu opens from one (popups,
- * flyouts, the file card, dropdown lists), a sheet takes the page (dialogs, the command palette), and a field sits in
+ * palette, the inspector, the context pad, the minimap, the composer), a menu opens from one (popups,
+ * flyouts, the file card, dropdown lists), a sheet takes the page (dialogs, the views, the command palette), and a field sits in
  * any of them. One hairline draws every edge and rule, and one accent every focus ring, highlighted row and default
  * button.
  */

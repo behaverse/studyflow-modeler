@@ -107,7 +107,7 @@ export function CommandPalette({ ref }: Props) {
         open();
         return;
       }
-      // `p` on a selected element opens its provenance alone, in the views' drawer.
+      // `p` on a selected element opens its provenance alone, in the views dialog.
       if (isBareKey(e, 'p') && !isOpen && !dialog && !isTyping(e.target)) {
         const selected = modeler.canvas.selection;
         // A caption stands for what it captions.

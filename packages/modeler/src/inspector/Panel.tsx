@@ -87,7 +87,7 @@ export function Panel({ isVisible }: { isVisible: boolean }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // What the views' drawer keeps clear of, as the inspector opens, closes and is resized.
+  // What a panel beside it keeps clear of, as the inspector opens, closes and is resized.
   const shows = isVisible && !!element;
   useEffect(() => publishInspectorWidth(shows ? width : 0), [shows, width]);
 

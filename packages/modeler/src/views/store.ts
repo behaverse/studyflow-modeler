@@ -1,35 +1,33 @@
 /**
- * Which view the drawer under the canvas shows, if any (`views/Drawer.tsx`): the schedule, the checklists, the
- * provenance. One at a time; closing it remembers the last, which the composer's toggle opens again. Maximized, the
- * drawer stands as a dialog over the app. A provenance opened on an element (the `p` key) shows only its records until
- * the filter is cleared.
+ * Which view the views dialog shows, if any (`views/ViewsDialog.tsx`): the schedule, the checklists, the provenance,
+ * the manuscript's figure, the reporting documents. One at a time, a tab each; closing it remembers the last, which the
+ * composer's toggle opens again. A provenance opened on an element (the `p` key) shows only its records until the
+ * filter is cleared.
  */
 
 import { cell, useCell } from '@modeler/app/cell';
 import { ICONS } from '@modeler/icons';
 import { t } from '@modeler/i18n';
 
-export type ViewId = 'schedule' | 'checklist' | 'provenance';
+export type ViewId = 'schedule' | 'checklist' | 'provenance' | 'manuscript' | 'reporting';
 
-/** The views, as the drawer's tabs and the command palette's Show commands (`commands/table.ts`) name them. */
+/** The views, as the dialog's tabs and the command palette's Show commands (`commands/table.ts`) name them. */
 export const VIEWS: readonly { id: ViewId; label: string; icon: string; keywords: string }[] = [
   { id: 'schedule', label: t('Schedule'), icon: ICONS.schedule, keywords: 'timeline gantt durations' },
   { id: 'checklist', label: t('Checklist'), icon: ICONS.checkbox, keywords: 'todo tasks review' },
   { id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record' },
+  { id: 'manuscript', label: t('Manuscript'), icon: ICONS.manuscript, keywords: 'figure svg png tiff drawio paper export' },
+  // Offered only while a skill in use draws a reporting document (`commands/table.ts`, `views/ViewsDialog.tsx`).
+  { id: 'reporting', label: t('Reporting'), icon: ICONS.reporting, keywords: 'guideline consort spirit diagram' },
 ];
 
-type State = { open: ViewId | null; last: ViewId; maximized: boolean; scope?: string };
+type State = { open: ViewId | null; last: ViewId; scope?: string };
 
-const state = cell<State>({ open: null, last: 'schedule', maximized: false });
+const state = cell<State>({ open: null, last: 'schedule' });
 
 /** Open `id`; `scope` filters a provenance to one element's records. */
 export function openView(id: ViewId, scope?: string): void {
   state.set({ ...state.get(), open: id, last: id, scope });
-}
-
-/** The drawer as a dialog over the app, or back under the canvas. */
-export function maximizeViews(maximized: boolean): void {
-  state.set({ ...state.get(), maximized });
 }
 
 export function closeView(): void {

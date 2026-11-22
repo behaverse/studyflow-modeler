@@ -18,8 +18,6 @@ import { addEntries } from '@modeler/palette/catalog';
 import { unscheduledSteps } from '@modeler/schedule/rows';
 import { sessionOf, spokenLength, spokenMinutes, type SessionStep } from '@skills/storyboard/modeler/session';
 import { storyboard as s } from '@skills/storyboard/modeler/styles';
-import { useViews } from '@modeler/views/store';
-import { DRAWER_HEIGHT } from '@modeler/views/styles';
 
 /** What the storyboard offers a session with steps of no length: a length for each, to change from there. */
 const TYPICAL = 'PT5M';
@@ -31,8 +29,6 @@ export function Storyboard() {
   const version = useRevision(modeler);
   const selection = useSelection(modeler);
   const inspector = useInspectorWidth();
-  const views = useViews();
-  const drawer = views.open && !views.maximized;
   const { model } = modeler.study;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands in for the study
   const session = useMemo(() => sessionOf(model), [model, version]);
@@ -51,9 +47,8 @@ export function Storyboard() {
     steps: unscheduledSteps(modeler).map((id) => ({ tool: 'set', args: { id, attribute: 'studyflow:duration', value: TYPICAL } })),
   });
 
-  const bottom = drawer ? `calc(${DRAWER_HEIGHT} + 4.5rem)` : '4rem';
   return (
-    <div className={s.root} style={{ right: inspector > 0 ? inspector + 16 : 8, bottom }} data-testid="storyboard">
+    <div className={s.root} style={{ right: inspector > 0 ? inspector + 16 : 8, bottom: '4rem' }} data-testid="storyboard">
       <div className={s.head}>
         <span className={s.total}>{spokenMinutes(session.total)}</span>
         <span>{session.steps.filter((step) => !BOOKENDS.some((type) => model.isA(model.get(step.id)!, type))).length} steps</span>

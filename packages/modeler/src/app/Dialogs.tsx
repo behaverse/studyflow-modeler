@@ -4,11 +4,10 @@ import { useDiagramPicker } from '@modeler/open/openFile';
 import { GalleryDialog } from '@modeler/gallery/Gallery';
 import { OpenDialog } from '@modeler/open/Open';
 import { SaveDialog } from '@modeler/export/Save';
-import { ManuscriptDialog } from '@modeler/manuscript/Manuscript';
-import { ReportingDialog } from '@modeler/reporting/Reporting';
 
-/** The app's dialogs, opened from the command palette, a key, or the nav bar's file card. */
-export type DialogId = 'gallery' | 'open' | 'save' | 'manuscript' | 'reporting';
+/** The app's dialogs, opened from the command palette, a key, or the nav bar's file card. The views have their own
+ * (`views/ViewsDialog.tsx`), opened by `openView`. */
+export type DialogId = 'gallery' | 'open' | 'save';
 
 type DialogProps = { isOpen: boolean; onClose: () => void; scopeId?: string; onBrowse?: () => void };
 
@@ -16,8 +15,6 @@ const DIALOGS: Record<DialogId, ComponentType<DialogProps>> = {
   gallery: GalleryDialog,
   open: OpenDialog,
   save: SaveDialog,
-  manuscript: ManuscriptDialog,
-  reporting: ReportingDialog,
 };
 
 type ShownDialog = { id: DialogId; scopeId?: string };

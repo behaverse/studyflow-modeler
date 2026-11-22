@@ -10,7 +10,7 @@ import { runAppCommand } from './appCommands';
 test('the Manuscript view writes the figure: an editable SVG draw.io reopens, a PNG, and a TIFF at the size on paper it asks, each carrying the study', async ({ page }) => {
   await gotoModeler(page);
   await runAppCommand(page, 'view-manuscript');
-  const dialog = page.getByTestId('manuscript-dialog');
+  const dialog = page.getByTestId('views-dialog');
   await expect(dialog).toBeVisible();
   // The figure is shown as it will be written, and the draw.io file is offered beside the two images.
   await expect(dialog.getByRole('img', { name: /figure/i })).toBeVisible();

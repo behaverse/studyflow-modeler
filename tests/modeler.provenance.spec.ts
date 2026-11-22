@@ -44,7 +44,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await page.getByTestId('open-file-input').setInputFiles({
     name: 'run_stamped.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(RUN_STAMPED),
   });
-  const view = page.getByTestId('views-drawer');
+  const view = page.getByTestId('views-dialog');
   const rows = view.getByTestId('provenance-log').getByRole('listitem');
 
   // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed.
@@ -56,7 +56,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await expect(times).toHaveCount(3);
   const rights = await times.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
   expect(new Set(rights).size, `right edges ${rights}`).toBe(1);
-  await view.getByRole('button', { name: 'Close views' }).click();
+  await view.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(view).toBeHidden();
 
   // `p` on a selected step opens its own records alone.

@@ -1,25 +1,15 @@
-import { choice, material } from '@modeler/ui/styles';
+import { choice } from '@modeler/ui/styles';
 
-/** The drawer's height, which the composer stands above while it is open. */
-export const DRAWER_HEIGHT = '17rem';
-
-export const drawer = {
-  /** Right of the tools, clear of the inspector (set inline), at the bottom. */
-  root: `fixed bottom-2 left-14 z-[45] h-[17rem] max-sm:left-2 flex flex-col ${material.panel}`,
-  /** Maximized: a dialog over the app, on a backdrop that puts it back, clear of the nav bar and the composer. */
-  rootMaximized: `fixed z-[240] inset-x-2 top-2 bottom-2 sm:top-14 sm:bottom-14 sm:left-1/2 sm:right-auto sm:-translate-x-1/2
-                  sm:w-[min(68rem,calc(100vw-4rem))] flex flex-col ${material.sheet}`,
-  backdrop: 'fixed inset-0 z-[239] bg-scrim',
-  header: 'flex items-center gap-2 px-2 pt-2 pb-1.5 shrink-0',
+/** The views dialog (`views/ViewsDialog.tsx`) and the views it holds. */
+export const view = {
   tabs: choice.track,
   tab: choice.base,
   tabIdle: choice.idle,
   tabSelected: choice.selected,
-  /** The header's window controls: maximize or restore, then close. */
-  controls: 'ml-auto flex items-center gap-0.5',
-  close: `inline-flex items-center justify-center size-6 rounded-md text-ink-faint hover:text-ink-strong
-          hover:bg-hovered cursor-pointer transition-colors`,
-  body: 'flex-1 min-h-0 overflow-auto px-3 pb-3',
+  /** A view's room: the same height whichever tab shows, filling the window with the dialog. */
+  body: 'flex-1 flex flex-col min-h-[min(36rem,calc(100vh-10rem))] overflow-auto',
+  /** A view that fills its room, a picture above its buttons (the manuscript's, the reporting documents'). */
+  fill: 'flex-1 min-h-0 flex flex-col',
   /** A view's own line under the tabs: what it counts, and its actions. */
   bar: `flex items-center gap-3 mb-2 text-xs text-ink-muted`,
   /** An empty view: what it needs, and the one press that starts it. */

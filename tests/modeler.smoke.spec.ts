@@ -3,7 +3,7 @@ import { expect, test } from './e2e';
 import { STORAGE_KEYS } from '@core/storage';
 
 import { SCHEMAS } from './schemas';
-import { addPaletteElement, fileTitle, gotoModeler, openCommandPalette } from './utils';
+import { addPaletteElement, gotoModeler, openCommandPalette } from './utils';
 import { runAppCommand } from './appCommands';
 
 test.describe('Studyflow modeler smoke', () => {
@@ -57,23 +57,22 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(composer).toHaveAttribute('data-face', 'design');
     await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 2 })).toHaveText('studyflow:Study');
 
-    // The schedule opens in the drawer under the canvas, which the composer's toggle closes and opens again.
+    // The schedule opens in the views dialog, a tab of it; Esc closes it, and the composer's toggle opens the last view.
     await runAppCommand(page, 'view-schedule');
-    const drawer = page.getByTestId('views-drawer');
-    await expect(drawer.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
-    await composer.getByRole('button', { name: 'Views' }).click();
-    await expect(drawer).toBeHidden();
-    await composer.getByRole('button', { name: 'Views' }).click();
-    await expect(drawer.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
-    // Maximized, it stands as a dialog over the app; Esc puts it back under the canvas.
-    await drawer.getByRole('button', { name: 'Maximize views' }).click();
-    await expect(drawer).toHaveAttribute('role', 'dialog');
-    // It leaves the nav bar's file and the composer whole, above and below it.
-    const [sheet, file, bar] = await Promise.all([drawer.boundingBox(), fileTitle(page).boundingBox(), composer.boundingBox()]);
-    expect(sheet!.y, 'below the file').toBeGreaterThanOrEqual(file!.y + file!.height);
-    expect(sheet!.y + sheet!.height, 'above the composer').toBeLessThanOrEqual(bar!.y);
+    const views = page.getByTestId('views-dialog');
+    await expect(views.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
-    await expect(drawer).not.toHaveAttribute('role', 'dialog');
+    await expect(views).toBeHidden();
+    await composer.getByRole('button', { name: 'Views' }).click();
+    await expect(views.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
+    // Like every dialog, it fills the window and stands back in the middle again.
+    const middle = (await views.boundingBox())!;
+    await views.getByRole('button', { name: 'Maximize' }).click();
+    await expect.poll(async () => (await views.boundingBox())!.width).toBeGreaterThan(middle.width);
+    await views.getByRole('button', { name: 'Restore' }).click();
+    await expect.poll(async () => (await views.boundingBox())!.width).toBe(middle.width);
+    await page.keyboard.press('Escape');
+    await expect(views).toBeHidden();
   });
 
   test('Settings: Auto-save off drops the kept copy, a skill switched off leaves the palette on reload and one switched on joins it at once, and a reset or a clear the browser cannot store still applies, with one warning', async ({ page }) => {

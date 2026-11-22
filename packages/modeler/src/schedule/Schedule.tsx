@@ -6,7 +6,7 @@ import { dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import { DEFAULT_FILL, DEFAULT_STROKE } from '@modeler/shape/colors';
 import { showElement } from '@modeler/views/hooks';
-import { drawer as v } from '@modeler/views/styles';
+import { view as v } from '@modeler/views/styles';
 import { t } from '@modeler/i18n';
 
 /** What an empty schedule offers: a length for every step, to change from there. */
@@ -34,10 +34,10 @@ function textWidth(measurer: CanvasRenderingContext2D | null, text: string, font
 }
 
 /**
- * The schedule, a view in the drawer under the canvas: every element carrying an onset, a duration or a progress on one
+ * The schedule, a tab of the views dialog: every element carrying an onset, a duration or a progress on one
  * axis, one without an onset starting where the steps before it end, and an arrow where a flow joins two. A pool, a lane
  * or a sub-process holding scheduled elements is a group that folds to one bar. The selection's rows are marked, and a
- * press on a row selects its element.
+ * press on a row shows its element on the canvas.
  */
 export function ScheduleView() {
   const modeler = useModeler();

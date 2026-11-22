@@ -47,7 +47,7 @@ test("inspector fields: an optional one opens when ticked and clears unticked, a
   await items.nth(1).fill('debrief');
   await inspector.getByRole('checkbox', { name: 'Check consent' }).check();
   await runAppCommand(page, 'view-checklist');
-  const view = page.getByTestId('views-drawer');
+  const view = page.getByTestId('views-dialog');
   await expect(view).toContainText('Review Task');
   await expect(view).toContainText('1 of 2 done');
   await expect(view.getByRole('checkbox', { name: 'consent' })).toBeChecked();
@@ -56,7 +56,7 @@ test("inspector fields: an optional one opens when ticked and clears unticked, a
   await view.getByRole('textbox', { name: 'New checklist item' }).fill('pay');
   await view.getByRole('textbox', { name: 'New checklist item' }).press('Enter');
   await expect(view).toContainText('2 of 3 done');
-  await view.getByRole('button', { name: 'Close views' }).click();
+  await view.getByRole('button', { name: 'Close', exact: true }).click();
 
   // A many-valued enum is a checkbox per literal, and a tick lands in the study.
   await addSkillElement(page, 'Reachy Mini', 'Interaction Recording', { x: 340, y: 380 });

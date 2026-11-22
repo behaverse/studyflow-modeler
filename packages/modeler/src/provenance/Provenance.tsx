@@ -20,7 +20,7 @@ import { pressRun } from '@modeler/composer/run';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
 import { showElement } from '@modeler/views/hooks';
 import { clearViewScope, closeView, useViews } from '@modeler/views/store';
-import { drawer as v } from '@modeler/views/styles';
+import { view as v } from '@modeler/views/styles';
 import { t } from '@modeler/i18n';
 
 const LANE_W = 12;
@@ -29,10 +29,10 @@ const laneX = (lane: number) => lane * LANE_W + 4.5;
 const ICON_GUTTER = 22;
 
 /**
- * The provenance, a view in the drawer under the canvas: who changed the study and who ran it, oldest first, as the
+ * The provenance, a tab of the views dialog: who changed the study and who ran it, oldest first, as the
  * modeler and the runner stamped it into the file. Invalidating a run record appends a marker, so the next run
  * re-executes that step and what depends on it; the replay plays the timeline on the canvas. The selection's records
- * are marked, a press on a record selects its element, and `p` shows one element's records alone.
+ * are marked, a press on a record shows its element on the canvas, and `p` shows one element's records alone.
  */
 export function ProvenanceView() {
   const modeler = useModeler();

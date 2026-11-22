@@ -12,8 +12,6 @@ import { isKeyTaken } from '@modeler/composer/keys';
 import { RunQuestion } from '@modeler/composer/RunQuestion';
 import { composer as s } from '@modeler/composer/styles';
 import { useSelection } from '@modeler/editor/hooks';
-import { useViews } from '@modeler/views/store';
-import { DRAWER_HEIGHT } from '@modeler/views/styles';
 
 /**
  * The composer: one bar at the bottom of the canvas that turns to what is needed (`composer/face.ts` decides which
@@ -32,7 +30,6 @@ export function Composer() {
   const blank = useIsBlank(modeler);
   const problems = useProblems(modeler);
   const face = faceOf({ mode, blank, selected: selection.length });
-  const views = useViews();
 
   // Esc lets the selection go everywhere it shows: the canvas, the pad, the inspector and the chip. It closes the innermost
   // thing first, so not from inside a dialog or a menu (which hold the focus while open), nor a field being typed in, nor
@@ -50,8 +47,6 @@ export function Composer() {
   return (
     <div
       className={`${s.root} ${s.width[face]} ${s.tint[face]}`}
-      // Over the views' drawer while it is open.
-      style={views.open && !views.maximized && mode === 'edit' ? { bottom: `calc(${DRAWER_HEIGHT} + 1rem)` } : undefined}
       data-covers="bottom"
       data-testid="composer"
       data-face={face}

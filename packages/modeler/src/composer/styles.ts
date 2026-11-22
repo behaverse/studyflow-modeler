@@ -78,7 +78,7 @@ export const composer = {
   chipClear: chip.clear,
 
   start: control.secondary,
-  /** Opens and closes the views' drawer under the canvas; held down while it is open. */
+  /** Opens the views dialog on the last view. */
   views: `${control.quietIcon} aria-pressed:bg-pressed aria-pressed:text-ink-strong`,
   /** ▶ simulates: the design faces' one primary, where an AI app puts send. */
   play: control.primaryIcon,

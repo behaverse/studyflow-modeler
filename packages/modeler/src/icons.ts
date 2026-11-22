@@ -77,7 +77,7 @@ export const ICONS = {
 
   table: 'iconify tabler--table',
   database: 'iconify tabler--database',
-  /** The views' drawer under the canvas. */
+  /** The views dialog. */
   views: 'iconify tabler--eye',
   schedule: 'iconify lucide--chart-gantt',
   manuscript: 'iconify tabler--file-text',

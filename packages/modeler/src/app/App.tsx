@@ -14,7 +14,7 @@ import { ContextPad } from '@modeler/contextPad/ContextPad';
 import { SettingsView } from '@modeler/settings/SettingsView';
 import { useIsSimulating } from '@modeler/simulation/useIsSimulating';
 import { useInspectorShown } from '@modeler/inspector/visibility';
-import { Drawer } from '@modeler/views/Drawer';
+import { ViewsDialog } from '@modeler/views/ViewsDialog';
 import { useReview } from '@modeler/editor/hooks';
 import { SKILL_CANVAS_VIEWS } from '@modeler/skillModules';
 import { attachReviewWatch } from '@modeler/review/watch';
@@ -77,8 +77,8 @@ export function App({ editor: modeler }: { editor: Editor }) {
               <InspectorPanel isVisible={isInspectorVisible} />
             </div>
           )}
-          {/* The views' drawer under the canvas: the schedule, the checklists, the provenance. */}
-          {mode === 'edit' && <Drawer />}
+          {/* The views of the study, a tab each in one dialog: the schedule, the checklists, the provenance, the figure. */}
+          {mode === 'edit' && <ViewsDialog />}
           {/* App-rendered popup menus: the Add panel after the selection or where the canvas was double-clicked, Change element, Style. */}
           <PopupMenus />
           <DialogHost />

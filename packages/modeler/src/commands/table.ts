@@ -191,30 +191,16 @@ export const COMMANDS: readonly Command[] = [
     group: 'View',
     label: t('Show {label}', { label }),
     icon,
-    keywords,
+    // The reporting documents are found by the guideline and document names the skills in use give them, and
+    // offered only while a skill in use draws one.
+    keywords: id === 'reporting'
+      ? (context) => `${keywords} ${context.documents.map((document) => `${document.guideline} ${document.label}`).join(' ')}`
+      : keywords,
+    when: id === 'reporting' ? (context) => context.documents.length > 0 : undefined,
     // `p` on a selected element opens its provenance alone (`commandPalette/CommandPalette.tsx`).
     paletteKey: id === 'provenance' ? 'p' : undefined,
     run: (context) => context.openView(id),
   })),
-  {
-    id: 'view-manuscript',
-    group: 'View',
-    label: t('View as Manuscript...'),
-    icon: ICONS.manuscript,
-    keywords: 'figure svg png drawio paper export',
-    run: (context) => context.openDialog('manuscript'),
-  },
-  {
-    id: 'view-reporting',
-    group: 'View',
-    label: t('View as Reporting Diagram...'),
-    icon: ICONS.reporting,
-    // Found by the guideline and document names the skills in use give.
-    keywords: (context) => `guideline ${context.documents.map((document) => `${document.guideline} ${document.label}`).join(' ')}`,
-    // Offered only while a skill in use draws a reporting document.
-    when: (context) => context.documents.length > 0,
-    run: (context) => context.openDialog('reporting'),
-  },
 ];
 
 /** The app menu's commands, a group to each run of rows between its separators. */

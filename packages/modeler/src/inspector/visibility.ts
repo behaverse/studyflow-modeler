@@ -17,7 +17,7 @@ export function showInspector(show: boolean): void {
   setSettings({ showInspector: show });
 }
 
-/** How wide the inspector stands over the canvas, 0 while it is closed: what the views' drawer keeps clear of. */
+/** How wide the inspector stands over the canvas, 0 while it is closed: what a panel beside it (a skill's view) keeps clear of. */
 const width = cell(0);
 
 export function publishInspectorWidth(next: number): void {
