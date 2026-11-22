@@ -48,7 +48,6 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
 
   // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed.
   await runPaletteCommand(page, 'Show Provenance');
-  await expect(view).toContainText('3 entries · 1 run · 1 repository');
   await expect(view).toContainText('git -C runs/demo log');
   await expect(rows).toHaveText([/^executed\s*Run_Stamped/, /^executed\s*Fit/, /^executed\s*Score/]);
   await view.getByRole('button', { name: 'Close views' }).click();

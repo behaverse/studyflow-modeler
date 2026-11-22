@@ -44,7 +44,7 @@ export function ExpressionRow({ name, placeholder, value, onCommit }: {
       <span
         title={error ?? 'FEEL, the expression language of DMN, in every runtime'}
         className={`shrink-0 w-11 grid place-items-center rounded-md border border-black/[0.10] bg-field
-          text-[0.6875rem] ${error ? 'text-red-600' : 'text-stone-500'}`}
+          text-[0.6875rem] ${error ? 'text-red-600' : 'text-stone-600'}`}
       >
         FEEL
       </span>
@@ -266,11 +266,11 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                 ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[index] = el; }}
                 aria-label={`Checklist item ${index + 1}`}
                 value={line.text}
-                placeholder={line.kind === 'task' ? 'item…' : ''}
+                placeholder={line.kind === 'task' ? 'Item...' : ''}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) => patch(index, { ...line, text: e.target.value })}
                 onBlur={flush}
                 onKeyDown={onKeyDown(index)}
-                className={`${s.stateNameInput} ${line.kind === 'task' && line.checked ? 'line-through text-stone-500' : ''}`}
+                className={`${s.stateNameInput} ${line.kind === 'task' && line.checked ? 'line-through text-stone-600' : ''}`}
               />
               <button
                 type="button"

@@ -107,7 +107,7 @@ function ParticipantField({ element, field, participant, label, help, declared, 
         </Combobox>
       </div>
       {participant && (
-        <div className="mt-1 text-xs text-stone-500" data-testid={`choreography-${field}-kind`}>
+        <div className="mt-1 text-xs text-stone-600" data-testid={`choreography-${field}-kind`}>
           {t('participantKind')}: {kindLabel(kind)}
           {' · '}
           <button

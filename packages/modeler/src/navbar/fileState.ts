@@ -30,8 +30,9 @@ export type FileState = {
   name?: string;
   /** The nav bar's subtitle, and the card's status line. */
   status: Status;
-  /** The card's account of the status, in a sentence. */
-  detail: string;
+  /** The card's sentence under the status: an error, or why edits wait. None where the status and the buttons already
+   *  say it. */
+  detail?: string;
   actions: FileAction[];
   /** When the linked file was last written, by anyone: its `lastModified`. */
   lastSaved?: number;
@@ -71,18 +72,13 @@ function statusOf({ link, canPickFiles }: FileStateInput, place: Place, writesEa
   }
 }
 
-function detailOf({ link, canPickFiles, formatAutoSaves }: FileStateInput, place: Place, writesEachEdit: boolean): string {
-  if (place === 'copy') {
-    return canPickFiles
-      ? 'Save asks where to put it.'
-      : 'Save downloads a copy.';
-  }
-  if (place === 'browser') return 'Kept in this browser until you save it.';
+function detailOf({ link, formatAutoSaves }: FileStateInput, place: Place, writesEachEdit: boolean): string | undefined {
+  if (place === 'copy' || place === 'browser') return undefined;
   if (place === 'unsaved') return 'Auto-save is off: closing the tab loses it.';
   if (link.state === 'blocked') return 'After a reload, the browser asks again.';
-  if (link.state === 'conflict') return link.message ?? '';
+  if (link.state === 'conflict') return link.message;
   if (link.state === 'error') return link.message ? `The last write failed: ${link.message}` : 'The last write failed.';
-  if (writesEachEdit) return 'Every edit is written into this file.';
+  if (writesEachEdit) return undefined;
   return formatAutoSaves
     ? `Writing to the file is off, so edits wait for ${MOD_LABEL}S.`
     : `An image waits for ${MOD_LABEL}S.`;

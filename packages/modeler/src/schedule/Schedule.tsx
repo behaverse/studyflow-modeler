@@ -106,7 +106,7 @@ export function ScheduleView() {
                         {ticks.map((t) => (
                           <g key={t} transform={`translate(${at(t)}, 0)`}>
                             <line y1={0} y2={4} stroke={DEFAULT_STROKE} strokeWidth={1} />
-                            <text y={15} textAnchor="middle" fontSize={10} fill="#78716c">{tickLabel(t)}</text>
+                            <text y={15} textAnchor="middle" fontSize={10} style={{ fill: 'var(--sf-ink-muted)' }}>{tickLabel(t)}</text>
                           </g>
                         ))}
                       </g>

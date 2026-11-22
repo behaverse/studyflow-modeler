@@ -1,5 +1,5 @@
 import type { Face } from '@modeler/composer/face';
-import { button, chip, divider, item, material, radius, sectionLabel, shadow, space } from '@modeler/ui/styles';
+import { button, chip, divider, item, material, radius, sectionLabel, shadow, space, text } from '@modeler/ui/styles';
 
 /** The box every control shares; `words` or `glyph` fills it, so no class here is overridden by another. */
 const box = `inline-flex items-center justify-center gap-1.5 h-7 shrink-0 ${radius.button} transition-colors cursor-pointer
@@ -11,7 +11,7 @@ const glyph = 'w-7 text-base';
 const accentFill = 'bg-accent enabled:hover:bg-accent-hover text-white';
 const raised = `border border-black/[0.14] bg-field enabled:hover:bg-white text-stone-700 enabled:hover:text-stone-900
                 shadow-[0_1px_1px_rgba(0,0,0,0.05)]`;
-const quiet = 'text-stone-500 enabled:hover:text-stone-900 enabled:hover:bg-black/[0.05]';
+const quiet = `${text.muted} enabled:hover:text-stone-900 enabled:hover:bg-black/[0.05]`;
 /** A context the bar shows, not an action: the selection, the plan's problems. */
 const token = `${space.token} ${radius.button} ring-1`;
 
@@ -62,13 +62,13 @@ export const composer = {
   face: 'flex items-center gap-1 w-full min-w-0 motion-safe:animate-[composer-in_180ms_ease-out]',
 
   /** Reads as the composer's field, and opens the palette out of it. */
-  prompt: `flex items-center gap-2 flex-1 min-w-0 h-7 px-2.5 ${radius.button} text-sm text-stone-400 text-left
+  prompt: `flex items-center gap-2 flex-1 min-w-0 h-7 px-2.5 ${radius.button} text-sm ${text.muted} text-left
            hover:bg-black/[0.03] cursor-text transition-colors`,
   promptText: 'flex-1 truncate',
   /** A key as a keyboard shows it, in the prompt's line: a small raised cap, lifted 1px onto the line's middle. */
   key: `relative -top-px inline-flex items-center justify-center min-w-[1.125rem] h-[1.125rem] mx-0.5 px-1 align-middle rounded
         border border-black/[0.14] bg-field shadow-[0_1px_0_rgba(0,0,0,0.10)]
-        font-mono text-[0.6875rem] leading-none text-stone-500`,
+        font-mono text-[0.6875rem] leading-none ${text.muted}`,
   divider: `${divider.vertical} mx-0.5`,
 
   /** What the commands act on: the selection, as a chip the way AI apps attach context, in the accent the selection
@@ -120,7 +120,7 @@ export const review = {
   listHeader: `${sectionLabel} ${space.listLabel}`,
   row: `${item.base} ${item.hover} cursor-pointer disabled:cursor-default disabled:hover:bg-transparent`,
   rowName: 'truncate',
-  rowWhat: 'ml-auto pl-3 shrink-0 max-w-[12rem] truncate text-xs text-stone-500',
+  rowWhat: `ml-auto pl-3 shrink-0 max-w-[12rem] truncate text-xs ${text.muted}`,
   kind: {
     added: 'shrink-0 text-emerald-700',
     changed: 'shrink-0 text-amber-700',

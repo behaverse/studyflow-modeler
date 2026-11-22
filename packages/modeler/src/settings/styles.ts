@@ -32,7 +32,8 @@ export const settingsView = {
   rowHelp: `text-xs ${text.muted} mt-0.5 leading-relaxed`,
   rowControl: 'shrink-0 flex items-center',
 
-  group: `${radius.card} ${surface.card} border border-black/[0.10] px-4 py-1`,
+  /** A line that sticks over the list as it scrolls, on the sheet's own paper so the rows under it stay hidden. */
+  pending: `${surface.sheet} py-1`,
 
   inlineBtn: `${button.base} ${button.secondary}`,
   inlineBtnDanger: `${button.base} ${button.danger}`,

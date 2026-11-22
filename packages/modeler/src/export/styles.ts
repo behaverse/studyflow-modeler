@@ -19,7 +19,7 @@ export const saveDialog = {
 
   fields: `mt-4 pt-4 border-t ${divider.edge} space-y-4`,
   footer: `${d.footer} justify-between`,
-  filename: 'font-mono text-xs text-stone-500 truncate',
+  filename: `font-mono text-xs ${text.muted} truncate`,
   primaryBtn: d.primaryBtn,
   error: `${d.error} mt-2`,
   status: 'text-xs text-stone-600 mt-2',

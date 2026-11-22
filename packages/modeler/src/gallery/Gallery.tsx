@@ -17,9 +17,8 @@ import { Prompt } from '@modeler/gallery/Prompt';
 import { Recents } from '@modeler/gallery/Recents';
 import { ICONS } from '@modeler/icons';
 import { openRecentFile } from '@modeler/open/openFile';
-import { PaletteIcon } from '@modeler/palette/PaletteIcon';
 import { Modal } from '@modeler/ui/Modal';
-import { border, choice, dialog as d, divider, radius, sectionLabel, surface } from '@modeler/ui/styles';
+import { border, choice, dialog as d, divider, radius, sectionLabel, surface, text } from '@modeler/ui/styles';
 
 const g = {
   /** The start page scrolls as one where the window is short. */
@@ -40,19 +39,16 @@ const g = {
          flex-1 min-h-0 overflow-y-auto -mx-1 px-1 pb-1 content-start`,
 
   card: `group w-full h-full flex flex-col text-left overflow-hidden ${radius.card} ${surface.card}
-         ${border.hairline} hover:border-black/[0.14] hover:shadow-[0_2px_6px_rgba(0,0,0,0.05),0_12px_28px_rgba(0,0,0,0.09)]
-         disabled:cursor-not-allowed transition-all duration-200 cursor-pointer`,
+         ${border.hairline} hover:border-black/[0.14] disabled:cursor-not-allowed transition-colors cursor-pointer`,
 
   thumb: `relative w-full aspect-[16/9] ${surface.card} border-b ${divider.edge} flex items-center justify-center overflow-hidden`,
-  thumbImage: 'max-h-full max-w-full object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-[1.04]',
+  thumbImage: 'max-h-full max-w-full object-contain p-3',
   thumbBusy: 'absolute inset-0 flex items-center justify-center bg-field/70',
   thumbSpinner: `${ICONS.spinner} text-stone-500 animate-spin`,
-  // The skill's schema icon, pinned to the picture's corner so it reads as where the example comes from.
-  badge: `absolute top-2 start-2 flex size-6 items-center justify-center ${radius.button} bg-field/90 text-stone-500 ring-1 ring-black/[0.10]`,
 
   body: 'flex flex-col gap-1 px-4 py-3',
-  eyebrow: sectionLabel,
   title: 'text-sm font-semibold tracking-tight text-stone-900 line-clamp-2',
+  skill: `text-[0.6875rem] ${text.muted}`,
   error: d.error,
 
   blankIcon: 'text-[2rem] text-stone-300 group-hover:text-stone-400 transition-colors',
@@ -74,13 +70,15 @@ const LEADING = 3;
 
 type CardsProps = {
   entries: ExampleEntry[];
+  /** Each example names its skill under its title. Not on one skill's shelf, where every card would say the same. */
+  tagged: boolean;
   opening: Opening;
   onBlank: () => void;
   onExample: (entry: ExampleEntry) => void;
 };
 
 /** The empty study, then a card per example: the items of the start page's row and of a shelf's grid. */
-function Cards({ entries, opening, onBlank, onExample }: CardsProps) {
+function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
   return (
     <>
       <li>
@@ -96,7 +94,6 @@ function Cards({ entries, opening, onBlank, onExample }: CardsProps) {
             <i className={`${opening === BLANK ? g.thumbSpinner : ICONS.fileNew} ${g.blankIcon}`}></i>
           </div>
           <div className={g.body}>
-            <span className={g.eyebrow}>Blank</span>
             <span className={g.title}>Empty study</span>
           </div>
         </button>
@@ -116,11 +113,6 @@ function Cards({ entries, opening, onBlank, onExample }: CardsProps) {
               {entry.thumb && (
                 <img src={entry.thumb} alt="" loading="lazy" data-testid="example-thumb" className={g.thumbImage} />
               )}
-              {entry.badge && (
-                <span className={g.badge} data-testid="example-badge" aria-hidden="true">
-                  <PaletteIcon icon={entry.badge} size={14} />
-                </span>
-              )}
               {opening === entry.filename && (
                 <span className={g.thumbBusy}>
                   <i className={g.thumbSpinner}></i>
@@ -128,10 +120,8 @@ function Cards({ entries, opening, onBlank, onExample }: CardsProps) {
               )}
             </div>
             <div className={g.body}>
-              {entry.category && (
-                <span className={g.eyebrow}>{shelfLabel(entry.category)}</span>
-              )}
               <span className={g.title}>{entry.title}</span>
+              {tagged && entry.category && <span className={g.skill}>{shelfLabel(entry.category)}</span>}
               {entry.error && <span className={g.error}>{entry.error}</span>}
             </div>
           </button>
@@ -240,7 +230,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
               </button>
             </div>
             <ul className={g.row}>
-              <Cards entries={leadingExamples(entries, LEADING)} {...cards} />
+              <Cards entries={leadingExamples(entries, LEADING)} tagged {...cards} />
             </ul>
           </section>
           {/* A browser without the file pickers keeps no files, so it shows the list only when a server gave one. */}
@@ -275,7 +265,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
             ))}
           </div>
           <ul className={g.grid}>
-            <Cards entries={visible} {...cards} />
+            <Cards entries={visible} tagged={filter === 'all'} {...cards} />
           </ul>
         </>
       )}

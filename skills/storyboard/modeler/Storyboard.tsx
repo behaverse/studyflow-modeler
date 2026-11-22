@@ -86,7 +86,7 @@ export function Storyboard() {
                   <button type="button" className={`${s.marker} ${selected ? s.markerSelected : ''}`} onClick={() => select(step.id)} data-step={step.id}>
                     {icon && <i className={`${icon} ${s.glyph}`} aria-hidden="true" />}
                     <span className="pt-1 text-sm font-medium text-stone-800 line-clamp-2">{step.name || (index === 0 ? 'Start' : 'End')}</span>
-                    <span className="text-xs text-stone-500">
+                    <span className="text-xs text-stone-600">
                       {step.ways ? `${step.ways} ways on` : index === 0 ? '0 min' : spokenMinutes(step.at)}
                     </span>
                   </button>

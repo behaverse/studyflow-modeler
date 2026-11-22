@@ -4,7 +4,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/checklist/groups';
 import { executeCommand } from '@modeler/commandBus';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
-import { dialog as d, textField } from '@modeler/ui/styles';
+import { dialog as d, text, textField } from '@modeler/ui/styles';
 import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
 
@@ -28,8 +28,8 @@ export function ChecklistView() {
   const targetName = model.get(target)?.name || target;
   const textOf = (id: string): string => {
     const element = model.get(id);
-    const text = element && model.attribute(element, 'checklist');
-    return typeof text === 'string' ? text : '';
+    const value = element && model.attribute(element, 'checklist');
+    return typeof value === 'string' ? value : '';
   };
   const write = (id: string, value: string) =>
     executeCommand(modeler, { type: 'UpdateAttribute', element: { id }, attributeName: 'studyflow:checklist', value });
@@ -62,10 +62,10 @@ export function ChecklistView() {
           {groups.map((group) => {
             let box = -1;
             return (
-              <li key={group.id} className={`${d.card} ${selection.includes(group.id) ? v.selected : ''}`}>
+              <li key={group.id} className={`-mx-1.5 rounded-md p-1.5 ${selection.includes(group.id) ? v.selected : ''}`}>
                 <button type="button" className="flex items-baseline justify-between gap-3 w-full pb-2 text-left cursor-pointer" onClick={() => showElement(modeler, group.id)}>
                   <span className="text-sm font-semibold text-stone-900">{group.label}</span>
-                  <span className="text-[0.6875rem] font-mono text-stone-500">{group.type}</span>
+                  <span className={`text-[0.6875rem] font-mono ${text.muted}`}>{group.type}</span>
                 </button>
                 <ul className="space-y-1.5">
                   {group.items.map((item, index) => {
@@ -83,7 +83,7 @@ export function ChecklistView() {
                         ) : (
                           <span className="mt-px text-stone-500" aria-hidden="true">•</span>
                         )}
-                        <span className={item.isCheckbox && item.checked ? 'line-through text-stone-500' : ''}>{item.text}</span>
+                        <span className={item.isCheckbox && item.checked ? `line-through ${text.muted}` : ''}>{item.text}</span>
                       </li>
                     );
                   })}

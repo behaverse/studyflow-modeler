@@ -62,7 +62,7 @@ test.describe('native SVG icons', () => {
     await expect(canvas.locator('g.sf-icon[data-icon-key="UserTask"] > image')).toBeAttached();
 
     // The raster reads back (an `<image>` does not taint it, as a foreignObject does) with the glyph painted in the
-    // muted ink (#78716c), which nothing else on a plain task is, and none of the image's own red.
+    // muted ink (#57534e), which nothing else on a plain task is, and none of the image's own red.
     const imagePng = await readDownload(await exportDiagram(page, 'png'));
     const painted = await page.evaluate(async (base64) => {
       const image = new Image();
@@ -75,7 +75,7 @@ test.describe('native SVG icons', () => {
       let ink = 0;
       let red = 0;
       for (let i = 0; i < data.length; i += 4) {
-        if (near(i, [0x78, 0x71, 0x6c])) ink += 1;
+        if (near(i, [0x57, 0x53, 0x4e])) ink += 1;
         if (data[i] > 200 && data[i + 1] < 50 && data[i + 2] < 50) red += 1;
       }
       return { ink, red };

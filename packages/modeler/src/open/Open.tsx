@@ -20,7 +20,7 @@ const s = {
   list: 'space-y-1',
   row: 'flex items-baseline justify-between gap-4 text-xs',
   rowLabel: text.secondary,
-  rowExt: 'font-mono text-[0.6875rem] text-stone-500 text-right',
+  rowExt: `font-mono text-[0.6875rem] ${text.muted} text-right`,
 } as const;
 
 type Props = {

@@ -36,7 +36,7 @@ export const appMenu = {
   item: `group ${listItem.base} data-[focus]:bg-accent data-[focus]:text-white cursor-pointer`,
   itemIcon: 'w-4 shrink-0 text-center text-stone-500 group-data-[focus]:text-white',
   itemLabel: 'flex-1',
-  itemHint: 'shrink-0 font-mono text-[0.6875rem] text-stone-500 group-data-[focus]:text-white/80',
+  itemHint: `shrink-0 font-mono text-[0.6875rem] ${text.muted} group-data-[focus]:text-white/80`,
   separator: `my-1 mx-2 ${divider.horizontal}`,
 } as const;
 

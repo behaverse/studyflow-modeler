@@ -1,4 +1,4 @@
-import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, textField, tip } from '@modeler/ui/styles';
+import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, text, textField, tip } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
 /** A field's box: the hairline, the field's fill, and the focus ring round all it holds. */
@@ -24,7 +24,7 @@ export const inspector = {
   /** The selection's accent: the same as its outline on the canvas and the composer's chip. */
   selectedDot: 'size-2 shrink-0 rounded-full bg-accent',
   headerName: 'min-w-0 truncate',
-  headerSubtitle: 'text-[0.6875rem] text-left font-mono px-4 pb-2 text-stone-500',
+  headerSubtitle: `text-[0.6875rem] text-left font-mono px-4 pb-2 ${text.muted}`,
   /** A review's note, in the colour of what it marks as changed on the canvas. */
   headerReview: 'px-4 pb-2 -mt-1 text-xs text-amber-800',
 
@@ -54,29 +54,29 @@ export const field = {
   helpTooltipWide: `fixed w-64 ${tip.help} z-[260]`,
   helpTooltipName: 'font-mono text-xs font-bold text-cream-50',
 
-  unit: 'ml-1 text-xs text-stone-500',
+  unit: `ml-1 text-xs ${text.muted}`,
   /** An attribute a Parameters object sets: dashed and dimmed, with the lock by its name, so it reads as not editable here. */
   overriddenLabel: 'flex items-center gap-1',
   overriddenInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-dashed border-black/[0.30] bg-black/[0.04] font-mono text-sm/5 text-stone-700 cursor-not-allowed',
   overriddenNote: 'mt-1 px-1 text-[0.6875rem]/4 text-stone-600',
   overriddenSource: 'font-semibold text-stone-800 underline decoration-dotted underline-offset-2 hover:text-stone-950 cursor-pointer',
   /** A field's text: 32 tall on one line (5 + 20 + 5, inside the hairline), taller as `WrapInput` wraps it. */
-  textInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  textInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
   /** What makes a `WrapInput` grow with its text rather than scroll it. */
   wrap: 'resize-none overflow-hidden [field-sizing:content] break-words',
-  textArea: 'px-2.5 py-1.5 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  textArea: 'px-2.5 py-1.5 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
 
   selectWrapper: 'relative',
   select: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-black/[0.20] bg-field text-sm text-stone-900 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
   selectChevron: `${ICONS.caretDown} pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 text-stone-500`,
 
-  comboInput: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  comboInput: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
   comboChevronBtn: 'absolute top-0 right-0 h-full w-7 flex items-center justify-center text-stone-500 hover:text-stone-900 cursor-pointer',
   comboChevronIndicator: 'pointer-events-none absolute top-0 right-0 h-full w-7 flex items-center justify-center text-stone-500',
   comboChevronIcon: `${ICONS.caretDown} text-xs`,
   comboOptions: `z-[240] w-[var(--input-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
   comboOption: 'px-2.5 py-1.5 rounded-md text-sm text-stone-800 data-[focus]:bg-black/[0.05] data-[selected]:font-semibold cursor-pointer',
-  comboOptionHint: 'block text-xs/4 font-normal text-stone-500',
+  comboOptionHint: `block text-xs/4 font-normal ${text.muted}`,
 
   listboxBtn: 'appearance-none h-8 px-2.5 pr-8 w-full text-left rounded-md border border-black/[0.20] bg-field text-sm text-stone-900 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70 cursor-pointer',
   listboxOptions: `z-[240] w-[var(--button-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
@@ -102,28 +102,28 @@ export const field = {
   dataFlowRow: 'flex items-center gap-1.5',
   /* Names wrap rather than truncate: an ellipsis would hide the name's suffix, which a reader scans for. */
   dataFlowFixed: 'flex-1 min-w-0 px-2 py-1 bg-transparent font-mono text-sm/6 text-stone-600 break-words',
-  dataFlowBindInput: 'flex-1 min-w-0 px-2 py-1 bg-black/[0.03] font-mono text-sm/6 text-stone-900 placeholder-stone-400 focus:outline-none resize-none [field-sizing:content] break-words',
+  dataFlowBindInput: 'flex-1 min-w-0 px-2 py-1 bg-black/[0.03] font-mono text-sm/6 text-stone-900 placeholder-stone-500 focus:outline-none resize-none [field-sizing:content] break-words',
   dataFlowEquals: 'shrink-0 self-start py-1 px-0.5 font-mono text-sm/6 text-stone-500 select-none',
-  dataFlowValue: 'flex-1 min-w-0 px-2.5 py-[3px] rounded-md border border-dashed border-black/[0.20] bg-cream-100 font-mono italic text-sm/6 text-stone-500 break-words',
+  dataFlowValue: `flex-1 min-w-0 px-2.5 py-[3px] rounded-md border border-dashed border-black/[0.20] bg-cream-100 font-mono italic text-sm/6 ${text.muted} break-words`,
   dataFlowScoped: 'flex flex-col',
-  dataFlowScope: 'px-2 italic text-[0.6875rem] text-stone-500 truncate',
+  dataFlowScope: `px-2 italic text-[0.6875rem] ${text.muted} truncate`,
 
   /** A box alone, its corners round. */
   stateRow: `${box} rounded-md`,
-  stateNameInput: 'flex-1 min-w-0 px-2 py-1.5 bg-transparent border-0 font-mono text-sm/5 text-stone-900 placeholder-stone-400 focus:outline-none',
+  stateNameInput: 'flex-1 min-w-0 px-2 py-1.5 bg-transparent border-0 font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none',
   stateTypeField: 'relative shrink-0 flex items-stretch w-[8rem] border-l border-black/[0.10] bg-black/[0.03] focus-within:bg-black/[0.05]',
   /** A suggestion field alone in its row: the store a data store reference shows. */
   stateSuggestWide: 'relative flex-1 min-w-0 flex items-stretch',
-  stateTypeInput: 'w-full min-w-0 pl-2 pr-6 py-1 bg-transparent border-0 font-mono text-sm/6 text-stone-600 placeholder-stone-400 placeholder:italic focus:outline-none',
+  stateTypeInput: 'w-full min-w-0 pl-2 pr-6 py-1 bg-transparent border-0 font-mono text-sm/6 text-stone-600 placeholder-stone-500 placeholder:italic focus:outline-none',
   stateTypeChevronBtn: 'absolute top-0 right-0 h-full w-5 flex items-center justify-center text-stone-500 hover:text-stone-900 cursor-pointer',
   stateTypeChevron: `${ICONS.caretDown} shrink-0 text-[0.6875rem] text-stone-500`,
   stateTypeOptions: `z-[240] w-max min-w-[var(--input-width)] max-w-[15rem] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
   stateTypeOption: 'px-2.5 py-1.5 rounded-md font-mono text-sm text-stone-800 truncate data-[focus]:bg-black/[0.05] data-[selected]:font-semibold cursor-pointer',
-  stateTypeUntyped: 'font-sans italic text-stone-500',
-  stateTypeNew: 'font-sans text-stone-500',
+  stateTypeUntyped: `font-sans italic ${text.muted}`,
+  stateTypeNew: `font-sans ${text.muted}`,
   /** A property the Parameters wired into the sub-process set: the value where a declared one's type sits, no remove. */
   stateLocked: 'flex items-center gap-1.5 h-8 rounded-md border border-dashed border-black/[0.30] bg-black/[0.04] px-2.5 font-mono text-sm text-stone-700 cursor-not-allowed',
-  stateLockedValue: 'ml-auto truncate text-stone-500',
+  stateLockedValue: `ml-auto truncate ${text.muted}`,
   stateRemoveBtn: 'shrink-0 w-7 flex items-center justify-center border-l border-black/[0.10] text-stone-500 hover:text-stone-900 hover:bg-black/[0.05] cursor-pointer',
 } as const;
 
@@ -144,7 +144,7 @@ export const codeEditor = {
   formats: 'flex items-center gap-4 text-sm text-stone-700',
   formatRadio: 'flex items-center gap-1.5 cursor-pointer',
   radio: 'size-3.5 accent-accent cursor-pointer',
-  quietLink: 'text-xs text-stone-500 hover:text-stone-900 cursor-pointer',
+  quietLink: `text-xs ${text.muted} hover:text-stone-900 cursor-pointer`,
   source: `${dialog.preview} font-mono text-xs text-stone-700 overflow-auto`,
   table: `overflow-x-auto ${radius.card} ${surface.card} border border-black/[0.10]`,
   head: `text-left ${sectionLabel} bg-black/[0.03]`,
@@ -156,7 +156,7 @@ export const codeEditor = {
               enabled:hover:bg-black/[0.05] disabled:opacity-30 cursor-pointer`,
   removeButton: `inline-flex items-center justify-center size-6 ${radius.button} text-stone-500 hover:text-red-700
                  hover:bg-red-50 cursor-pointer`,
-  empty: 'px-2.5 py-4 text-center text-sm text-stone-500 italic',
+  empty: `px-2.5 py-4 text-center text-sm ${text.muted} italic`,
   tableFoot: `border-t ${divider.edge} p-1.5`,
   addButton: `${button.base} ${button.secondary}`,
 } as const;
@@ -173,7 +173,7 @@ export const inline = {
   fields: `grid grid-cols-[fit-content(6rem)_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 p-1.5
            max-h-[45vh] overflow-y-auto
            [&>div]:contents [&>div>*]:col-start-2 [&>div>label]:col-start-1
-           [&_label]:mb-0 [&_label]:min-w-0 [&_label]:pl-1 [&_label]:text-xs [&_label]:font-normal [&_label]:text-stone-500
+           [&_label]:mb-0 [&_label]:min-w-0 [&_label]:pl-1 [&_label]:text-xs [&_label]:font-normal [&_label]:text-stone-600
            [&_label>span]:truncate
            [&_textarea]:min-h-6 [&_textarea]:px-1.5 [&_textarea]:py-0.5 [&_textarea]:rounded [&_textarea]:border-transparent
            [&_textarea]:bg-black/[0.04] [&_textarea]:font-sans [&_textarea]:text-[0.8125rem]/5 [&_textarea]:max-h-24
@@ -185,6 +185,6 @@ export const inline = {
            [&_[aria-haspopup=listbox]]:truncate [&_[aria-haspopup=listbox]:hover]:bg-black/[0.07]
            [&_input]:h-6 [&_input]:px-1.5 [&_input]:rounded [&_input]:border-transparent [&_input]:bg-black/[0.04]
            [&_input]:font-sans [&_input]:text-[0.8125rem] [&_input:hover]:bg-black/[0.07] [&_input:focus]:bg-field`,
-  more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-stone-500
+  more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-stone-600
          hover:text-stone-900 hover:bg-black/[0.05] cursor-pointer transition-colors`,
 } as const;

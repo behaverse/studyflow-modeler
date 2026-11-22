@@ -108,7 +108,7 @@ export function StateSection() {
                 >
                   {String(source.name || source.id)}
                 </button>
-                ; read-only inside, edit it there.
+                ; read-only inside.
               </div>
             </div>
           ))}

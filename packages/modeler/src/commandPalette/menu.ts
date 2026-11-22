@@ -42,7 +42,7 @@ export function buildElementEntries(modeler: Editor): PaletteCommand[] {
 }
 
 /** The group the app menu's commands are listed under once found: it names their home. */
-const MENU_GROUP = 'Studyflow Menu';
+const MENU_GROUP = 'Studyflow menu';
 
 export function buildPaletteCommands(deps: PaletteCommandDeps): PaletteCommand[] {
   const { modeler, isSimulating, isPaused, openSettings, openDialog, linkedFileName } = deps;

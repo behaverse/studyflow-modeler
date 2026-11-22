@@ -11,7 +11,7 @@ const s = {
   loadingSpinner: 'm-auto animate-spin',
   loadingIcon: `${ICONS.spinner} text-stone-500 text-[3rem]`,
   bootError: `flex flex-1 items-center justify-center p-8 ${surface.canvas}`,
-  bootErrorText: `max-w-prose text-sm ${text.muted}`,
+  bootErrorText: `max-w-prose text-sm ${text.primary}`,
 } as const;
 
 /** The canvas, where the app's layout puts it: the editor drew it in an element of its own (`app/boot.ts`), placed here. */

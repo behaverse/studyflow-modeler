@@ -54,7 +54,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
         <WrapInput name={name} onChange={handleChange} onBlur={flush} value={String(value ?? '')} className={s.textInput} readOnly={fixed} />
       )}
       {resolved !== value && (
-        <div className="px-1 text-[0.6875rem] text-stone-500 truncate" title={resolved}>→ {resolved}</div>
+        <div className="px-1 text-[0.6875rem] text-stone-600 truncate" title={resolved}>→ {resolved}</div>
       )}
     </>
   );
@@ -155,7 +155,7 @@ export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec;
       <div className={s.overriddenNote} data-testid={`overridden-${attrDef.ns.localName}`}>
         Set by {first && source(first)}
         {others.length > 0 && <> and {others.map(source)}, which a run refuses</>}
-        {' '}(<code>{override.attribute}</code>); edit it there, not here.
+        {' '}(<code>{override.attribute}</code>).
         {own != null && own !== '' && String(own) !== shown && (
           <> This element's own value, <code>{String(own)}</code>, is not used.</>
         )}

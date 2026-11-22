@@ -1,4 +1,4 @@
-import { choice, material } from '@modeler/ui/styles';
+import { choice, material, text } from '@modeler/ui/styles';
 
 /** The drawer's height, which the composer stands above while it is open. */
 export const DRAWER_HEIGHT = '17rem';
@@ -21,9 +21,9 @@ export const drawer = {
           hover:bg-black/[0.05] cursor-pointer transition-colors`,
   body: 'flex-1 min-h-0 overflow-auto px-3 pb-3',
   /** A view's own line under the tabs: what it counts, and its actions. */
-  bar: 'flex items-center gap-3 mb-2 text-xs text-stone-500',
+  bar: `flex items-center gap-3 mb-2 text-xs ${text.muted}`,
   /** An empty view: what it needs, and the one press that starts it. */
-  empty: 'flex flex-col items-start gap-2 pt-2 text-sm text-stone-500',
+  empty: `flex flex-col items-start gap-2 pt-2 text-sm ${text.muted}`,
   emptyAction: 'inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-black/[0.16] bg-field hover:bg-white text-sm font-medium text-stone-700 hover:text-stone-900 cursor-pointer transition-colors',
   /** A row or group of the selected element, in the selection's accent. */
   selected: 'bg-accent/[0.08] ring-1 ring-accent/30',

@@ -153,9 +153,8 @@ function ExtensionsSection() {
       <SectionHeader title="Extensions" />
 
       {leaving.length > 0 && (
-        <div className={`${s.group} sticky top-1 z-10`}>
+        <div className={`${s.pending} sticky top-0 z-10`}>
           <p className={`${s.rowHelp} flex items-center gap-1.5`}>
-            <i className={`${ICONS.reload} text-sm`} aria-hidden="true" />
             Turned off after a reload.
             <button
               type="button"
@@ -184,7 +183,7 @@ function ExtensionsSection() {
           <Row
             key={schema.prefix}
             label={<span title={help}>{schema.name}{schema.required && <i className={`${ICONS.lock} ms-1.5 text-xs text-stone-500`} role="img" title="required" aria-label="required" />}</span>}
-            help={diagnostics.length > 0 ? `⚠ ${diagnostics.join('; ')}` : undefined}
+            help={diagnostics.length > 0 ? diagnostics.join('; ') : undefined}
             control={
               <ToggleControl
                 label={`Load the ${schema.name} elements`}

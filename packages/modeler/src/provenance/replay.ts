@@ -90,7 +90,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
     for (const element of study.list()) if (!touched.has(element.id)) add(element.id, 'dimmed');
     for (const [id, r] of newest) if (r.invalidated) add(id, 'error');
 
-    // The token: a pulsing circle on the element the newest record activates or mentions.
+    // The token: a circle on the element the newest record activates or mentions.
     const current = shown[shown.length - 1];
     const target = current ? elementsOf(current, study).find((el) => el.bounds) : undefined;
     const layer = canvas.layer('provenance-replay', 1000);

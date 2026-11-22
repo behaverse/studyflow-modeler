@@ -58,6 +58,7 @@ export function ReportingDialog({ isOpen, onClose }: Props) {
                 type="button"
                 role="tab"
                 aria-selected={document === current}
+                title={document.description}
                 data-testid={`reporting-${document.id}`}
                 onClick={() => setPicked(document.id)}
                 className={`${chip.base} ${document === current ? chip.active : chip.idle}`}
@@ -66,7 +67,6 @@ export function ReportingDialog({ isOpen, onClose }: Props) {
               </button>
             ))}
           </div>
-          <p className={d.lead}>{current.description}</p>
           <div className={`flex-1 min-h-0 overflow-auto flex items-start justify-center ${d.preview}`}>
             {src
               ? <img src={src} alt={`${current.guideline}: ${current.label}`} data-testid="reporting-figure" className="max-w-full" />

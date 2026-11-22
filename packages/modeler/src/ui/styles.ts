@@ -24,7 +24,7 @@ export const tooltip = 'bg-stone-900 text-cream-50 rounded-md shadow-[0_2px_8px_
 /** The two tooltips: a label is one short line; help is a paragraph, whose width its caller sets. Both open 6 away. */
 export const tip = {
   label: `${tooltip} px-2.5 py-1 text-xs font-medium whitespace-nowrap`,
-  help: `${tooltip} p-3 text-xs font-normal normal-case leading-snug`,
+  help: `${tooltip} p-3 text-xs font-normal leading-snug`,
 } as const;
 
 /* Type scale, macOS's (assets/css/modeler.css): 11 (micro-labels, hints, badges), 12 (tooltips, help),
@@ -35,7 +35,7 @@ export const tip = {
 export const text = {
   primary: 'text-stone-800',
   secondary: 'text-stone-700',
-  muted: 'text-stone-500',
+  muted: 'text-stone-600',
 } as const;
 
 /** macOS's two radii: 10 for a surface (panel, menu, sheet), 6 for a control (button, field, row, choice). */
@@ -60,7 +60,7 @@ export const space = {
   /** A bar's inset on every side, for one that stands up (the tools) or wraps (the context pad). */
   barInset: 'p-[5px]',
   list: 'p-1.5',
-  /** Small caps over a group of a list's rows, its letters in line with theirs. */
+  /** A small label over a group of a list's rows, its letters in line with theirs. */
   listLabel: 'px-2.5 pt-2 pb-1',
   anchor: '[--anchor-gap:6px]',
   card: 'p-4',
@@ -105,13 +105,13 @@ export const focusRing = 'focus:outline-none focus:ring-[3px] focus:ring-accent/
  * for its chevron, which sits at the same place in every one.
  */
 export const textField = {
-  input: `h-8 px-2.5 ${radius.field} border border-black/[0.20] bg-field text-sm text-stone-900 placeholder-stone-400 ${focusRing}`,
+  input: `h-8 px-2.5 ${radius.field} border border-black/[0.20] bg-field text-sm text-stone-900 placeholder-stone-500 ${focusRing}`,
   select: `appearance-none h-8 pl-2.5 pr-8 ${radius.field} border border-black/[0.20] bg-field text-sm text-stone-900 ${focusRing} cursor-pointer`,
   chevron: 'pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 text-xs text-stone-500',
 } as const;
 
-/** Small caps over a group of rows or a menu. */
-export const sectionLabel = 'text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-stone-500';
+/** A small label over a group of rows or a menu. */
+export const sectionLabel = `text-[0.6875rem] font-semibold ${text.muted}`;
 
 /** A row in a list or a menu: the palette's commands, popup items, Settings' sections. Hover and active tints as above. */
 export const item = {
@@ -150,8 +150,8 @@ export const button = {
 
 /**
  * A dialog, every one alike (`ui/Modal.tsx`): a sheet that pads 24 (16 on a phone); a 28px title row, 16 above what
- * it holds, its actions and window controls the bars' 28px glyphs; a lead line under it; cards and previews that pad 16;
- * and a ruled footer, its buttons on the right, the default one last.
+ * it holds, its actions and window controls the bars' 28px glyphs; previews that pad 16; and a ruled footer, its
+ * buttons on the right, the default one last.
  */
 export const dialog = {
   root: 'relative z-[240] focus:outline-none',
@@ -172,14 +172,12 @@ export const dialog = {
   headerButton: button.icon,
   /** A small inline toggle in a dialog's content (the schedule's rows). */
   titleAction: 'text-sm/6 text-stone-500 enabled:hover:text-stone-900 enabled:cursor-pointer disabled:opacity-30 transition-colors',
-  lead: `text-sm ${text.muted} mb-4`,
 
   label: 'text-sm font-medium text-stone-800',
   input: `mt-1.5 block w-full ${textField.input}`,
-  helpText: 'text-xs text-stone-500 mt-1.5',
+  helpText: `text-xs ${text.muted} mt-1.5`,
   bodyLink: 'text-stone-900 underline hover:no-underline',
 
-  card: `${radius.card} ${surface.card} ${border.hairline} p-4`,
   /** A picture the dialog shows (a figure, a reporting diagram): on the field's paper, not pure white. */
   preview: `${radius.card} ${surface.card} ${border.hairline} p-4`,
   empty: `text-sm ${text.muted} italic`,

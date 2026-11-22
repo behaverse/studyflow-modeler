@@ -73,7 +73,7 @@ export function FileStatus() {
             Last saved {new Date(lastSaved).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
           </div>
         )}
-        <p className={s.cardText}>{detail}</p>
+        {detail && <p className={s.cardText}>{detail}</p>}
         {actions.length > 0 && (
           <div className={s.actions}>
             {actions.map((action) => (

@@ -14,7 +14,7 @@ import {
   recordDetails,
   shortWhen,
 } from '@modeler/provenance/records';
-import { chip, dialog as d } from '@modeler/ui/styles';
+import { chip, dialog as d, text } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import { pressRun } from '@modeler/composer/run';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
@@ -66,10 +66,8 @@ export function ProvenanceView() {
     });
   };
 
-  // A `run` names a run repository; each document-level `executed` stamp is one run of the study.
+  // A `run` names a run repository.
   const repos = new Set(visible.filter((r) => r.run).map((r) => r.run));
-  const repoCount = repos.size;
-  const studyRuns = visible.filter((r) => r.isDocument && r.action === 'executed').length;
   const repoName = repos.size === 1 ? [...repos][0] : null;
   // The modeler never reads the repository; this is the command to run in a terminal.
   const repoRecipe = repoName ? `git -C runs/${repoName} log --graph --oneline --all` : null;
@@ -93,55 +91,38 @@ export function ProvenanceView() {
             </button>
           </span>
         )}
-        {allRecords.length > 0 && (
-          <>
-                <span>
-                  <strong>{visible.length}</strong> {visible.length === 1 ? 'entry' : 'entries'}
-                  {studyRuns > 0 && (
-                    <>
-                      {' '}· <strong>{studyRuns}</strong> {studyRuns === 1 ? 'run' : 'runs'}
-                    </>
-                  )}
-                  {repoCount > 0 && (
-                    <>
-                      {' '}· <strong>{repoCount}</strong> {repoCount === 1 ? 'repository' : 'repositories'}
-                    </>
-                  )}
-                </span>
-                {hasReused && (
-                  <label
-                    className="inline-flex items-center gap-1.5 ml-3 cursor-pointer select-none"
-                    title="Show steps a run reused"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={showReused}
-                      onChange={(e) => setShowReused(e.target.checked)}
-                      className={d.checkbox}
-                    />
-                    reused
-                  </label>
-                )}
-                {repoRecipe && (
-                  <span className="inline-flex items-center gap-1.5 min-w-0">
-                    <code
-                      className="text-[0.6875rem] font-mono text-stone-500 truncate max-w-[22rem]"
-                      title="The run repository's history"
-                    >
-                      {repoRecipe}
-                    </code>
-                    <button
-                      type="button"
-                      onClick={copyRecipe}
-                      className="text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
-                      title="Copy the git command"
-                      aria-label="Copy the git history command"
-                    >
-                      <i className={`${copied ? ICONS.check : ICONS.copy} size-3`} aria-hidden="true" />
-                    </button>
-                  </span>
-                )}
-          </>
+        {hasReused && (
+          <label
+            className="inline-flex items-center gap-1.5 cursor-pointer select-none"
+            title="Show steps a run reused"
+          >
+            <input
+              type="checkbox"
+              checked={showReused}
+              onChange={(e) => setShowReused(e.target.checked)}
+              className={d.checkbox}
+            />
+            reused
+          </label>
+        )}
+        {repoRecipe && (
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <code
+              className={`text-[0.6875rem] font-mono ${text.muted} truncate max-w-[22rem]`}
+              title="The run repository's history"
+            >
+              {repoRecipe}
+            </code>
+            <button
+              type="button"
+              onClick={copyRecipe}
+              className="text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+              title="Copy the git command"
+              aria-label="Copy the git history command"
+            >
+              <i className={`${copied ? ICONS.check : ICONS.copy} size-3`} aria-hidden="true" />
+            </button>
+          </span>
         )}
         <span className="ml-auto flex items-center gap-0.5">
           <button type="button" onClick={() => { closeView(); openReplay(); }} className={d.headerButton} title="Replay on the canvas" aria-label="Replay on the canvas" disabled={allRecords.length === 0}>
@@ -225,10 +206,10 @@ export function ProvenanceView() {
                           {r.action}
                         </span>
                         <span
-                          className={`text-[0.6875rem] font-mono truncate max-w-[12rem] shrink-0 ${red ? 'text-red-700/80' : 'text-stone-500'}`}
+                          className={`text-[0.6875rem] font-mono truncate max-w-[12rem] shrink-0 ${red ? 'text-red-700/80' : text.muted}`}
                           title={r.isDocument ? r.scopeId : r.scopeLabel}
                         >
-                          {r.isDocument ? (r.action === 'executed' ? r.scopeId : 'document') : r.scopeId}
+                          {r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId}
                         </span>
                         {g.pendingBranch && (
                           <span
@@ -251,7 +232,7 @@ export function ProvenanceView() {
                         {recordDetails(r).map(([label, value]) => (
                           <span
                             key={label}
-                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] font-mono ${red ? 'text-red-700/70' : 'text-stone-500'}`}
+                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] font-mono ${red ? 'text-red-700/70' : text.muted}`}
                             title={`${label}: ${value}`}
                           >
                             <i
@@ -263,7 +244,7 @@ export function ProvenanceView() {
                         ))}
                         <span className="flex-1" aria-hidden="true" />
                         <span
-                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-red-400' : 'text-stone-500'}`}
+                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-red-400' : text.muted}`}
                           title={r.when}
                         >
                           {shortWhen(r.when) ?? '—'}
@@ -281,7 +262,7 @@ export function ProvenanceView() {
                         )}
                       </div>
                       {r.note && (
-                        <p className={`pt-0.5 px-0 text-xs italic ${red ? 'text-red-500/80' : 'text-stone-500'}`}>{r.note}</p>
+                        <p className={`pt-0.5 px-0 text-xs italic ${red ? 'text-red-500/80' : text.muted}`}>{r.note}</p>
                       )}
                     </li>
                   );

@@ -12,11 +12,11 @@ export const commandPalette = {
 
   searchRow: `flex items-center gap-3 px-4 h-10 border-t ${divider.edge}`,
   searchIcon: `${ICONS.search} text-stone-500 text-sm shrink-0`,
-  searchInput: `flex-1 bg-transparent text-sm ${text.primary} placeholder-stone-400 focus:outline-none`,
+  searchInput: `flex-1 bg-transparent text-sm ${text.primary} placeholder-stone-500 focus:outline-none`,
 
 
   list: 'max-h-[55vh] overflow-y-auto p-1.5',
-  empty: 'text-sm text-stone-500 italic py-8 text-center',
+  empty: `text-sm ${text.muted} italic py-8 text-center`,
 
   groupLabel: `${sectionLabel} ${space.listLabel}`,
 
@@ -27,5 +27,5 @@ export const commandPalette = {
     hint: '',
   },
   itemActive: item.active,
-  itemHint: 'text-[0.6875rem] font-mono text-stone-500 shrink-0',
+  itemHint: `text-[0.6875rem] font-mono ${text.muted} shrink-0`,
 } as const;

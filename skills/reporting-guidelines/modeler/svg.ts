@@ -7,7 +7,7 @@
 export const INK = {
   stroke: '#44403c',
   text: '#1c1917',
-  muted: '#78716c',
+  muted: '#57534e',
   paper: '#ffffff',
   box: '#f5f5f4',
   rule: '#d6d3d1',

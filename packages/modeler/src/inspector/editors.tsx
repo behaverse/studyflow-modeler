@@ -227,7 +227,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                   ) : (
                     columns.map((c, idx) => (
                       <tr key={idx} className={s.row}>
-                        <td className={`${s.cell} text-center text-xs text-stone-500`}>{idx + 1}</td>
+                        <td className={`${s.cell} text-center text-xs text-stone-600`}>{idx + 1}</td>
                         <td className={s.cell}>
                           <input
                             type="text"

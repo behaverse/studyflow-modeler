@@ -45,14 +45,6 @@ test.describe('New Study', () => {
     await expect(page.getByTestId('example-reachy_pools')).toHaveCount(0);
     await dialog.getByRole('button', { name: 'All templates' }).click();
 
-    // The badge is the icon of the schema its skill ships: an icon class (cognitive's), or a data
-    // URL drawn as an image (reachy's); python ships a runner and no schema, so no badge.
-    await expect(card.getByTestId('example-badge')).toBeVisible();
-    const reachy = page.getByTestId('example-reachy_pools').getByTestId('example-badge').locator('img');
-    await expect(reachy).toBeVisible();
-    await expect.poll(() => reachy.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.getByTestId('example-sklearn_pipeline').getByTestId('example-badge')).toHaveCount(0);
-
     // A shelf holds its skill's examples, and the blank card leads every shelf.
     await expect(page.getByTestId('new-diagram-blank')).toBeVisible();
     await page.getByTestId('example-filter-cognitive').click();

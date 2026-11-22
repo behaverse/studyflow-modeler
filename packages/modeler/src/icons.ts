@@ -23,7 +23,6 @@ export const ICONS = {
   paintBrush: 'iconify tabler--brush',
   replace: 'iconify tabler--replace',
   spinner: 'iconify tabler--loader-2',
-  reload: 'iconify tabler--refresh',
   history: 'iconify tabler--history',
   loop: 'iconify tabler--rotate-clockwise',
   asterisk: 'iconify tabler--asterisk',

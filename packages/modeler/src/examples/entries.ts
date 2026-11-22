@@ -1,7 +1,6 @@
 import { StudyModel } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { readStudy } from '@core/model/yaml';
-import { schemasOfSkill } from '@core/notation/loader';
 import { compareExamples } from '@modeler/examples/catalog';
 import { exampleMetadata } from '@modeler/examples/metadata';
 import { drawPreview } from '@modeler/examples/preview';
@@ -26,8 +25,6 @@ export type ExampleEntry = {
   summary: string;
   /** Gallery shelf: the skill whose `examples/` folder holds the file. */
   category: string;
-  /** The icon of the schema that skill ships, if it ships one. */
-  badge?: string;
   /** Its skill features it (`featured` in the skill's `modeler.ts`): the New dialog leads with it. */
   featured: boolean;
   error?: string;
@@ -51,9 +48,8 @@ function named(): ExampleEntry[] {
     .map(([path, url]): ExampleEntry => {
       const filename = path.split('/').pop() ?? path;
       const category = path.split('/').at(-3) ?? '';
-      const badge = schemasOfSkill(category)[0]?.icon;
       const featured = SKILL_FEATURED_EXAMPLES.has(`${category}/${filenameStem(filename)}`);
-      return { filename, url, title: filenameStem(filename), summary: '', category, badge, featured };
+      return { filename, url, title: filenameStem(filename), summary: '', category, featured };
     })
     // In the order the read cards take, as near as file names tell it, so the cards the dialog leads with stay put.
     .sort(compareExamples);

@@ -15,7 +15,7 @@ import {
   shortWhen,
 } from '@modeler/provenance/records';
 import { elementsOf, useReplayHighlights } from '@modeler/provenance/replay';
-import { divider } from '@modeler/ui/styles';
+import { divider, text } from '@modeler/ui/styles';
 
 const SPEEDS = [
   { label: '½×', ms: 1600 },
@@ -26,7 +26,7 @@ const SPEEDS = [
 type Props = { onClose: () => void };
 
 const scopeName = (r: ProvenanceRecord) =>
-  (r.isDocument ? (r.action === 'executed' ? r.scopeId : 'document') : r.scopeId);
+  (r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId);
 
 /**
  * The replay as the composer's face: the transport that walks the run trail, what the step at the playhead did, and
@@ -119,8 +119,6 @@ function ReplayTimeline({ onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Each document-level `executed` stamp is one run of the study, matching the Provenance dialog.
-  const runs = shown.filter((r) => r.isDocument && r.action === 'executed').length;
   const btn = control.quietIcon;
   const frac = (n: number) => `${(n / Math.max(total, 1)) * 100}%`;
 
@@ -138,7 +136,7 @@ function ReplayTimeline({ onClose }: Props) {
             Replay
           </span>
           {total === 0 ? (
-            <p className="flex-1 text-sm text-stone-500 italic">No provenance yet.</p>
+            <p className={`flex-1 text-sm ${text.muted} italic`}>No provenance yet.</p>
           ) : (
             <>
               <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title="Start" aria-label="Jump to start">
@@ -176,17 +174,12 @@ function ReplayTimeline({ onClose }: Props) {
                   {current.icon && <i className={`${current.icon} size-3.5 shrink-0 text-stone-500`} aria-hidden="true" />}
                   <span className={`text-sm font-semibold shrink-0 ${current.action === 'invalidated' ? 'text-red-600' : 'text-stone-900'}`}>{current.action}</span>
                   <span className="text-xs font-mono text-stone-600 truncate min-w-0">{scopeName(current)}</span>
-                  <span className="text-xs font-mono text-stone-500 shrink-0" title={current.when}>{shortWhen(current.when) ?? '—'}</span>
+                  <span className={`text-xs font-mono ${text.muted} shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
                 </div>
               ) : (
-                <p className="flex-1 text-xs text-stone-500 italic">Before the first record.</p>
+                <p className={`flex-1 text-xs ${text.muted} italic`}>Before the first record.</p>
               )}
-              {runs > 0 && (
-                <span className="text-[0.6875rem] text-stone-500 whitespace-nowrap shrink-0">
-                  <strong className="text-stone-500">{runs}</strong> {runs === 1 ? 'run' : 'runs'}
-                </span>
-              )}
-              <span className="text-[0.6875rem] font-mono text-stone-500 whitespace-nowrap shrink-0 pl-1">{at}/{total}</span>
+              <span className={`text-[0.6875rem] font-mono ${text.muted} whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
             </>
           )}
           <button type="button" onClick={onClose} className={control.secondary} title="Stop the replay and bring the inspector back" aria-label="Close replay">

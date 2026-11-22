@@ -5,7 +5,7 @@ export const INK = {
   stroke: '#44403c',
   fill: '#ffffff',
   text: '#1c1917',
-  muted: '#78716c',
+  muted: '#57534e',
   accent: '#c028b0',
   /** A choreography task's receiving band, shaded against the initiator's plain `fill`. */
   band: '#f5f5f4',

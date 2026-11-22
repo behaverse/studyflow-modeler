@@ -1,4 +1,4 @@
-import { material } from '@modeler/ui/styles';
+import { material, text } from '@modeler/ui/styles';
 
 export const storyboard = {
   /** Over the canvas, which it stands in for, between the top row and the composer; clear of the inspector (inline). */
@@ -15,7 +15,7 @@ export const storyboard = {
   marker: `flex flex-col justify-center w-36 min-h-32 px-3 py-2 rounded-xl border border-dashed border-black/[0.18]
            text-left cursor-pointer text-stone-600`,
   markerSelected: 'border-solid border-accent/60 bg-accent/[0.05]',
-  top: 'flex items-center gap-2 px-3 pt-2.5 text-xs text-stone-500',
+  top: `flex items-center gap-2 px-3 pt-2.5 text-xs ${text.muted}`,
   glyph: 'text-base text-stone-600',
   name: 'px-3 pt-1 text-sm font-semibold text-stone-900 line-clamp-2',
   unnamed: 'px-3 pt-1 text-sm text-stone-400',
