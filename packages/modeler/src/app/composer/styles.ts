@@ -41,14 +41,13 @@ export const composer = {
    *  tint fades in, so a change of face reads as the same bar turning, not a new one. */
   root: `fixed bottom-2 left-1/2 -translate-x-1/2 z-50 flex items-center min-h-10 px-[5px] max-w-[calc(100vw-1rem)]
          transition-[width,background-color,border-color] duration-200 ease-out`,
+  // A mode a feature runs shows the face it gives, as wide as it says (`faces`).
   width: {
     home: 'w-[34rem]',
     design: 'w-[30rem]',
     selection: 'w-[34rem]',
-    playback: 'w-[19rem]',
-    replay: 'w-[50rem]',
     review: 'w-[34rem]',
-  } satisfies Record<Face, string>,
+  } satisfies Record<Exclude<Face, 'playback' | 'replay'>, string>,
   /** A panel; a simulation or a replay tints it the colour of the frame it puts round the canvas. */
   tint: {
     home: material.panel,

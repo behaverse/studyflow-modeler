@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { APP_MENU, commandById, commandForKey, type CommandContext } from '@modeler/app/commands/table';
+import { APP_MENU, COMMANDS, commandById, commandForKey, type CommandContext } from '@modeler/app/commands/table';
+import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
 
 /** The state a key is pressed in; nothing a key resolution reaches is called. */
 function contextOf(state: Partial<CommandContext>): CommandContext {
@@ -24,7 +25,7 @@ const KEYS: [string, Partial<CommandContext>, ReturnType<typeof press>, string |
 
 for (const [title, state, event, id] of KEYS) {
   test(`keys: ${title}`, () => {
-    expect(commandForKey(contextOf(state), event)?.id).toBe(id);
+    expect(commandForKey([...COMMANDS, ...SIMULATION_COMMANDS], contextOf(state), event)?.id).toBe(id);
   });
 }
 

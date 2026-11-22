@@ -8,9 +8,8 @@ import { useDialogs } from '@modeler/app/Dialogs';
 import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/app/editor/bus';
-import { commandForKey, performCommand, type CommandContext } from '@modeler/app/commands/table';
+import { allCommands, commandForKey, performCommand, type CommandContext } from '@modeler/app/commands/table';
 import { isKeyTaken } from '@modeler/app/composer/keys';
-import { pressRun } from '@modeler/features/run/run';
 import { saveLinkedFile } from '@modeler/app/diagram/save';
 import type { Editor } from '@modeler/app/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/app/simulation/useIsSimulating';
@@ -42,7 +41,6 @@ export function useCommandContext(): CommandContext {
     openView: (id) => openView(id),
     openUrl: (url) => { window.open(url, '_blank', 'noopener'); },
     send: (command) => executeCommand(modeler, command),
-    pressRun: () => pressRun(modeler),
     saveLinkedFile: () => saveLinkedFile(modeler),
   }), [modeler, isSimulating, isPaused, fileName, catalog, openDialog, openSettings]);
 }
@@ -67,7 +65,7 @@ export function useCommandKeys(context: CommandContext, beforeRun: () => void): 
     const onKey = (event: KeyboardEvent) => {
       const bare = !event.metaKey && !event.ctrlKey;
       if (bare && (event.defaultPrevented || isKeyTaken(event.target))) return;
-      const command = commandForKey(context, event);
+      const command = commandForKey(allCommands(), context, event);
       if (!command) return;
       // A ⌘ key would otherwise reach the browser: ⌘S saves the page, not the study.
       event.preventDefault();

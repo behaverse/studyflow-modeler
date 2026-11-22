@@ -3,6 +3,7 @@ import { t } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
 import { attachElementKey } from '@modeler/features/provenance/elementKey';
 import { ProvenanceView } from '@modeler/features/provenance/Provenance';
+import { ReplayFace } from '@modeler/features/provenance/ReplayFace';
 
 /**
  * The provenance: a view of the run trail's records, each run's, and their replay on the canvas. `p` opens it from the
@@ -14,6 +15,7 @@ export const feature: Feature = {
   label: t('Provenance'),
   description: t('The run trail: the records of each run, and their replay on the canvas.'),
   attach: attachElementKey,
+  faces: [{ mode: 'replay', Face: ReplayFace, width: 'w-[50rem]' }],
   views: [{ id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record', paletteKey: 'p', View: ProvenanceView }],
 };
 

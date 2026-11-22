@@ -371,6 +371,9 @@
   "Features": "Features",
   "Applies after a reload.": "Applies after a reload.",
   "Needs {names}": "Needs {names}",
+  "Simulation": "Simulation",
+  "Dry runs on the canvas: tokens walk the study, held or stepped at will.": "Dry runs on the canvas: tokens walk the study, held or stepped at will.",
+  "Opens the study in the runner, asking first when the plan has problems.": "Opens the study in the runner, asking first when the plan has problems.",
   "attributes": {
     "bpmn:id": "ID",
     "bpmn:name": "Name",

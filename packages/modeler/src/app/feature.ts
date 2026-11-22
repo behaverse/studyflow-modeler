@@ -8,7 +8,7 @@
 import type { ComponentType } from 'react';
 import type { Metamodel } from '@core/model/metamodel';
 import type { SkillManifest } from '@core/notation/skill';
-import type { CommandContext } from '@modeler/app/commands/table';
+import type { Command, CommandContext } from '@modeler/app/commands/table';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import type { Editor } from '@modeler/app/editor/port';
 import type { SaveDestination } from '@modeler/app/export/destinations';
@@ -25,8 +25,14 @@ export type Feature = {
   needs?: readonly string[];
   /** What it runs on the editor once the app has one (`app/boot.ts`), in the list's order; answers what stops it. */
   attach?: (editor: Editor) => () => void;
+  /** Its commands: the command palette lists them, the app menu shows those with a `menu`, and their keys run them. */
+  commands?: Command[];
   /** Its tabs of the views dialog, each with the Show command that opens it. */
   views?: View[];
+  /** Its components, each where the app places its slot. */
+  panels?: Panel[];
+  /** The composer while a mode it runs is on. */
+  faces?: ComposerFace[];
   /** The projections it writes, among Save's formats. */
   exports?: ExportFormat[];
   /** The foreign formats it opens. */
@@ -49,6 +55,15 @@ export type Feature = {
 /** A feature as boot is handed it: the object, the module whose `runX` exports handle bus command `X` if any, and the
  * manifest of the skill it is, for one of a skill's. */
 export type FeatureModule = { readonly feature: Feature; readonly bus?: object; readonly skill?: SkillManifest };
+
+/**
+ * Where a feature's component stands: among the composer's design face's buttons (`design`), or in the composer itself,
+ * over whichever face it shows (`composer`). A slot draws its panels in the list's order.
+ */
+export type Panel = { slot: 'design' | 'composer'; Panel: ComponentType };
+
+/** The composer while a mode a feature runs is on: what the bar holds, and its width. The mode's tint is the core's. */
+export type ComposerFace = { mode: 'simulation' | 'replay'; Face: ComponentType; width: string };
 
 /** A view of the study, a tab of the views dialog: one at a time, and each opened by its Show command too. */
 export type View = {

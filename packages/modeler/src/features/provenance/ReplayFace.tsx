@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { exitReplay } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { useRevision } from '@modeler/app/editor/hooks';
 import { control } from '@modeler/app/composer/styles';
@@ -24,7 +25,6 @@ const SPEEDS = [
   { label: '2×', ms: 400 },
 ];
 
-type Props = { onClose: () => void };
 
 const scopeName = (r: ProvenanceRecord) =>
   (r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId);
@@ -33,16 +33,16 @@ const scopeName = (r: ProvenanceRecord) =>
  * The replay as the composer's face: the transport that walks the run trail, what the step at the playhead did, and
  * the track to scrub it, with the minimap over the composer's right end. The composer gives it its place and tint.
  */
-export function ReplayFace({ onClose }: Props) {
+export function ReplayFace() {
   const editor = useModeler();
   // Another document on the canvas (a load, an undo, a redo) is another timeline: counted apart from the edits, which
   // the timeline below reads again on.
   const [docVersion, bumpDocVersion] = useReducer((n: number) => n + 1, 0);
   useEffect(() => editor.study.on('change', ({ cause }) => { if (cause !== 'edit') bumpDocVersion(); }), [editor]);
-  return <ReplayTimeline key={docVersion} onClose={onClose} />;
+  return <ReplayTimeline key={docVersion} />;
 }
 
-function ReplayTimeline({ onClose }: Props) {
+function ReplayTimeline() {
   const editor = useModeler();
   const revision = useRevision(editor);
 
@@ -182,7 +182,7 @@ function ReplayTimeline({ onClose }: Props) {
               <span className={`text-[0.6875rem] font-mono text-ink-muted whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
             </>
           )}
-          <button type="button" onClick={onClose} className={control.secondary} title={t('Stop the replay and bring the inspector back')} aria-label={t('Close replay')}>
+          <button type="button" onClick={exitReplay} className={control.secondary} title={t('Stop the replay and bring the inspector back')} aria-label={t('Close replay')}>
             {t('Close')}</button>
         </div>
         {total > 0 && (

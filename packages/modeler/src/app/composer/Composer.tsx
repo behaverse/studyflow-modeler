@@ -1,15 +1,14 @@
 import { useEffect } from 'react';
-import { exitReplay, useMode } from '@modeler/app/mode';
+import { contributions } from '@modeler/app/features';
+import { useMode } from '@modeler/app/mode';
+import { Slot } from '@modeler/app/Slot';
 import { useModeler } from '@modeler/app/useModeler';
 import { faceOf } from '@modeler/app/composer/face';
 import { DesignFace } from '@modeler/app/composer/faces/DesignFace';
 import { HomeFace } from '@modeler/app/composer/faces/HomeFace';
-import { PlaybackFace } from '@modeler/features/simulation/PlaybackFace';
-import { ReplayFace } from '@modeler/features/provenance/ReplayFace';
 import { ReviewFace } from '@modeler/app/composer/faces/ReviewFace';
 import { useIsBlank, useProblems } from '@modeler/app/composer/hooks';
 import { isKeyTaken } from '@modeler/app/composer/keys';
-import { RunQuestion } from '@modeler/features/run/RunQuestion';
 import { composer as s } from '@modeler/app/composer/styles';
 import { useSelection } from '@modeler/app/editor/hooks';
 
@@ -20,9 +19,9 @@ import { useSelection } from '@modeler/app/editor/hooks';
  * written into the file elsewhere while it waits to be accepted or discarded. Between faces it keeps its place and
  * eases its width.
  *
- * This module is the bar itself: it picks the face, each a module of its own (`app/composer/faces/`, the simulation's
- * playback in `features/simulation/`, the replay in `features/provenance/`), and holds what outlives one, the plan's
- * problems and Run's question.
+ * This module is the bar itself: it picks the face, each a module of its own (`app/composer/faces/`, and the face a
+ * feature gives for a mode it runs, the simulation's playback and the provenance's replay), and holds what outlives one:
+ * the plan's problems, and the panels the features place over every face (Run's question).
  */
 export function Composer() {
   const modeler = useModeler();
@@ -31,6 +30,8 @@ export function Composer() {
   const blank = useIsBlank(modeler);
   const problems = useProblems(modeler);
   const face = faceOf({ mode, blank, selected: selection.length });
+  // A mode a feature runs (a simulation, a replay) shows the face that feature gives, as wide as it says.
+  const modeFace = contributions('faces').find((given) => given.mode === mode);
 
   // Esc lets the selection go everywhere it shows: the canvas, the pad, the inspector and the chip. It closes the innermost
   // thing first, so not from inside a dialog or a menu (which hold the focus while open), nor a field being typed in, nor
@@ -47,7 +48,7 @@ export function Composer() {
 
   return (
     <div
-      className={`${s.root} ${s.width[face]} ${s.tint[face]}`}
+      className={`${s.root} ${face === 'playback' || face === 'replay' ? modeFace?.width : s.width[face]} ${s.tint[face]}`}
       data-covers="bottom"
       data-testid="composer"
       data-face={face}
@@ -57,13 +58,11 @@ export function Composer() {
 
         {(face === 'design' || face === 'selection') && <DesignFace issues={problems} selection={selection} />}
 
-        {face === 'playback' && <PlaybackFace />}
-
-        {face === 'replay' && <ReplayFace onClose={exitReplay} />}
+        {(face === 'playback' || face === 'replay') && modeFace && <modeFace.Face />}
 
         {face === 'review' && <ReviewFace />}
       </div>
-      <RunQuestion />
+      <Slot name="composer" />
     </div>
   );
 }

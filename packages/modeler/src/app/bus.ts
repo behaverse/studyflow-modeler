@@ -16,12 +16,10 @@ import * as inspector from '@modeler/features/inspector/commands';
 import * as layout from '@modeler/features/layout/commands';
 import * as palette from '@modeler/features/palette/commands';
 import * as popup from '@modeler/features/palette/popup/commands';
-import * as run from '@modeler/features/run/commands';
-import * as simulation from '@modeler/features/simulation/commands';
 import type { Editor } from '@modeler/app/editor/port';
 
 export const CORE_BUS = [
-  add, diagram, exportDiagram, inspector, layout, palette, popup, review, run, saveDiagram, shape, simulation,
+  add, diagram, exportDiagram, inspector, layout, palette, popup, review, saveDiagram, shape,
 ] as const;
 
 /**

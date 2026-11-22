@@ -16,7 +16,7 @@ import {
 } from '@modeler/features/provenance/records';
 import { chip, dialog as d } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
-import { pressRun } from '@modeler/features/run/run';
+import { CommandButton } from '@modeler/app/commands/CommandButton';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
 import { showElement } from '@modeler/app/views/hooks';
 import { clearViewScope, closeView, useViews } from '@modeler/app/views/store';
@@ -138,7 +138,8 @@ export function ProvenanceView() {
             {visible.length === 0 ? (
               <div className={v.empty}>
                 <p>{scope ? t('Nothing recorded for {scope} yet.', { scope: <span className="font-mono">{scope}</span> }) : t('No runs yet.')}</p>
-                {!scope && <button type="button" className={v.emptyAction} onClick={() => pressRun(modeler)}>{t('Run the study')}</button>}
+                {/* Run, while that feature is on. */}
+                {!scope && <CommandButton id="run" className={v.emptyAction}>{t('Run the study')}</CommandButton>}
               </div>
             ) : (
               <ol className="relative overflow-x-clip" data-testid="provenance-log">

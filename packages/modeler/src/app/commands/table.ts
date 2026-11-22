@@ -34,8 +34,6 @@ export type CommandContext = {
   openUrl: (url: string) => void;
   /** Sends a command on the editor's bus (`app/editor/bus.ts`). */
   send: (command: ControllerCommand) => Promise<unknown>;
-  /** The composer's Run press, which asks first when the plan has problems (`features/run/run.ts`). */
-  pressRun: () => void;
   /** Writes the study into its linked file; false when nothing was written (`app/diagram/save.ts`). */
   saveLinkedFile: () => Promise<boolean>;
 };
@@ -134,44 +132,6 @@ export const COMMANDS: readonly Command[] = [
   },
 
   {
-    id: 'run',
-    group: 'Run',
-    label: t('Run'),
-    icon: ICONS.run,
-    // The composer's own press: it asks first when the plan has problems, and claims the runner's tab in this gesture.
-    run: (context) => context.pressRun(),
-  },
-  {
-    id: 'simulate',
-    group: 'Run',
-    label: (context) => (context.isSimulating ? t('Stop Simulation') : t('Start Simulation')),
-    icon: (context) => (context.isSimulating ? ICONS.stop : ICONS.simulate),
-    run: (context) => context.send({ type: 'ToggleSimulation' }),
-  },
-  {
-    id: 'simulation-pause',
-    group: 'Run',
-    label: (context) => (context.isPaused ? t('Resume Simulation') : t('Pause Simulation')),
-    icon: (context) => (context.isPaused ? ICONS.play : ICONS.pause),
-    keys: [{ key: ' ' }],
-    when: (context) => context.isSimulating,
-    run: (context) => context.send({ type: 'PauseSimulation' }),
-  },
-  {
-    id: 'simulation-step',
-    group: 'Run',
-    label: t('Step Simulation'),
-    icon: ICONS.chevronRight,
-    keys: [{ key: 'ArrowRight' }],
-    when: (context) => context.isSimulating,
-    // A step plays on from a hold: from a running simulation it holds first.
-    run: (context) => {
-      if (!context.modeler.simulation.isPaused()) context.modeler.simulation.pause();
-      return context.send({ type: 'StepSimulation' });
-    },
-  },
-
-  {
     id: 'reset-zoom',
     group: 'View',
     label: t('Reset Zoom'),
@@ -200,9 +160,16 @@ function showCommand({ id, label, icon, keywords, when, paletteKey }: View): Com
   };
 }
 
-/** Every command, in the order the palette lists them: the core's, then the Show command of each view a feature gives. */
+/** The palette's groups, in the order it lists them; a command of a group not named here comes after them. */
+const GROUPS = [MENU_GROUP, 'Run', 'View'];
+
+/**
+ * Every command, in the order the palette lists them: group by group, and in a group the core's, then each feature's
+ * in the list's order, then the Show command of each view a feature gives.
+ */
 export function allCommands(): Command[] {
-  return [...COMMANDS, ...contributions('views').map(showCommand)];
+  const rank = ({ group }: Command) => (GROUPS.includes(group) ? GROUPS.indexOf(group) : GROUPS.length);
+  return [...COMMANDS, ...contributions('commands'), ...contributions('views').map(showCommand)].sort((a, b) => rank(a) - rank(b));
 }
 
 export function commandById(id: string): Command {
@@ -211,9 +178,9 @@ export function commandById(id: string): Command {
   return command;
 }
 
-/** The commands offered now, in the table's order. */
-export function offeredCommands(context: CommandContext): Command[] {
-  return allCommands().filter((command) => command.when?.(context) ?? true);
+/** The commands of `commands` offered now, every command by default, in their order. */
+export function offeredCommands(context: CommandContext, commands: readonly Command[] = allCommands()): Command[] {
+  return commands.filter((command) => command.when?.(context) ?? true);
 }
 
 const read = <T>(value: Read<T>, context: CommandContext): T =>
@@ -221,9 +188,9 @@ const read = <T>(value: Read<T>, context: CommandContext): T =>
 
 type KeyPress = Parameters<typeof pressesShortcut>[0];
 
-/** The offered command `event` presses, if any: one whose first key it is before one that also takes it. */
-export function commandForKey(context: CommandContext, event: KeyPress): Command | undefined {
-  const offered = offeredCommands(context).filter((command) => command.keys?.some((key) => pressesShortcut(event, key)));
+/** The command of `commands` offered now that `event` presses, if any: one whose first key it is before one that also takes it. */
+export function commandForKey(commands: readonly Command[], context: CommandContext, event: KeyPress): Command | undefined {
+  const offered = offeredCommands(context, commands).filter((command) => command.keys?.some((key) => pressesShortcut(event, key)));
   return offered.find((command) => pressesShortcut(event, command.keys![0])) ?? offered[0];
 }
 
