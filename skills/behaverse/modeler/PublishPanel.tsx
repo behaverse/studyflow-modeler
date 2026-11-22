@@ -24,7 +24,7 @@ export function PublishPanel() {
     setPreviewUrl(undefined);
     try {
       const result = await publishStudy(modeler, String(form.get('study_name') || ''), String(form.get('api_key') || ''));
-      setStatus('Published. Open the preview to check it.');
+      setStatus('Published.');
       setPreviewUrl(result.previewUrl);
     } catch (err: any) {
       console.error(err);
@@ -52,8 +52,7 @@ export function PublishPanel() {
         </Field>
       </div>
 
-      <div className={s.footer}>
-        <span className={s.filename} data-testid="export-filename">Sent to the Behaverse server</span>
+      <div className={`${d.footer} justify-end`}>
         {previewUrl ? (
           <a href={previewUrl} target="_blank" rel="noreferrer" className={d.secondaryBtn}>Preview</a>
         ) : (

@@ -58,7 +58,7 @@ test('signed in from Settings, a study is published to the Behaverse server with
   await expect(dialog.getByLabel('Behaverse API key')).toHaveValue(KEY);
   await dialog.getByLabel('Study name').fill('pilot-study');
   await dialog.getByTestId('save-submit').click();
-  await expect(dialog).toContainText('Published. Open the preview to check it.');
+  await expect(dialog).toContainText('Published.');
   await expect(dialog.getByRole('link', { name: 'Preview' })).toHaveAttribute('href', PREVIEW);
 
   // The server got the study as BPMN XML, under the name given, with the key.

@@ -5,7 +5,7 @@
 name: Core
 prefix: studyflow
 description: >-
-  The building blocks every studyflow uses: the study, its events, flows,
+  The building blocks every study uses: the study, its events, flows,
   activities, data elements, and what an engine needs to run them.
 uri: http://behaverse.org/schemas/studyflow/v1
 icon: iconify tabler--hexagon-letter-s

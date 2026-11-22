@@ -24,13 +24,9 @@ type ChoreographyJob = {
 
 function ParticipantRow({ name, initiates }: { name: string; initiates: boolean }) {
   return (
-    <div
-      className={`flex items-center justify-between rounded px-3 py-2 border ${
-        initiates ? 'bg-white border-stone-400' : 'bg-stone-100 border-stone-200'
-      }`}
-    >
+    <div className="flex items-baseline gap-2">
       <span className="font-medium text-stone-900">{name}</span>
-      {initiates && <span className="text-xs uppercase tracking-wide text-stone-500">initiates</span>}
+      {initiates && <span className="text-xs text-stone-500">initiates</span>}
     </div>
   );
 }
@@ -42,9 +38,6 @@ function Choreography({ job, complete }: NodeProps<ChoreographyJob>) {
   return (
     <NodePanel>
       <h2 className={nodeStyles.title}>{title}</h2>
-      <span className={nodeStyles.subtitle}>
-        Interaction between {job.topParticipant} and {job.bottomParticipant}
-      </span>
       <div className="flex flex-col gap-2" data-testid="choreography-participants">
         <ParticipantRow name={job.topParticipant} initiates={job.initiator !== 'bottom'} />
         <ParticipantRow name={job.bottomParticipant} initiates={job.initiator === 'bottom'} />

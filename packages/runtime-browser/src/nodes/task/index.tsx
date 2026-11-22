@@ -19,7 +19,6 @@ declare module '@runner/jobs' {
 const cn = {
   field: 'flex flex-col gap-1',
   defList: 'text-sm text-stone-700 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1',
-  term: 'text-stone-500',
   monoValue: 'font-mono break-all',
 } as const;
 
@@ -35,25 +34,11 @@ function ImplementationPanel({ node }: { node: FlowNode }) {
   const argEntries = resolved.args ? Object.entries(resolved.args) : [];
 
   return (
-    <div className="border border-stone-200 rounded p-4 bg-stone-50 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <div className={cn.field}>
         <span className={nodeStyles.subtitle}>Would call</span>
         <code className={nodeStyles.codeBlock}>{implementation.ref}</code>
       </div>
-      {resolved.parsed && (
-        <dl className={cn.defList}>
-          <dt className={cn.term}>scheme</dt>
-          <dd className="font-mono">{resolved.parsed.scheme}</dd>
-          <dt className={cn.term}>ref</dt>
-          <dd className={cn.monoValue}>{resolved.parsed.ref}</dd>
-          {resolved.parsed.version && (
-            <>
-              <dt className={cn.term}>version</dt>
-              <dd className={cn.monoValue}>{resolved.parsed.version}</dd>
-            </>
-          )}
-        </dl>
-      )}
       {argEntries.length > 0 && (
         <div className={cn.field}>
           <span className={nodeStyles.subtitle}>additionalArguments</span>

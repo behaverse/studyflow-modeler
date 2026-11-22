@@ -1,6 +1,6 @@
 import * as yaml from 'js-yaml';
 
-import { parseImplementationRef, type ImplementationRef } from '@core/implementation';
+import { parseImplementationRef } from '@core/implementation';
 import { yamlText } from '@core/model/index';
 import { attributeOf, readString, type FlowNode } from '@runner/flow';
 import type { Studyflow } from '@runner/studyflow';
@@ -21,13 +21,10 @@ export function readImplementation(node: FlowNode): Implementation | undefined {
 }
 
 export type ResolvedImplementation = {
-  parsed?: ImplementationRef;
   args?: Record<string, unknown>;
 };
 
 export function resolveImplementation(implementation: Implementation): ResolvedImplementation {
-  const result = parseImplementationRef(implementation.ref);
-  const parsed = result.ok ? result.value : undefined;
   let args: Record<string, unknown> | undefined;
   if (implementation.argsYaml) {
     try {
@@ -39,7 +36,7 @@ export function resolveImplementation(implementation: Implementation): ResolvedI
       args = undefined;
     }
   }
-  return { parsed, args };
+  return { args };
 }
 
 export function validateImplementations(studyflow: Studyflow): ValidationIssue[] {

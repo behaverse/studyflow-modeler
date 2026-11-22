@@ -19,9 +19,6 @@ export function DebugPanel({ card, onContinue }: { card: DebugCard; onContinue: 
           ))}
         </dl>
       )}
-      <p className={nodeStyles.subtitle}>
-        Debug: the screen is not mounted. Drop <code>debug</code> from the query string to run it.
-      </p>
       <div className={nodeStyles.actions}>
         <button type="button" className={nodeStyles.primaryButton} onClick={onContinue}>
           Continue

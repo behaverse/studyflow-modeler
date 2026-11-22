@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { readString, type FlowNode } from '@runner/flow';
 import type { NodeProps } from '@runner/nodes/types';
 import { NodePanel } from '@runner/nodes/NodePanel';
@@ -31,7 +31,7 @@ function LikertForm({
 
   return (
     <div className="flex flex-col gap-4">
-      {definition.preamble && <p className={nodeStyles.subtitle}>{definition.preamble}</p>}
+      {definition.preamble && <p className={nodeStyles.body}>{definition.preamble}</p>}
       {definition.items.map((item, idx) => (
         <div key={item.id} className={nodeStyles.formItem}>
           <div className={nodeStyles.formPrompt}>
@@ -84,15 +84,16 @@ function LikertForm({
 /** No built-in item set for this instrument, so responses are texts */
 function FallbackForm({ onSubmit }: { onSubmit: (text: string) => void }) {
   const [text, setText] = useState('');
+  const id = useId();
 
   return (
     <div className="flex flex-col gap-3">
-      <p className={nodeStyles.subtitle}>Please respond in your own words.</p>
+      <label htmlFor={id} className={nodeStyles.subtitle}>Please respond in your own words.</label>
       <textarea
+        id={id}
         className={nodeStyles.textarea}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Type your response here..."
       />
       <div className={nodeStyles.actions}>
         <button

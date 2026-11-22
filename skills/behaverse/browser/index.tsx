@@ -138,7 +138,7 @@ function Behaverse({ job, session, log, complete, abort }: NodeProps<BehaverseJo
 async function prepare(studyflow: Studyflow, log: LogFn): Promise<Manifest | undefined> {
   const needed = [...studyflow.flowNodes.values()].some((node) => node.extensionType === BEHAVERSE_TASK_TYPE);
   if (!needed) {
-    log('info', 'No Behaverse task in this studyflow.');
+    log('info', 'No Behaverse task in this study.');
     return undefined;
   }
   try {

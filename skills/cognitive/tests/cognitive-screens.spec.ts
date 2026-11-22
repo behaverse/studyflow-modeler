@@ -84,7 +84,7 @@ test('an instrument with no item set takes a free-text answer', async ({ page })
 
   await expect(page.getByRole('heading', { name: 'Sleep diary' })).toBeVisible();
   await expect(page.getByText('Please respond in your own words.')).toBeVisible();
-  await page.getByRole('textbox').fill('I slept well.');
+  await page.getByRole('textbox', { name: 'Please respond in your own words.' }).fill('I slept well.');
   await page.getByRole('button', { name: /continue/i }).click();
 
   await expect(page.getByRole('heading', { name: /complete/i })).toBeVisible();

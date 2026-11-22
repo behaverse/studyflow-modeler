@@ -3,7 +3,7 @@
 name: Provenance
 prefix: prov
 description: >-
-  The provenance timeline: who acted on this studyflow, with what tool, and when. Studyflow's own vocabulary,
+  The provenance timeline: who acted on this study, with what tool, and when. Studyflow's own vocabulary,
   not W3C PROV; `studyflow prov` writes a run's record as W3C PROV-O.
   Each record is a `prov:Activity` entry on the element it is about; the study's own (created, modified, and one
   `executed` per run) are on its root.

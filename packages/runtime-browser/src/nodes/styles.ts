@@ -19,10 +19,10 @@ export const nodeStyles = {
     'w-full min-h-[120px] border border-stone-300 rounded p-2 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-fuchsia-300',
   consentBox:
     'border border-stone-200 rounded p-4 bg-stone-50 max-h-[50vh] overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed',
-  codeBlock: 'font-mono bg-stone-900 text-emerald-300 px-3 py-2 rounded text-sm break-all',
-  completionBox: 'border-2 border-fuchsia-300 rounded-lg bg-fuchsia-50 p-5 flex flex-col gap-2 items-center text-center',
+  codeBlock: 'font-mono text-sm text-stone-900 break-all',
+  completionBox: 'flex flex-col gap-2',
   completionLabel: 'text-base font-semibold text-stone-900',
-  completionCode: 'font-mono bg-stone-900 text-emerald-300 px-5 py-3 rounded text-2xl tracking-widest break-all select-all',
+  completionCode: 'font-mono text-2xl text-stone-900 break-all select-all',
   redirectInfo: 'text-sm text-stone-600',
   countdown: 'font-mono text-4xl tabular-nums text-stone-900 text-center py-4',
 } as const;

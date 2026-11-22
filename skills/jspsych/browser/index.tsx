@@ -70,7 +70,7 @@ function JsPsych({ job, session, log, complete, abort }: NodeProps<JsPsychJob>) 
 
   return (
     <div className="relative flex-1 h-full w-full">
-      {status && <p className="absolute inset-0 flex items-center justify-center text-stone-500 text-sm">{status}</p>}
+      {status && <p className="absolute inset-0 flex items-center justify-center text-stone-400 text-sm">{status}</p>}
       <div ref={stage} className="h-full w-full" />
     </div>
   );

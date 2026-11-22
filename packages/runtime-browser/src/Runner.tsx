@@ -14,8 +14,8 @@ import type { RunObserver } from '@runner/observers';
 export const layout = {
   page: 'flex flex-col h-screen',
   title: 'font-semibold text-stone-900 text-sm leading-tight',
-  badge: 'text-[0.6875rem] uppercase bg-stone-200 text-stone-700 rounded px-2 py-0.5',
-  meta: 'text-[0.6875rem] uppercase tracking-wide text-stone-500',
+  badge: 'text-[0.6875rem] bg-stone-200 text-stone-700 rounded px-2 py-0.5',
+  meta: 'text-[0.6875rem] text-stone-500',
   body: 'relative flex flex-1 min-h-0',
   stage: 'relative flex-1 bg-black',
   cover: 'absolute inset-0 flex items-center justify-center bg-black/85 text-white text-sm transition-opacity duration-300',
@@ -24,7 +24,7 @@ export const layout = {
   terminalTitle: 'text-lg font-semibold',
   terminalBody: 'max-w-prose text-sm text-white/70 text-center',
   terminalList: 'max-w-prose w-full text-xs text-white/60 space-y-1 font-mono',
-  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] uppercase tracking-wide bg-black/70 hover:bg-black/85 text-white rounded px-2.5 py-1 transition-colors shadow-md',
+  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] bg-black/70 hover:bg-black/85 text-white rounded px-2.5 py-1 transition-colors shadow-md',
   sidebar: 'absolute top-0 right-0 bottom-0 w-80 bg-stone-100 border-l border-stone-300 flex flex-col p-3 text-sm shadow-lg transition-transform duration-200 z-10',
   sidebarOpen: 'translate-x-0',
   sidebarClosed: 'translate-x-full',
@@ -244,10 +244,6 @@ export function Runner() {
           ) : phase === 'invalid' ? (
             <div className={layout.terminal} role="alert" data-testid="runner-invalid">
               <p className={layout.terminalTitle}>This study cannot run</p>
-              <p className={layout.terminalBody}>
-                Fix {blockingIssues.length === 1 ? 'this' : 'these'}, then run it again.
-                Until then it cannot be given to a participant.
-              </p>
               <ul className={layout.terminalList}>
                 {blockingIssues.map((issue, i) => (
                   <li key={i}>{named(issue)}</li>
@@ -272,7 +268,7 @@ export function Runner() {
             className={layout.logsToggle}
             aria-expanded={logsOpen}
           >
-            {logsOpen ? 'Close' : `Logs${log.length ? ` (${log.length})` : ''}`}
+            {logsOpen ? 'Close' : 'Logs'}
           </button>
         </div>
         <aside
