@@ -1,6 +1,7 @@
 /**
  * The app's commands, each declared once: its name in a menu, its glyph, its keys, when it is offered, and what it does.
- * The command palette lists them (`app/commandPalette/menu.ts`), the app menu shows the ones it names (`app/navbar/AppMenu.tsx`),
+ * The core's are here; a feature gives its own (`commands`, in its `table.ts`), and a view its Show command. The command
+ * palette lists them all (`app/commandPalette/menu.ts`), the app menu shows the ones it names (`app/navbar/AppMenu.tsx`),
  * `useCommandKeys` runs their keys, and a button elsewhere (the composer's, the file card's) runs one by its id, in words
  * of its own. A menu's hint is drawn from the first key, never typed.
  *
