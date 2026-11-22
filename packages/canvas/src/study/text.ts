@@ -24,7 +24,9 @@ export function fit(text: string, maxWidth: number, fontSize: number): string {
   return text.slice(0, Math.max(1, maxChars - 1)).trimEnd() + ELLIPSIS;
 }
 
-export function wrap(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
+/** `text` broken at its spaces into lines `maxWidth` wide, `maxLines` at most, the last taking what is left: a word
+ * wider than that is a line of its own, whole. */
+export function breakLines(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
   const maxChars = Math.max(1, Math.floor((maxWidth - PAD) / (fontSize * CHAR_WIDTH) + 1e-6));
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
@@ -39,11 +41,16 @@ export function wrap(text: string, maxWidth: number, fontSize: number, maxLines:
       current = `${current} ${words.slice(i).join(' ')}`;
       break;
     }
-    lines.push(fit(current, maxWidth, fontSize));
+    lines.push(current);
     current = words[i];
   }
-  if (current) lines.push(fit(current, maxWidth, fontSize));
+  if (current) lines.push(current);
   return lines;
+}
+
+/** The lines of {@link breakLines}, each one wider than `maxWidth` cut short: for text that must stay inside its shape. */
+export function wrap(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
+  return breakLines(text, maxWidth, fontSize, maxLines).map((line) => fit(line, maxWidth, fontSize));
 }
 
 /** The box for `lines` centred on `(cx, cy)`. */

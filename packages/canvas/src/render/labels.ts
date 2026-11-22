@@ -5,7 +5,7 @@
 
 import type { Font, TextAlign } from '@canvas/study/font.ts';
 import type { Bounds, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
-import { CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/study/text.ts';
+import { breakLines, CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/study/text.ts';
 import { categoryOf } from '@core/document/outline.ts';
 import { append, create } from '@canvas/render/svg.ts';
 
@@ -201,9 +201,13 @@ export function internalLabelRegion(node: SceneNode, name = '', reach = NO_GLYPH
 
 // --- external labels (their own element) -------------------------------------
 
-/** The lines a label draws: wrapped to its own box. */
+/**
+ * The lines a label draws: broken to its own box, every word whole. A label stands free of any shape, and its box was
+ * often measured in the face itself, which runs narrower than the estimate here: a word wider than the box by the
+ * estimate mostly fits it, and one that does not runs past it rather than losing its letters.
+ */
 function labelLines(label: Pick<SceneLabel, 'width'>, name: string): string[] {
-  return wrap(name, label.width, FONT.external, 20);
+  return breakLines(name, label.width, FONT.external, 20);
 }
 
 const LABEL_ELEMENT_CLASS = 'sf-external-label';

@@ -97,6 +97,11 @@ for (const name of exampleNames) {
       const first = waypoints[0];
       expect(pathStart(line!.getAttribute('d')!), `${name}: edge ${id} starts at its first waypoint`).toEqual({ x: first.x, y: first.y });
     }
+
+    // (d) A caption draws its name whole, however narrow its DI box: a word wider than the box is not cut short.
+    for (const caption of canvas.study.list({ kind: 'label' })) {
+      expect(textsOf(canvas, caption.id).join(' '), `${name}: caption of ${caption.owner}`).not.toContain('…');
+    }
   });
 }
 
