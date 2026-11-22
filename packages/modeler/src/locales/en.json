@@ -380,6 +380,13 @@
   "The tools at the left edge, the Add panel, and the menus that change an element or its style.": "The tools at the left edge, the Add panel, and the menus that change an element or its style.",
   "Context pad": "Context pad",
   "The selection's own commands beside it, which the command palette lists first.": "The selection's own commands beside it, which the command palette lists first.",
+  "New": "New",
+  "New's start page: the empty study, the examples as templates, and the files opened lately.": "New's start page: the empty study, the examples as templates, and the files opened lately.",
+  "The study laid out afresh: each part whichever way reads best, across the page, or down it.": "The study laid out afresh: each part whichever way reads best, across the page, or down it.",
+  "draw.io and editable SVG": "draw.io and editable SVG",
+  "The figure as a draw.io file, and as an SVG another editor can change.": "The figure as a draw.io file, and as an SVG another editor can change.",
+  "LinkML": "LinkML",
+  "The study's data as a LinkML schema, which Save offers among the interchange formats.": "The study's data as a LinkML schema, which Save offers among the interchange formats.",
   "attributes": {
     "bpmn:id": "ID",
     "bpmn:name": "Name",

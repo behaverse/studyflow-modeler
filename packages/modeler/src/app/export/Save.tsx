@@ -7,13 +7,13 @@ import { executeCommand } from '@modeler/app/editor/bus';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { defaultSaveFormat, saveFilename } from '@modeler/app/diagram/save';
 import {
-  EXPORT_FORMAT_GROUPS,
+  exportFormatGroups,
   getExportFormat,
   type ExportFormatId,
 } from '@modeler/app/diagram/formats';
 import { PrintSizeFields, usePrintSize } from '@modeler/app/export/PrintSizeFields';
 import { saveDialog as s } from '@modeler/app/export/styles';
-import { SKILL_SAVE_DESTINATIONS } from '@modeler/skillModules';
+import { contributions } from '@modeler/app/features';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
@@ -21,10 +21,7 @@ import { t } from '@modeler/app/i18n';
  * Where the diagram goes: this machine, or a place a skill sends it (a server it publishes to). Whether it lands
  * locally as a file the user places or as a download depends on the browser, so the dialog does not ask.
  */
-const DESTINATIONS = [
-  { id: 'local', label: t('Local'), icon: ICONS.thisMachine, hint: '' },
-  ...SKILL_SAVE_DESTINATIONS,
-];
+const LOCAL = { id: 'local', label: t('Local'), icon: ICONS.thisMachine, hint: '' };
 
 type Props = {
   isOpen: boolean;
@@ -54,7 +51,8 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   // A TIFF needs its size on paper.
   const size = usePrintSize(modeler, isOpen && formatId === 'tif');
   // A skill's destination asks what it needs and sends the study itself.
-  const Panel = SKILL_SAVE_DESTINATIONS.find((option) => option.id === destination)?.Panel;
+  const destinations = contributions('destinations');
+  const Panel = destinations.find((option) => option.id === destination)?.Panel;
 
   async function runLocal() {
     setBusy(true);
@@ -78,7 +76,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
       <div className={s.row}>
         <span className={s.rowLabel}>{t('To')}</span>
         <div className={s.segmented} role="group" aria-label={t('Destination')}>
-          {DESTINATIONS.map((option) => (
+          {[LOCAL, ...destinations].map((option) => (
             <button
               key={option.id}
               type="button"
@@ -107,7 +105,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
                 onChange={(e) => setFormatId(e.target.value as ExportFormatId)}
                 className={s.select}
               >
-                {EXPORT_FORMAT_GROUPS.map(([group, formats]) => (
+                {exportFormatGroups().map(([group, formats]) => (
                   <optgroup key={group} label={group}>
                     {formats.map((candidate) => (
                       <option key={candidate.id} value={candidate.id}>

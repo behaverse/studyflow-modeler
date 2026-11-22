@@ -40,22 +40,13 @@ const FEATURE_NAMES = readdirSync(FEATURES, { withFileTypes: true }).filter((ent
 const CORE_IMPORTS_NO_FEATURE = 'The modeler\'s core (src/app/) imports no feature: it reads what the features give through the points it offers, and a feature imports the core.';
 const THROUGH_ITS_INDEX = 'A feature is reached only through its index.ts, which says what the rest may use of it.';
 const PAST_AN_INDEX = ['@modeler/features/*/**', '!@modeler/features/*/index', '!@modeler/features/*/index.ts'];
-// The list of features is the entry's to hand boot; the core reads from it only the type of the bus's commands.
-const FEATURE_LIST = { name: '@modeler/features/index.ts', allowTypeImports: true, message: CORE_IMPORTS_NO_FEATURE };
-// Nor does a feature or a skill read the lists the entry hands boot: what other features give, it reads through the core.
-const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/skillModules'].map((name) => ({
-  name,
-  message: 'The list of features and the skills\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.',
-}));
-// The files that still reach past that boundary, each until the part it reaches gives what it needs through its index
-// or through the core's points. The list only shrinks.
-const REACHING_PAST = [
-  'packages/modeler/src/app/Dialogs.tsx',
-  'packages/modeler/src/app/bus.ts',
-  'packages/modeler/src/app/commands/table.ts',
-  'packages/modeler/src/app/diagram/formats.ts',
-  'packages/modeler/src/features/gallery/examples/entries.ts',
-  'packages/modeler/src/features/reporting/Reporting.tsx',
+// The lists of features are the entry's to hand boot: what a feature gives, the rest reads through the core's points.
+const ENTRYS = 'The list of features and the skills\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.';
+const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/skillModules'].map((name) => ({ name, message: ENTRYS }));
+// The core reads from the list only the type of the bus's commands.
+const CORE_PATHS = [
+  { name: '@modeler/features/index.ts', allowTypeImports: true, message: CORE_IMPORTS_NO_FEATURE },
+  { name: '@modeler/skillModules', message: ENTRYS },
 ];
 
 // Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what
@@ -188,10 +179,9 @@ export default [
   // carry its patterns too.
   {
     files: ['packages/modeler/src/app/**/*.{ts,tsx}'],
-    ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', {
-        paths: [FEATURE_LIST],
+        paths: CORE_PATHS,
         patterns: [...MODELER_IMPORTS, { group: ['@modeler/features/**', '!@modeler/features/index.ts'], message: CORE_IMPORTS_NO_FEATURE }],
       }],
     },
@@ -199,7 +189,6 @@ export default [
   // A feature reaches another only through that feature's index.ts, and a skill's modeler code reaches one so too.
   ...FEATURE_NAMES.map((name) => ({
     files: [`${FEATURES}/${name}/**/*.{ts,tsx}`],
-    ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', {
         paths: THE_ENTRYS,
@@ -209,7 +198,6 @@ export default [
   })),
   {
     files: ['skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
-    ignores: REACHING_PAST,
     rules: {
       'no-restricted-imports': ['error', { paths: THE_ENTRYS, patterns: [...MODELER_IMPORTS, { group: PAST_AN_INDEX, message: THROUGH_ITS_INDEX }] }],
     },

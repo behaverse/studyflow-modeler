@@ -10,6 +10,7 @@ import type { Metamodel } from '@core/model/metamodel';
 import type { SkillManifest } from '@core/notation/skill';
 import type { Command, CommandContext } from '@modeler/app/commands/table';
 import type { PaletteCommand } from '@modeler/app/commandPalette/types';
+import type { DialogProps } from '@modeler/app/Dialogs';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import type { Editor } from '@modeler/app/editor/port';
 import type { SaveDestination } from '@modeler/app/export/destinations';
@@ -32,6 +33,8 @@ export type Feature = {
   selectionCommands?: ((editor: Editor) => PaletteCommand[])[];
   /** Its tabs of the views dialog, each with the Show command that opens it. */
   views?: View[];
+  /** Its dialogs, each opened by its id (`openDialog`); the core's New opens `new` while a feature gives it. */
+  dialogs?: { id: string; Dialog: ComponentType<DialogProps> }[];
   /** Its components, each where the app places its slot. */
   panels?: Panel[];
   /** The composer while a mode it runs is on. */
@@ -61,10 +64,11 @@ export type FeatureModule = { readonly feature: Feature; readonly bus?: object; 
 
 /**
  * Where a feature's component stands: at the left edge (`left`), at the right edge (`right`), over the canvas
- * (`canvas`), at the end of the nav bar (`navbar-end`), among the composer's design face's buttons (`design`), or in
- * the composer itself, over whichever face it shows (`composer`). A slot draws its panels in the list's order.
+ * (`canvas`), at the end of the nav bar (`navbar-end`), among the buttons of the composer's home face (`home`) or design
+ * face (`design`), or in the composer itself, over whichever face it shows (`composer`). A slot draws its panels in the
+ * list's order.
  */
-export type Panel = { slot: 'left' | 'right' | 'canvas' | 'navbar-end' | 'design' | 'composer'; Panel: ComponentType };
+export type Panel = { slot: 'left' | 'right' | 'canvas' | 'navbar-end' | 'home' | 'design' | 'composer'; Panel: ComponentType };
 
 /** The composer while a mode a feature runs is on: what the bar holds, and its width. The mode's tint is the core's. */
 export type ComposerFace = { mode: 'simulation' | 'replay'; Face: ComponentType; width: string };

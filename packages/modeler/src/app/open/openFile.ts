@@ -7,25 +7,25 @@ import { useCallback, useRef, type ChangeEvent } from 'react';
 import { parseStudy } from '@core/document';
 import { notify } from '@modeler/app/noticeStore';
 import { filenameStem } from '@modeler/app/diagram/file';
-import { DIAGRAM_OPEN_ACCEPT, pickFileToOpen, supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
+import { diagramOpenAccept, pickFileToOpen, supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { ensureWritePermission, readFile } from '@modeler/app/diagram/link';
 import { forgetRecentFile, rememberRecentFile, type RecentFile } from '@modeler/app/diagram/recentFiles';
 import { servedFileHandle } from '@modeler/app/diagram/servedFile';
-import { IMPORTABLE_FORMATS, OPENABLE_EXTENSIONS, OPENERS, importableFormatFor } from '@modeler/app/diagram/formats';
+import { importableFormatFor, importableFormats, openableExtensions, openers } from '@modeler/app/diagram/formats';
 import type { Editor } from '@modeler/app/editor/port';
 import { pastedImagesIn, printSizeOf, studyText } from '@modeler/app/open/decode';
 import { t } from '@modeler/app/i18n';
 
-const OPEN_INVALID_MESSAGE = `Choose a ${[
-  ...IMPORTABLE_FORMATS.map((format) => format.extension),
-  ...OPENERS.map((opener) => `${opener.label} ${opener.extension}`),
+const openInvalidMessage = (): string => `Choose a ${[
+  ...importableFormats().map((format) => format.extension),
+  ...openers().map((opener) => `${opener.label} ${opener.extension}`),
 ].join(', ')} file.`;
 
 const OPEN_FAILURE_MESSAGE =
   'Could not open that file. Check it is a studyflow or BPMN diagram, then try again.';
 
 const isOpenable = (filename: string): boolean =>
-  OPENABLE_EXTENSIONS.some((extension) => filename.toLowerCase().endsWith(extension));
+  openableExtensions().some((extension) => filename.toLowerCase().endsWith(extension));
 
 /** A PNG or a TIFF carries its diagram in bytes; everything else this opens is text. */
 const isBinaryDiagram = (filename: string): boolean => {
@@ -90,7 +90,7 @@ export async function openDiagramFile(
   handle?: FileSystemFileHandle,
 ): Promise<boolean> {
   if (!isOpenable(file.name)) {
-    notify('error', OPEN_INVALID_MESSAGE);
+    notify('error', openInvalidMessage());
     return false;
   }
   try {
@@ -120,7 +120,7 @@ export function useDiagramPicker(modeler: Editor, onOpened: () => void) {
       return;
     }
     void (async () => {
-      const handle = await pickFileToOpen(DIAGRAM_OPEN_ACCEPT, 'readwrite');
+      const handle = await pickFileToOpen(diagramOpenAccept(), 'readwrite');
       // No handle: the user closed the picker.
       if (handle && await openDiagramFile(modeler, await handle.getFile(), handle)) onOpened();
     })().catch((err) => {
@@ -140,7 +140,7 @@ export function useDiagramPicker(modeler: Editor, onOpened: () => void) {
     inputProps: {
       ref: inputRef,
       type: 'file' as const,
-      accept: OPENABLE_EXTENSIONS.join(','),
+      accept: openableExtensions().join(','),
       'data-testid': 'open-file-input',
       className: 'hidden',
       onChange,

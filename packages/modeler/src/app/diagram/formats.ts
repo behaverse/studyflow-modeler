@@ -1,9 +1,7 @@
 import type { Editor } from '@modeler/app/editor/port';
 import type { ExportModel } from '@modeler/app/export/model';
 import type { Opener } from '@modeler/app/feature';
-import { SKILL_EXPORT_FORMATS, SKILL_OPENERS } from '@modeler/skillModules';
-import { DRAWIO_FORMATS } from '@modeler/features/drawio/drawio';
-import { LINKML_FORMATS } from '@modeler/features/linkml/linkml';
+import { contributions } from '@modeler/app/features';
 import { t } from '@modeler/app/i18n';
 
 /** The formats that carry the diagram itself, encoded by `app/export/commands.ts`. */
@@ -43,7 +41,7 @@ export type ExportFormat = {
 };
 
 
-const EXPORT_FORMATS: ExportFormat[] = [
+const CORE_FORMATS: ExportFormat[] = [
   {
     id: 'studyflow',
     group: 'Diagram',
@@ -113,56 +111,63 @@ const EXPORT_FORMATS: ExportFormat[] = [
     // The figure as a journal takes it, at the size on paper the view asks, the study inside as in a `.studyflow.tif`.
     encode: async ({ tiff }) => await tiff() as BlobPart,
   },
-  // A projection, a document derived for another tool, carries its descriptor and its encoder: the modeler's own
-  // (formats/), then a skill's `modeler.ts`.
-  ...DRAWIO_FORMATS,
-  ...LINKML_FORMATS,
-  ...SKILL_EXPORT_FORMATS,
 ];
 
-const IMPORTABLE_EXTENSIONS: string[] = EXPORT_FORMATS
-  .filter((format) => format.importable)
-  .flatMap((format) => [format.extension, ...(format.alsoReads ?? [])]);
+/**
+ * Every format: the core's, then each projection (a document derived for another tool, which carries its descriptor
+ * and its encoder) a feature that is on gives, draw.io's, LinkML's and a skill's among them.
+ */
+export function exportFormats(): ExportFormat[] {
+  return [...CORE_FORMATS, ...contributions('exports')];
+}
 
-/** The foreign formats skills open (a jsPsych timeline): converted to a studyflow on the way in, so the open picker offers them too. */
-export const OPENERS: Opener[] = SKILL_OPENERS;
-
-/** Everything "Open" accepts, which is every importable format plus the foreign ones it converts. */
-export const OPENABLE_EXTENSIONS: string[] = [...IMPORTABLE_EXTENSIONS, ...OPENERS.map((opener) => opener.extension)];
+/** The foreign formats the features that are on open (a jsPsych timeline): converted to a studyflow on the way in, so the open picker offers them too. */
+export function openers(): Opener[] {
+  return contributions('opens');
+}
 
 /** The formats "Open" round-trips, for telling the user what this app will take. */
-export const IMPORTABLE_FORMATS: ExportFormat[] = EXPORT_FORMATS.filter((format) => format.importable);
+export function importableFormats(): ExportFormat[] {
+  return exportFormats().filter((format) => format.importable);
+}
 
 /** Every spelling of one format, longest first, as the open dialog lists them. */
 export const extensionsOf = (format: ExportFormat): string[] =>
   [format.extension, ...(format.alsoReads ?? [])];
 
+/** Everything "Open" accepts, which is every importable format plus the foreign ones it converts. */
+export function openableExtensions(): string[] {
+  return [...importableFormats().flatMap(extensionsOf), ...openers().map((opener) => opener.extension)];
+}
+
 /** Every compound extension the catalog declares, longest first so the longest match wins. */
-export const COMPOUND_EXTENSIONS: string[] = EXPORT_FORMATS
-  .flatMap((format) => [format.extension, ...(format.alsoReads ?? [])])
-  .filter((extension) => extension.split('.').length > 2)
-  .sort((a, b) => b.length - a.length);
+export function compoundExtensions(): string[] {
+  return exportFormats()
+    .flatMap(extensionsOf)
+    .filter((extension) => extension.split('.').length > 2)
+    .sort((a, b) => b.length - a.length);
+}
 
 /** MIME essence: the file pickers reject a type that carries parameters such as `;charset=utf-8`. */
 const mimeEssence = (format: { mimeType: string }): string => format.mimeType.split(';')[0];
 
 /** Every extension the open picker should offer, grouped the way `FilePickerAcceptType` wants it. */
-export const OPENABLE_ACCEPT: Record<string, string[]> = EXPORT_FORMATS
-  .filter((format) => format.importable)
-  .reduce<Record<string, string[]>>((accept, format) => {
+export function openableAccept(): Record<string, string[]> {
+  return importableFormats().reduce<Record<string, string[]>>((accept, format) => {
     const mime = mimeEssence(format);
-    accept[mime] = [...(accept[mime] ?? []), format.extension, ...(format.alsoReads ?? [])];
+    accept[mime] = [...(accept[mime] ?? []), ...extensionsOf(format)];
     return accept;
-  }, OPENERS.reduce<Record<string, string[]>>((accept, opener) => {
+  }, openers().reduce<Record<string, string[]>>((accept, opener) => {
     const mime = mimeEssence(opener);
     accept[mime] = [...(accept[mime] ?? []), opener.extension];
     return accept;
   }, {}));
+}
 
 /** The skill that opens `filename`, if a foreign format claims its extension. */
 export function openerFor(filename: string): Opener | undefined {
   const lower = filename.toLowerCase();
-  return OPENERS.find((opener) => lower.endsWith(opener.extension.toLowerCase()));
+  return openers().find((opener) => lower.endsWith(opener.extension.toLowerCase()));
 }
 
 /** Whether the file keeps the images pasted on the canvas: a PNG or a TIFF, in a chunk or a tag of their own. */
@@ -187,23 +192,25 @@ export function formatAccept(format: ExportFormat): Record<string, string[]> {
 
 export function importableFormatFor(filename: string): ExportFormat | undefined {
   const lower = filename.toLowerCase();
-  return EXPORT_FORMATS
-    .filter((format) => format.importable)
-    .flatMap((format) => [format.extension, ...(format.alsoReads ?? [])].map((ext) => ({ format, ext })))
+  return importableFormats()
+    .flatMap((format) => extensionsOf(format).map((ext) => ({ format, ext })))
     .filter(({ ext }) => lower.endsWith(ext.toLowerCase()))
     .sort((a, b) => b.ext.length - a.ext.length)[0]?.format;
 }
 
 /** The shelves the Save dialog offers: a manuscript figure is made in its own view, not saved from here. */
-export const EXPORT_FORMAT_GROUPS: Array<[ExportFormatGroup, ExportFormat[]]> = (
-  ['Diagram', 'Image', 'Interchange'] as ExportFormatGroup[]
-).map((group) => [group, EXPORT_FORMATS.filter((format) => format.group === group)]);
+export function exportFormatGroups(): Array<[ExportFormatGroup, ExportFormat[]]> {
+  const formats = exportFormats();
+  return (['Diagram', 'Image', 'Interchange'] as ExportFormatGroup[]).map((group) => [group, formats.filter((format) => format.group === group)]);
+}
 
 /** The figures the Manuscript view writes: the picture as a paper wants it, carrying the study it shows. */
-export const MANUSCRIPT_FORMATS: ExportFormat[] = EXPORT_FORMATS.filter((format) => format.group === 'Manuscript');
+export function manuscriptFormats(): ExportFormat[] {
+  return exportFormats().filter((format) => format.group === 'Manuscript');
+}
 
 export function getExportFormat(id: ExportFormatId): ExportFormat {
-  const format = EXPORT_FORMATS.find((candidate) => candidate.id === id);
+  const format = exportFormats().find((candidate) => candidate.id === id);
   if (!format) throw new Error(`Unknown export format: ${id}`);
   return format;
 }

@@ -12,7 +12,6 @@ import { pressesShortcut, shortcutLabel, type Shortcut } from '@modeler/app/comm
 import { URLS } from '@modeler/app/constants';
 import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
-import { LAYOUT_FORMATS } from '@modeler/features/layout/commands';
 import type { ReportingDocument } from '@modeler/app/feature';
 import type { View } from '@modeler/app/feature';
 import { contributions } from '@modeler/app/features';
@@ -70,11 +69,12 @@ export const COMMANDS: readonly Command[] = [
     id: 'new',
     group: MENU_GROUP,
     searchOnly: true,
-    label: t('New...'),
+    // The start page a feature gives (the empty study, every shipped example as a template, the files opened lately),
+    // else a blank study at once.
+    label: () => (startPage() ? t('New...') : t('New')),
     icon: ICONS.fileNew,
-    // The start page: the empty study, every shipped example as a template, and the files opened lately.
     keywords: 'example gallery template blank empty recent start',
-    run: (context) => context.openDialog('gallery'),
+    run: (context) => (startPage() ? context.openDialog('new') : context.send({ type: 'NewDiagram' })),
   },
   {
     id: 'open',
@@ -139,15 +139,10 @@ export const COMMANDS: readonly Command[] = [
     paletteKey: '0',
     run: (context) => context.send({ type: 'ResetZoom' }).catch(warnOnFailure('Zoom to fit')),
   },
-  ...LAYOUT_FORMATS.map(({ format, label, icon, keywords }): Command => ({
-    id: `auto-layout-${format}`,
-    group: 'View',
-    label,
-    icon,
-    keywords,
-    run: (context) => context.send({ type: 'AutoLayout', format }).catch(warnOnFailure('Auto layout')),
-  })),
 ];
+
+/** Whether a feature that is on gives the New dialog's start page. */
+const startPage = () => contributions('dialogs').some(({ id }) => id === 'new');
 
 /** The app menu's commands, a group to each run of rows between its separators. */
 export const APP_MENU: readonly (readonly string[])[] = [['new', 'open', 'save-as'], ['settings', 'help']];

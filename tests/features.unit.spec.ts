@@ -16,10 +16,6 @@ const MODELER = join(process.cwd(), 'packages/modeler/src');
 const FEATURES = join(MODELER, 'features');
 const SKILLS = join(process.cwd(), 'skills');
 
-// The folders still wired the old way, each until its last part is read through the core's points; none of them can be
-// switched off yet, so a need of one is not asked for. The list only shrinks.
-const NOT_YET = ['drawio', 'gallery', 'layout', 'linkml'];
-
 const feature = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, label: id, description: id, needs } });
 const ABC = [feature('a'), feature('b', ['a']), feature('c', ['b']), feature('d')];
 
@@ -106,8 +102,7 @@ const importsOf = (path: string) => {
 
 test('every folder of features/ is listed once, under its own name, after the features it needs', () => {
   const folders = readdirSync(FEATURES).filter((entry) => isFolder(join(FEATURES, entry)));
-  expect(folders.filter((folder) => !order.includes(folder) && !NOT_YET.includes(folder)), 'folders neither listed nor waiting').toEqual([]);
-  expect(order.filter((folder) => NOT_YET.includes(folder)), 'listed, so off NOT_YET').toEqual([]);
+  expect(folders.filter((folder) => !order.includes(folder)), 'folders not listed').toEqual([]);
   expect(new Set(order).size).toBe(order.length);
   for (const [at, folder] of order.entries()) {
     expect(declared(join(FEATURES, folder, 'index.ts')).id, `${folder}/index.ts names it`).toBe(folder);
@@ -126,7 +121,7 @@ test('a feature, or a skill, imports another feature only when it needs it', () 
   const check = (who: string, files: string[], needs: readonly string[]) => {
     for (const path of files) {
       for (const other of importsOf(path).map(featureOf)) {
-        if (other && other !== who && !NOT_YET.includes(other) && !needs.includes(other)) asked.push(`${who} imports ${other}`);
+        if (other && other !== who && !needs.includes(other)) asked.push(`${who} imports ${other}`);
       }
     }
   };
@@ -151,7 +146,7 @@ test('a feature sends only the commands of the core, its own, or those of a feat
     for (const path of filesOf(join(FEATURES, folder))) {
       for (const m of readFileSync(path, 'utf8').matchAll(/type: '([A-Z]\w*)'\s*[,}]/g)) {
         const of = owner.get(m[1]);
-        if (of && of !== 'core' && of !== folder && !NOT_YET.includes(of) && !needsOf.get(folder)!.includes(of)) asked.push(`${folder} sends ${m[1]} (${of})`);
+        if (of && of !== 'core' && of !== folder && !needsOf.get(folder)!.includes(of)) asked.push(`${folder} sends ${m[1]} (${of})`);
       }
     }
   }

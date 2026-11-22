@@ -13,7 +13,7 @@ import { isKeyTaken } from '@modeler/app/composer/keys';
 import { saveLinkedFile } from '@modeler/app/diagram/save';
 import type { Editor } from '@modeler/app/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/app/simulation/useIsSimulating';
-import { reportingDocuments } from '@modeler/skillModules';
+import { reportingDocuments } from '@modeler/app/documents';
 import { openView } from '@modeler/app/views/store';
 
 /** The context the commands run in, as it stands now. */

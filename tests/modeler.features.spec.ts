@@ -38,6 +38,14 @@ async function openFeaturesPage(page: Page) {
 test('a feature switched off on the Features page is gone after the reload, and back once switched on again', async ({ page }) => {
   await gotoModeler(page);
   let settings = await openFeaturesPage(page);
+  // A feature that needs one switched off is held off with it, and says by which.
+  await settings.getByRole('switch', { name: 'Inspector' }).click();
+  await expect(settings.getByRole('switch', { name: 'Context pad' })).toBeDisabled();
+  await expect(settings.getByRole('switch', { name: 'Context pad' })).not.toBeChecked();
+  await expect(settings.getByText('Needs Inspector').first()).toBeVisible();
+  await settings.getByRole('switch', { name: 'Inspector' }).click();
+  await expect(settings.getByRole('switch', { name: 'Context pad' })).toBeEnabled();
+
   await expect(settings.getByRole('switch', { name: 'Schedule' })).toBeChecked();
   await settings.getByRole('switch', { name: 'Schedule' }).click();
   await expect(settings.getByText('Applies after a reload.')).toBeVisible();

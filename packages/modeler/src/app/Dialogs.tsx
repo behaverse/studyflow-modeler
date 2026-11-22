@@ -1,21 +1,26 @@
 import { createContext, createElement, useCallback, useContext, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { useDiagramPicker } from '@modeler/app/open/openFile';
-import { GalleryDialog } from '@modeler/features/gallery/Gallery';
+import { contributions } from '@modeler/app/features';
 import { OpenDialog } from '@modeler/app/open/Open';
 import { SaveDialog } from '@modeler/app/export/Save';
 
-/** The app's dialogs, opened from the command palette, a key, or the nav bar's file card. The views have their own
+/** The app's dialogs, opened from the command palette, a key, or the nav bar's file card: the core's, Open and Save,
+ * and those the features give (`dialogs`), the New dialog's start page (`new`) among them. The views have their own
  * (`app/views/ViewsDialog.tsx`), opened by `openView`. */
-export type DialogId = 'gallery' | 'open' | 'save';
+export type DialogId = string;
 
-type DialogProps = { isOpen: boolean; onClose: () => void; scopeId?: string; onBrowse?: () => void };
+export type DialogProps = { isOpen: boolean; onClose: () => void; scopeId?: string; onBrowse?: () => void };
 
-const DIALOGS: Record<DialogId, ComponentType<DialogProps>> = {
-  gallery: GalleryDialog,
+const OWN: Record<string, ComponentType<DialogProps>> = {
   open: OpenDialog,
   save: SaveDialog,
 };
+
+/** The dialog `id` names, the core's or one a feature that is on gives. */
+function dialogOf(id: DialogId): ComponentType<DialogProps> | undefined {
+  return OWN[id] ?? contributions('dialogs').find((dialog) => dialog.id === id)?.Dialog;
+}
 
 type ShownDialog = { id: DialogId; scopeId?: string };
 
@@ -49,7 +54,7 @@ export function DialogHost() {
   return (
     <>
       {/* Only the open dialog is mounted: mounting them all runs every dialog's hooks on boot. */}
-      {dialog && createElement(DIALOGS[dialog.id], {
+      {dialog && dialogOf(dialog.id) && createElement(dialogOf(dialog.id)!, {
         isOpen: true,
         onClose: closeDialog,
         scopeId: dialog.scopeId,

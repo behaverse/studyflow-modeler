@@ -8,7 +8,7 @@
  * Chromium only. Firefox, Safari, and every mobile browser ship no picker, so each entry point reports its absence
  * and the caller falls back to `<input type=file>` and a download.
  */
-import { formatAccept, OPENABLE_ACCEPT, type ExportFormat } from '@modeler/app/diagram/formats';
+import { formatAccept, openableAccept, type ExportFormat } from '@modeler/app/diagram/formats';
 import { t } from '@modeler/app/i18n';
 
 export function supportsFileSystemAccess(): boolean {
@@ -68,8 +68,6 @@ export async function pickSaveTarget(
 }
 
 /** The file types the open picker offers, read from the format catalog so a new format cannot drift from it. */
-export const DIAGRAM_OPEN_ACCEPT: PickAccept = {
-  accept: OPENABLE_ACCEPT,
-  description: t('Studyflow diagram'),
-  id: 'studyflow-diagram',
-};
+export function diagramOpenAccept(): PickAccept {
+  return { accept: openableAccept(), description: t('Studyflow diagram'), id: 'studyflow-diagram' };
+}

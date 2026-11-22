@@ -5,7 +5,7 @@ import { installedSchemas } from '@modeler/app/installedSchemas';
 import { useModeler } from '@modeler/app/useModeler';
 import { loadEnabledSchemas } from '@modeler/app/skills';
 import { useMetamodel } from '@modeler/app/editor/hooks';
-import { featureStates, resolveFeatures } from '@modeler/app/features';
+import { contributions, featureStates, resolveFeatures } from '@modeler/app/features';
 import { notify } from '@modeler/app/noticeStore';
 import { ICONS } from '@modeler/app/icons';
 import { APP_VERSION } from '@modeler/app/version';
@@ -22,7 +22,6 @@ import {
 } from '@modeler/app/settings/store';
 import { Row, SectionHeader, SelectControl, ToggleControl } from '@modeler/app/settings/controls';
 import type { SettingsSection } from '@modeler/app/settings/sections';
-import { SKILL_SETTINGS_SECTIONS } from '@modeler/skillModules';
 import { settingsView as s } from '@modeler/app/settings/styles';
 import { t } from '@modeler/app/i18n';
 
@@ -213,17 +212,19 @@ function ExtensionsSection() {
 
 /**
  * The app's own features (`features/index.ts`), each switched on or off for the next load, which boot reads. A feature
- * that needs a switched-off one is off with it, its switch held until that one is on again.
+ * that needs a switched-off one is off with it, its switch held until that one is on again; so is a skill, which
+ * Extensions switches, named here while a feature holds it off.
  */
 function FeaturesSection() {
   const { settings, update } = useSettings();
-  const states = featureStates().filter(({ module }) => !module.skill);
-  const ids = states.map(({ module }) => module.feature.id);
+  const states = featureStates();
+  const ids = states.filter(({ module }) => !module.skill).map(({ module }) => module.feature.id);
   const labelOf = (id: string) => states.find(({ module }) => module.feature.id === id)?.module.feature.label ?? id;
   // What the next load will run with, and whether it differs from what this one runs with.
   const next = resolveFeatures(states.map(({ module }) => module), settings.disabledFeatures);
   const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
   const waiting = states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
+  const shown = next.filter(({ module, off }) => !module.skill || (off && 'needs' in off));
 
   // Stored only for the features this build has, so one a later build drops is let go.
   function toggle(id: string, on: boolean) {
@@ -237,7 +238,7 @@ function FeaturesSection() {
     <>
       <SectionHeader title={t('Features')} />
       {waiting && <ReloadBanner text={t('Applies after a reload.')} />}
-      {next.map(({ module: { feature }, off }) => {
+      {shown.map(({ module: { feature, skill }, off }) => {
         const heldBy = off && 'needs' in off ? (feature.needs ?? []).filter((need) => offNext.has(need)).map(labelOf) : [];
         return (
           <Row
@@ -249,7 +250,7 @@ function FeaturesSection() {
                 label={feature.label}
                 checked={!off}
                 onChange={(on) => toggle(feature.id, on)}
-                disabled={heldBy.length > 0}
+                disabled={heldBy.length > 0 || !!skill}
               />
             }
           />
@@ -310,17 +311,19 @@ function PrivacySection() {
   );
 }
 
-// A skill's pages (an account it signs in to) sit between the app's own and Privacy and About.
-const SECTIONS: SettingsSection[] = [
+// A feature's pages (a skill's account it signs in to) sit between the app's own and Privacy and About.
+const OWN_FIRST: SettingsSection[] = [
   { id: 'editor', label: t('Editor'), icon: 'tabler--pencil', Component: EditorSection },
   { id: 'extensions', label: t('Extensions'), icon: 'lucide--blocks', Component: ExtensionsSection },
   { id: 'features', label: t('Features'), icon: 'tabler--toggle-right', Component: FeaturesSection },
-  ...SKILL_SETTINGS_SECTIONS,
+];
+const OWN_LAST: SettingsSection[] = [
   { id: 'privacy', label: t('Privacy'), icon: 'tabler--shield-check', Component: PrivacySection },
   { id: 'about', label: t('About'), icon: 'tabler--info-circle', Component: AboutSection },
 ];
 
 export function SettingsView({ onClose }: { onClose: () => void }) {
+  const SECTIONS = [...OWN_FIRST, ...contributions('settings'), ...OWN_LAST];
   const [active, setActive] = useState(SECTIONS[0].id);
   const ActiveSection = SECTIONS.find((sec) => sec.id === active)!.Component;
 

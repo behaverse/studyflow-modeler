@@ -79,17 +79,12 @@ test('every declared command type has a handler of the same name', () => {
   expect(orphans, 'command types with no matching run<Name> handler').toEqual([]);
 });
 
-// The core's sends of a feature's commands, each until that feature gives the command's way in itself. The list only
-// shrinks: a feature switched off takes its handlers with it, and a send nothing handles throws.
-const CORE_SENDS_STILL = [
-  'app/commands/table.ts: AutoLayout',
-];
-
+// A feature switched off takes its handlers with it, and a send nothing handles throws.
 test('the core sends no command a feature handles', () => {
   const featureHandles = new Set(handlers.filter(({ path }) => path.includes('/src/features/')).map(({ name }) => name));
   const sends = sources
     .filter(({ path }) => path.startsWith(join(MODELER, 'app')))
     .flatMap(({ path, text }) => dispatchesOf(text).filter((name) => featureHandles.has(name)).map((name) => `${relative(MODELER, path)}: ${name}`));
 
-  expect([...new Set(sends)].sort()).toEqual(CORE_SENDS_STILL);
+  expect([...new Set(sends)].sort()).toEqual([]);
 });

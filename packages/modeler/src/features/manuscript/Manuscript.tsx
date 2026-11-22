@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/app/editor/bus';
-import { MANUSCRIPT_FORMATS } from '@modeler/app/diagram/formats';
+import { manuscriptFormats } from '@modeler/app/diagram/formats';
 import { PrintSizeFields, usePrintSize } from '@modeler/app/export/PrintSizeFields';
 import { dropUnresolvedIcons, padSvg } from '@modeler/app/export/svgEmbedding';
 import { dialog as d } from '@modeler/app/ui/styles';
@@ -53,7 +53,7 @@ export function ManuscriptView() {
           <PrintSizeFields size={size} />
         </div>
         <div className="flex items-center gap-2">
-          {MANUSCRIPT_FORMATS.map((format) => (
+          {manuscriptFormats().map((format) => (
             <button
               key={format.id}
               type="button"

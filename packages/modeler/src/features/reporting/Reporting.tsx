@@ -3,7 +3,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { exportDiagramName } from '@modeler/app/diagram/name';
 import { saveBlob } from '@modeler/app/export/commands';
 import type { ReportingDocument } from '@modeler/app/feature';
-import { reportingDocuments } from '@modeler/skillModules';
+import { reportingDocuments } from '@modeler/app/documents';
 import { choice, dialog as d } from '@modeler/app/ui/styles';
 import { view as v } from '@modeler/app/views/styles';
 import { ICONS } from '@modeler/app/icons';

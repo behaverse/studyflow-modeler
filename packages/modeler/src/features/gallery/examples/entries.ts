@@ -5,7 +5,7 @@ import { compareExamples } from '@modeler/features/gallery/examples/catalog';
 import { exampleMetadata } from '@modeler/features/gallery/examples/metadata';
 import { drawPreview } from '@modeler/features/gallery/examples/preview';
 import { filenameStem } from '@modeler/app/diagram/file';
-import { SKILL_FEATURED_EXAMPLES } from '@modeler/skillModules';
+import { activeFeatures } from '@modeler/app/features';
 
 /**
  * An example ships with a skill, as a `.studyflow.yaml` in its `examples/` folder, and that skill is
@@ -42,14 +42,19 @@ export function buildInitialEntries(metamodel: Metamodel): ExampleEntry[] {
   return READ.get(metamodel)?.cards ?? named();
 }
 
+/** The examples the features that are on lead the New dialog with, each as `<skill>/<example>` (`featured`). */
+function featuredExamples(): ReadonlySet<string> {
+  return new Set(activeFeatures().flatMap(({ feature }) => (feature.featured ?? []).map((example) => `${feature.id}/${example}`)));
+}
+
 /** Every example by its file's name, before it is read. */
 function named(): ExampleEntry[] {
+  const featured = featuredExamples();
   return Object.entries(exampleFiles)
     .map(([path, url]): ExampleEntry => {
       const filename = path.split('/').pop() ?? path;
       const category = path.split('/').at(-3) ?? '';
-      const featured = SKILL_FEATURED_EXAMPLES.has(`${category}/${filenameStem(filename)}`);
-      return { filename, url, title: filenameStem(filename), summary: '', category, featured };
+      return { filename, url, title: filenameStem(filename), summary: '', category, featured: featured.has(`${category}/${filenameStem(filename)}`) };
     })
     // In the order the read cards take, as near as file names tell it, so the cards the dialog leads with stay put.
     .sort(compareExamples);

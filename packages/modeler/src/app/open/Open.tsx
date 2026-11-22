@@ -2,7 +2,7 @@ import { useState, type DragEvent } from 'react';
 import { Modal } from '@modeler/app/ui/Modal';
 import { useModeler } from '@modeler/app/useModeler';
 import { droppedHandle, openDiagramFile } from '@modeler/app/open/openFile';
-import { extensionsOf, IMPORTABLE_FORMATS, OPENERS } from '@modeler/app/diagram/formats';
+import { extensionsOf, importableFormats, openers } from '@modeler/app/diagram/formats';
 import { radius, sectionLabel } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
@@ -74,13 +74,13 @@ export function OpenDialog({ isOpen, onClose, onBrowse }: Props) {
       <div className={s.formats}>
         <div className={s.formatsLabel}>{t('Opens')}</div>
         <ul className={s.list}>
-          {IMPORTABLE_FORMATS.map((format) => (
+          {importableFormats().map((format) => (
             <li key={format.id} className={s.row}>
               <span className={s.rowLabel}>{format.label}</span>
               <span className={s.rowExt}>{extensionsOf(format).join(' ')}</span>
             </li>
           ))}
-          {OPENERS.map((opener) => (
+          {openers().map((opener) => (
             <li key={opener.extension} className={s.row}>
               <span className={s.rowLabel}>{opener.label}</span>
               <span className={s.rowExt}>{opener.extension}</span>

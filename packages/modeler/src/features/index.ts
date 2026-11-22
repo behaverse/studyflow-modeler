@@ -15,9 +15,15 @@ import * as run from './run/index.ts';
 import * as inspector from './inspector/index.ts';
 import * as palette from './palette/index.ts';
 import * as contextPad from './contextPad/index.ts';
+import * as layout from './layout/index.ts';
+import * as gallery from './gallery/index.ts';
+import * as drawio from './drawio/index.ts';
+import * as linkml from './linkml/index.ts';
 
 // The views dialog shows their tabs, and the composer its buttons, in this order.
-export const FEATURES = [schedule, checklist, provenance, manuscript, reporting, simulation, run, inspector, palette, contextPad] as const;
+export const FEATURES = [
+  schedule, checklist, provenance, manuscript, reporting, simulation, run, inspector, palette, contextPad, layout, gallery, drawio, linkml,
+] as const;
 
 type UnionToIntersection<U> =
   (U extends unknown ? (u: U) => void : never) extends (i: infer I) => void ? I : never;

@@ -10,12 +10,10 @@ import * as saveDiagram from '@modeler/app/diagram/save';
 import * as exportDiagram from '@modeler/app/export/commands';
 import * as review from '@modeler/app/review/commands';
 import * as shape from '@modeler/app/shape/commands';
-// A feature's commands are connected from here until the feature gives them as its own `bus`.
-import * as layout from '@modeler/features/layout/commands';
 import type { Editor } from '@modeler/app/editor/port';
 
 export const CORE_BUS = [
-  add, diagram, exportDiagram, layout, review, saveDiagram, shape,
+  add, diagram, exportDiagram, review, saveDiagram, shape,
 ] as const;
 
 /**
