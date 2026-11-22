@@ -3,7 +3,8 @@ import type { Issue } from '@core/checks';
 import { containers, graphOf } from '@core/checks/graph';
 import { namesIn } from '@core/expression/feel';
 import { expressionOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
-import { asPercentage, declaredIn } from '@core/model/state';
+import { declaredIn } from '@core/model/state';
+import { asPercentage } from '@core/placeholder';
 
 /** Where BPMN writes the FEEL that decides an element: a flow's condition, a conditional event's, a loop's. */
 const CONDITIONS = ['conditionExpression', 'condition', 'loopCondition', 'loopCardinality', 'completionCondition'];

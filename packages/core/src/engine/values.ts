@@ -1,5 +1,5 @@
 import { evaluateFeel } from '@core/expression/feel';
-import { PLACEHOLDER } from '@core/model/state';
+import { PLACEHOLDER, filled } from '@core/placeholder';
 import { DATA_TYPES, type Graph } from '@core/engine/graph';
 import type { Note, StateTree } from '@core/engine/host';
 import type { Expression, PlanElement } from '@core/engine/plan';
@@ -7,17 +7,6 @@ import type { Happening } from '@core/engine/record';
 
 /** One pool instance's own part of the values: which pool, the study's values it sits on, and what it holds itself. */
 type Own = { pool: string; study: Values; state: StateTree; held: Map<string, unknown> };
-
-/**
- * `text` with each placeholder `cited` resolves filled in: a text as it is, anything else as its JSON (`true`, `[1,2]`);
- * one that resolves to nothing stays as written. The Python SDK's `fill` writes the same (tests/fixtures/placeholders.json).
- */
-export function filled(text: string, cited: (path: string) => unknown): string {
-  return text.replace(PLACEHOLDER, (written, path: string) => {
-    const value = cited(path);
-    return value === undefined || value === null ? written : typeof value === 'string' ? value : JSON.stringify(value);
-  });
-}
 
 /**
  * The values a run holds: the `state` tree (`state.<scope>.<property>`, `state.<data store>`, and `state._meta`, the walk's

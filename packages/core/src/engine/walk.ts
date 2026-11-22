@@ -1,4 +1,4 @@
-import { PLACEHOLDER } from '@core/model/state';
+import { PLACEHOLDER } from '@core/placeholder';
 import { allocationOf, alternated, draw, minimized, permutedBlock, pick, withoutCohort, withoutConcealedSeed, type Allocation } from '@core/engine/allocation';
 import { CONTAINER_TYPES, GATEWAY_TYPES, Graph, PASSTHROUGH_TYPES } from '@core/engine/graph';
 import { Cancelled, HandoffError, Interrupted, keepRecord, logAt, type Handback, type Host, type Message, type Note, type StateTree, type Thread, type WalkOptions } from '@core/engine/host';

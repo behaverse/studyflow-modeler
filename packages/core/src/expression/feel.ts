@@ -9,7 +9,7 @@ import { evaluate, parseExpression } from 'feelin';
 
 type SyntaxNode = ReturnType<typeof parseExpression>['topNode'];
 
-import { PLACEHOLDER } from '@core/model/state';
+import { PLACEHOLDER } from '@core/placeholder';
 
 export type FeelResult = { value: unknown; error?: string };
 

@@ -17,7 +17,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { t } from '@modeler/i18n';
 import { ICONS } from '@modeler/icons';
-import { PLACEHOLDER } from '@core/model/state';
+import { PLACEHOLDER } from '@core/placeholder';
 import { feelSyntaxError } from '@core/expression/feel';
 import { parseChecklistLines, serializeChecklistLines, type ChecklistLine } from '@core/document';
 import { executeCommand } from '@modeler/commandBus';

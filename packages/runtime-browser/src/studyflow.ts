@@ -1,5 +1,6 @@
 import { looksLikeXml, xmlToStudy } from '@core/document';
-import { PLACEHOLDER, type StateTree } from '@core/model/state';
+import { type StateTree } from '@core/model/state';
+import { filled } from '@core/placeholder';
 import { BPMN, STUDYFLOW, SUB_PROCESS_TYPES } from '@core/constants';
 import { literal, planOf, type Plan } from '@core/engine';
 import { StudyModel, idOf, isElement, type Element, type Value } from '@core/model/index';
@@ -376,11 +377,11 @@ function bindParameters(
   // a run-state `{count}`) and stays as written; a declared one left without a value blocks the run.
   const declared = declaredNames(model, process, attributes);
   const unbound = new Set<string>();
-  const substitute = (text: string, scope: Record<string, unknown>): string => text.replace(PLACEHOLDER, (ref, name: string) => {
+  const substitute = (text: string, scope: Record<string, unknown>): string => filled(text, (name) => {
     const bound = scope[name];
-    if (bound !== undefined && bound !== '') return String(bound);
+    if (bound !== undefined && bound !== '') return bound;
     if (declared.has(name)) unbound.add(name);
-    return ref;
+    return undefined;
   });
 
   /** Every text a YAML-typed value holds, however deep, as its text was. */

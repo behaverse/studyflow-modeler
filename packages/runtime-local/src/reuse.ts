@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { GATEWAY_TYPES, type Graph } from '@core/engine/graph';
 import type { Note, PlanElement, Reuse } from '@core/engine';
-import { PLACEHOLDER } from '@core/model/state';
+import { PLACEHOLDER } from '@core/placeholder';
 import { KeptOutOfHistory, type ElementRecord, type RunRepo } from '@runtime-local/prov';
 
 /**

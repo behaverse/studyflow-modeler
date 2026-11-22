@@ -7,6 +7,7 @@ import { BPMN } from '@core/constants';
 import { literal } from '@core/engine/graph';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 import { wiredPropertiesIn } from '@core/model/parameters';
+import { DRAWN_PLACEHOLDER, drawnValue } from '@core/placeholder';
 
 /** The run state: what each element's entry holds, by its id, and the runner's own under {@link META_KEY}. */
 export type StateTree = Record<string, any>;
@@ -19,17 +20,6 @@ export function isReservedStateKey(name: string): boolean {
   return name.startsWith('_');
 }
 
-/**
- * A placeholder, `{name}` or `{name.field}`, the one form every reader takes (docs/reference.qmd, "Placeholders"):
- * a letter of any script or `_`, then letters, digits, `_`, `-` and dots, so the braces of YAML or JSON in a value
- * stay put. The Python runners spell it `[^\W\d][\w.-]*`, which matches the same names wherever the two engines'
- * Unicode tables agree.
- */
-export const PLACEHOLDER = /\{\s*([\p{L}\p{Nl}\p{No}_][\p{L}\p{N}_.-]*)\s*\}/gu;
-
-/** A placeholder as a view draws it: a {@link PLACEHOLDER}, or one ending in `:%`, which draws a number as a
- * percentage (`{max_unanswered:%}`, 0.2 as 20%). Only the views read the format; a runner leaves it as written. */
-const DRAWN = /\{\s*([\p{L}\p{Nl}\p{No}_][\p{L}\p{N}_.-]*)\s*(:%)?\s*\}/gu;
 
 /** The runner counter a lone name may cite: how often a token reached the element citing it. */
 const REACHED = 'reached';
@@ -107,16 +97,6 @@ export function resolveStateIn(model: StudyModel, elementId: string, path: strin
  * it as a percentage; any other placeholder stays as written. */
 export function resolvePlaceholdersIn(model: StudyModel, text: string, elementId: string): string {
   if (!text.includes('{')) return text;
-  return text.replace(DRAWN, (match, path: string, percent: string | undefined) => {
-    const value = resolveStateIn(model, elementId, path);
-    if (value === undefined) return match;
-    if (!percent) return String(value);
-    return typeof value === 'number' ? asPercentage(value) : match;
-  });
-}
-
-/** A number as `{name:%}` draws it: 0.2 as `20%`. */
-export function asPercentage(value: number): string {
-  // 0.07 * 100 is 7.000000000000001 in floating point; twelve digits drop the noise.
-  return `${Number((value * 100).toPrecision(12))}%`;
+  return text.replace(DRAWN_PLACEHOLDER, (match, path: string, percent: string | undefined) =>
+    drawnValue(resolveStateIn(model, elementId, path), !!percent) ?? match);
 }

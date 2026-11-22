@@ -2,7 +2,7 @@ export { PROTOCOL, boundNames, modelIndexOf, planElement, planOf } from '@core/e
 export type { Binding, Expression, Extension, Loop, ModelIndex, Plan, PlanElement, PlanOptions } from '@core/engine/plan';
 export { CONTAINER_TYPES, GATEWAY_TYPES, Graph, literal } from '@core/engine/graph';
 export { CONCEALED_SEED_LENGTH, MINIMIZATION_PROBABILITY, allocationOf, alternated, concealedSeeds, draw, minimized, permutedBlock, pick, seedDigestOf } from '@core/engine/allocation';
-export { filled } from '@core/engine/values';
+export { filled } from '@core/placeholder';
 export { Steps } from '@core/engine/steps';
 export type { Entry } from '@core/engine/steps';
 export { Walk } from '@core/engine/walk';
