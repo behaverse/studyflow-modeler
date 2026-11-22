@@ -13,7 +13,7 @@ A studyflow diagram is valid [BPMN 2.0](https://www.omg.org/spec/BPMN/2.0/), so 
 
 ![A cognitive experiment as one diagram: instructions, a questionnaire, two pre-tests, random allocation to three conditions, a post-test, a debrief. Open this SVG in the [modeler](https://behaverse.org/studyflow-modeler/app) to edit or run it.](assets/img/example-experiment.studyflow.svg)
 
-The same notation describes an analysis, from raw data to final figures, and runs it locally, on a cluster, or in the cloud:
+The same notation describes an analysis, from raw data to final figures, and runs it locally:
 
 ![An analysis as one diagram: raw data, preprocessing, feature extraction, model training, evaluation, a figure. This PNG carries the study and the history of its runs. Open it in the [modeler](https://behaverse.org/studyflow-modeler/app), or run it with `studyflow run`.](assets/img/example-analysis.studyflow.png)
 
@@ -27,18 +27,10 @@ A studyflow diagram replaces these copies with one file. Each document you need 
 
 ## How it works
 
-1. **Draw** the study in the [modeler](tutorial.qmd), with BPMN's elements and those a domain adds.
-2. **Save** it as YAML, or as an image that carries it.
-3. **Run** it in a browser or on your machine. The [run](reference.qmd#running) is [recorded](reference.qmd#records-of-a-run) in the file itself.
-4. **View** it as a schedule, a checklist, a provenance log, a reporting diagram, or a figure.
-
-::: {layout-ncol=3}
-![Schedule: when each part happens](assets/img/views/schedule.png){#figs-timeline fig-alt="The Schedule view: rows grouped under Enrolment, Post-allocation and Close-out, each a bar on one time axis in weeks, with arrows from a step to the step it waits on."}
-
-![Checklist: what is done, and what is open](assets/img/views/checklist.png){#figs-checklist fig-alt="The Checklist view reading 3 of 30 done, with one card per element listing its SPIRIT reporting items as checkboxes."}
-
-![Provenance: what ran, when, by whom](assets/img/views/provenance.png){#figs-provenance fig-alt="The Provenance view listing the records of three runs, each row an action, an element, a tool and a timestamp."}
-:::
+1. Draw the study in the [modeler](tutorial.qmd), with BPMN's elements and those a domain adds.
+2. Save it as YAML, or as an image that carries it.
+3. Run it in a browser or on your machine. The [run](reference.qmd#running) is [recorded](reference.qmd#records-of-a-run) in the file itself.
+4. View it as a schedule, a checklist, a provenance log, a reporting diagram, or a figure.
 
 To try it, [open the modeler](https://behaverse.org/studyflow-modeler/app) and choose New, or install the [command line](cli.qmd).
 

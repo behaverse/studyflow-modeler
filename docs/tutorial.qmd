@@ -5,7 +5,7 @@ description: "Draw a study, check it, run it, and save it."
 
 ## 1. Open the modeler
 
-[Open the modeler](https://behaverse.org/studyflow-modeler/app). It runs in the browser, offline, with no account. With the [command line](cli.qmd#install) installed, `studyflow ui` opens it from your machine.
+[Open the modeler](https://behaverse.org/studyflow-modeler/app). It runs in the browser, with no account. With the [command line](cli.qmd#install) installed, `studyflow ui` opens it from your machine.
 
 ## 2. Start a study
 

@@ -11,12 +11,6 @@ $dark-parchment-muted: #a8a08f;
 $dark-sky: #8fb8e0;
 $dark-sky-bright: #b6d3ef;
 $dark-code-text: #d9c39a;
-$dark-green: #7fbf8f;
-$dark-green-bg: #242820;
-$dark-indigo: #9aaef0;
-$dark-indigo-bg: #27262a;
-$dark-note: #d6b97a;
-$dark-note-bg: #2d271e;
 
 $body-bg: $dark-ink;
 $body-color: $dark-parchment;
@@ -70,12 +64,5 @@ $dropdown-link-hover-bg: $dark-ink-raised;
   --doc-code-bg: #{$dark-ink-raised};
   --doc-code-text: #{$dark-code-text};
   --doc-code-border: #{$dark-border};
-  --doc-green: #{$dark-green};
-  --doc-green-bg: #{$dark-green-bg};
-  --doc-indigo: #{$dark-indigo};
-  --doc-indigo-bg: #{$dark-indigo-bg};
-  --doc-note: #{$dark-note};
-  --doc-note-bg: #{$dark-note-bg};
-  --doc-badge-text: #{$dark-ink};
   --doc-figure-mat: #f2efe6; // diagrams are drawn in dark ink, so they keep a paper mat here
 }

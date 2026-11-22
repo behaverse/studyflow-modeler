@@ -3,7 +3,7 @@ title: "Develop"
 description: "How a tool joins Studyflow: a skill, its types, and its runners."
 ---
 
-The [repository](https://github.com/behaverse/studyflow-modeler) says how to build, test and contribute. This page shows how a tool joins Studyflow.
+The [repository](https://github.com/behaverse/studyflow-modeler) says how to build, test and contribute.
 
 ## Skills {#skills}
 

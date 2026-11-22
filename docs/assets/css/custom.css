@@ -98,29 +98,6 @@ details > summary {
   cursor: pointer;
 }
 
-/* Colour-coded reference blocks (see docs/reference/data.qmd) */
-details.green,
-details.indigo,
-details.note {
-  border-left: 3px solid var(--doc-accent);
-  background-color: var(--doc-accent-bg);
-  border-radius: 0 .35rem .35rem 0;
-  padding: .5rem .85rem;
-  margin: .6rem 0;
-}
-
-details.green { --doc-accent: var(--doc-green); --doc-accent-bg: var(--doc-green-bg); }
-details.indigo { --doc-accent: var(--doc-indigo); --doc-accent-bg: var(--doc-indigo-bg); }
-details.note { --doc-accent: var(--doc-note); --doc-accent-bg: var(--doc-note-bg); }
-
-/* Bootstrap 5 .badge carries no background of its own, so it needs one to be visible */
-details > summary .badge {
-  background-color: var(--doc-accent, var(--doc-muted));
-  color: var(--doc-badge-text);
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
 .sidebar-footer-item {
   font-size: 0.75rem;
   color: var(--doc-muted);

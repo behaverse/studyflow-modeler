@@ -11,12 +11,6 @@ color:
     code-bg: "#f3f0e6"
     code-text: "#5a4632"
     code-border: "#e2dccb"
-    accent-green: "#2f7d4f"
-    accent-green-bg: "#edf1ea"
-    accent-indigo: "#4c51bf"
-    accent-indigo-bg: "#efeef2"
-    accent-note: "#8a6d1f"
-    accent-note-bg: "#f3f0e7"
   background: cream
   foreground: near-black
   primary: navy

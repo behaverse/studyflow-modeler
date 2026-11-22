@@ -4,7 +4,7 @@ project:
 
 website:
   title: "Studyflow"
-  description: "Studyflow, a visual notation to coordinate experiments, end-to-end."
+  description: "Studyflow, a visual notation to coordinate experiments."
   site-url: https://behaverse.org/studyflow-modeler/docs/
   favicon: assets/img/logo.png
   llms-txt: true

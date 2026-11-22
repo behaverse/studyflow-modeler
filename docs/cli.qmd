@@ -97,8 +97,6 @@ Serves a study, in YAML or BPMN XML, to an AI assistant as a [Model Context Prot
 
 ## prov, crate, ocel {#exports}
 
-Provenance, RO-Crate and OCEL exports of a run.
-
 ```bash
 studyflow prov <run> [out.ttl]                      # W3C PROV-O, in Turtle
 studyflow crate <run> <folder> --license CC-BY-4.0  # a Workflow Run RO-Crate
