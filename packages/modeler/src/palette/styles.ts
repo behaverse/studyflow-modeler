@@ -18,9 +18,9 @@ export const palette = {
 
   toolButton: `flex items-center justify-center
                size-7 ${radius.paletteTool}
-               text-stone-600 cursor-grab
-               hover:bg-black/[0.05] hover:text-stone-900
-               active:bg-black/[0.08]
+               text-ink-muted cursor-grab
+               hover:bg-hovered hover:text-ink-strong
+               active:bg-pressed
                transition-colors`,
 
   /** The pins and the +, below the kinds. */
@@ -28,11 +28,11 @@ export const palette = {
 
   /** The +: the one filled tool, in the accent, since it opens everything the others do not show. */
   addButton: `flex items-center justify-center size-7 ${radius.paletteTool}
-              bg-accent text-white hover:bg-accent-hover aria-expanded:bg-accent-hover
+              bg-accent text-on-accent hover:bg-accent-hover aria-expanded:bg-accent-hover
               cursor-pointer transition-colors`,
 
   /** A kind's flyout, marked as a tool group is: a small triangle in the tool's corner, clear of its glyph. */
-  groupMark: `pointer-events-none absolute right-[2px] bottom-[2px] size-1 bg-stone-500 group-hover/palgroup:bg-stone-800
+  groupMark: `pointer-events-none absolute right-[2px] bottom-[2px] size-1 bg-ink-faint group-hover/palgroup:bg-ink
               [clip-path:polygon(100%_0,100%_100%,0_100%)]`,
 
 } as const;
@@ -56,7 +56,7 @@ export const paletteFlyout = {
   grid: 'grid grid-cols-3 gap-1',
   rule: `my-1.5 mx-1 ${divider.horizontal}`,
 
-  item: 'touch-pan-y select-none flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-md text-stone-700 hover:text-stone-900 hover:bg-black/[0.05] active:bg-black/[0.08] transition-colors cursor-grab active:cursor-grabbing min-w-0',
+  item: 'touch-pan-y select-none flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-md text-ink-secondary hover:text-ink-strong hover:bg-hovered active:bg-pressed transition-colors cursor-grab active:cursor-grabbing min-w-0',
 
   /* Wide enough for the longest shipped name on one line ("Questionnaire"); a longer one breaks rather than clips. */
   itemLabel: 'text-xs leading-tight text-center text-pretty break-words w-full',

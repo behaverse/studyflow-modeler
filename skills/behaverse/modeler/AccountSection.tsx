@@ -118,7 +118,7 @@ export function AccountSection() {
           isGuest
             ? 'Guest'
             : email
-              ? <>Signed in as <strong className="font-semibold text-stone-900">{email}</strong></>
+              ? <>Signed in as <strong className="font-semibold text-ink-strong">{email}</strong></>
               : 'Signed in.'
         }
         control={
@@ -143,7 +143,7 @@ export function AccountSection() {
                 Sign out
               </button>
             )}
-            {isGuest && loginError && <p className="text-xs text-red-700">{loginError}</p>}
+            {isGuest && loginError && <p className="text-xs text-danger-700">{loginError}</p>}
           </div>
         }
       />
@@ -167,7 +167,7 @@ export function AccountSection() {
                 aria-pressed={revealKey}
                 onClick={() => setRevealKey((v) => !v)}
                 title={revealKey ? 'Hide key' : 'Show key'}
-                className="absolute inset-y-0 right-0 flex items-center justify-center w-9 text-stone-500 hover:text-stone-900 cursor-pointer"
+                className="absolute inset-y-0 right-0 flex items-center justify-center w-9 text-ink-faint hover:text-ink-strong cursor-pointer"
               >
                 <i className={`iconify ${revealKey ? 'tabler--eye-off' : 'tabler--eye'}`} aria-hidden="true" />
               </button>

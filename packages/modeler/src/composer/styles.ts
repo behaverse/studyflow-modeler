@@ -1,5 +1,5 @@
 import type { Face } from '@modeler/composer/face';
-import { button, chip, divider, item, material, radius, sectionLabel, shadow, space, text } from '@modeler/ui/styles';
+import { button, chip, divider, item, material, radius, sectionLabel, shadow, space } from '@modeler/ui/styles';
 
 /** The box every control shares; `words` or `glyph` fills it, so no class here is overridden by another. */
 const box = `inline-flex items-center justify-center gap-1.5 h-7 shrink-0 ${radius.button} transition-colors cursor-pointer
@@ -8,10 +8,10 @@ const box = `inline-flex items-center justify-center gap-1.5 h-7 shrink-0 ${radi
 const words = 'px-2.5 text-sm font-medium';
 /** A control that shows a glyph alone, square. */
 const glyph = 'w-7 text-base';
-const accentFill = 'bg-accent enabled:hover:bg-accent-hover text-white';
-const raised = `border border-black/[0.14] bg-field enabled:hover:bg-white text-stone-700 enabled:hover:text-stone-900
+const accentFill = 'bg-accent enabled:hover:bg-accent-hover text-on-accent';
+const raised = `border border-line-control bg-field enabled:hover:bg-field-hover text-ink-secondary enabled:hover:text-ink-strong
                 shadow-[0_1px_1px_rgba(0,0,0,0.05)]`;
-const quiet = `${text.muted} enabled:hover:text-stone-900 enabled:hover:bg-black/[0.05]`;
+const quiet = `text-ink-muted enabled:hover:text-ink-strong enabled:hover:bg-hovered`;
 /** A context the bar shows, not an action: the selection, the plan's problems. */
 const token = `${space.token} ${radius.button} ring-1`;
 
@@ -30,9 +30,9 @@ export const control = {
   label: 'inline-flex items-center gap-1.5 h-7 pl-1.5 pr-1 shrink-0 text-sm font-semibold',
   /** Each mode's colour, as its label wears it. */
   mode: {
-    playback: 'text-[#93367f]',
-    replay: 'text-[#5b3fc0]',
-    review: 'text-[#2f7a50]',
+    playback: 'text-playback-ink',
+    replay: 'text-replay-ink',
+    review: 'text-review-ink',
   },
 } as const;
 
@@ -54,21 +54,21 @@ export const composer = {
     home: material.panel,
     design: material.panel,
     selection: material.panel,
-    playback: `${radius.card} ${shadow.panel} border border-[#efc2e8] bg-[#fbf3f9]`,
-    replay: `${radius.card} ${shadow.panel} border border-[#dcd0fa] bg-[#f7f4fe]`,
-    review: `${radius.card} ${shadow.panel} border border-[#c5e3d0] bg-[#f3faf6]`,
+    playback: `${radius.card} ${shadow.panel} border border-playback-line bg-playback-surface`,
+    replay: `${radius.card} ${shadow.panel} border border-replay-line bg-replay-surface`,
+    review: `${radius.card} ${shadow.panel} border border-review-line bg-review-surface`,
   } satisfies Record<Face, string>,
   /** A face's contents, faded in with a short rise each time the face changes. */
   face: 'flex items-center gap-1 w-full min-w-0 motion-safe:animate-[composer-in_180ms_ease-out]',
 
   /** Reads as the composer's field, and opens the palette out of it. */
-  prompt: `flex items-center gap-2 flex-1 min-w-0 h-7 px-2.5 ${radius.button} text-sm ${text.muted} text-left
-           hover:bg-black/[0.03] cursor-text transition-colors`,
+  prompt: `flex items-center gap-2 flex-1 min-w-0 h-7 px-2.5 ${radius.button} text-sm text-ink-muted text-left
+           hover:bg-hovered cursor-text transition-colors`,
   promptText: 'flex-1 truncate',
   /** A key as a keyboard shows it, in the prompt's line: a small raised cap, lifted 1px onto the line's middle. */
   key: `relative -top-px inline-flex items-center justify-center min-w-[1.125rem] h-[1.125rem] mx-0.5 px-1 align-middle rounded
-        border border-black/[0.14] bg-field shadow-[0_1px_0_rgba(0,0,0,0.10)]
-        font-mono text-[0.6875rem] leading-none ${text.muted}`,
+        border border-line-control bg-field shadow-[0_1px_0_rgba(0,0,0,0.10)]
+        font-mono text-[0.6875rem] leading-none text-ink-muted`,
   divider: `${divider.vertical} mx-0.5`,
 
   /** What the commands act on: the selection, as a chip the way AI apps attach context, in the accent the selection
@@ -79,7 +79,7 @@ export const composer = {
 
   start: control.secondary,
   /** Opens and closes the views' drawer under the canvas; held down while it is open. */
-  views: `${control.quietIcon} aria-pressed:bg-black/[0.08] aria-pressed:text-stone-900`,
+  views: `${control.quietIcon} aria-pressed:bg-pressed aria-pressed:text-ink-strong`,
   /** ▶ simulates: the design faces' one primary, where an AI app puts send. */
   play: control.primaryIcon,
   /** The real run, in the runner: secondary, since it leaves the modeler. */
@@ -90,9 +90,9 @@ export const composer = {
   transport: control.quietIcon,
   stop: control.secondary,
 
-  problems: `${token} bg-amber-50 ring-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer`,
+  problems: `${token} bg-warning-50 ring-warning-200 text-warning-800 hover:bg-warning-100 cursor-pointer`,
   /** Nothing to fix: a quiet check where the count would be. */
-  ready: 'inline-flex items-center justify-center size-7 shrink-0 text-base text-emerald-600',
+  ready: 'inline-flex items-center justify-center size-7 shrink-0 text-base text-success-600',
   problemsCard: `z-[240] w-80 max-h-72 overflow-y-auto ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
   problemsHeader: `${sectionLabel} ${space.listLabel}`,
   problemsFooter: `flex justify-end gap-1.5 px-1.5 pt-2 pb-0.5 mt-1 border-t ${divider.edge}`,
@@ -105,8 +105,8 @@ export const composer = {
   problemShow: `${item.base} flex-1 min-w-0 items-start ${item.hover} cursor-pointer text-left`,
   problemText: 'line-clamp-2',
   fix: `inline-flex items-center h-6 px-2 shrink-0 mt-1 mr-1 text-xs font-medium ${button.secondary}`,
-  warning: 'mt-0.5 shrink-0 text-amber-700',
-  error: 'mt-0.5 shrink-0 text-red-700',
+  warning: 'mt-0.5 shrink-0 text-warning-700',
+  error: 'mt-0.5 shrink-0 text-danger-700',
 } as const;
 
 /** The composer's review face, in the composer's control family: what came in, its changes, and the two ways out. */
@@ -115,16 +115,16 @@ export const review = {
   /** Opens the change list: the count and the file. */
   summary: `${control.quiet} min-w-0`,
   file: 'font-mono truncate',
-  caret: 'shrink-0 text-stone-400',
+  caret: 'shrink-0 text-ink-subtle',
   list: `z-[240] w-96 max-h-80 overflow-y-auto ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
   listHeader: `${sectionLabel} ${space.listLabel}`,
   row: `${item.base} ${item.hover} cursor-pointer disabled:cursor-default disabled:hover:bg-transparent`,
   rowName: 'truncate',
-  rowWhat: `ml-auto pl-3 shrink-0 max-w-[12rem] truncate text-xs ${text.muted}`,
+  rowWhat: `ml-auto pl-3 shrink-0 max-w-[12rem] truncate text-xs text-ink-muted`,
   kind: {
-    added: 'shrink-0 text-emerald-700',
-    changed: 'shrink-0 text-amber-700',
-    removed: 'shrink-0 text-red-700',
+    added: 'shrink-0 text-success-700',
+    changed: 'shrink-0 text-warning-700',
+    removed: 'shrink-0 text-danger-700',
   },
   discard: control.secondary,
   accept: control.primary,

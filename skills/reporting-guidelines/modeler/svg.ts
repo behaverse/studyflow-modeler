@@ -3,12 +3,14 @@
  * its own paint, and text measured without a DOM, so a document is drawn the same in the page, in Node and in a spec.
  */
 
-/** The canvas's ink (packages/canvas/src/view/theme.ts, `INK`), which its index does not export. */
+import { INK as CANVAS_INK } from '@canvas/index.ts';
+
+/** The canvas's ink, and the two tones a document adds to it: a box's fill and a rule's line. */
 export const INK = {
-  stroke: '#44403c',
-  text: '#1c1917',
-  muted: '#57534e',
-  paper: '#ffffff',
+  stroke: CANVAS_INK.stroke,
+  text: CANVAS_INK.text,
+  muted: CANVAS_INK.muted,
+  paper: CANVAS_INK.fill,
   box: '#f5f5f4',
   rule: '#d6d3d1',
 } as const;

@@ -54,7 +54,7 @@ export function ManuscriptDialog({ isOpen, onClose }: Props) {
         {src && <img src={src} alt="The diagram as a figure" className="max-h-[60vh] max-w-full object-contain" />}
       </div>
       <div className={`${d.footer} flex-wrap justify-between`}>
-        <div className="flex items-center gap-2 text-sm text-stone-700">
+        <div className="flex items-center gap-2 text-sm text-ink-secondary">
           <label htmlFor="export-print-width" className="font-medium shrink-0">TIFF</label>
           <PrintSizeFields size={size} />
         </div>

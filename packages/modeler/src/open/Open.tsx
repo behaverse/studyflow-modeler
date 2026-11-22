@@ -3,24 +3,24 @@ import { Modal } from '@modeler/ui/Modal';
 import { useModeler } from '@modeler/app/useModeler';
 import { droppedHandle, openDiagramFile } from '@modeler/open/openFile';
 import { extensionsOf, IMPORTABLE_FORMATS, OPENERS } from '@modeler/diagram/formats';
-import { radius, sectionLabel, text } from '@modeler/ui/styles';
+import { radius, sectionLabel } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
 const s = {
   drop: `w-full flex flex-col items-center justify-center gap-2 px-6 py-12 ${radius.card}
          border-2 border-dashed transition-colors text-center cursor-pointer
          disabled:cursor-wait focus:outline-none focus:ring-[3px] focus:ring-accent/30`,
-  dropIdle: 'border-black/[0.12] bg-field hover:border-black/[0.22] hover:bg-white',
+  dropIdle: 'border-line-control bg-field hover:border-line-field hover:bg-field-hover',
   dropActive: 'border-accent bg-accent/[0.06]',
-  dropIcon: 'text-[2rem] text-stone-400',
-  dropTitle: `text-sm font-medium ${text.secondary}`,
+  dropIcon: 'text-[2rem] text-ink-subtle',
+  dropTitle: `text-sm font-medium text-ink-secondary`,
 
-  formats: 'mt-4 pt-4 border-t border-black/[0.10]',
+  formats: 'mt-4 pt-4 border-t border-line',
   formatsLabel: `${sectionLabel} mb-2`,
   list: 'space-y-1',
   row: 'flex items-baseline justify-between gap-4 text-xs',
-  rowLabel: text.secondary,
-  rowExt: `font-mono text-[0.6875rem] ${text.muted} text-right`,
+  rowLabel: 'text-ink-secondary',
+  rowExt: `font-mono text-[0.6875rem] text-ink-muted text-right`,
 } as const;
 
 type Props = {

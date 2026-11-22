@@ -122,7 +122,7 @@ export function SchemaEditor({ attrDef }: { attrDef: AttributeSpec }) {
   if (format) return <ColumnEditor attrDef={attrDef} edited={format} />;
   return (
     <>
-      <p className="mt-1 px-1 text-[0.6875rem]/4 text-stone-600">
+      <p className="mt-1 px-1 text-[0.6875rem]/4 text-ink-muted">
         Edited as text.
       </p>
       <CodeEditor attrDef={attrDef} />
@@ -227,7 +227,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                   ) : (
                     columns.map((c, idx) => (
                       <tr key={idx} className={s.row}>
-                        <td className={`${s.cell} text-center text-xs text-stone-600`}>{idx + 1}</td>
+                        <td className={`${s.cell} text-center text-xs text-ink-muted`}>{idx + 1}</td>
                         <td className={s.cell}>
                           <input
                             type="text"

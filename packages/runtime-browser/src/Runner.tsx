@@ -13,42 +13,42 @@ import type { RunObserver } from '@runner/observers';
 
 export const layout = {
   page: 'flex flex-col h-screen',
-  title: 'font-semibold text-stone-900 text-sm leading-tight',
-  badge: 'text-[0.6875rem] bg-stone-200 text-stone-700 rounded px-2 py-0.5',
-  meta: 'text-[0.6875rem] text-stone-500',
+  title: 'font-semibold text-ink-strong text-sm leading-tight',
+  badge: 'text-[0.6875rem] bg-runner-control text-ink-secondary rounded px-2 py-0.5',
+  meta: 'text-[0.6875rem] text-ink-faint',
   body: 'relative flex flex-1 min-h-0',
-  stage: 'relative flex-1 bg-black',
-  cover: 'absolute inset-0 flex items-center justify-center bg-black/85 text-white text-sm transition-opacity duration-300',
+  stage: 'relative flex-1 bg-runner-stage',
+  cover: 'absolute inset-0 flex items-center justify-center bg-runner-stage/85 text-on-stage text-sm transition-opacity duration-300',
   coverShown: 'opacity-100',
-  terminal: 'absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/90 p-8 text-white overflow-y-auto',
+  terminal: 'absolute inset-0 flex flex-col items-center justify-center gap-3 bg-runner-stage/90 p-8 text-on-stage overflow-y-auto',
   terminalTitle: 'text-lg font-semibold',
-  terminalBody: 'max-w-prose text-sm text-white/70 text-center',
-  terminalList: 'max-w-prose w-full text-xs text-white/60 space-y-1 font-mono',
-  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] bg-black/70 hover:bg-black/85 text-white rounded px-2.5 py-1 transition-colors shadow-md',
-  sidebar: 'absolute top-0 right-0 bottom-0 w-80 bg-stone-100 border-l border-stone-300 flex flex-col p-3 text-sm shadow-lg transition-transform duration-200 z-10',
+  terminalBody: 'max-w-prose text-sm text-on-stage/70 text-center',
+  terminalList: 'max-w-prose w-full text-xs text-on-stage/60 space-y-1 font-mono',
+  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] bg-runner-stage/70 hover:bg-runner-stage/85 text-on-stage rounded px-2.5 py-1 transition-colors shadow-md',
+  sidebar: 'absolute top-0 right-0 bottom-0 w-80 bg-runner-sidebar border-l border-runner-line-strong flex flex-col p-3 text-sm shadow-lg transition-transform duration-200 z-10',
   sidebarOpen: 'translate-x-0',
   sidebarClosed: 'translate-x-full',
-  sidebarHeader: 'flex items-start justify-between gap-2 mb-3 pb-2 border-b border-stone-300',
+  sidebarHeader: 'flex items-start justify-between gap-2 mb-3 pb-2 border-b border-runner-line-strong',
   sidebarInfo: 'flex flex-col gap-1 min-w-0',
   sidebarInfoMetaRow: 'flex items-center gap-2 flex-wrap',
-  sidebarClose: 'text-stone-500 hover:text-stone-800 text-lg leading-none shrink-0',
-  recordToggle: 'flex items-center gap-2 mb-3 text-xs text-stone-600 select-none cursor-pointer',
-  recordLink: 'mb-3 text-xs text-fuchsia-800 underline self-start',
+  sidebarClose: 'text-ink-faint hover:text-ink text-lg leading-none shrink-0',
+  recordToggle: 'flex items-center gap-2 mb-3 text-xs text-ink-muted select-none cursor-pointer',
+  recordLink: 'mb-3 text-xs text-runner-accent underline self-start',
   sidebarList: 'space-y-1 flex-1 min-h-0 overflow-y-auto',
   helpPage: 'p-6 max-w-xl mx-auto',
   helpTitle: 'text-2xl font-semibold mb-3',
-  helpText: 'mb-4 text-stone-700',
-  helpExample: 'bg-stone-100 p-3 text-xs mt-4',
-  uploadButton: 'inline-flex items-center gap-2 cursor-pointer bg-fuchsia-800 hover:bg-fuchsia-900 text-white text-sm font-medium px-4 py-2 rounded transition-colors',
+  helpText: 'mb-4 text-ink-secondary',
+  helpExample: 'bg-runner-sidebar p-3 text-xs mt-4',
+  uploadButton: 'inline-flex items-center gap-2 cursor-pointer bg-runner-accent hover:bg-runner-accent-hover text-on-accent text-sm font-medium px-4 py-2 rounded transition-colors',
   uploadInput: 'sr-only',
 } as const;
 
 export const logColor: Record<LogKind, string> = {
-  info: 'text-stone-700',
-  task: 'text-blue-700',
-  ok: 'text-emerald-700',
-  error: 'text-red-700',
-  skip: 'text-amber-700',
+  info: 'text-ink-secondary',
+  task: 'text-info-700',
+  ok: 'text-success-700',
+  error: 'text-danger-700',
+  skip: 'text-warning-700',
 };
 
 type NodeRendererProps = {
@@ -322,7 +322,7 @@ function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']>
         type="checkbox"
         checked={on}
         onChange={(e) => { toggle.set(e.target.checked); setOn(toggle.get()); }}
-        className="accent-fuchsia-800"
+        className="accent-runner-accent"
       />
       <span>{toggle.label}</span>
     </label>

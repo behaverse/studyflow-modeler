@@ -4,7 +4,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/checklist/groups';
 import { executeCommand } from '@modeler/commandBus';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
-import { dialog as d, text, textField } from '@modeler/ui/styles';
+import { dialog as d, textField } from '@modeler/ui/styles';
 import { showElement } from '@modeler/views/hooks';
 import { drawer as v } from '@modeler/views/styles';
 
@@ -64,14 +64,14 @@ export function ChecklistView() {
             return (
               <li key={group.id} className={`-mx-1.5 rounded-md p-1.5 ${selection.includes(group.id) ? v.selected : ''}`}>
                 <button type="button" className="flex items-baseline justify-between gap-3 w-full pb-2 text-left cursor-pointer" onClick={() => showElement(modeler, group.id)}>
-                  <span className="text-sm font-semibold text-stone-900">{group.label}</span>
-                  <span className={`text-[0.6875rem] font-mono ${text.muted}`}>{group.type}</span>
+                  <span className="text-sm font-semibold text-ink-strong">{group.label}</span>
+                  <span className={`text-[0.6875rem] font-mono text-ink-muted`}>{group.type}</span>
                 </button>
                 <ul className="space-y-1.5">
                   {group.items.map((item, index) => {
                     const at = item.isCheckbox ? ++box : -1;
                     return (
-                      <li key={index} className="flex items-start gap-2 text-sm text-stone-800">
+                      <li key={index} className="flex items-start gap-2 text-sm text-ink">
                         {item.isCheckbox ? (
                           <input
                             type="checkbox"
@@ -81,9 +81,9 @@ export function ChecklistView() {
                             aria-label={item.text}
                           />
                         ) : (
-                          <span className="mt-px text-stone-500" aria-hidden="true">•</span>
+                          <span className="mt-px text-ink-faint" aria-hidden="true">•</span>
                         )}
-                        <span className={item.isCheckbox && item.checked ? `line-through ${text.muted}` : ''}>{item.text}</span>
+                        <span className={item.isCheckbox && item.checked ? `line-through text-ink-muted` : ''}>{item.text}</span>
                       </li>
                     );
                   })}

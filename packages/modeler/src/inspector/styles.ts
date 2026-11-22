@@ -1,14 +1,14 @@
-import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, text, textField, tip } from '@modeler/ui/styles';
+import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, textField, tip } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
 /** A field's box: the hairline, the field's fill, and the focus ring round all it holds. */
-const box = 'flex items-stretch border border-black/[0.20] bg-field overflow-hidden focus-within:ring-[3px] focus-within:ring-accent/30 focus-within:border-accent/70';
+const box = 'flex items-stretch border border-line-field bg-field overflow-hidden focus-within:ring-[3px] focus-within:ring-accent/30 focus-within:border-accent/70';
 
 export const inspector = {
   /* Under the nav bar's row, as the palette is on the left. */
   wrapper: 'fixed top-14 right-2 z-[220]',
   /** Width is set inline (see `inspector/panelWidth`): drag-resizable, so size is state, not a class. */
-  panel: `relative ${material.panel} text-stone-900 max-h-[calc(100vh-4rem)] overflow-y-auto`,
+  panel: `relative ${material.panel} text-ink-strong max-h-[calc(100vh-4rem)] overflow-y-auto`,
   panelHidden: 'hidden',
   panelBody: 'w-full',
   /** The tabs' fields in a fieldset, so a review makes every one read-only at once: none of a fieldset's own frame. */
@@ -17,16 +17,16 @@ export const inspector = {
   resizeHandle: `absolute top-0 bottom-0 left-0 w-1.5 -translate-x-1/2 z-10 cursor-col-resize touch-none
                  focus:outline-none group/resize
                  after:absolute after:inset-y-3 after:left-1/2 after:w-px after:-translate-x-1/2
-                 after:bg-stone-900/0 hover:after:bg-stone-900/20 focus-visible:after:bg-stone-900/40
+                 after:bg-ink-strong/0 hover:after:bg-ink-strong/20 focus-visible:after:bg-ink-strong/40
                  after:transition-colors`,
 
-  headerTitle: 'flex items-center gap-1.5 text-base font-semibold px-4 pt-4 text-stone-900 tracking-tight',
+  headerTitle: 'flex items-center gap-1.5 text-base font-semibold px-4 pt-4 text-ink-strong tracking-tight',
   /** The selection's accent: the same as its outline on the canvas and the composer's chip. */
   selectedDot: 'size-2 shrink-0 rounded-full bg-accent',
   headerName: 'min-w-0 truncate',
-  headerSubtitle: `text-[0.6875rem] text-left font-mono px-4 pb-2 ${text.muted}`,
+  headerSubtitle: `text-[0.6875rem] text-left font-mono px-4 pb-2 text-ink-muted`,
   /** A review's note, in the colour of what it marks as changed on the canvas. */
-  headerReview: 'px-4 pb-2 -mt-1 text-xs text-amber-800',
+  headerReview: 'px-4 pb-2 -mt-1 text-xs text-warning-800',
 
   tabList: `flex flex-wrap gap-1 px-4 pb-3 border-b ${divider.edge}`,
   tabBase: `${choice.base} focus:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/30`,
@@ -45,40 +45,40 @@ export const field = {
 
   label: 'flex items-center justify-between mb-1.5 text-sm font-semibold',
   labelActions: 'flex items-center gap-1',
-  labelAddBtn: 'w-5 h-5 flex items-center justify-center rounded text-stone-500 hover:text-stone-900 hover:bg-black/[0.05] cursor-pointer',
+  labelAddBtn: 'w-5 h-5 flex items-center justify-center rounded text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
   /** Flex rather than inline: baseline alignment left the `?` two pixels above the `+`. */
   helpAnchor: `relative inline-flex items-center justify-center w-5 h-5
                opacity-0 group-hover/field:opacity-100 group-focus-within/field:opacity-100 transition-opacity`,
-  helpIcon: `${ICONS.help} text-base text-stone-500 cursor-help`,
+  helpIcon: `${ICONS.help} text-base text-ink-faint cursor-help`,
   helpTooltip: `fixed w-48 ${tip.help} z-[260]`,
   helpTooltipWide: `fixed w-64 ${tip.help} z-[260]`,
   helpTooltipName: 'font-mono text-xs font-bold text-cream-50',
 
-  unit: `ml-1 text-xs ${text.muted}`,
+  unit: `ml-1 text-xs text-ink-muted`,
   /** An attribute a Parameters object sets: dashed and dimmed, with the lock by its name, so it reads as not editable here. */
   overriddenLabel: 'flex items-center gap-1',
-  overriddenInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-dashed border-black/[0.30] bg-black/[0.04] font-mono text-sm/5 text-stone-700 cursor-not-allowed',
-  overriddenNote: 'mt-1 px-1 text-[0.6875rem]/4 text-stone-600',
-  overriddenSource: 'font-semibold text-stone-800 underline decoration-dotted underline-offset-2 hover:text-stone-950 cursor-pointer',
+  overriddenInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-dashed border-line-strong bg-sunken font-mono text-sm/5 text-ink-secondary cursor-not-allowed',
+  overriddenNote: 'mt-1 px-1 text-[0.6875rem]/4 text-ink-muted',
+  overriddenSource: 'font-semibold text-ink underline decoration-dotted underline-offset-2 hover:text-ink-strong cursor-pointer',
   /** A field's text: 32 tall on one line (5 + 20 + 5, inside the hairline), taller as `WrapInput` wraps it. */
-  textInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  textInput: 'block min-h-8 px-2.5 py-[5px] w-full rounded-md border border-line-field bg-field font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
   /** What makes a `WrapInput` grow with its text rather than scroll it. */
   wrap: 'resize-none overflow-hidden [field-sizing:content] break-words',
-  textArea: 'px-2.5 py-1.5 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  textArea: 'px-2.5 py-1.5 w-full rounded-md border border-line-field bg-field font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
 
   selectWrapper: 'relative',
-  select: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-black/[0.20] bg-field text-sm text-stone-900 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
-  selectChevron: `${ICONS.caretDown} pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 text-stone-500`,
+  select: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-line-field bg-field text-sm text-ink-strong focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  selectChevron: `${ICONS.caretDown} pointer-events-none absolute top-1/2 -translate-y-1/2 right-2.5 text-ink-faint`,
 
-  comboInput: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-black/[0.20] bg-field font-mono text-sm text-stone-900 placeholder-stone-500 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
-  comboChevronBtn: 'absolute top-0 right-0 h-full w-7 flex items-center justify-center text-stone-500 hover:text-stone-900 cursor-pointer',
-  comboChevronIndicator: 'pointer-events-none absolute top-0 right-0 h-full w-7 flex items-center justify-center text-stone-500',
+  comboInput: 'appearance-none h-8 px-2.5 pr-8 w-full rounded-md border border-line-field bg-field font-mono text-sm text-ink-strong placeholder-ink-faint focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70',
+  comboChevronBtn: 'absolute top-0 right-0 h-full w-7 flex items-center justify-center text-ink-faint hover:text-ink-strong cursor-pointer',
+  comboChevronIndicator: 'pointer-events-none absolute top-0 right-0 h-full w-7 flex items-center justify-center text-ink-faint',
   comboChevronIcon: `${ICONS.caretDown} text-xs`,
   comboOptions: `z-[240] w-[var(--input-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
-  comboOption: 'px-2.5 py-1.5 rounded-md text-sm text-stone-800 data-[focus]:bg-black/[0.05] data-[selected]:font-semibold cursor-pointer',
-  comboOptionHint: `block text-xs/4 font-normal ${text.muted}`,
+  comboOption: 'px-2.5 py-1.5 rounded-md text-sm text-ink data-[focus]:bg-hovered data-[selected]:font-semibold cursor-pointer',
+  comboOptionHint: `block text-xs/4 font-normal text-ink-muted`,
 
-  listboxBtn: 'appearance-none h-8 px-2.5 pr-8 w-full text-left rounded-md border border-black/[0.20] bg-field text-sm text-stone-900 focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70 cursor-pointer',
+  listboxBtn: 'appearance-none h-8 px-2.5 pr-8 w-full text-left rounded-md border border-line-field bg-field text-sm text-ink-strong focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70 cursor-pointer',
   listboxOptions: `z-[240] w-[var(--button-width)] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
   labelMenuOptions: `z-[240] min-w-48 max-w-[min(20rem,calc(100vw-2rem))] w-max max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
 
@@ -87,7 +87,7 @@ export const field = {
   booleanGroup: 'flex items-center gap-2',
   /** A checkbox's label: the field label's type, without its margin, which would lift it off the box's centre. */
   checkLabel: 'text-sm font-semibold cursor-pointer',
-  checkbox: 'group block size-4 rounded border border-black/[0.45] bg-field data-[checked]:bg-accent data-[checked]:border-accent',
+  checkbox: 'group block size-4 rounded border border-line-checkbox bg-field data-[checked]:bg-accent data-[checked]:border-accent',
   checkboxIcon: 'stroke-cream-50 opacity-0 group-data-[checked]:opacity-100',
 
   arrayList: 'flex flex-col gap-1 mt-1',
@@ -97,34 +97,34 @@ export const field = {
   /** A box in a `boxList`. Below the first, its top edge is the hairline of the box above, which the focused one draws
    *  in the accent over its neighbours. */
   listRow: `${box} relative rounded-none first:rounded-t-md last:rounded-b-md not-first:border-t-0 focus-within:z-10
-            not-first:focus-within:shadow-[0_-1px_0_0_rgb(107_85_200/0.7)]`,
+            not-first:focus-within:shadow-[0_-1px_0_0_color-mix(in_oklab,var(--color-accent)_70%,transparent)]`,
 
   dataFlowRow: 'flex items-center gap-1.5',
   /* Names wrap rather than truncate: an ellipsis would hide the name's suffix, which a reader scans for. */
-  dataFlowFixed: 'flex-1 min-w-0 px-2 py-1 bg-transparent font-mono text-sm/6 text-stone-600 break-words',
-  dataFlowBindInput: 'flex-1 min-w-0 px-2 py-1 bg-black/[0.03] font-mono text-sm/6 text-stone-900 placeholder-stone-500 focus:outline-none resize-none [field-sizing:content] break-words',
-  dataFlowEquals: 'shrink-0 self-start py-1 px-0.5 font-mono text-sm/6 text-stone-500 select-none',
-  dataFlowValue: `flex-1 min-w-0 px-2.5 py-[3px] rounded-md border border-dashed border-black/[0.20] bg-cream-100 font-mono italic text-sm/6 ${text.muted} break-words`,
+  dataFlowFixed: 'flex-1 min-w-0 px-2 py-1 bg-transparent font-mono text-sm/6 text-ink-muted break-words',
+  dataFlowBindInput: 'flex-1 min-w-0 px-2 py-1 bg-sunken font-mono text-sm/6 text-ink-strong placeholder-ink-faint focus:outline-none resize-none [field-sizing:content] break-words',
+  dataFlowEquals: 'shrink-0 self-start py-1 px-0.5 font-mono text-sm/6 text-ink-faint select-none',
+  dataFlowValue: `flex-1 min-w-0 px-2.5 py-[3px] rounded-md border border-dashed border-line-field bg-cream-100 font-mono italic text-sm/6 text-ink-muted break-words`,
   dataFlowScoped: 'flex flex-col',
-  dataFlowScope: `px-2 italic text-[0.6875rem] ${text.muted} truncate`,
+  dataFlowScope: `px-2 italic text-[0.6875rem] text-ink-muted truncate`,
 
   /** A box alone, its corners round. */
   stateRow: `${box} rounded-md`,
-  stateNameInput: 'flex-1 min-w-0 px-2 py-1.5 bg-transparent border-0 font-mono text-sm/5 text-stone-900 placeholder-stone-500 focus:outline-none',
-  stateTypeField: 'relative shrink-0 flex items-stretch w-[8rem] border-l border-black/[0.10] bg-black/[0.03] focus-within:bg-black/[0.05]',
+  stateNameInput: 'flex-1 min-w-0 px-2 py-1.5 bg-transparent border-0 font-mono text-sm/5 text-ink-strong placeholder-ink-faint focus:outline-none',
+  stateTypeField: 'relative shrink-0 flex items-stretch w-[8rem] border-l border-line bg-sunken focus-within:bg-hovered',
   /** A suggestion field alone in its row: the store a data store reference shows. */
   stateSuggestWide: 'relative flex-1 min-w-0 flex items-stretch',
-  stateTypeInput: 'w-full min-w-0 pl-2 pr-6 py-1 bg-transparent border-0 font-mono text-sm/6 text-stone-600 placeholder-stone-500 placeholder:italic focus:outline-none',
-  stateTypeChevronBtn: 'absolute top-0 right-0 h-full w-5 flex items-center justify-center text-stone-500 hover:text-stone-900 cursor-pointer',
-  stateTypeChevron: `${ICONS.caretDown} shrink-0 text-[0.6875rem] text-stone-500`,
+  stateTypeInput: 'w-full min-w-0 pl-2 pr-6 py-1 bg-transparent border-0 font-mono text-sm/6 text-ink-muted placeholder-ink-faint placeholder:italic focus:outline-none',
+  stateTypeChevronBtn: 'absolute top-0 right-0 h-full w-5 flex items-center justify-center text-ink-faint hover:text-ink-strong cursor-pointer',
+  stateTypeChevron: `${ICONS.caretDown} shrink-0 text-[0.6875rem] text-ink-faint`,
   stateTypeOptions: `z-[240] w-max min-w-[var(--input-width)] max-w-[15rem] max-h-56 overflow-auto ${material.menu} ${space.list} focus:outline-none ${space.anchor}`,
-  stateTypeOption: 'px-2.5 py-1.5 rounded-md font-mono text-sm text-stone-800 truncate data-[focus]:bg-black/[0.05] data-[selected]:font-semibold cursor-pointer',
-  stateTypeUntyped: `font-sans italic ${text.muted}`,
-  stateTypeNew: `font-sans ${text.muted}`,
+  stateTypeOption: 'px-2.5 py-1.5 rounded-md font-mono text-sm text-ink truncate data-[focus]:bg-hovered data-[selected]:font-semibold cursor-pointer',
+  stateTypeUntyped: `font-sans italic text-ink-muted`,
+  stateTypeNew: `font-sans text-ink-muted`,
   /** A property the Parameters wired into the sub-process set: the value where a declared one's type sits, no remove. */
-  stateLocked: 'flex items-center gap-1.5 h-8 rounded-md border border-dashed border-black/[0.30] bg-black/[0.04] px-2.5 font-mono text-sm text-stone-700 cursor-not-allowed',
-  stateLockedValue: `ml-auto truncate ${text.muted}`,
-  stateRemoveBtn: 'shrink-0 w-7 flex items-center justify-center border-l border-black/[0.10] text-stone-500 hover:text-stone-900 hover:bg-black/[0.05] cursor-pointer',
+  stateLocked: 'flex items-center gap-1.5 h-8 rounded-md border border-dashed border-line-strong bg-sunken px-2.5 font-mono text-sm text-ink-secondary cursor-not-allowed',
+  stateLockedValue: `ml-auto truncate text-ink-muted`,
+  stateRemoveBtn: 'shrink-0 w-7 flex items-center justify-center border-l border-line text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
 } as const;
 
 /** The inspector's editors of code and of a schema's columns: the button that opens one, and what its dialog (`Modal`)
@@ -136,27 +136,27 @@ export const codeEditor = {
   selectWrapper: 'relative',
   select: `w-full ${textField.select}`,
   selectChevron: `${ICONS.caretDown} ${textField.chevron}`,
-  editorFrame: `flex-1 min-h-[50vh] w-full overflow-auto ${radius.field} bg-field border border-black/[0.20]
+  editorFrame: `flex-1 min-h-[50vh] w-full overflow-auto ${radius.field} bg-field border border-line-field
                 focus-within:ring-[3px] focus-within:ring-accent/30 focus-within:border-accent/70`,
-  editor: 'min-h-full font-mono text-sm/6 text-stone-900',
+  editor: 'min-h-full font-mono text-sm/6 text-ink-strong',
 
   toolbar: 'flex items-center justify-between gap-3 mb-3',
-  formats: 'flex items-center gap-4 text-sm text-stone-700',
+  formats: 'flex items-center gap-4 text-sm text-ink-secondary',
   formatRadio: 'flex items-center gap-1.5 cursor-pointer',
   radio: 'size-3.5 accent-accent cursor-pointer',
-  quietLink: `text-xs ${text.muted} hover:text-stone-900 cursor-pointer`,
-  source: `${dialog.preview} font-mono text-xs text-stone-700 overflow-auto`,
-  table: `overflow-x-auto ${radius.card} ${surface.card} border border-black/[0.10]`,
-  head: `text-left ${sectionLabel} bg-black/[0.03]`,
+  quietLink: `text-xs text-ink-muted hover:text-ink-strong cursor-pointer`,
+  source: `${dialog.preview} font-mono text-xs text-ink-secondary overflow-auto`,
+  table: `overflow-x-auto ${radius.card} ${surface.card} border border-line`,
+  head: `text-left ${sectionLabel} bg-sunken`,
   headCell: 'px-2.5 py-2 font-semibold',
   row: `border-t ${divider.edge}`,
   cell: 'px-2.5 py-1',
-  cellInput: 'w-full h-7 bg-transparent font-mono text-xs text-stone-900 focus:outline-none',
-  rowButton: `inline-flex items-center justify-center size-6 ${radius.button} text-stone-500 enabled:hover:text-stone-900
-              enabled:hover:bg-black/[0.05] disabled:opacity-30 cursor-pointer`,
-  removeButton: `inline-flex items-center justify-center size-6 ${radius.button} text-stone-500 hover:text-red-700
-                 hover:bg-red-50 cursor-pointer`,
-  empty: `px-2.5 py-4 text-center text-sm ${text.muted} italic`,
+  cellInput: 'w-full h-7 bg-transparent font-mono text-xs text-ink-strong focus:outline-none',
+  rowButton: `inline-flex items-center justify-center size-6 ${radius.button} text-ink-faint enabled:hover:text-ink-strong
+              enabled:hover:bg-hovered disabled:opacity-30 cursor-pointer`,
+  removeButton: `inline-flex items-center justify-center size-6 ${radius.button} text-ink-faint hover:text-danger-700
+                 hover:bg-danger-50 cursor-pointer`,
+  empty: `px-2.5 py-4 text-center text-sm text-ink-muted italic`,
   tableFoot: `border-t ${divider.edge} p-1.5`,
   addButton: `${button.base} ${button.secondary}`,
 } as const;
@@ -173,18 +173,18 @@ export const inline = {
   fields: `grid grid-cols-[fit-content(6rem)_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 p-1.5
            max-h-[45vh] overflow-y-auto
            [&>div]:contents [&>div>*]:col-start-2 [&>div>label]:col-start-1
-           [&_label]:mb-0 [&_label]:min-w-0 [&_label]:pl-1 [&_label]:text-xs [&_label]:font-normal [&_label]:text-stone-600
+           [&_label]:mb-0 [&_label]:min-w-0 [&_label]:pl-1 [&_label]:text-xs [&_label]:font-normal [&_label]:text-ink-muted
            [&_label>span]:truncate
            [&_textarea]:min-h-6 [&_textarea]:px-1.5 [&_textarea]:py-0.5 [&_textarea]:rounded [&_textarea]:border-transparent
-           [&_textarea]:bg-black/[0.04] [&_textarea]:font-sans [&_textarea]:text-[0.8125rem]/5 [&_textarea]:max-h-24
+           [&_textarea]:bg-sunken [&_textarea]:font-sans [&_textarea]:text-[0.8125rem]/5 [&_textarea]:max-h-24
            [&_textarea]:[field-sizing:content] [&_textarea]:resize-none
-           [&_textarea:hover]:bg-black/[0.07] [&_textarea:focus]:bg-field
+           [&_textarea:hover]:bg-sunken-hover [&_textarea:focus]:bg-field
            [&_[aria-haspopup=listbox]]:h-6 [&_[aria-haspopup=listbox]]:pl-1.5 [&_[aria-haspopup=listbox]]:pr-6
            [&_[aria-haspopup=listbox]]:rounded [&_[aria-haspopup=listbox]]:border-transparent
-           [&_[aria-haspopup=listbox]]:bg-black/[0.04] [&_[aria-haspopup=listbox]]:text-[0.8125rem]
-           [&_[aria-haspopup=listbox]]:truncate [&_[aria-haspopup=listbox]:hover]:bg-black/[0.07]
-           [&_input]:h-6 [&_input]:px-1.5 [&_input]:rounded [&_input]:border-transparent [&_input]:bg-black/[0.04]
-           [&_input]:font-sans [&_input]:text-[0.8125rem] [&_input:hover]:bg-black/[0.07] [&_input:focus]:bg-field`,
-  more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-stone-600
-         hover:text-stone-900 hover:bg-black/[0.05] cursor-pointer transition-colors`,
+           [&_[aria-haspopup=listbox]]:bg-sunken [&_[aria-haspopup=listbox]]:text-[0.8125rem]
+           [&_[aria-haspopup=listbox]]:truncate [&_[aria-haspopup=listbox]:hover]:bg-sunken-hover
+           [&_input]:h-6 [&_input]:px-1.5 [&_input]:rounded [&_input]:border-transparent [&_input]:bg-sunken
+           [&_input]:font-sans [&_input]:text-[0.8125rem] [&_input:hover]:bg-sunken-hover [&_input:focus]:bg-field`,
+  more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-ink-muted
+         hover:text-ink-strong hover:bg-hovered cursor-pointer transition-colors`,
 } as const;

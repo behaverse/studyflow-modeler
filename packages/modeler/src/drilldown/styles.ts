@@ -10,7 +10,7 @@
  * drawn above it.
  */
 
-import { material, radius, space, text } from '@modeler/ui/styles';
+import { material, radius, space } from '@modeler/ui/styles';
 
 export const breadcrumbs = {
   /** Placed by the nav bar, whose row takes no clicks, so the pill takes its own. */
@@ -19,11 +19,11 @@ export const breadcrumbs = {
 
   /** An ancestor: clickable, and blue at rest to show it. */
   crumb: `inline-flex items-center h-7 px-2 ${radius.button} font-semibold cursor-pointer
-          text-stone-600 hover:text-stone-900
-          hover:bg-black/[0.05] transition-colors duration-[120ms] ease-linear`,
+          text-ink-muted hover:text-ink-strong
+          hover:bg-hovered transition-colors duration-[120ms] ease-linear`,
 
   /** The plane you are already looking at: the trail's end, so it is not a button. */
-  crumbCurrent: `inline-flex items-center h-7 px-2 font-semibold ${text.primary}`,
+  crumbCurrent: `inline-flex items-center h-7 px-2 font-semibold text-ink`,
 
-  separator: `px-0.5 ${text.muted}`,
+  separator: `px-0.5 text-ink-muted`,
 } as const;

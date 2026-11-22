@@ -34,10 +34,10 @@ function MessageScreen({ job, session, complete }: NodeProps<MessageJob>) {
       <h2 className={nodeStyles.title}>{readString(job.node, 'name') || job.node.id}</h2>
       {view.texts.map((line, i) => <p key={i} className={nodeStyles.body}>{line}</p>)}
       {view.fields.length > 0 && (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-stone-800">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-ink">
           {view.fields.map(([label, value]) => (
             <div key={label} className="contents">
-              <dt className="text-stone-500">{label}</dt>
+              <dt className="text-ink-faint">{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}

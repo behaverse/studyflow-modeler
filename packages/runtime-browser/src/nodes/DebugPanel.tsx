@@ -10,10 +10,10 @@ export function DebugPanel({ card, onContinue }: { card: DebugCard; onContinue: 
       <span className={nodeStyles.subtitle}>would run &middot; {card.kind}</span>
       <h2 className={nodeStyles.title}>{card.name}</h2>
       {entries.length > 0 && (
-        <dl className="text-sm text-stone-700 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+        <dl className="text-sm text-ink-secondary grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {entries.map(([key, value]) => (
             <div key={key} className="contents">
-              <dt className="text-stone-500">{key}</dt>
+              <dt className="text-ink-faint">{key}</dt>
               <dd className="font-mono break-all">{value}</dd>
             </div>
           ))}

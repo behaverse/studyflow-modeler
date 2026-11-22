@@ -70,8 +70,8 @@ function JsPsych({ job, session, log, complete, abort }: NodeProps<JsPsychJob>) 
 
   // jsPsych draws in the page's own ink, so its trials get the page it is written for, not the stage's black.
   return (
-    <div className="relative flex-1 h-full w-full bg-white text-black">
-      {status && <p className="absolute inset-0 flex items-center justify-center text-stone-500 text-sm">{status}</p>}
+    <div className="relative flex-1 h-full w-full bg-runner-sheet text-runner-stimulus-ink">
+      {status && <p className="absolute inset-0 flex items-center justify-center text-ink-faint text-sm">{status}</p>}
       <div ref={stage} className="h-full w-full" />
     </div>
   );

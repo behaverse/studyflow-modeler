@@ -2,16 +2,16 @@ import { useEffect, useRef } from 'react';
 
 import { useModeler } from '@modeler/app/useModeler';
 import { ICONS } from '@modeler/icons';
-import { surface, text } from '@modeler/ui/styles';
+import { surface } from '@modeler/ui/styles';
 
 const s = {
   root: 'relative flex flex-1 h-full',
   starting: 'App flex h-screen',
   loading: `flex flex-1 text-center ${surface.canvas}`,
   loadingSpinner: 'm-auto animate-spin',
-  loadingIcon: `${ICONS.spinner} text-stone-500 text-[3rem]`,
+  loadingIcon: `${ICONS.spinner} text-ink-faint text-[3rem]`,
   bootError: `flex flex-1 items-center justify-center p-8 ${surface.canvas}`,
-  bootErrorText: `max-w-prose text-sm ${text.primary}`,
+  bootErrorText: `max-w-prose text-sm text-ink`,
 } as const;
 
 /** The canvas, where the app's layout puts it: the editor drew it in an element of its own (`app/boot.ts`), placed here. */

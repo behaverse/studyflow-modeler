@@ -4,9 +4,9 @@ import { ICONS } from '@modeler/icons';
 
 /** A notice is a panel: plain for information, tinted for a warning or an error. */
 const KIND_STYLES: Record<NoticeKind, string> = {
-  error: 'border-red-200 bg-red-50 text-red-900',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900',
-  info: `border-black/[0.10] ${surface.chrome} text-stone-800`,
+  error: 'border-danger-200 bg-danger-50 text-danger-900',
+  warning: 'border-warning-200 bg-warning-50 text-warning-900',
+  info: `border-line ${surface.chrome} text-ink`,
 };
 
 export function Notices() {
@@ -30,7 +30,7 @@ export function Notices() {
             aria-label="Dismiss"
             title="Dismiss"
             onClick={() => dismissNotice(notice.id)}
-            className="inline-flex items-center justify-center size-5 -mr-1 shrink-0 rounded-md opacity-70 hover:opacity-100 hover:bg-black/[0.05] cursor-pointer"
+            className="inline-flex items-center justify-center size-5 -mr-1 shrink-0 rounded-md opacity-70 hover:opacity-100 hover:bg-hovered cursor-pointer"
           >
             <i className={ICONS.close} aria-hidden="true" />
           </button>

@@ -15,7 +15,7 @@ import {
   shortWhen,
 } from '@modeler/provenance/records';
 import { elementsOf, useReplayHighlights } from '@modeler/provenance/replay';
-import { divider, text } from '@modeler/ui/styles';
+import { divider } from '@modeler/ui/styles';
 
 const SPEEDS = [
   { label: '½×', ms: 1600 },
@@ -123,7 +123,7 @@ function ReplayTimeline({ onClose }: Props) {
   const frac = (n: number) => `${(n / Math.max(total, 1)) * 100}%`;
 
   return (
-    <div className="relative flex flex-col w-full min-w-0 text-stone-900" data-testid="provenance-replay">
+    <div className="relative flex flex-col w-full min-w-0 text-ink-strong" data-testid="provenance-replay">
       {/* Over the composer's right end, toward the inspector's place: the whole study, with the step's element ringed. */}
       <Minimap focus={focus} className="absolute bottom-full right-0 mb-2" covers="right" />
       <div>
@@ -136,7 +136,7 @@ function ReplayTimeline({ onClose }: Props) {
             Replay
           </span>
           {total === 0 ? (
-            <p className={`flex-1 text-sm ${text.muted} italic`}>No provenance yet.</p>
+            <p className={`flex-1 text-sm text-ink-muted italic`}>No provenance yet.</p>
           ) : (
             <>
               <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title="Start" aria-label="Jump to start">
@@ -171,15 +171,15 @@ function ReplayTimeline({ onClose }: Props) {
                   className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden whitespace-nowrap"
                   title={[...recordDetails(current).map(([label, value]) => `${label}: ${value}`), current.note ?? ''].filter(Boolean).join('\n')}
                 >
-                  {current.icon && <i className={`${current.icon} size-3.5 shrink-0 text-stone-500`} aria-hidden="true" />}
-                  <span className={`text-sm font-semibold shrink-0 ${current.action === 'invalidated' ? 'text-red-600' : 'text-stone-900'}`}>{current.action}</span>
-                  <span className="text-xs font-mono text-stone-600 truncate min-w-0">{scopeName(current)}</span>
-                  <span className={`text-xs font-mono ${text.muted} shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
+                  {current.icon && <i className={`${current.icon} size-3.5 shrink-0 text-ink-faint`} aria-hidden="true" />}
+                  <span className={`text-sm font-semibold shrink-0 ${current.action === 'invalidated' ? 'text-danger-600' : 'text-ink-strong'}`}>{current.action}</span>
+                  <span className="text-xs font-mono text-ink-muted truncate min-w-0">{scopeName(current)}</span>
+                  <span className={`text-xs font-mono text-ink-muted shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
                 </div>
               ) : (
-                <p className={`flex-1 text-xs ${text.muted} italic`}>Before the first record.</p>
+                <p className={`flex-1 text-xs text-ink-muted italic`}>Before the first record.</p>
               )}
-              <span className={`text-[0.6875rem] font-mono ${text.muted} whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
+              <span className={`text-[0.6875rem] font-mono text-ink-muted whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
             </>
           )}
           <button type="button" onClick={onClose} className={control.secondary} title="Stop the replay and bring the inspector back" aria-label="Close replay">
@@ -201,8 +201,8 @@ function ReplayTimeline({ onClose }: Props) {
             onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); scrub(e.clientX); }}
             onPointerMove={(e) => { if (e.buttons & 1) scrub(e.clientX); }}
           >
-            <div className="absolute inset-x-0 top-1/2 h-px bg-black/10" aria-hidden="true" />
-            <div className="absolute top-1/2 h-[0.1875rem] -translate-y-1/2 rounded-full bg-stone-400/40" style={{ left: 0, width: frac(at) }} aria-hidden="true" />
+            <div className="absolute inset-x-0 top-1/2 h-px bg-line" aria-hidden="true" />
+            <div className="absolute top-1/2 h-[0.1875rem] -translate-y-1/2 rounded-full bg-ink-subtle/40" style={{ left: 0, width: frac(at) }} aria-hidden="true" />
             {trail.map(({ record: r, lane }, i) => {
               // Run stamps read as tall section marks, invalidation markers as red, the rest by lane.
               const stamp = r.isDocument && r.action === 'executed';
@@ -222,8 +222,8 @@ function ReplayTimeline({ onClose }: Props) {
               style={{ left: frac(at) }}
               aria-hidden="true"
             >
-              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[0.125rem] rounded-full bg-stone-900" />
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 size-2 rounded-[0.125rem] rotate-45 bg-stone-900" />
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-[0.125rem] rounded-full bg-ink-strong" />
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 size-2 rounded-[0.125rem] rotate-45 bg-ink-strong" />
             </div>
           </div>
         )}

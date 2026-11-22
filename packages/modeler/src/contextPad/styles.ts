@@ -19,15 +19,15 @@ export const contextPad = {
   inlineActions: `flex flex-wrap gap-1 ${space.barInset} select-none border-b ${divider.edge}`,
 
   entry: `flex items-center justify-center w-7 h-7 rounded-md
-          text-stone-600 cursor-pointer
-          hover:bg-black/[0.05] hover:text-stone-900
-          active:bg-black/[0.08]
-          disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-stone-600
+          text-ink-muted cursor-pointer
+          hover:bg-hovered hover:text-ink-strong
+          active:bg-pressed
+          disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-muted
           transition-colors duration-[120ms] ease-linear`,
 
   /** The trash: destructive, so it turns red under the pointer.
       The `!` outranks the base entry's hover colour, which shares specificity. */
-  entryDanger: 'hover:bg-red-500/10 hover:text-red-600! active:bg-red-500/15',
+  entryDanger: 'hover:bg-danger-500/10 hover:text-danger-600! active:bg-danger-500/15',
 
   /** The connect entry is dragged out of the pad, so its cursor is a crosshair. */
   entryDraggable: 'cursor-crosshair',

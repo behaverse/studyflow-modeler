@@ -21,9 +21,9 @@ import { recording } from '@skills/behaverse/browser/recording';
 
 /** The Unity stage: the task's iframe, under a cover until Unity says it is ready. */
 const stage = {
-  root: 'relative flex-1 bg-black h-full w-full',
+  root: 'relative flex-1 bg-runner-stage h-full w-full',
   iframe: 'absolute inset-0 w-full h-full border-0',
-  cover: 'absolute inset-0 flex items-center justify-center bg-black/85 text-white text-sm transition-opacity duration-300',
+  cover: 'absolute inset-0 flex items-center justify-center bg-runner-stage/85 text-on-stage text-sm transition-opacity duration-300',
   coverHidden: 'opacity-0 pointer-events-none',
   coverShown: 'opacity-100',
 };

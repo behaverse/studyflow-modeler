@@ -1,14 +1,14 @@
 import type { RecentFile } from '@modeler/diagram/recentFiles';
 import { ICONS } from '@modeler/icons';
 import { FileName } from '@modeler/ui/FileName';
-import { dialog as d, item, sectionLabel, text } from '@modeler/ui/styles';
+import { dialog as d, item, sectionLabel } from '@modeler/ui/styles';
 
 const s = {
   label: `${sectionLabel} flex items-center h-6 mb-1`,
-  row: `${item.base} enabled:hover:bg-black/[0.05] enabled:hover:text-stone-900 enabled:cursor-pointer`,
-  icon: 'shrink-0 text-stone-500',
+  row: `${item.base} enabled:hover:bg-hovered enabled:hover:text-ink-strong enabled:cursor-pointer`,
+  icon: 'shrink-0 text-ink-faint',
   name: 'flex flex-1 min-w-0 text-xs',
-  when: `shrink-0 text-[0.6875rem] ${text.muted}`,
+  when: `shrink-0 text-[0.6875rem] text-ink-muted`,
   /** The rows' own padding hangs outside the page's edge, so their names stand under the label. */
   list: '-mx-2.5',
   empty: d.empty,

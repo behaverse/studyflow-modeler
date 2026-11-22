@@ -18,7 +18,7 @@ import { Recents } from '@modeler/gallery/Recents';
 import { ICONS } from '@modeler/icons';
 import { openRecentFile } from '@modeler/open/openFile';
 import { Modal } from '@modeler/ui/Modal';
-import { border, choice, dialog as d, divider, radius, sectionLabel, surface, text } from '@modeler/ui/styles';
+import { border, choice, dialog as d, divider, radius, sectionLabel, surface } from '@modeler/ui/styles';
 
 const g = {
   /** The start page scrolls as one where the window is short. */
@@ -39,19 +39,19 @@ const g = {
          flex-1 min-h-0 overflow-y-auto -mx-1 px-1 pb-1 content-start`,
 
   card: `group w-full h-full flex flex-col text-left overflow-hidden ${radius.card} ${surface.card}
-         ${border.hairline} hover:border-black/[0.14] disabled:cursor-not-allowed transition-colors cursor-pointer`,
+         ${border.hairline} hover:border-line-control disabled:cursor-not-allowed transition-colors cursor-pointer`,
 
   thumb: `relative w-full aspect-[16/9] ${surface.card} border-b ${divider.edge} flex items-center justify-center overflow-hidden`,
   thumbImage: 'max-h-full max-w-full object-contain p-3',
   thumbBusy: 'absolute inset-0 flex items-center justify-center bg-field/70',
-  thumbSpinner: `${ICONS.spinner} text-stone-500 animate-spin`,
+  thumbSpinner: `${ICONS.spinner} text-ink-faint animate-spin`,
 
   body: 'flex flex-col gap-1 px-4 py-3',
-  title: 'text-sm font-semibold tracking-tight text-stone-900 line-clamp-2',
-  skill: `text-[0.6875rem] ${text.muted}`,
+  title: 'text-sm font-semibold tracking-tight text-ink-strong line-clamp-2',
+  skill: `text-[0.6875rem] text-ink-muted`,
   error: d.error,
 
-  blankIcon: 'text-[2rem] text-stone-300 group-hover:text-stone-400 transition-colors',
+  blankIcon: 'text-[2rem] text-ink-ghost group-hover:text-ink-subtle transition-colors',
 } as const;
 
 /** A shelf's name as the dialog shows it: its skill's schema's name (`Reachy Mini`), else the skill's, capitalized. */

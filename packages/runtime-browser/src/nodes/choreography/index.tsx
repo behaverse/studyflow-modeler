@@ -25,8 +25,8 @@ type ChoreographyJob = {
 function ParticipantRow({ name, initiates }: { name: string; initiates: boolean }) {
   return (
     <div className="flex items-baseline gap-2">
-      <span className="font-medium text-stone-900">{name}</span>
-      {initiates && <span className="text-xs text-stone-500">initiates</span>}
+      <span className="font-medium text-ink-strong">{name}</span>
+      {initiates && <span className="text-xs text-ink-faint">initiates</span>}
     </div>
   );
 }

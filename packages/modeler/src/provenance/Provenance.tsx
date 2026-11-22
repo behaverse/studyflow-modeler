@@ -14,7 +14,7 @@ import {
   recordDetails,
   shortWhen,
 } from '@modeler/provenance/records';
-import { chip, dialog as d, text } from '@modeler/ui/styles';
+import { chip, dialog as d } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 import { pressRun } from '@modeler/composer/run';
 import { useRevision, useSelection } from '@modeler/editor/hooks';
@@ -108,7 +108,7 @@ export function ProvenanceView() {
         {repoRecipe && (
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <code
-              className={`text-[0.6875rem] font-mono ${text.muted} truncate max-w-[22rem]`}
+              className={`text-[0.6875rem] font-mono text-ink-muted truncate max-w-[22rem]`}
               title="The run repository's history"
             >
               {repoRecipe}
@@ -116,7 +116,7 @@ export function ProvenanceView() {
             <button
               type="button"
               onClick={copyRecipe}
-              className="text-stone-500 hover:text-stone-900 transition-colors cursor-pointer"
+              className="text-ink-faint hover:text-ink-strong transition-colors cursor-pointer"
               title="Copy the git command"
               aria-label="Copy the git history command"
             >
@@ -158,7 +158,7 @@ export function ProvenanceView() {
                     >
                       {r.icon && (
                         <i
-                          className={`${r.icon} size-3.5 absolute left-0 top-[0.5625rem] ${red ? 'text-red-400' : 'text-stone-500'} ${muted ? 'opacity-60' : ''}`}
+                          className={`${r.icon} size-3.5 absolute left-0 top-[0.5625rem] ${red ? 'text-danger-400' : 'text-ink-faint'} ${muted ? 'opacity-60' : ''}`}
                           aria-hidden="true"
                         />
                       )}
@@ -185,7 +185,7 @@ export function ProvenanceView() {
                         {g.pendingBranch && (
                           <path
                             d={`M ${laneX(g.lane)} 21 C ${laneX(g.lane)} 31, ${laneX(g.lane) + 12} 28, ${laneX(g.lane) + 12} 42`}
-                            className="fill-none stroke-red-400/80"
+                            className="fill-none stroke-danger-400/80"
                             strokeWidth="1.5"
                             strokeDasharray="3 2"
                             strokeLinecap="round"
@@ -193,27 +193,27 @@ export function ProvenanceView() {
                         )}
                       </svg>
                       <span
-                        className={`absolute top-[0.71875rem] size-[0.5625rem] rounded-full ring-2 ring-cream-100 ${voided ? 'bg-red-300' : muted ? 'bg-stone-300 opacity-60' : red ? 'bg-red-500' : laneOf(g.lane).dot}`}
+                        className={`absolute top-[0.71875rem] size-[0.5625rem] rounded-full ring-2 ring-cream-100 ${voided ? 'bg-danger-300' : muted ? 'bg-ink-ghost opacity-60' : red ? 'bg-danger-500' : laneOf(g.lane).dot}`}
                         style={{ left: ICON_GUTTER + g.lane * 12 }}
                         aria-hidden="true"
                       />
                       <div
-                        className={`flex items-center gap-x-2.5 flex-nowrap min-w-0 rounded-md -mx-1.5 px-1.5 py-0.5 ${red ? 'bg-red-500/[0.06]' : 'hover:bg-black/[0.03]'} ${muted ? 'opacity-60' : ''} transition-colors`}
+                        className={`flex items-center gap-x-2.5 flex-nowrap min-w-0 rounded-md -mx-1.5 px-1.5 py-0.5 ${red ? 'bg-danger-500/[0.06]' : 'hover:bg-hovered'} ${muted ? 'opacity-60' : ''} transition-colors`}
                       >
                         <span
-                          className={`text-sm font-semibold ${voided ? 'text-red-700 line-through decoration-red-400' : red ? 'text-red-600' : 'text-stone-900'}`}
+                          className={`text-sm font-semibold ${voided ? 'text-danger-700 line-through decoration-danger-400' : red ? 'text-danger-600' : 'text-ink-strong'}`}
                         >
                           {r.action}
                         </span>
                         <span
-                          className={`text-[0.6875rem] font-mono truncate max-w-[12rem] shrink-0 ${red ? 'text-red-700/80' : text.muted}`}
+                          className={`text-[0.6875rem] font-mono truncate max-w-[12rem] shrink-0 ${red ? 'text-danger-700/80' : 'text-ink-muted'}`}
                           title={r.isDocument ? r.scopeId : r.scopeLabel}
                         >
                           {r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId}
                         </span>
                         {g.pendingBranch && (
                           <span
-                            className="inline-flex items-center gap-1 text-[0.6875rem] text-red-500/90 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 text-[0.6875rem] text-danger-500/90 whitespace-nowrap"
                             title="The next run re-runs from here"
                           >
                             <i className={`${ICONS.branch} size-3 shrink-0`} aria-hidden="true" />
@@ -222,7 +222,7 @@ export function ProvenanceView() {
                         )}
                         {r.action === 'invalidated' && !r.isDocument && !r.what && (
                           <span
-                            className="inline-flex items-center gap-1 text-[0.6875rem] text-amber-600/90 whitespace-nowrap"
+                            className="inline-flex items-center gap-1 text-[0.6875rem] text-warning-600/90 whitespace-nowrap"
                             title="Re-runs on every run"
                           >
                             <i className={`${ICONS.pin} size-3 shrink-0`} aria-hidden="true" />
@@ -232,11 +232,11 @@ export function ProvenanceView() {
                         {recordDetails(r).map(([label, value]) => (
                           <span
                             key={label}
-                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] font-mono ${red ? 'text-red-700/70' : text.muted}`}
+                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] font-mono ${red ? 'text-danger-700/70' : 'text-ink-muted'}`}
                             title={`${label}: ${value}`}
                           >
                             <i
-                              className={`${DETAIL_ICONS[label] ?? ICONS.threeDots} size-3 shrink-0 ${red ? 'text-red-400' : 'text-stone-500'}`}
+                              className={`${DETAIL_ICONS[label] ?? ICONS.threeDots} size-3 shrink-0 ${red ? 'text-danger-400' : 'text-ink-faint'}`}
                               aria-hidden="true"
                             />
                             <span className="truncate max-w-[10rem]">{value}</span>
@@ -244,7 +244,7 @@ export function ProvenanceView() {
                         ))}
                         <span className="flex-1" aria-hidden="true" />
                         <span
-                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-red-700' : text.muted}`}
+                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-danger-700' : 'text-ink-muted'}`}
                           title={r.when}
                         >
                           {shortWhen(r.when) ?? '—'}
@@ -255,7 +255,7 @@ export function ProvenanceView() {
                             <button
                               type="button"
                               onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
-                              className="text-stone-500 hover:text-red-600 transition-colors cursor-pointer"
+                              className="text-ink-faint hover:text-danger-600 transition-colors cursor-pointer"
                               title="Invalidate: the next run re-runs this step and what depends on it"
                               aria-label={`Invalidate ${r.action} record of ${r.scopeId}`}
                             >
@@ -265,7 +265,7 @@ export function ProvenanceView() {
                         </span>
                       </div>
                       {r.note && (
-                        <p className={`pt-0.5 px-0 text-xs italic ${red ? 'text-red-500/80' : text.muted}`}>{r.note}</p>
+                        <p className={`pt-0.5 px-0 text-xs italic ${red ? 'text-danger-500/80' : 'text-ink-muted'}`}>{r.note}</p>
                       )}
                     </li>
                   );

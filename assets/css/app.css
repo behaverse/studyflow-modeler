@@ -61,6 +61,9 @@
  *   field     -> inputs, cards and secondary buttons, lighter again, as fields are on a Mac
  *   accent    -> the default action, focus, selection and the highlighted menu row
  *   cream-*   -> the older warm tints, for the few places that still name them
+ *
+ * Every colour the modeler's chrome uses is named here by what it is for (`text-ink-muted`, `bg-hovered`,
+ * `text-danger-700`), so a change to one is a change to one line; lint refuses a Tailwind palette class there.
  */
 @theme {
   --color-desk:  #ebe9e4;
@@ -74,6 +77,86 @@
   --color-cream-200: #f0ece1;
   --color-cream-300: #ebe6d4;
   --color-cream-400: #d8d2bc;
+
+  /* Ink, the chrome's text and glyphs, from the darkest: each step says how much a thing stands out. */
+  --color-ink-strong: var(--color-stone-900);    /* titles, a field's text, a quiet control under the pointer */
+  --color-ink: var(--color-stone-800);           /* body text */
+  --color-ink-secondary: var(--color-stone-700);
+  --color-ink-muted: var(--color-stone-600);     /* hints, captions, a secondary row */
+  --color-ink-faint: var(--color-stone-500);     /* icons, placeholders, a quiet control at rest */
+  --color-ink-subtle: var(--color-stone-400);    /* large decorative glyphs, a caret */
+  --color-ink-ghost: var(--color-stone-300);     /* a glyph that waits for the pointer */
+  --color-on-accent: var(--color-white);         /* text on the accent: the default button, the highlighted row */
+  --color-wordmark: var(--color-violet-800);     /* the app's name beside its logo */
+
+  /* Tints and lines over paper: black, as strong as the state calls for. */
+  --color-sunken: rgb(0 0 0 / 0.04);             /* a field or a groove set into the paper, a table's head */
+  --color-sunken-hover: rgb(0 0 0 / 0.07);       /* a sunken field under the pointer */
+  --color-hovered: rgb(0 0 0 / 0.05);
+  --color-pressed: rgb(0 0 0 / 0.08);            /* pressed, open or selected */
+  --color-track: rgb(0 0 0 / 0.12);              /* a switch that is off */
+  --color-scrim: rgb(0 0 0 / 0.20);              /* behind a dialog */
+  --color-line: rgb(0 0 0 / 0.10);               /* every hairline: an edge, a rule, a separator */
+  --color-line-control: rgb(0 0 0 / 0.16);       /* the edge of a raised control, a card, a drop zone */
+  --color-line-field: rgb(0 0 0 / 0.20);         /* a field's border */
+  --color-line-strong: rgb(0 0 0 / 0.30);        /* the dashed edge of a field that is set elsewhere */
+  --color-line-checkbox: rgb(0 0 0 / 0.45);      /* a checkbox's box */
+  --color-field-hover: var(--color-white);       /* a field-coloured control under the pointer */
+
+  /* The modes the composer can be in, each a hue: its words, its panel's surface and edge, and the canvas's frame. */
+  --color-playback-ink: #93367f;
+  --color-playback-surface: #fbf3f9;
+  --color-playback-line: #efc2e8;
+  --color-playback-frame: #c028b0;
+  --color-replay-ink: #5b3fc0;
+  --color-replay-surface: #f7f4fe;
+  --color-replay-line: #dcd0fa;
+  --color-replay-frame: #8b5cf6;
+  --color-review-ink: #2f7a50;
+  --color-review-surface: #f3faf6;
+  --color-review-line: #c5e3d0;
+  --color-review-frame: #3f9a68;
+
+  /* Status, in Tailwind's steps: danger is an error or a destructive action, warning a problem to look at, success
+     a thing that is ready. Swap a family's hue here. */
+  --color-danger-50: var(--color-red-50);
+  --color-danger-100: var(--color-red-100);
+  --color-danger-200: var(--color-red-200);
+  --color-danger-300: var(--color-red-300);
+  --color-danger-400: var(--color-red-400);
+  --color-danger-500: var(--color-red-500);
+  --color-danger-600: var(--color-red-600);
+  --color-danger-700: var(--color-red-700);
+  --color-danger-900: var(--color-red-900);
+  --color-warning-50: var(--color-amber-50);
+  --color-warning-100: var(--color-amber-100);
+  --color-warning-200: var(--color-amber-200);
+  --color-warning-600: var(--color-amber-600);
+  --color-warning-700: var(--color-amber-700);
+  --color-warning-800: var(--color-amber-800);
+  --color-warning-900: var(--color-amber-900);
+  --color-success-600: var(--color-emerald-600);
+  --color-success-700: var(--color-emerald-700);
+  --color-info-700: var(--color-blue-700);
+
+  /* The browser runner's screens: a white sheet on a pale page, a fuchsia default action, and a black stage for a task
+     that draws its own, which a cover dims (`bg-runner-stage/85`) while it loads. */
+  --color-runner-page: var(--color-stone-50);            /* behind a step's sheet, an option under the pointer */
+  --color-runner-sheet: var(--color-white);              /* a step's sheet, and jsPsych's page */
+  --color-runner-sidebar: var(--color-stone-100);        /* the log's sidebar, a help example */
+  --color-runner-control: var(--color-stone-200);        /* a secondary button, a badge */
+  --color-runner-control-hover: var(--color-stone-300);
+  --color-runner-rule: var(--color-stone-100);           /* between a form's items */
+  --color-runner-line: var(--color-stone-200);           /* a sheet's edge, an option's, the consent's */
+  --color-runner-line-strong: var(--color-stone-300);    /* the sidebar's edge, a text area's */
+  --color-runner-accent: var(--color-fuchsia-800);       /* the default button, a link, a checkbox */
+  --color-runner-accent-hover: var(--color-fuchsia-900);
+  --color-runner-choice: var(--color-fuchsia-50);        /* a picked option */
+  --color-runner-choice-line: var(--color-fuchsia-300);  /* its edge, and a focused field's ring */
+  --color-runner-choice-ink: var(--color-fuchsia-900);
+  --color-runner-stage: var(--color-black);
+  --color-on-stage: var(--color-white);
+  --color-runner-stimulus-ink: var(--color-black);       /* jsPsych's trials, in the ink their page is written for */
 
   /* The app's typeface: declared here, it is what `font-sans` means. The modeler's chrome swaps in the system's
      (assets/css/modeler.css); the runner's screens keep this one. */
@@ -89,16 +172,16 @@
   background-color: var(--color-desk);
 }
 
-/* Simulating: the canvas wears a frame in the colour of the composer's playback tint (`composer/styles.ts`). */
+/* Simulating: the canvas wears a frame in the playback mode's colour. */
 .simulation-active [data-testid="modeler-canvas"] {
-  box-shadow: inset 0 0 0 3px #c028b0;
+  box-shadow: inset 0 0 0 3px var(--color-playback-frame);
 }
 
 /* Browser-native <select> option list - needs explicit colors so the OS
  * dropdown matches the cream surface around it. */
 [data-testid="inspector-root"] select option {
   background-color: var(--color-paper);
-  color: #1d1d1f;
+  color: var(--color-ink-strong);
 }
 
 /* Hide palette and inspector during simulation. */
@@ -124,7 +207,7 @@
 }
 /* `App.tsx` puts `replay-active` on the app while a replay walks the run trail. */
 .replay-active [data-testid="modeler-canvas"] {
-  box-shadow: inset 0 0 0 3px #8b5cf6;
+  box-shadow: inset 0 0 0 3px var(--color-replay-frame);
 }
 
 /* --- Review: a version written into the linked file elsewhere, read-only until accepted or discarded (`review/`). --- */
@@ -133,12 +216,12 @@
   display: none;
 }
 .review-active [data-testid="modeler-canvas"] {
-  box-shadow: inset 0 0 0 3px #3f9a68;
+  box-shadow: inset 0 0 0 3px var(--color-review-frame);
 }
 
 /* The replay token: a circle on the element the active record touches. */
 .studyflow-replay-token {
-  fill: #8b5cf6;
+  fill: var(--color-replay-frame);
   stroke: #fff;
   stroke-width: 2;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));

@@ -18,7 +18,7 @@ declare module '@runner/jobs' {
 
 const cn = {
   field: 'flex flex-col gap-1',
-  defList: 'text-sm text-stone-700 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1',
+  defList: 'text-sm text-ink-secondary grid grid-cols-[auto_1fr] gap-x-3 gap-y-1',
   monoValue: 'font-mono break-all',
 } as const;
 
@@ -45,7 +45,7 @@ function ImplementationPanel({ node }: { node: FlowNode }) {
           <dl className={cn.defList}>
             {argEntries.map(([key, value]) => (
               <div key={key} className="contents">
-                <dt className="font-mono text-stone-500">{key}</dt>
+                <dt className="font-mono text-ink-faint">{key}</dt>
                 <dd className={cn.monoValue}>{String(value)}</dd>
               </div>
             ))}

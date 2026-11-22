@@ -172,7 +172,7 @@ function ExtensionsSection() {
           key={failure.sourceName}
           label={`${failure.sourceName} (not loaded)`}
           help={`Couldn't be read: ${failure.message}`}
-          control={<i className={`${ICONS.warning} text-red-600`} title="Failed to load" aria-label="Failed to load" />}
+          control={<i className={`${ICONS.warning} text-danger-600`} title="Failed to load" aria-label="Failed to load" />}
         />
       ))}
 
@@ -182,7 +182,7 @@ function ExtensionsSection() {
         return (
           <Row
             key={schema.prefix}
-            label={<span title={help}>{schema.name}{schema.required && <i className={`${ICONS.lock} ms-1.5 text-xs text-stone-500`} role="img" title="required" aria-label="required" />}</span>}
+            label={<span title={help}>{schema.name}{schema.required && <i className={`${ICONS.lock} ms-1.5 text-xs text-ink-faint`} role="img" title="required" aria-label="required" />}</span>}
             help={diagnostics.length > 0 ? diagnostics.join('; ') : undefined}
             control={
               <ToggleControl
@@ -199,7 +199,7 @@ function ExtensionsSection() {
       {installedSchemas().map(({ skill, model }) => (
         <Row
           key={model.prefix}
-          label={<>{model.name}<i className={`${ICONS.lock} ms-1.5 text-xs text-stone-500`} role="img" title="installed" aria-label="installed" /></>}
+          label={<>{model.name}<i className={`${ICONS.lock} ms-1.5 text-xs text-ink-faint`} role="img" title="installed" aria-label="installed" /></>}
           help={`studyflow skill add ${skill}`}
           control={<ToggleControl label={`Load the ${model.name} elements`} checked onChange={() => {}} disabled />}
         />

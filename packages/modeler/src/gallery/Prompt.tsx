@@ -2,13 +2,13 @@ import { ICONS } from '@modeler/icons';
 import { radius, space } from '@modeler/ui/styles';
 
 const s = {
-  box: `flex flex-col gap-2 p-3 shrink-0 ${radius.card} border border-black/[0.14] bg-field/60 cursor-not-allowed`,
-  input: `w-full h-10 resize-none bg-transparent text-sm text-stone-900 placeholder-stone-400
+  box: `flex flex-col gap-2 p-3 shrink-0 ${radius.card} border border-line-control bg-field/60 cursor-not-allowed`,
+  input: `w-full h-10 resize-none bg-transparent text-sm text-ink-strong placeholder-ink-subtle
           focus:outline-none disabled:cursor-not-allowed`,
   foot: 'flex items-center justify-between gap-2',
-  note: 'flex items-center gap-2 min-w-0 text-xs text-stone-500',
-  soon: `${space.token} ${radius.button} bg-black/[0.05] text-stone-500`,
-  send: `inline-flex items-center justify-center size-7 ${radius.pill} bg-black/[0.08] text-stone-400`,
+  note: 'flex items-center gap-2 min-w-0 text-xs text-ink-faint',
+  soon: `${space.token} ${radius.button} bg-hovered text-ink-faint`,
+  send: `inline-flex items-center justify-center size-7 ${radius.pill} bg-pressed text-ink-subtle`,
 } as const;
 
 /**

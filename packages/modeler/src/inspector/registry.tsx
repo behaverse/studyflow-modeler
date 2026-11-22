@@ -54,7 +54,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
         <WrapInput name={name} onChange={handleChange} onBlur={flush} value={String(value ?? '')} className={s.textInput} readOnly={fixed} />
       )}
       {resolved !== value && (
-        <div className="px-1 text-[0.6875rem] text-stone-600 truncate" title={resolved}>→ {resolved}</div>
+        <div className="px-1 text-[0.6875rem] text-ink-muted truncate" title={resolved}>→ {resolved}</div>
       )}
     </>
   );
@@ -145,7 +145,7 @@ export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec;
     <>
       <Label className={s.label}>
         <span className={s.overriddenLabel}>
-          <i className={`${ICONS.wired} text-xs text-stone-500`} aria-hidden="true" />
+          <i className={`${ICONS.wired} text-xs text-ink-faint`} aria-hidden="true" />
           {t(attrDef)}
           {attrDef.meta?.unit && <span className={s.unit}>{attrDef.meta.unit}</span>}
         </span>

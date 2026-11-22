@@ -1,4 +1,4 @@
-import { button, divider, item as listItem, material, radius, space, text } from '@modeler/ui/styles';
+import { button, divider, item as listItem, material, radius, space } from '@modeler/ui/styles';
 
 /**
  * The top row, over the palette on the left and the inspector on the right: the study's bar, where you are in the
@@ -22,21 +22,21 @@ export const row = {
 /** The logo is the app's menu: the app's own commands (new, open, save, settings, help), and the way to all of them. */
 export const appMenu = {
   button: `inline-flex items-center gap-1.5 h-7 pl-0.5 pr-1.5 shrink-0 ${radius.button}
-           hover:bg-black/[0.05] active:bg-black/[0.08] transition-colors cursor-pointer`,
+           hover:bg-hovered active:bg-pressed transition-colors cursor-pointer`,
   logo: 'h-6 w-6',
   /* The app's name beside its logo, where the row has room for it: two lines, as tall as the logo. */
-  name: 'hidden lg:block text-xs leading-none text-left whitespace-nowrap text-violet-800',
+  name: 'hidden lg:block text-xs leading-none text-left whitespace-nowrap text-wordmark',
   nameLight: 'font-light',
   nameBold: 'font-semibold',
   divider: `hidden lg:block mx-1 ${divider.vertical}`,
-  caret: `-ml-1 text-[0.6875rem] ${text.secondary}`,
+  caret: `-ml-1 text-[0.6875rem] text-ink-secondary`,
 
   menu: `z-[240] w-60 ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
   /** A Mac's menu row: the accent under the pointer or the keys, with everything in it white. */
-  item: `group ${listItem.base} data-[focus]:bg-accent data-[focus]:text-white cursor-pointer`,
-  itemIcon: 'w-4 shrink-0 text-center text-stone-500 group-data-[focus]:text-white',
+  item: `group ${listItem.base} data-[focus]:bg-accent data-[focus]:text-on-accent cursor-pointer`,
+  itemIcon: 'w-4 shrink-0 text-center text-ink-faint group-data-[focus]:text-on-accent',
   itemLabel: 'flex-1',
-  itemHint: `shrink-0 font-mono text-[0.6875rem] ${text.muted} group-data-[focus]:text-white/80`,
+  itemHint: `shrink-0 font-mono text-[0.6875rem] text-ink-muted group-data-[focus]:text-on-accent/80`,
   separator: `my-1 mx-2 ${divider.horizontal}`,
 } as const;
 
@@ -52,21 +52,21 @@ export const fileStatus = {
   /* Two lines in the nav bar's height: the file's name over where its edits go. */
   /** A control of the bar like the others, 28 tall: its two lines, 14 and 12, stand in it. */
   title: `flex flex-col items-start justify-center h-7 min-w-0 md:max-w-[280px] px-2 ${radius.button}
-          text-left hover:bg-black/[0.05] data-[open]:bg-black/[0.08] transition-colors cursor-pointer`,
-  name: `flex min-w-0 max-w-full text-xs/[14px] font-medium ${text.primary}`,
+          text-left hover:bg-hovered data-[open]:bg-pressed transition-colors cursor-pointer`,
+  name: `flex min-w-0 max-w-full text-xs/[14px] font-medium text-ink`,
   /* No colour of its own: the status takes a tone's, else muted. */
   status: 'flex items-center gap-1 min-w-0 max-w-full text-[0.6875rem]/3 whitespace-nowrap',
   /* Where gives way before how far: the state is the part to keep. */
   where: 'truncate',
   label: 'shrink-0',
   icon: 'shrink-0',
-  warning: 'text-amber-700',
-  error: 'text-red-700',
+  warning: 'text-warning-700',
+  error: 'text-danger-700',
 
   card: `z-[240] w-72 ${space.card} ${material.menu} ${space.anchor} focus:outline-none`,
-  cardName: `text-sm font-semibold break-words ${text.primary}`,
+  cardName: `text-sm font-semibold break-words text-ink`,
   cardStatus: 'mt-2 flex items-center gap-1.5 text-xs',
-  cardText: `mt-1 text-xs ${text.secondary}`,
+  cardText: `mt-1 text-xs text-ink-secondary`,
   actions: 'mt-3 flex flex-wrap gap-2',
   primary: `${button.base} ${button.primary}`,
   secondary: `${button.base} ${button.secondary}`,

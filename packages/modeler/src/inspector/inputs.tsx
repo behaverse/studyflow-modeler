@@ -43,8 +43,8 @@ export function ExpressionRow({ name, placeholder, value, onCommit }: {
     <div className="flex items-stretch gap-1">
       <span
         title={error ?? 'FEEL, the expression language of DMN, in every runtime'}
-        className={`shrink-0 w-11 grid place-items-center rounded-md border border-black/[0.10] bg-field
-          text-[0.6875rem] ${error ? 'text-red-600' : 'text-stone-600'}`}
+        className={`shrink-0 w-11 grid place-items-center rounded-md border border-line bg-field
+          text-[0.6875rem] ${error ? 'text-danger-600' : 'text-ink-muted'}`}
       >
         FEEL
       </span>
@@ -113,7 +113,7 @@ export function EnumListInput({ attrDef }: Props) {
             <Checkbox checked={values.includes(option.value)} onChange={() => commit(toggleLiteral(options, values, option.value))} className={s.checkbox}>
               <CheckIcon />
             </Checkbox>
-            <Label className="text-sm/6 text-stone-800 cursor-pointer" title={option.description}>{option.name}</Label>
+            <Label className="text-sm/6 text-ink cursor-pointer" title={option.description}>{option.name}</Label>
           </Field>
         ))}
       </div>
@@ -257,10 +257,10 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                   // A tick is one click, not a typing burst: it is written at once.
                   onChange={() => { patch(index, { ...line, checked: !line.checked }); flush(); }}
                   aria-label={`${line.checked ? 'Uncheck' : 'Check'} ${line.text || 'item'}`}
-                  className="ml-2 my-auto shrink-0 accent-stone-700"
+                  className="ml-2 my-auto shrink-0 accent-ink-secondary"
                 />
               ) : (
-                <span className="ml-2 my-auto shrink-0 text-stone-500" aria-hidden="true">•</span>
+                <span className="ml-2 my-auto shrink-0 text-ink-faint" aria-hidden="true">•</span>
               )}
               <WrapInput
                 ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[index] = el; }}
@@ -270,7 +270,7 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) => patch(index, { ...line, text: e.target.value })}
                 onBlur={flush}
                 onKeyDown={onKeyDown(index)}
-                className={`${s.stateNameInput} ${line.kind === 'task' && line.checked ? 'line-through text-stone-600' : ''}`}
+                className={`${s.stateNameInput} ${line.kind === 'task' && line.checked ? 'line-through text-ink-muted' : ''}`}
               />
               <button
                 type="button"

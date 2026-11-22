@@ -1,4 +1,4 @@
-import { divider, item, material, radius, sectionLabel, space, text } from '@modeler/ui/styles';
+import { divider, item, material, radius, sectionLabel, space } from '@modeler/ui/styles';
 import { ICONS } from '@modeler/icons';
 
 /**
@@ -14,8 +14,8 @@ export const popupMenu = {
   header: `flex items-center gap-2 px-4 h-10 shrink-0 border-b ${divider.edge} ${sectionLabel}`,
 
   searchRow: `flex items-center gap-2 px-4 h-10 shrink-0 border-b ${divider.edge}`,
-  searchIcon: `${ICONS.search} text-stone-500 text-xs shrink-0`,
-  searchInput: `flex-1 min-w-0 bg-transparent text-sm ${text.primary} placeholder-stone-500 focus:outline-none`,
+  searchIcon: `${ICONS.search} text-ink-faint text-xs shrink-0`,
+  searchInput: `flex-1 min-w-0 bg-transparent text-sm text-ink placeholder-ink-faint focus:outline-none`,
 
   /** Under the search, ruled off from the list: the switch between a menu's views, then its filters. */
   controls: `shrink-0 flex flex-col gap-1.5 ${space.list} border-b ${divider.edge}`,
@@ -25,41 +25,41 @@ export const popupMenu = {
   filters: 'flex flex-wrap gap-1',
 
   list: 'flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5',
-  empty: `text-sm ${text.muted} italic py-6 text-center`,
+  empty: `text-sm text-ink-muted italic py-6 text-center`,
 
   groupLabel: `${sectionLabel} px-2.5 pt-2 pb-1 first:pt-0.5`,
 
   /** A row: its pick spans it, a pin (the Add panel's) sits at its end. 32 tall, as every list's rows. */
-  row: `group/row flex items-center w-full ${radius.button} ${text.secondary} transition-colors`,
+  row: `group/row flex items-center w-full ${radius.button} text-ink-secondary transition-colors`,
   rowActive: item.active,
   item: 'touch-pan-y select-none flex flex-1 min-w-0 items-center gap-2.5 h-8 px-2.5 text-left text-sm cursor-grab',
   itemPinnable: 'touch-pan-y select-none flex flex-1 min-w-0 items-center gap-2.5 h-8 pl-2.5 pr-1 text-left text-sm cursor-grab',
-  itemIcon: 'shrink-0 w-[1.125rem] h-[1.125rem] flex items-center justify-center text-stone-500',
+  itemIcon: 'shrink-0 w-[1.125rem] h-[1.125rem] flex items-center justify-center text-ink-faint',
   itemLabel: 'flex-1 truncate',
-  itemTag: `shrink-0 max-w-[8rem] truncate text-[0.6875rem] ${text.muted}`,
+  itemTag: `shrink-0 max-w-[8rem] truncate text-[0.6875rem] text-ink-muted`,
   /** Cards, two to a row: a picture of what each adds, its label and its tag under it. */
   cards: 'grid grid-cols-2 gap-1.5',
   card: `group/card relative ${radius.card} bg-field transition-shadow`,
-  cardIdle: 'ring-1 ring-black/[0.10]',
+  cardIdle: 'ring-1 ring-line',
   /** The card under the pointer or the keys: the accent's ring and halo, as a focused field wears them. */
-  cardActive: 'ring-[1.5px] ring-accent shadow-[0_0_0_4px_rgba(107,85,200,0.16)]',
+  cardActive: 'ring-[1.5px] ring-accent shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-accent)_16%,transparent)]',
   cardPick: 'touch-pan-y select-none flex flex-col gap-1 w-full p-1.5 pb-2 text-left cursor-grab',
-  cardPicture: 'flex items-center justify-center h-[4.5rem] overflow-hidden text-stone-500',
+  cardPicture: 'flex items-center justify-center h-[4.5rem] overflow-hidden text-ink-faint',
   cardImage: 'max-w-full max-h-full object-contain p-1.5 pointer-events-none',
-  cardLabel: `px-0.5 pt-0.5 text-[0.8125rem] font-medium leading-tight ${text.primary} truncate`,
-  cardTag: `px-0.5 text-[0.6875rem] ${text.muted} truncate`,
-  cardPin: `absolute top-2.5 right-2.5 inline-flex items-center justify-center size-6 ${radius.button} bg-field ring-1 ring-black/[0.10]
-            text-stone-500 opacity-0 group-hover/card:opacity-100 group-data-[active=true]/card:opacity-100 focus-visible:opacity-100
-            hover:text-stone-900 cursor-pointer`,
-  cardPinOn: `absolute top-2.5 right-2.5 inline-flex items-center justify-center size-6 ${radius.button} bg-field ring-1 ring-black/[0.10]
+  cardLabel: `px-0.5 pt-0.5 text-[0.8125rem] font-medium leading-tight text-ink truncate`,
+  cardTag: `px-0.5 text-[0.6875rem] text-ink-muted truncate`,
+  cardPin: `absolute top-2.5 right-2.5 inline-flex items-center justify-center size-6 ${radius.button} bg-field ring-1 ring-line
+            text-ink-faint opacity-0 group-hover/card:opacity-100 group-data-[active=true]/card:opacity-100 focus-visible:opacity-100
+            hover:text-ink-strong cursor-pointer`,
+  cardPinOn: `absolute top-2.5 right-2.5 inline-flex items-center justify-center size-6 ${radius.button} bg-field ring-1 ring-line
               text-accent cursor-pointer`,
 
   /** Shown on the row under the pointer or the keys; always, in the accent, once pinned. */
-  pin: `inline-flex items-center justify-center size-6 shrink-0 mr-1 ${radius.button} text-stone-500 opacity-0
+  pin: `inline-flex items-center justify-center size-6 shrink-0 mr-1 ${radius.button} text-ink-faint opacity-0
         group-hover/row:opacity-100 group-data-[active=true]/row:opacity-100 focus-visible:opacity-100
-        hover:bg-black/[0.06] cursor-pointer`,
+        hover:bg-hovered cursor-pointer`,
   pinOn: `inline-flex items-center justify-center size-6 shrink-0 mr-1 ${radius.button} text-accent
-          hover:bg-black/[0.06] cursor-pointer`,
+          hover:bg-hovered cursor-pointer`,
 
   /** The style menu's stack of rows; each row's heading names what it styles. */
   swatchSections: 'p-1.5 flex flex-col gap-0.5',
@@ -67,12 +67,12 @@ export const popupMenu = {
   /** One row of chips; each chip's tooltip names its swatch. */
   swatchGrid: 'flex gap-1',
   swatchItem: `flex items-center justify-center p-1 ${radius.button}
-               hover:bg-black/[0.05] active:bg-black/[0.08] transition-colors cursor-pointer`,
-  swatchItemActive: 'bg-black/[0.08]',
+               hover:bg-hovered active:bg-pressed transition-colors cursor-pointer`,
+  swatchItemActive: 'bg-pressed',
   /** The value that is set, as opposed to the one under the pointer: it has a ring, which the hover tint lacks. */
-  swatchItemPressed: 'bg-black/[0.08] ring-2 ring-inset ring-stone-500/70',
+  swatchItemPressed: 'bg-pressed ring-2 ring-inset ring-ink-faint/70',
   swatchChip: 'w-6 h-6 rounded-md border-2',
   /** A toggle's glyph, sized to sit in the same 24px square a chip fills. */
-  swatchGlyph: 'w-6 h-6 flex items-center justify-center text-lg text-stone-600',
+  swatchGlyph: 'w-6 h-6 flex items-center justify-center text-lg text-ink-muted',
 } as const;
 

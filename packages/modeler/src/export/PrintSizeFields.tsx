@@ -68,7 +68,7 @@ export function PrintSizeFields({ size }: { size: PrintSizeState }) {
         className={s.numberField}
       />
       <span>dpi</span>
-      {pixels && <span className="text-stone-600" data-testid="export-print-pixels">{pixels.width} × {pixels.height} px</span>}
+      {pixels && <span className="text-ink-muted" data-testid="export-print-pixels">{pixels.width} × {pixels.height} px</span>}
     </div>
   );
 }

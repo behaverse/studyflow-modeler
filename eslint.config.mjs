@@ -68,6 +68,19 @@ const NAME_SPLIT = {
 // What every source file holds to about names.
 const NAMES = [TYPE_NAME, NAME_SPLIT];
 
+// A colour of the chrome is a token of the theme (assets/css/app.css), which names it by what it is for: a Tailwind
+// palette class, black or white at some strength, or a colour written out in a class, typed where it is used, is a
+// second owner of that colour. A shadow's own black is the shadow's.
+const PALETTE = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
+const COLOURED = '(text|bg|border(-[trblxy])?|ring|ring-offset|divide|outline|fill|stroke|placeholder|decoration|accent|caret|from|via|to)';
+const PALETTE_CLASS = `/(^|[\\s:])${COLOURED}-(${PALETTE})-[0-9]{2,3}(?![\\w-])/`;
+const BLACK_OR_WHITE = `/(^|[\\s:])${COLOURED}-(black|white)(?![\\w-])/`;
+const WRITTEN_COLOUR = `/(^|[\\s:])${COLOURED}-\\[(#|rgb)/`;
+const THEME_COLOUR = {
+  selector: [PALETTE_CLASS, BLACK_OR_WHITE, WRITTEN_COLOUR].flatMap((pattern) => [`Literal[value=${pattern}]`, `TemplateElement[value.raw=${pattern}]`]).join(', '),
+  message: 'A colour of the chrome or the runner is the theme\'s (assets/css/app.css): `text-ink-muted`, `bg-hovered`, `border-line`, `text-danger-700`, `bg-runner-accent`. Add a token there when none says what this one is for.',
+};
+
 // The CLI's entry (packages/cli/src/cli.ts) reads the process once (its environment, its working directory, its id, the
 // user's home) and hands each command, the desktop app and the local runtime what they use.
 const ENTRYS_OWN = 'Only the CLI\'s entry (packages/cli/src/cli.ts) reads the process and the user\'s home; take what you need as a parameter.';
@@ -229,6 +242,11 @@ export default [
     ignores: ['packages/core/src/**', 'skills/*/tests/**'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, ...NAMES] },
   },
+  // The browser runner's screens take their colours from the theme too.
+  {
+    files: ['packages/runtime-browser/src/**/*.{ts,tsx}', 'skills/*/browser/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, THEME_COLOUR, ...NAMES] },
+  },
   {
     files: ['packages/canvas/src/**/*.ts'],
     rules: {
@@ -242,6 +260,12 @@ export default [
   },
   {
     files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, THEME_COLOUR, ...NAMES] },
+  },
+  // The provenance's lanes are a categorical palette of their own: each lane's class beside its hex, which the replay's
+  // SVG token is drawn in.
+  {
+    files: ['packages/modeler/src/provenance/records.ts'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, ...NAMES] },
   },
   {

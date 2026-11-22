@@ -8,6 +8,7 @@
 export { Canvas, type CanvasEvents, type CanvasOptions, type CanvasViewbox, type Insets } from './Canvas.ts';
 export { Study, type ChangedIds, type OpenOptions, type StudyChange, type StudyResult, type Verdict } from './study/Study.ts';
 export { renderSvg, type RenderSvgOptions } from './render/renderSvg.ts';
+export { INK } from './view/theme.ts';
 export type { ElementRecord } from './study/records.ts';
 export type { AttributeRecord } from './study/attributes.ts';
 export type { NewElement, NewShape } from './study/prototype.ts';
