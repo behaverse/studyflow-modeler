@@ -1,6 +1,7 @@
 import type { IconDef } from '@canvas/index.ts';
 import { BPMN } from '@core/constants';
-import { extensionTypeOf, heldAttribute, type Element } from '@core/model/index';
+import { extensionTypeOf, heldAttribute, isElement, type Element } from '@core/model/index';
+import { toLocalName } from '@core/naming';
 import type { TypeCatalog } from '@core/notation';
 import { ICONS } from '@modeler/app/icons';
 
@@ -73,3 +74,54 @@ export function resolveIcon(catalog: TypeCatalog, iconKey: string, element?: Ele
   // The canvas draws anything else with its own glyph, when it has one.
   return undefined;
 }
+
+/** BPMN's own shape round a symbol, as chrome draws it round one (`assets/css/app.css`): an event's ring, a gateway's diamond. */
+const SHAPE_CLASSES: Record<string, string> = {
+  [BPMN.StartEvent]: 'bpmn-start',
+  [BPMN.IntermediateCatchEvent]: 'bpmn-intermediate',
+  [BPMN.IntermediateThrowEvent]: 'bpmn-intermediate',
+  [BPMN.BoundaryEvent]: 'bpmn-intermediate',
+  [BPMN.EndEvent]: 'bpmn-end',
+  [BPMN.ExclusiveGateway]: 'bpmn-gateway',
+  [BPMN.ParallelGateway]: 'bpmn-gateway',
+  [BPMN.InclusiveGateway]: 'bpmn-gateway',
+  [BPMN.ComplexGateway]: 'bpmn-gateway',
+  [BPMN.EventBasedGateway]: 'bpmn-gateway',
+};
+
+/** What chrome shows for an element the canvas draws no symbol on: its type's plain shape. */
+const PLAIN_GLYPHS: Record<string, string> = {
+  [BPMN.Task]: ICONS.bpmnTask,
+  [BPMN.StartEvent]: ICONS.bpmnStartEvent,
+  [BPMN.IntermediateCatchEvent]: ICONS.bpmnIntermediateEvent,
+  [BPMN.IntermediateThrowEvent]: ICONS.bpmnIntermediateEvent,
+  [BPMN.BoundaryEvent]: ICONS.bpmnIntermediateEvent,
+  [BPMN.EndEvent]: ICONS.bpmnEndEvent,
+  [BPMN.SubProcess]: `${ICONS.plusBox} bpmn-subprocess`,
+  [BPMN.DataObjectReference]: ICONS.document,
+  [BPMN.DataStoreReference]: ICONS.database,
+  [BPMN.Group]: ICONS.squareDashed,
+  [BPMN.Participant]: ICONS.pool,
+  [BPMN.ChoreographyTask]: ICONS.choreography,
+};
+
+/**
+ * An element's glyph in chrome, as a row of the command palette shows the element it names: the symbol the canvas
+ * draws on it (its event definition's, else what `resolveIcon` gives: its template's or its schema type's icon, its
+ * task kind's or its gateway's), inside BPMN's shape where BPMN draws one; else its type's plain shape.
+ */
+export function elementGlyph(catalog: TypeCatalog, element: Element): string {
+  // A schema type that wraps a BPMN one (a skill's gateway) wears that type's shape.
+  const type = element.type.startsWith('bpmn:') ? element.type : catalog.getType(element.type)?.bpmnType ?? element.type;
+  const definitions = element.eventDefinitions;
+  const definition = Array.isArray(definitions) && isElement(definitions[0]) ? definitions[0].type : undefined;
+  // A thrown error is drawn filled, as the canvas draws it on an end event.
+  const symbol = definition
+    ? BPMN_ICON_OVERRIDES[type === BPMN.EndEvent && BPMN_ICON_OVERRIDES[`${definition}:end`] ? `${definition}:end` : definition]
+    : classOf(resolveIcon(catalog, toLocalName(type), element));
+  if (symbol) return SHAPE_CLASSES[type] ? `${symbol} ${SHAPE_CLASSES[type]}` : symbol;
+  return PLAIN_GLYPHS[type] ?? ICONS.square;
+}
+
+/** A glyph's class; an image (`data:`) is no class, so chrome falls back to the type's shape. */
+const classOf = (icon: IconDef | null | undefined): string | undefined => (icon && 'cssClass' in icon ? icon.cssClass : undefined);

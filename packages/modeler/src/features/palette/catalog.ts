@@ -6,7 +6,7 @@
 
 import { bpmnSelfAndAncestors, humanizeLabel, type TypeCatalog, type TypeEntry } from '@core/notation';
 import { toLocalName } from '@core/naming';
-import { PALETTE_BPMN_ICONS, PALETTE_GROUPS, getPaletteIconForBpmnType } from '@modeler/app/shape/groups';
+import { PALETTE_BPMN_ICONS, PALETTE_GROUPS, getPaletteIconForBpmnType } from '@modeler/features/palette/groups';
 
 /** The kinds, in the order the tools list them. */
 export const KINDS: readonly string[] = PALETTE_GROUPS.map((group) => group.label);

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { PaletteGroup } from '@modeler/app/shape/groups';
+import type { PaletteGroup } from '@modeler/features/palette/groups';
 import type { AddEntry } from '@modeler/features/palette/catalog';
 import type { PaletteDraggable, PaletteDragHandlers } from '@modeler/features/palette/usePaletteDrag';
 import { paletteFlyout } from '@modeler/features/palette/styles';

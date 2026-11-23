@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type M
 import { useModeler } from '@modeler/app/useModeler';
 import { useMetamodel } from '@modeler/app/editor/hooks';
 import { addEntries, type AddEntry } from '@modeler/features/palette/catalog';
-import { PALETTE_GROUPS } from '@modeler/app/shape/groups';
+import { PALETTE_GROUPS } from '@modeler/features/palette/groups';
 import { usePinned } from '@modeler/features/palette/pins';
 import { usePaletteDrag, type PaletteDragHandlers } from '@modeler/features/palette/usePaletteDrag';
 import { PaletteIcon } from '@modeler/features/palette/PaletteIcon';
