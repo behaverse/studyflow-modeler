@@ -1,6 +1,6 @@
 import { commandHint, performCommand } from '@modeler/app/commands/table';
 import { useCommandContext } from '@modeler/app/commands/useCommands';
-import { composer as s } from '@modeler/app/composer/styles';
+import { simulation as s } from '@modeler/features/simulation/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 

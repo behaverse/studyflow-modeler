@@ -3,6 +3,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { ProblemRows } from '@modeler/app/composer/ProblemRows';
 import { dismissRunQuestion, recheckRunQuestion, startRun, useRunQuestion } from '@modeler/features/run/run';
 import { composer as s } from '@modeler/app/composer/styles';
+import { run as r } from '@modeler/features/run/styles';
 import { t } from '@modeler/app/i18n';
 
 /**
@@ -34,12 +35,12 @@ export function RunQuestion() {
   if (!issues) return null;
   const ready = issues.length === 0;
   return (
-    <div ref={card} className={s.runCard} role="dialog" aria-label={t('Before you run')} data-testid="run-problems">
+    <div ref={card} className={r.card} role="dialog" aria-label={t('Before you run')} data-testid="run-problems">
       <div className={s.problemsHeader}>{ready ? t('Ready to run') : t('Before you run')}</div>
       <ProblemRows issues={issues} onPick={dismissRunQuestion} onFixed={() => recheckRunQuestion(modeler)} />
-      <div className={s.problemsFooter}>
-        <button type="button" className={s.cancel} onClick={dismissRunQuestion}>{t('Cancel')}</button>
-        <button type="button" className={s.runAnyway} onClick={() => { void startRun(modeler); }}>{ready ? t('Run') : t('Run anyway')}</button>
+      <div className={r.footer}>
+        <button type="button" className={r.cancel} onClick={dismissRunQuestion}>{t('Cancel')}</button>
+        <button type="button" className={r.runAnyway} onClick={() => { void startRun(modeler); }}>{ready ? t('Run') : t('Run anyway')}</button>
       </div>
     </div>
   );

@@ -79,26 +79,12 @@ export const composer = {
   start: control.secondary,
   /** Opens the views dialog on the last view. */
   views: `${control.quietIcon} aria-pressed:bg-pressed aria-pressed:text-ink-strong`,
-  /** ▶ simulates: the design faces' one primary, where an AI app puts send. */
-  play: control.primaryIcon,
-  /** The real run, in the runner: secondary, since it leaves the modeler. */
-  run: `${control.secondary} max-sm:hidden`,
-  label: `${control.label} ${control.mode.playback}`,
-  /** The simulation's transport: play or pause is the face's primary, in the place ▶ had; a step is quiet. */
-  playPause: control.primaryIcon,
-  transport: control.quietIcon,
-  stop: control.secondary,
 
   problems: `${token} bg-warning-50 ring-warning-200 text-warning-800 hover:bg-warning-100 cursor-pointer`,
   /** Nothing to fix: a quiet check where the count would be. */
   ready: 'inline-flex items-center justify-center size-7 shrink-0 text-base text-success-600',
   problemsCard: `z-[240] w-80 max-h-72 overflow-y-auto ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
   problemsHeader: `${sectionLabel} ${space.listLabel}`,
-  problemsFooter: `flex justify-end gap-1.5 px-1.5 pt-2 pb-0.5 mt-1 border-t ${divider.edge}`,
-  /** Run's question, over the composer's right end, where Run sits. */
-  runCard: `absolute bottom-full right-0 mb-1.5 z-[240] w-80 max-h-72 overflow-y-auto ${space.list} ${material.menu}`,
-  cancel: `${button.base} ${button.secondary}`,
-  runAnyway: `${button.base} ${button.primary}`,
   /** A row: the problem, which shows its element, and its fix beside it. */
   problem: 'flex items-start gap-1',
   problemShow: `${item.base} flex-1 min-w-0 items-start ${item.hover} cursor-pointer text-left`,

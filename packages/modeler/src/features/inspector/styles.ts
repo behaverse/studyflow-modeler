@@ -206,3 +206,10 @@ export const inline = {
   more: `flex items-center justify-between gap-1 mx-1.5 mb-1 px-1 py-0.5 rounded text-xs text-ink-muted
          hover:text-ink-strong hover:bg-hovered cursor-pointer transition-colors`,
 } as const;
+
+/** The inspector's toggle, at the nav bar's end while editing: a simulation or a replay hides it with the inspector. */
+export const toggle = {
+  button: button.icon,
+  /** Mirrored: the glyph draws its panel on the left, and the inspector stands on the right. */
+  icon: 'text-xl -scale-x-100',
+} as const;

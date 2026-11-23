@@ -40,14 +40,6 @@ export const appMenu = {
   separator: `my-1 mx-2 ${divider.horizontal}`,
 } as const;
 
-/** The row's right bar, while editing: the inspector's toggle. A simulation or a replay hides the inspector, and the
- *  bar with it; their controls are the composer's. */
-export const panels = {
-  toggle: button.icon,
-  /** Mirrored: the glyph draws its panel on the left, and the inspector stands on the right. */
-  inspectorIcon: 'text-xl -scale-x-100',
-} as const;
-
 export const fileStatus = {
   /* Two lines in the nav bar's height: the file's name over where its edits go. */
   /** A control of the bar like the others, 28 tall: its two lines, 14 and 12, stand in it. */
