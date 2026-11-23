@@ -43,7 +43,7 @@ test('a skill turned on is loaded into the open study, which keeps its pasted im
   await expect(image).toHaveCount(1);
 
   await runAppCommand(page, 'settings');
-  await page.getByRole('button', { name: 'Extensions' }).click();
+  await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
   await page.getByRole('switch', { name: 'Load the Cognitive elements' }).click();
   await expect(page.getByRole('switch', { name: 'Load the Cognitive elements' })).toBeChecked();
   await page.keyboard.press('Escape');

@@ -30,6 +30,6 @@ const BY_SKILL = loadSkillModules();
 
 /** Each skill's feature: its name and its manifest's description, over what its `modeler.ts` adds. */
 export const SKILL_FEATURES: readonly FeatureModule[] = BY_SKILL.map(({ skill, module }) => ({
-  feature: { ...module, id: skill.name, label: skill.name, description: skill.description },
+  feature: { ...module, id: skill.name, description: skill.description },
   skill,
 }));

@@ -8,8 +8,7 @@ import { InspectorShell, InspectorToggle } from '@modeler/features/inspector/Ins
  */
 export const feature: Feature = {
   id: 'inspector',
-  label: t('Inspector'),
-  description: t('The selected element\'s attributes, at the right edge or under the selection.'),
+  description: t('The selected element\'s attributes.'),
   panels: [{ slot: 'right', Panel: InspectorShell }, { slot: 'navbar-end', Panel: InspectorToggle }],
 };
 

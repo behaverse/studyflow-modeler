@@ -9,8 +9,7 @@ import { ContextPadPanel } from '@modeler/features/contextPad/ContextPad';
  */
 export const feature: Feature = {
   id: 'contextPad',
-  label: t('Context pad'),
-  description: t('The selection\'s own commands beside it, which the command palette lists first.'),
+  description: t('The selection\'s own commands beside it.'),
   needs: ['inspector', 'palette'],
   panels: [{ slot: 'canvas', Panel: ContextPadPanel }],
   selectionCommands: [selectionCommands],

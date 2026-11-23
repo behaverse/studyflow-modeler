@@ -9,8 +9,7 @@ import { ReportingView } from '@modeler/features/reporting/Reporting';
  */
 export const feature: Feature = {
   id: 'reporting',
-  label: t('Reporting'),
-  description: t('The documents a reporting guideline asks for, drawn from the study.'),
+  description: t('The documents a reporting guideline asks for.'),
   views: [{
     id: 'reporting',
     label: t('Reporting'),

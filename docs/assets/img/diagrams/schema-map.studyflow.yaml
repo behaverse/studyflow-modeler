@@ -9,8 +9,8 @@ Schema_Map:
     studyflow:Study: {}
   documentation: >-
     The element sets that ship with Studyflow. The four required sets always load; the rest, one per skill, load when
-    switched on in Settings, Extensions. The catalog compiles every loaded set into the palette, the inspector tabs, and
-    the namespaces the XML may use. Drawn for docs/developers.qmd.
+    switched on in Settings, Skills. The catalog compiles every loaded set into the palette, the inspector tabs, and the
+    namespaces the XML may use. Drawn for docs/developers.qmd.
   elements:
     Opens:
       type: StartEvent
@@ -54,7 +54,7 @@ Schema_Map:
 
     Settings:
       type: DataStoreReference
-      name: Settings › Extensions
+      name: Settings › Skills
 
     Catalog:
       type: DataObjectReference

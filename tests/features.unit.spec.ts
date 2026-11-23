@@ -16,7 +16,7 @@ const MODELER = join(process.cwd(), 'packages/modeler/src');
 const FEATURES = join(MODELER, 'features');
 const SKILLS = join(process.cwd(), 'skills');
 
-const feature = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, label: id, description: id, needs } });
+const feature = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, description: id, needs } });
 const ABC = [feature('a'), feature('b', ['a']), feature('c', ['b']), feature('d')];
 
 for (const [title, disabled, expected] of [

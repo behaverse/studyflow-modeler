@@ -20,7 +20,7 @@ function errorsOf(page: Page): string[] {
   return errors;
 }
 
-/** The app as a person who switched `disabled` off on the Features page has it. */
+/** The app as a person who switched `disabled` off on the Advanced page has it. */
 async function gotoWithout(page: Page, disabled: readonly string[]): Promise<void> {
   await page.addInitScript(([key, value]) => {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
@@ -28,26 +28,26 @@ async function gotoWithout(page: Page, disabled: readonly string[]): Promise<voi
   await gotoModeler(page);
 }
 
-async function openFeaturesPage(page: Page) {
+async function openAdvancedPage(page: Page) {
   await runAppCommand(page, 'settings');
   const settings = page.getByTestId('settings-view');
-  await settings.getByRole('navigation').getByRole('button', { name: 'Features' }).click();
+  await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
   return settings;
 }
 
-test('a feature switched off on the Features page is gone after the reload, and back once switched on again', async ({ page }) => {
+test('a feature switched off on the Advanced page is gone after the reload, and back once switched on again', async ({ page }) => {
   await gotoModeler(page);
-  let settings = await openFeaturesPage(page);
-  // A feature that needs one switched off is held off with it, and says by which.
-  await settings.getByRole('switch', { name: 'Inspector' }).click();
-  await expect(settings.getByRole('switch', { name: 'Context pad' })).toBeDisabled();
-  await expect(settings.getByRole('switch', { name: 'Context pad' })).not.toBeChecked();
-  await expect(settings.getByText('Needs Inspector').first()).toBeVisible();
-  await settings.getByRole('switch', { name: 'Inspector' }).click();
-  await expect(settings.getByRole('switch', { name: 'Context pad' })).toBeEnabled();
+  let settings = await openAdvancedPage(page);
+  // A feature that needs one switched off is held off with it, and marks the need that holds it.
+  await settings.getByRole('switch', { name: 'inspector', exact: true }).click();
+  await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).toBeDisabled();
+  await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).not.toBeChecked();
+  await expect(settings.getByRole('row', { name: /contextPad/ }).getByTitle('Off')).toHaveText('inspector');
+  await settings.getByRole('switch', { name: 'inspector', exact: true }).click();
+  await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).toBeEnabled();
 
-  await expect(settings.getByRole('switch', { name: 'Schedule' })).toBeChecked();
-  await settings.getByRole('switch', { name: 'Schedule' }).click();
+  await expect(settings.getByRole('switch', { name: 'schedule', exact: true })).toBeChecked();
+  await settings.getByRole('switch', { name: 'schedule', exact: true }).click();
   await expect(settings.getByText('Applies after a reload.')).toBeVisible();
   await settings.getByRole('button', { name: 'Reload now' }).click();
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
@@ -63,9 +63,9 @@ test('a feature switched off on the Features page is gone after the reload, and 
   await expect(views.getByRole('tab', { name: 'Schedule' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
-  settings = await openFeaturesPage(page);
-  await expect(settings.getByRole('switch', { name: 'Schedule' })).not.toBeChecked();
-  await settings.getByRole('switch', { name: 'Schedule' }).click();
+  settings = await openAdvancedPage(page);
+  await expect(settings.getByRole('switch', { name: 'schedule', exact: true })).not.toBeChecked();
+  await settings.getByRole('switch', { name: 'schedule', exact: true }).click();
   await settings.getByRole('button', { name: 'Reload now' }).click();
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
   await runAppCommand(page, 'view-schedule');

@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, useMemo, useState, useSyncExternalStore } from 'react';
 import { Modal } from '@modeler/app/ui/Modal';
 import { SCHEMAS, SCHEMA_LOAD_FAILURES } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
@@ -138,7 +138,7 @@ function ReloadBanner({ text }: { text: string }) {
   );
 }
 
-function ExtensionsSection() {
+function SkillsSection() {
   const { settings, update } = useSettings();
   const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
   // A set turned on loads now; one turned off stays loaded until a reload, since reading the study without it would
@@ -165,7 +165,7 @@ function ExtensionsSection() {
 
   return (
     <>
-      <SectionHeader title={t('Extensions')} />
+      <SectionHeader title={t('Skills')} />
 
       {leaving.length > 0 && <ReloadBanner text={t('Turned off after a reload.')} />}
 
@@ -211,20 +211,20 @@ function ExtensionsSection() {
 }
 
 /**
- * The app's own features (`features/index.ts`), each switched on or off for the next load, which boot reads. A feature
- * that needs a switched-off one is off with it, its switch held until that one is on again; so is a skill, which
- * Extensions switches, named here while a feature holds it off.
+ * The app's own features (`features/index.ts`), a line each: its id, the ids of those it needs, its description, and
+ * its switch for the next load, which boot reads. A feature that needs a switched-off one is off with it, its switch
+ * held and that need marked until it is on again. A skill's feature that needs one is listed too, its switch always
+ * held: it is on while what it needs is.
  */
-function FeaturesSection() {
+function AdvancedSection() {
   const { settings, update } = useSettings();
   const states = featureStates();
   const ids = states.filter(({ module }) => !module.skill).map(({ module }) => module.feature.id);
-  const labelOf = (id: string) => states.find(({ module }) => module.feature.id === id)?.module.feature.label ?? id;
   // What the next load will run with, and whether it differs from what this one runs with.
   const next = resolveFeatures(states.map(({ module }) => module), settings.disabledFeatures);
   const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
   const waiting = states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
-  const shown = next.filter(({ module, off }) => !module.skill || (off && 'needs' in off));
+  const shown = next.filter(({ module }) => !module.skill || (module.feature.needs ?? []).length > 0);
 
   // Stored only for the features this build has, so one a later build drops is let go.
   function toggle(id: string, on: boolean) {
@@ -236,26 +236,48 @@ function FeaturesSection() {
 
   return (
     <>
-      <SectionHeader title={t('Features')} />
+      <SectionHeader title={t('Advanced')} />
       {waiting && <ReloadBanner text={t('Applies after a reload.')} />}
-      {shown.map(({ module: { feature, skill }, off }) => {
-        const heldBy = off && 'needs' in off ? (feature.needs ?? []).filter((need) => offNext.has(need)).map(labelOf) : [];
-        return (
-          <Row
-            key={feature.id}
-            label={feature.label}
-            help={heldBy.length > 0 ? t('Needs {names}', { names: heldBy.join(', ') }) : feature.description}
-            control={
-              <ToggleControl
-                label={feature.label}
-                checked={!off}
-                onChange={(on) => toggle(feature.id, on)}
-                disabled={heldBy.length > 0 || !!skill}
-              />
-            }
-          />
-        );
-      })}
+      <table className={s.table}>
+        <thead>
+          <tr className={s.tableHead}>
+            <th scope="col" className={s.headCell}>{t('ID')}</th>
+            <th scope="col" className={s.headCell}>{t('Needs')}</th>
+            <th scope="col" className={s.headCell}>{t('Description')}</th>
+            <th scope="col" className={s.headCell} />
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map(({ module: { feature, skill }, off }) => {
+            const needs = feature.needs ?? [];
+            return (
+              <tr key={feature.id} className={s.tableRow}>
+                <td className={`${s.cell} ${s.id}`}>
+                  {feature.id}
+                  {skill && <span className={s.tag}>{t('skill')}</span>}
+                </td>
+                <td className={`${s.cell} ${s.needs}`}>
+                  {needs.map((need, index) => (
+                    <Fragment key={need}>
+                      {index > 0 && ', '}
+                      {offNext.has(need) ? <span className={s.needOff} title={t('Off')}>{need}</span> : need}
+                    </Fragment>
+                  ))}
+                </td>
+                <td className={`${s.cell} ${s.description}`} title={feature.description}>{feature.description}</td>
+                <td className={`${s.cell} ${s.switchCell}`}>
+                  <ToggleControl
+                    label={feature.id}
+                    checked={!off}
+                    onChange={(on) => toggle(feature.id, on)}
+                    disabled={!!skill || needs.some((need) => offNext.has(need))}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </>
   );
 }
@@ -311,41 +333,45 @@ function PrivacySection() {
   );
 }
 
-// A feature's pages (a skill's account it signs in to) sit between the app's own and Privacy and About.
+// A feature's pages (a skill's account it signs in to) sit between the app's own and Privacy; Advanced and About stand
+// at the sidebar's foot.
 const OWN_FIRST: SettingsSection[] = [
   { id: 'editor', label: t('Editor'), icon: 'tabler--pencil', Component: EditorSection },
-  { id: 'extensions', label: t('Extensions'), icon: 'lucide--blocks', Component: ExtensionsSection },
-  { id: 'features', label: t('Features'), icon: 'tabler--toggle-right', Component: FeaturesSection },
+  { id: 'skills', label: t('Skills'), icon: 'lucide--blocks', Component: SkillsSection },
 ];
 const OWN_LAST: SettingsSection[] = [
   { id: 'privacy', label: t('Privacy'), icon: 'tabler--shield-check', Component: PrivacySection },
+];
+const FOOT: SettingsSection[] = [
+  { id: 'advanced', label: t('Advanced'), icon: 'tabler--toggle-right', Component: AdvancedSection },
   { id: 'about', label: t('About'), icon: 'tabler--info-circle', Component: AboutSection },
 ];
 
 export function SettingsView({ onClose }: { onClose: () => void }) {
-  const SECTIONS = [...OWN_FIRST, ...contributions('settings'), ...OWN_LAST];
-  const [active, setActive] = useState(SECTIONS[0].id);
-  const ActiveSection = SECTIONS.find((sec) => sec.id === active)!.Component;
+  const TOP = [...OWN_FIRST, ...contributions('settings'), ...OWN_LAST];
+  const [active, setActive] = useState(TOP[0].id);
+  const ActiveSection = [...TOP, ...FOOT].find((sec) => sec.id === active)!.Component;
+
+  const item = (sec: SettingsSection) => (
+    <li key={sec.id}>
+      <button
+        type="button"
+        onClick={() => setActive(sec.id)}
+        aria-current={active === sec.id ? 'page' : undefined}
+        className={`${s.sidebarItem} ${active === sec.id ? s.sidebarItemActive : ''}`}
+      >
+        <i className={`iconify ${sec.icon} ${s.sidebarItemIcon}`} aria-hidden="true" />
+        <span>{sec.label}</span>
+      </button>
+    </li>
+  );
 
   return (
     <Modal isOpen onClose={onClose} title={t('Settings')} size="xl" testId="settings-view">
       <div className={s.body}>
         <nav className={s.sidebar} aria-label={t('Settings sections')}>
-          <ul className={s.sidebarList}>
-            {SECTIONS.map((sec) => (
-              <li key={sec.id}>
-                <button
-                  type="button"
-                  onClick={() => setActive(sec.id)}
-                  aria-current={active === sec.id ? 'page' : undefined}
-                  className={`${s.sidebarItem} ${active === sec.id ? s.sidebarItemActive : ''}`}
-                >
-                  <i className={`iconify ${sec.icon} ${s.sidebarItemIcon}`} aria-hidden="true" />
-                  <span>{sec.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ul className={s.sidebarList}>{TOP.map(item)}</ul>
+          <ul className={`${s.sidebarList} ${s.sidebarFoot}`}>{FOOT.map(item)}</ul>
         </nav>
 
         <main className={s.content}>

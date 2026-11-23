@@ -10,8 +10,7 @@ import { RUN_COMMANDS } from '@modeler/features/run/table';
  */
 export const feature: Feature = {
   id: 'run',
-  label: t('Run'),
-  description: t('Opens the study in the runner, asking first when the plan has problems.'),
+  description: t('Opens the study in the runner.'),
   commands: RUN_COMMANDS,
   panels: [{ slot: 'design', Panel: RunButton }, { slot: 'composer', Panel: RunQuestion }],
 };

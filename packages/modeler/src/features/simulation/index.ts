@@ -11,8 +11,7 @@ import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
  */
 export const feature: Feature = {
   id: 'simulation',
-  label: t('Simulation'),
-  description: t('Dry runs on the canvas: tokens walk the study, held or stepped at will.'),
+  description: t('Dry runs on the canvas: tokens walk the study.'),
   commands: SIMULATION_COMMANDS,
   panels: [{ slot: 'design', Panel: SimulateButton }],
   faces: [{ mode: 'simulation', Face: PlaybackFace, width: 'w-[19rem]' }],

@@ -35,7 +35,7 @@ test('the modeler loads the schema of a skill installed beside the CLI', async (
   await expect(page.getByTestId('inspector-root')).toContainText('Rig');
 
   await runAppCommand(page, 'settings');
-  await page.getByText(/^Extensions$/).first().click();
+  await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
   const toggle = page.getByRole('switch', { name: 'Load the Lab rig elements' });
   await expect(toggle).toBeChecked();
   await expect(toggle).toBeDisabled();

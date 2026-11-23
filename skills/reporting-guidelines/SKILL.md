@@ -17,7 +17,7 @@ cannot drift from the diagram, and its counts are the last run's (`state._meta.r
 | CONSORT 2025 | Participant flow | the allocation gateway, the paths out of it, the exits drawn on them, and the counts |
 | SPIRIT 2025 | Schedule of enrollment, interventions and assessments | the onsets and durations the Schedule view charts, and the lanes |
 
-The skill is optional, like every skill but `studyflow`: switched off in Settings, Extensions, its documents leave the
+The skill is optional, like every skill but `studyflow`: switched off in Settings, Skills, its documents leave the
 view (and the command with the last of them) and its one attribute leaves the inspector.
 
 ## The participant flow

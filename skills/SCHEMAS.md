@@ -197,7 +197,7 @@ templates:
 ## Checking a schema
 
 - The first line of the file lets an editor check moddle's keys as you type.
-- A schema that fails to load is listed in Settings, Extensions with its error, and the app starts without it.
+- A schema that fails to load is listed in Settings, Skills with its error, and the app starts without it.
 - `npm run test:unit -- schemas` checks the shipped schemas: their names, versions, descriptions, defaults and templates.
 
 `AttributeMeta` and `TypeMeta` in `packages/core/src/notation/types.ts` list every `meta` key the app reads.

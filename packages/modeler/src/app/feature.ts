@@ -17,11 +17,9 @@ import type { SaveDestination } from '@modeler/app/export/destinations';
 import type { SettingsSection } from '@modeler/app/settings/sections';
 
 export type Feature = {
-  /** Its folder's name; a skill's, the skill's name. */
+  /** Its folder's name, which Settings' Advanced page shows it by; a skill's, the skill's name. */
   id: string;
-  /** Its name on the Features page; a skill's, the skill's name. */
-  label: string;
-  /** One line on the Features page; a skill's, its `SKILL.md`'s. */
+  /** What it gives, in a few words on its line of that page; a skill's, its `SKILL.md`'s. */
   description: string;
   /** The features whose code it imports, by id: it is off while any of them is off. */
   needs?: readonly string[];
@@ -89,7 +87,7 @@ export type View = {
 };
 
 /** The default export of a skill's `modeler.ts`: what it adds, which `skillModules.ts` names after the skill. */
-export type SkillModule = Omit<Feature, 'id' | 'label' | 'description'>;
+export type SkillModule = Omit<Feature, 'id' | 'description'>;
 
 /** The context "Open" passes to a skill that converts a foreign file. */
 export type OpenContext = {

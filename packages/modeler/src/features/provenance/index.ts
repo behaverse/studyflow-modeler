@@ -12,8 +12,7 @@ import { ReplayFace } from '@modeler/features/provenance/ReplayFace';
  */
 export const feature: Feature = {
   id: 'provenance',
-  label: t('Provenance'),
-  description: t('The run trail: the records of each run, and their replay on the canvas.'),
+  description: t('The run trail, and its replay on the canvas.'),
   attach: attachElementKey,
   faces: [{ mode: 'replay', Face: ReplayFace, width: 'w-[50rem]' }],
   views: [{ id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record', paletteKey: 'p', View: ProvenanceView }],

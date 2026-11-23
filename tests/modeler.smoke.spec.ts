@@ -85,8 +85,8 @@ test.describe('Studyflow modeler smoke', () => {
     await autoSave.selectOption('off');
     await expect.poll(autosaved).toBeNull();
 
-    // Extensions lists every schema the app loads, each a switch, a required one locked on.
-    await page.getByRole('button', { name: 'Extensions' }).click();
+    // Skills lists every schema the app loads, each a switch, a required one locked on.
+    await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
     for (const schema of SCHEMAS) {
       const toggle = page.getByRole('switch', { name: new RegExp(`\\b${schema.name}\\b`) });
       await expect(toggle).toBeAttached();
@@ -106,7 +106,7 @@ test.describe('Studyflow modeler smoke', () => {
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
     await page.keyboard.press('Escape');
     await runAppCommand(page, 'settings');
-    await page.getByRole('button', { name: 'Extensions' }).click();
+    await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
     await page.getByRole('switch', { name: 'Load the Reachy Mini elements' }).click();
     await expect(page.getByRole('switch', { name: 'Load the Reachy Mini elements' })).toBeChecked();
     await expect(page.getByRole('button', { name: 'Reload now' })).toHaveCount(0);
