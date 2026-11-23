@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-import { ancestorsOf, axisTicks, collectScheduleRows, dependencyPath, layoutSchedule, OPEN_H, ROW_H, ROW_PAD, tickLabel } from '@modeler/app/schedule/rows';
+import { collectScheduleRows, tickLabel } from '@modeler/app/schedule/rows';
+import { ancestorsOf, axisTicks, dependencyPath, layoutSchedule, OPEN_H, ROW_H, ROW_PAD } from '@modeler/features/schedule/layout';
 import { loadYaml } from '../packages/canvas/tests/canvasHarness';
 
 /** A timed step whose name cites the last run's state (docs/reference.qmd, "Placeholders"), then a gateway, then a timed step with a checklist. */

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
-import { OPEN_H, PITCH, ROW_H, ROW_PAD, ancestorsOf, axisTicks, collectScheduleRows, dependencyPath, layoutSchedule, tickLabel, unscheduledSteps } from '@modeler/app/schedule/rows';
+import { collectScheduleRows, tickLabel, unscheduledSteps } from '@modeler/app/schedule/rows';
+import { OPEN_H, PITCH, ROW_H, ROW_PAD, ancestorsOf, axisTicks, dependencyPath, layoutSchedule } from '@modeler/features/schedule/layout';
 import { dialog as d } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 import { DEFAULT_FILL, DEFAULT_STROKE } from '@modeler/app/shape/colors';
