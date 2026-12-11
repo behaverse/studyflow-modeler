@@ -152,7 +152,7 @@ test('the runner\'s Behaverse demo: a link picks the instrument through the stud
 /** A rest in a sub-process reading one Parameters object its container declares and one from the process around it;
  * `Knobs` is wired into nothing. */
 const WIRED_TWICE = (inner: string) => `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" xmlns:cognitive="http://behaverse.org/schemas/studyflow/cognitive" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:cognitive="https://w3id.org/studyflow/cognitive" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:extensionElements><studyflow:study seed="3" /></bpmn:extensionElements>
     <bpmn:startEvent id="Start" />
@@ -218,7 +218,7 @@ test('both runtimes read the Parameters wired into a step the same way: merged, 
 /** A sub-process with a Parameters object wired into it, a step inside it, one after it, and the study's own `label`;
  * `inner` is what else the sub-process declares. */
 const WIRED_BLOCK = (inner = '') => `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:extensionElements><studyflow:study /></bpmn:extensionElements>
     <bpmn:property id="P_Label" name="label" studyflow:value="outer" />

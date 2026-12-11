@@ -46,7 +46,7 @@ test('serves over http, and serves the file `studyflow ui <file>` opens, reading
   writeFileSync(study, 'id: one');
   const server = await serveUi(root, '127.0.0.1', 0, {
     '/open/my%20study.studyflow': study,
-    '/installed-skills.json': { text: '[{"skill":"lab"}]', type: 'application/json' },
+    '/installed-plugins.json': { text: '[{"plugin":"lab"}]', type: 'application/json' },
   });
   const address = server.address();
   const origin = `http://127.0.0.1:${typeof address === 'object' && address ? address.port : 0}`;
@@ -71,10 +71,10 @@ test('serves over http, and serves the file `studyflow ui <file>` opens, reading
     renameSync(study, join(root, 'renamed.studyflow'));
     expect((await fetch(`${origin}/open/my%20study.studyflow`)).status).toBe(404);
     expect((await fetch(`${origin}/app`)).status).toBe(200);
-    // The installed skills' schemas, as the modeler reads them.
-    const installed = await fetch(`${origin}/installed-skills.json`);
+    // The installed plugins' schemas, as the modeler reads them.
+    const installed = await fetch(`${origin}/installed-plugins.json`);
     expect(installed.headers.get('content-type')).toBe('application/json');
-    expect(await installed.json()).toEqual([{ skill: 'lab' }]);
+    expect(await installed.json()).toEqual([{ plugin: 'lab' }]);
   } finally {
     server.close();
   }
@@ -175,7 +175,7 @@ test('the files `studyflow ui` opened are served again at a path each, listed ne
   } finally {
     server.close();
   }
-  // No more are kept than the New dialog lists.
+  // No more are kept than the New Study dialog lists.
   for (let n = 0; n < 7; n += 1) serveRecent(store, {}, clock, study(`${n}.studyflow.yaml`));
   expect(recentFiles(store).map((file) => file.path.split('/').pop())).toEqual(['6', '5', '4', '3', '2'].map((n) => `${n}.studyflow.yaml`));
 });

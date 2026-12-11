@@ -19,8 +19,9 @@ export type Place =
   /** No file, and auto-save is off. */
   | 'unsaved';
 
-/** `where` is said only beside a state that leaves the file where it is. */
-export type Status = { icon: string; where?: string; label: string; tone?: 'warning' | 'error' };
+/** The line under the file's name: an icon for where the edits go, a word or two for how far they got, and a tone
+ *  when the state asks something of the person. */
+export type Status = { icon: string; label: string; tone?: 'warning' | 'error' };
 
 /** A button on the file card: the explicit save (which also re-asks permission), or the Save dialog. */
 export type FileAction = { label: string; run: 'save' | 'saveAs'; primary?: boolean };
@@ -51,8 +52,6 @@ export type FileStateInput = {
   canPickFiles: boolean;
 };
 
-const ON_DISK = { icon: ICONS.thisMachine, where: 'On this computer' };
-
 function placeOf({ link, keepsBrowserCopy }: FileStateInput): Place {
   if (link.file) return 'disk';
   if (link.opened) return 'copy';
@@ -61,28 +60,29 @@ function placeOf({ link, keepsBrowserCopy }: FileStateInput): Place {
 
 function statusOf({ link, canPickFiles }: FileStateInput, place: Place, writesEachEdit: boolean): Status {
   if (place === 'copy') return { icon: ICONS.download, label: canPickFiles ? t('Opened as a copy') : t('Saves as a download') };
-  if (place === 'browser') return { icon: ICONS.browser, label: t('Only in this browser') };
+  if (place === 'browser') return { icon: ICONS.browser, label: t('In this browser') };
   if (place === 'unsaved') return { icon: ICONS.warning, label: t('Not saved'), tone: 'warning' };
   switch (link.state) {
     case 'blocked': return { icon: ICONS.lock, label: t('Needs permission'), tone: 'warning' };
     case 'conflict': return { icon: ICONS.warning, label: t('Changed on disk'), tone: 'warning' };
     case 'error': return { icon: ICONS.warning, label: t('Save failed'), tone: 'error' };
-    case 'clean': return { ...ON_DISK, label: t('Saved') };
-    // With every edit written, an unsaved edit is one about to be.
-    default: return { ...ON_DISK, label: link.state === 'saving' || writesEachEdit ? t('Saving...') : t('Unsaved changes') };
+    case 'clean': return { icon: ICONS.thisMachine, label: t('Saved') };
+    // With every edit written, an unsaved edit is one about to be: only an edit that waits for a save is said.
+    default: return { icon: ICONS.thisMachine, label: link.state === 'saving' || writesEachEdit ? t('Saving...') : t('Unsaved changes') };
   }
 }
 
 function detailOf({ link, formatAutoSaves }: FileStateInput, place: Place, writesEachEdit: boolean): string | undefined {
   if (place === 'copy' || place === 'browser') return undefined;
-  if (place === 'unsaved') return 'Auto-save is off: closing the tab loses it.';
-  if (link.state === 'blocked') return 'After a reload, the browser asks again.';
+  if (place === 'unsaved') return t('Auto-save is off: closing the tab loses it.');
+  if (link.state === 'blocked') return t('After a reload, the browser asks again.');
   if (link.state === 'conflict') return link.message;
-  if (link.state === 'error') return link.message ? `The last write failed: ${link.message}` : 'The last write failed.';
+  if (link.state === 'error') return link.message ? t('The last write failed: {message}', { message: link.message }) : t('The last write failed.');
   if (writesEachEdit) return undefined;
+  const key = `${MOD_LABEL}S`;
   return formatAutoSaves
-    ? `Writing to the file is off, so edits wait for ${MOD_LABEL}S.`
-    : `An image waits for ${MOD_LABEL}S.`;
+    ? t('Writing to the file is off, so edits wait for {key}.', { key })
+    : t('An image waits for {key}.', { key });
 }
 
 /** The one save the state calls for, if any. Saving elsewhere is the app menu's Save As. */
@@ -91,9 +91,9 @@ function actionsOf({ link, canPickFiles }: FileStateInput, place: Place, writesE
   if (place === 'browser' || place === 'unsaved') return [{ label: t('Save...'), run: 'saveAs', primary: true }];
   const actions: FileAction[] = [];
   if (place === 'copy') actions.push({ label: canPickFiles ? t('Save...') : t('Download'), run: 'save', primary: true });
-  else if (link.state === 'blocked') actions.push({ label: t('Allow editing'), run: 'save', primary: true });
-  else if (link.state === 'conflict') actions.push({ label: t('Replace the file'), run: 'save', primary: true });
-  else if (link.state === 'error') actions.push({ label: t('Try again'), run: 'save', primary: true });
+  else if (link.state === 'blocked') actions.push({ label: t('Allow Editing'), run: 'save', primary: true });
+  else if (link.state === 'conflict') actions.push({ label: t('Replace the File'), run: 'save', primary: true });
+  else if (link.state === 'error') actions.push({ label: t('Try Again'), run: 'save', primary: true });
   else if (link.state === 'dirty' && !writesEachEdit) actions.push({ label: t('Save'), run: 'save', primary: true });
   return actions;
 }

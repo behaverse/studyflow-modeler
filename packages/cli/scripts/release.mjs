@@ -63,12 +63,12 @@ const PLATFORMS = [
 ];
 const platforms = local ? PLATFORMS.filter((p) => p.slug === `${process.platform}-${process.arch}`) : PLATFORMS;
 
-// `studyflow run --runtime local` runs the skills: every skill's `runtimes.local`, each read from its SKILL.md, and
+// `studyflow run --runtime local` runs the plugins: every plugin's `runtimes.local`, each read from its SKILL.md, and
 // the runner SDK they import (the local runtime itself is in the binary). Browser modules, examples, and tests stay out.
-const skillsDir = resolve(repoDir, 'skills');
+const pluginsDir = resolve(repoDir, 'plugins');
 const sdkDir = resolve(repoDir, 'packages', 'runtime-local', 'python');
 const SKIPPED = new Set(['browser', 'examples', 'tests', 'node_modules', '__pycache__']);
-const shipped = (src) => !relative(skillsDir, src).split(sep).some((part) => SKIPPED.has(part) || part.startsWith('.'));
+const shipped = (src) => !relative(pluginsDir, src).split(sep).some((part) => SKIPPED.has(part) || part.startsWith('.'));
 
 const urlFor = (asset) => (local ? `file://${resolve(outDir, asset)}` : `https://github.com/${repo}/releases/download/${tag}/${asset}`);
 const blockFor = (assets, slug, indent) => {
@@ -86,7 +86,7 @@ ${local
     ? `  version "${version}" # a file:// url gives the scanner nothing to read the version from`
     : `  # No \`version\`: Homebrew scans ${version} out of the release url, and audit calls a second copy redundant.`}
   license "MIT"
-  # \`studyflow run --runtime local\` drives the skills in libexec with uv.
+  # \`studyflow run --runtime local\` drives the plugins in libexec with uv.
   depends_on "uv"
 
   on_macos do
@@ -109,8 +109,8 @@ ${blockFor(assets, 'linux-x64', '      ')}
 
   def install
     bin.install "studyflow"
-    # The skills, found from bin/studyflow as ../libexec/skills, and the runner SDK they import, as ../libexec/sdk.
-    libexec.install "skills"
+    # The plugins, found from bin/studyflow as ../libexec/plugins, and the runner SDK they import, as ../libexec/sdk.
+    libexec.install "plugins"
     libexec.install "sdk"
     # The desktop app, served by \`studyflow ui\` from ../libexec/ui.
     libexec.install "ui"
@@ -168,13 +168,13 @@ try {
       `--outfile=${resolve(stage, 'studyflow')}`,
     ], cliDir);
     if (macho && process.platform === 'darwin') sh('codesign', ['--force', '--sign', '-', resolve(stage, 'studyflow')]);
-    cpSync(skillsDir, resolve(stage, 'skills'), { recursive: true, filter: (src) => src === skillsDir || shipped(src) });
+    cpSync(pluginsDir, resolve(stage, 'plugins'), { recursive: true, filter: (src) => src === pluginsDir || shipped(src) });
     cpSync(sdkDir, resolve(stage, 'sdk'), { recursive: true, filter: (src) => !/(^|\/)(test_[^/]*\.py|__pycache__)$/.test(src) });
     cpSync(resolve(repoDir, 'dist'), resolve(stage, 'ui'), { recursive: true });
     copyFileSync(resolve(repoDir, 'LICENSE'), resolve(stage, 'LICENSE'));
 
     const asset = `studyflow-${version}-${slug}.tar.gz`;
-    sh('tar', ['-czf', resolve(outDir, asset), '-C', stage, 'studyflow', 'skills', 'sdk', 'ui', 'LICENSE']);
+    sh('tar', ['-czf', resolve(outDir, asset), '-C', stage, 'studyflow', 'plugins', 'sdk', 'ui', 'LICENSE']);
     rmSync(stage, { recursive: true, force: true });
     const sha256 = createHash('sha256').update(readFileSync(resolve(outDir, asset))).digest('hex');
     writeFileSync(resolve(outDir, `${asset}.sha256`), `${sha256}  ${asset}\n`);

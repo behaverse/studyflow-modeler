@@ -21,13 +21,10 @@ export const inspector = {
                  after:bg-ink-strong/0 hover:after:bg-ink-strong/20 focus-visible:after:bg-ink-strong/40
                  after:transition-colors`,
 
-  headerTitle: 'flex items-center gap-1.5 text-sm font-semibold px-3 pt-2.5 text-ink-strong tracking-tight',
-  /** The selection's accent: the same as its outline on the canvas and the composer's chip. */
-  selectedDot: 'size-2 shrink-0 rounded-full bg-accent',
+  headerTitle: 'flex items-center text-sm font-semibold px-3 pt-2.5 text-ink-strong tracking-tight',
   headerName: 'min-w-0 truncate',
-  headerSubtitle: `text-[0.6875rem] text-left font-mono px-3 pb-1.5 text-ink-muted`,
-  /** The type under the name rather than under the dot: the panel's 12, the dot's 8 and the gap's 6. */
-  headerSubtitleUnderName: 'pl-[1.625rem]',
+  /** The type under the name: one line of 16, kept while an element without a name has nothing to say there. */
+  headerSubtitle: `box-content h-4 px-3 pb-1.5 text-[0.6875rem]/4 text-left text-ink-muted truncate`,
   /** A review's note, in the colour of what it marks as changed on the canvas. */
   headerReview: 'px-3 pb-1.5 -mt-0.5 text-xs text-warning-800',
 
@@ -67,12 +64,12 @@ export const field = {
   labelActions: 'flex items-center gap-1',
   labelAddBtn: 'w-5 h-5 flex items-center justify-center rounded text-ink-faint hover:text-ink-strong hover:bg-hovered cursor-pointer',
   /** The link to what a field refers to (`GoTo`): before its label, or at the start of its row. */
-  goTo: 'shrink-0 inline-flex items-center justify-center size-4 rounded text-xs text-accent enabled:hover:text-accent-hover cursor-pointer disabled:text-ink-faint disabled:cursor-default',
+  goTo: 'shrink-0 inline-flex items-center justify-center size-4 rounded text-xs text-ink-secondary enabled:hover:text-ink-strong cursor-pointer disabled:text-ink-faint disabled:cursor-default',
   /** A label's text, which shows the attribute's name and description while the pointer rests on it. */
   helpAnchor: 'min-w-0 break-words',
   helpTooltip: `fixed w-48 ${tip.help} z-[260]`,
   helpTooltipWide: `fixed w-64 ${tip.help} z-[260]`,
-  helpTooltipName: 'font-mono text-xs font-bold text-cream-50',
+  helpTooltipName: 'font-mono text-xs font-bold text-paper',
 
   unit: `ml-1 text-ink-faint`,
   /** What a value says under itself: the value a placeholder stands for, what sets it. */
@@ -98,7 +95,7 @@ export const field = {
   expressionOver: `relative z-10 min-h-6 px-1.5 py-px rounded border border-transparent bg-sunken font-mono text-xs/5
                    text-ink-strong whitespace-pre-wrap break-words pointer-events-none`,
   /** A name a binding or a formula reads, drawn as the reference it is: a pill, one click from what it names. */
-  reference: `inline-flex items-center gap-0.5 h-4.5 px-1.5 rounded-full bg-accent/12 enabled:hover:bg-accent/20 text-accent
+  reference: `inline-flex items-center gap-0.5 h-4.5 px-1.5 rounded-full bg-pressed enabled:hover:bg-track text-ink-strong
               font-mono text-xs/4 not-italic whitespace-nowrap align-baseline cursor-pointer pointer-events-auto disabled:cursor-default`,
   referenceIcon: 'text-[0.6875rem]',
 
@@ -117,7 +114,7 @@ export const field = {
 
   /** A checkbox in a label's place, at its end beside its own label; 24 tall with its 4 above and below. */
   checkbox: 'group block justify-self-end my-1 size-4 rounded border border-line-checkbox bg-field data-[checked]:bg-accent data-[checked]:border-accent data-[disabled]:opacity-60',
-  checkboxIcon: 'stroke-cream-50 opacity-0 group-data-[checked]:opacity-100',
+  checkboxIcon: 'stroke-on-accent opacity-0 group-data-[checked]:opacity-100',
   /** A checkbox's label in a value's place, its text where a value's text starts (inside the same 1px border). */
   checkLabel: 'flex items-center min-h-6 px-1.5 border border-transparent text-[0.8125rem]/5 text-ink cursor-pointer',
   /** The literals of an enum list, a checkbox each, in the value's place. */

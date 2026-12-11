@@ -1,11 +1,11 @@
-import { SCHEMA_LOAD_FAILURES, SKILLS } from '@core/notation/loader';
+import { SCHEMA_LOAD_FAILURES, PLUGINS } from '@core/notation/loader';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { checkImplementations } from '@core/checks/implementations';
 import { checkMaterials } from '@core/checks/materials';
 import { checkRecorded } from '@core/checks/recorded';
-import type { InstalledSkill } from '@cli/skills';
+import type { InstalledPlugin } from '@cli/plugins';
 import { materialReader } from '@cli/materials';
 import { planChecks, recordChecks } from '@core/checks';
 import { checkSoundness } from '@core/checks/soundness';
@@ -21,9 +21,9 @@ export type ValidateReport = {
   note?: string;
 };
 
-/** Checks the study in `input`, read with `metamodel`; `installed` are the skills installed beside the CLI, whose
+/** Checks the study in `input`, read with `metamodel`; `installed` are the plugins installed beside the CLI, whose
  * schemes a step's implementation may name. */
-export async function validate(input: string, metamodel: Metamodel, installed: InstalledSkill[]): Promise<ValidateReport> {
+export async function validate(input: string, metamodel: Metamodel, installed: InstalledPlugin[]): Promise<ValidateReport> {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -48,7 +48,7 @@ export async function validate(input: string, metamodel: Metamodel, installed: I
     const journal = path.join(path.dirname(input), 'events.jsonl');
     const events = existsSync(journal) ? readFileSync(journal, 'utf8').split('\n').filter((line) => line.trim()).map((line) => JSON.parse(line)) : [];
     const recorded = events.length > 0 ? checkRecorded(model, events) : [];
-    for (const { severity, message } of [...planChecks(model), ...checkImplementations(model, new Set([...SKILLS, ...installed.map((skill) => skill.manifest)].flatMap((skill) => skill.schemes ?? []))), ...record.issues, ...recorded]) {
+    for (const { severity, message } of [...planChecks(model), ...checkImplementations(model, new Set([...PLUGINS, ...installed.map((plugin) => plugin.manifest)].flatMap((plugin) => plugin.schemes ?? []))), ...record.issues, ...recorded]) {
       (severity === 'error' ? errors : warnings).push(message);
     }
     // Every way the study can go, explored, once the plan checks pass.

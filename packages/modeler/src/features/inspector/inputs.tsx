@@ -262,7 +262,7 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
         <HelpTooltip name={name} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
         <button
           type="button"
-          aria-label={t('Add checklist item')}
+          aria-label={t('Add Checklist Item')}
           onClick={() => addItem()}
           className={s.labelAddBtn}
         >
@@ -289,7 +289,7 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                 ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[index] = el; }}
                 aria-label={t('Checklist item {number}', { number: index + 1 })}
                 value={line.text}
-                placeholder={line.kind === 'task' ? t('Item...') : ''}
+                placeholder={line.kind === 'task' ? t('Item') : ''}
                 onChange={(e: ChangeEvent<HTMLTextAreaElement>) => patch(index, { ...line, text: e.target.value })}
                 onBlur={flush}
                 onKeyDown={onKeyDown(index)}
@@ -419,7 +419,7 @@ function EditableEnumCombobox({ name, ariaLabel, value, literalValues, onCommit 
             commitIfChanged(resolveTyped(literalValues, event.target.value));
           }}
         />
-        <ComboboxButton className={s.comboChevronBtn} aria-label={t('Show suggestions')}>
+        <ComboboxButton className={s.comboChevronBtn} aria-label={t('Show Suggestions')}>
           <i className={s.comboChevronIcon} aria-hidden="true"></i>
         </ComboboxButton>
         <ComboboxOptions

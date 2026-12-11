@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { APP_MENU, COMMANDS, commandById, commandForKey, type CommandContext } from '@modeler/app/commands/table';
+import { APP_MENU, COMMANDS, commandById, commandForKey, shownCommand, type CommandContext } from '@modeler/app/commands/table';
 import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
 
 /** The state a key is pressed in; nothing a key resolution reaches is called. */
@@ -28,6 +28,15 @@ for (const [title, state, event, id] of KEYS) {
     expect(commandForKey([...COMMANDS, ...SIMULATION_COMMANDS], contextOf(state), event)?.id).toBe(id);
   });
 }
+
+test('a command\'s keys are what a menu writes for it, a cap each and no joiner between them', () => {
+  for (const command of [...COMMANDS, ...SIMULATION_COMMANDS].filter(({ keys }) => keys?.length)) {
+    const { hint, keys } = shownCommand(command, contextOf({}));
+    expect(keys, command.id).toHaveLength(1 + Number(Boolean(command.keys![0].mod)) + Number(Boolean(command.keys![0].shift)));
+    // `Ctrl+⇧S` off a Mac: the cap says `Ctrl`, and the row's gap stands for the plus.
+    expect(keys!.join(''), command.id).toBe(hint!.replace('+', ''));
+  }
+});
 
 test('the app menu names commands the table holds', () => {
   for (const id of APP_MENU.flat()) expect(() => commandById(id)).not.toThrow();

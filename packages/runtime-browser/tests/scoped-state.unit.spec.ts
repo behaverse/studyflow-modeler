@@ -61,7 +61,7 @@ definitions:
   expressionLanguage: https://github.com/google/cel-spec
   xmlns:bpmn: http://www.omg.org/spec/BPMN/20100524/MODEL
   xmlns:xsi: http://www.w3.org/2001/XMLSchema-instance
-  xmlns:studyflow: http://behaverse.org/schemas/studyflow/v1
+  xmlns:studyflow: https://w3id.org/studyflow/core
 `;
 
 /** Study declares `arm`; the battery sub-process declares `failed_trials`. */

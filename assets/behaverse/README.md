@@ -1,6 +1,6 @@
 # Behaverse task configs
 
-Reference copies from the Unity project, beside the `behaverse` skill that runs its tasks:
+Reference copies from the Unity project, beside the `behaverse` plugin that runs its tasks:
 
 - [`config-format.md`](config-format.md): the shape of a task config, the JSON that drives a cognitive task's run (trials, parameter sampling, adaptive logic, block exits).
 - [`game-config.schema.json`](game-config.schema.json): that shape as a JSON Schema, with its discriminator-typed children (`ValueSpace`, `Distribution`, `Sequence`, `AdaptiveAlgorithm`, `ExitRule`). One schema covers one self-contained config file per task.

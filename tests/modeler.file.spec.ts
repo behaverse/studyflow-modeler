@@ -42,7 +42,7 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
   expect(tiffSize(tifBytes).width).toBe(197);
   expect(tiffResolution(tifBytes)).toEqual({ x: 100, y: 100 });
   expect(extractStudyflowFromTiff(tifBytes)).toContain('schemas:');
-  // A skill's export is one more format in Save As; the figures a manuscript takes are in its own view.
+  // A plugin's export is one more format in Save As; the figures a manuscript takes are in its own view.
   const linkml = await exportDiagram(page, 'linkml');
   expect(linkml.suggestedFilename()).toBe('diagram.linkml.yaml');
   expect(await readDownloadText(linkml)).toContain('behaverse.org/schemas/studyflow');
@@ -58,11 +58,11 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
     await expect(page.locator(`[data-element-id="${id}"]`), id).toBeVisible();
   }
 
-  // A skill's opener takes a file of its own: a jsPsych timeline is converted on the way in.
+  // A plugin's opener takes a file of its own: a jsPsych timeline is converted on the way in.
   await open.setInputFiles({
     name: 'flanker.timeline.json',
     mimeType: 'application/json',
-    buffer: readFileSync(path.join(process.cwd(), 'skills/jspsych/tests/fixtures/flanker.timeline.json')),
+    buffer: readFileSync(path.join(process.cwd(), 'plugins/jspsych/tests/fixtures/flanker.timeline.json')),
   });
   await expect(title).toHaveValue('flanker.timeline');
   await expect(page.locator('[data-element-id="Flanker_test"]')).toBeVisible();
@@ -93,7 +93,7 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
     mimeType: 'application/xml',
     buffer: Buffer.from(`<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
-    xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="Retired" targetNamespace="http://bpmn.io/schema/bpmn">
+    xmlns:studyflow="https://w3id.org/studyflow/core" id="Retired" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Study">
     <bpmn:startEvent id="Start">
       <bpmn:extensionElements><studyflow:retired /></bpmn:extensionElements>

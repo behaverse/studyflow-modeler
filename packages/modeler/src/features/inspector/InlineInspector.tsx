@@ -1,7 +1,7 @@
 /**
  * The inline inspector: what a person sets on most steps, where the step is. While the inspector is closed it sits
- * under the context pad's actions (and in a skill's view of a selected step): the step's id and the fields its type's
- * schema marks `showInline` (skills/SCHEMAS.md), edited with the inspector's own inputs; All properties opens the
+ * under the context pad's actions (and in a plugin's view of a selected step): the step's id and the fields its type's
+ * schema marks `showInline` (plugins/SCHEMAS.md), edited with the inspector's own inputs; All Properties opens the
  * inspector.
  */
 
@@ -35,7 +35,7 @@ export function InlineInspector({ id }: { id: string }) {
         ))}
       </div>
       <button type="button" className={s.more} onClick={() => showInspector(true)}>
-        {t('All properties')}<i className={ICONS.chevronRight} aria-hidden="true" />
+        {t('All Properties')}<i className={ICONS.chevronRight} aria-hidden="true" />
       </button>
     </InspectorContext.Provider>
   );

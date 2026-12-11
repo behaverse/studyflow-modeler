@@ -1,5 +1,5 @@
 /**
- * Everything the modeler can add, as one list: BPMN's own elements (`groups.ts`), the types the enabled skills declare,
+ * Everything the modeler can add, as one list: BPMN's own elements (`groups.ts`), the types the enabled plugins declare,
  * and their templates. The tools' kind flyouts, the Add panel, the pinned tools and the Change menu all read it, so an
  * element has one name, one icon and one kind wherever it shows.
  */
@@ -17,19 +17,19 @@ export const TEMPLATES = 'Templates';
 export type AddEntry = {
   /**
    * Stable across sessions, so a pin can name it: `create-<Label>` for BPMN's own (`create-Timer-Start`), `create-<type>`
-   * for a skill's type (`create-reachy:LookAt`), `template-<id>` for a template.
+   * for a plugin's type (`create-reachy:LookAt`), `template-<id>` for a template.
    */
   id: string;
   label: string;
-  /** What it is filed under: one of {@link KINDS}, a skill's type's own category, or {@link TEMPLATES}. */
+  /** What it is filed under: one of {@link KINDS}, a plugin's type's own category, or {@link TEMPLATES}. */
   kind: string;
-  /** The skill that adds it, and whether that skill always loads (`required`, as Core does); none for BPMN's own. */
-  skill?: { prefix: string; name: string; required: boolean };
+  /** The plugin that adds it, and whether that plugin always loads (`required`, as Core does); none for BPMN's own. */
+  plugin?: { prefix: string; name: string; required: boolean };
   /** Iconify class or image URL, drawn by `PaletteIcon`. */
   icon?: string;
   /** A template's description, said on hover. */
   description?: string;
-  /** Lower-cased words a search matches the start of: the label's, the type's, the skill's, the kind's. */
+  /** Lower-cased words a search matches the start of: the label's, the type's, the plugin's, the kind's. */
   keywords: string;
   bpmnType: string;
   extensionType?: string;
@@ -40,7 +40,7 @@ export type AddEntry = {
 };
 
 /**
- * Whether a skill's type is offered: one a person makes (not abstract, a trait, a value, or one BPMN's own entry
+ * Whether a plugin's type is offered: one a person makes (not abstract, a trait, a value, or one BPMN's own entry
  * stands for, such as `studyflow:StartEvent`), with a BPMN type to mint.
  */
 export function isAddable(type: TypeEntry): boolean {
@@ -64,8 +64,8 @@ function iconFor(bpmnType: string): string | undefined {
 }
 
 /**
- * Every entry: BPMN's own, kind by kind, then the types and templates of each skill in `catalog`, the open study's, in
- * the order the skills load.
+ * Every entry: BPMN's own, kind by kind, then the types and templates of each plugin in `catalog`, the open study's, in
+ * the order the plugins load.
  */
 export function addEntries(catalog: TypeCatalog): AddEntry[] {
   const own = PALETTE_GROUPS.flatMap((group) => group.items.map((item): AddEntry => ({
@@ -79,17 +79,17 @@ export function addEntries(catalog: TypeCatalog): AddEntry[] {
     ...(item.attributes ? { attributes: item.attributes } : {}),
   })));
   return [...own, ...catalog.schemas.flatMap((schema) => {
-    const skill = { prefix: schema.prefix, name: schema.name, required: schema.required };
+    const plugin = { prefix: schema.prefix, name: schema.name, required: schema.required };
     const types = schema.types.filter(isAddable).map((type): AddEntry => {
-      // A type no kind takes is filed under its skill's name, after the kinds.
+      // A type no kind takes is filed under its plugin's name, after the kinds.
       const kind = type.paletteGroup ?? schema.name;
       return {
         id: `create-${type.name}`,
         label: type.paletteLabel,
         kind,
-        skill,
+        plugin,
         icon: type.iconClass ?? iconFor(type.bpmnType!) ?? schema.icon,
-        // Its own name, not its BPMN type's: "task" finds a skill's task by name, not every skill type a service task carries.
+        // Its own name, not its BPMN type's: "task" finds a plugin's task by name, not every plugin type a service task carries.
         keywords: words(type.paletteLabel, typeWords(type.name), schema.name, kind),
         bpmnType: type.bpmnType!,
         extensionType: type.name,
@@ -99,7 +99,7 @@ export function addEntries(catalog: TypeCatalog): AddEntry[] {
       id: `template-${template.id}`,
       label: template.name,
       kind: TEMPLATES,
-      skill,
+      plugin,
       icon: template.iconClass ?? types.find((type) => type.extensionType === template.extensionType)?.icon
         ?? schema.icon ?? iconFor(template.bpmnType),
       ...(template.description ? { description: template.description } : {}),

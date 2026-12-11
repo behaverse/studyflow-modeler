@@ -1,23 +1,23 @@
 ---
 title: "Develop"
-description: "How a tool joins Studyflow: a skill, its types, and its runners."
+description: "How a tool joins Studyflow: a plugin, its types, and its runners."
 ---
 
 The [repository](https://github.com/behaverse/studyflow-modeler) says how to build, test and contribute.
 
-## Skills {#skills}
+## Plugins {#plugins}
 
-A tool joins through a *skill*: one folder that gives authors a domain's elements, and runs them. Any part may be missing.
+A tool joins through a *plugin*: one folder that gives authors a domain's elements, and runs them. Any part may be missing.
 
 | Part | File | Gives |
 |:--|:--|:--|
 | manifest | `SKILL.md` | its name, what it is for, and which parts it has |
 | vocabulary | `*.moddle.yaml` | element types, their attributes, palette templates |
 | runners | `local.py`, `browser/` | what executes its elements in each runtime |
-| modeler module | `modeler.ts` | exports, imports, inspector sections, settings pages, examples the New dialog leads with, and the app's features it needs |
+| modeler module | `modeler.ts` | exports, imports, inspector sections, settings pages, examples the New Study dialog leads with, and the app's features it needs |
 | examples, tests | `examples/`, `tests/` | studies that use it, and its checks |
 
-![The sets that ship with Studyflow: the required ones always load, the rest you switch on.](assets/img/diagrams/schema-map.studyflow.svg){#fig-schema-map fig-alt="A Studyflow diagram. When the modeler opens, it loads the required sets, studyflow and prov; then the skill sets switched on in Settings, Skills, one per skill: cognitive, behaverse, eeg, agentic, reachy and reporting; then compiles the catalog, which gives the palette, the inspector tabs and the XML namespaces."}
+![The sets that ship with Studyflow: the required ones always load, the rest you switch on.](assets/img/diagrams/schema-map.studyflow.svg){#fig-schema-map fig-alt="A Studyflow diagram. When the modeler opens, it loads the required sets, studyflow and prov; then the plugin sets switched on in Settings, Advanced, one per plugin: cognitive, behaverse, eeg, agentic, reachy and reporting; then compiles the catalog, which gives the palette, the inspector tabs and the XML namespaces."}
 
 ### Declare a type
 
@@ -43,7 +43,7 @@ types:
           showInline: true
 ```
 
-[`skills/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/skills/SCHEMAS.md) is the reference for the format. Often no type is needed: a tool's step can be a plain service task with an `implementation`.
+[`plugins/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/SCHEMAS.md) is the reference for the format. Often no type is needed: a tool's step can be a plain service task with an `implementation`.
 
 ## Runners {#runners}
 
@@ -70,6 +70,6 @@ Try it on one run, without installing anything:
 studyflow run study.studyflow.yaml --runner echo="uv run --script ./local.py" --debug
 ```
 
-![A local run from a runner's side. The picture carries its diagram, so it opens in the modeler.](assets/img/diagrams/runner-contract.studyflow.svg){#fig-runner-contract fig-alt="A Studyflow collaboration diagram in three pools. The top pool, the local runtime, starts a run and asks every runner for its claims; if a runner does not answer, the run stops before any step. Otherwise it hands over the next claimed element, adopts what it hands back and commits the run directory, repeats while elements remain, removes .cache/ and finishes. The middle pool, the partial runner in its skill, answers initialize with the ids it takes, and on execute reads the plan and the run's values, runs the element with its tool, and hands back its result, record and files. Dashed message flows join the two pools. The bottom pool is the tool, reached only through its own protocol."}
+![A local run from a runner's side. The picture carries its diagram, so it opens in the modeler.](assets/img/diagrams/runner-contract.studyflow.svg){#fig-runner-contract fig-alt="A Studyflow collaboration diagram in three pools. The top pool, the local runtime, starts a run and asks every runner for its claims; if a runner does not answer, the run stops before any step. Otherwise it hands over the next claimed element, adopts what it hands back and commits the run directory, repeats while elements remain, removes .cache/ and finishes. The middle pool, the partial runner in its plugin, answers initialize with the ids it takes, and on execute reads the plan and the run's values, runs the element with its tool, and hands back its result, record and files. Dashed message flows join the two pools. The bottom pool is the tool, reached only through its own protocol."}
 
-[`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) is the contract. The [`python`](https://github.com/behaverse/studyflow-modeler/tree/main/skills/python) and [`shell`](https://github.com/behaverse/studyflow-modeler/tree/main/skills/shell) skills are short working runners.
+[`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) is the contract. The [`python`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/python) and [`shell`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/shell) plugins are short working runners.

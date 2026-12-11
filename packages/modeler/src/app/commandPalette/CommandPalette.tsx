@@ -145,7 +145,8 @@ export function CommandPalette({ ref }: Props) {
     const st = cp.row;
     const flatIndex = filtered.indexOf(c);
     const active = flatIndex === activeIndex;
-    const hint = c.shortcut?.toUpperCase() ?? c.hint;
+    // The bare key the open palette takes, else the keys that run it from anywhere.
+    const keys = c.shortcut ? [c.shortcut.toUpperCase()] : c.keys;
     return (
       <button
         key={c.id}
@@ -158,7 +159,9 @@ export function CommandPalette({ ref }: Props) {
       >
         <i className={`${c.icon} ${st.icon}`}></i>
         <span className={st.label}>{c.label}</span>
-        {hint && <span className={`${cp.itemHint} ${st.hint}`}>{hint}</span>}
+        {keys
+          ? <span className={cp.keys}>{keys.map((key) => <kbd key={key} className={cp.key}>{key}</kbd>)}</span>
+          : c.hint && <span className={cp.itemHint}>{c.hint}</span>}
       </button>
     );
   };
@@ -179,7 +182,7 @@ export function CommandPalette({ ref }: Props) {
                 setActiveIndex(0);
               }}
               onKeyDown={handleKeyDown}
-              placeholder={t('Search commands and elements...')}
+              placeholder={t('Search commands and elements')}
               className={cp.searchInput}
               aria-label={t('Search commands')}
               data-testid="command-palette-search"

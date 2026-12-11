@@ -1,7 +1,7 @@
 id: white2011_flanker
 schemas:
-  cognitive: http://behaverse.org/schemas/studyflow/cognitive
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
 
 White2011:
   type: Process

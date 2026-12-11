@@ -1,10 +1,6 @@
 /* All palette values come from docs/_brand.yml via assets/css/theme.scss (light) and
    assets/css/theme-dark.scss (dark). Edit colors there; both bridge them into --doc-*.
-   IBM Plex Sans is loaded once, by _brand.yml's typography block. */
-
-body {
-  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-}
+   The typeface is the system's, the theme's own default: nothing here names one. */
 
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
@@ -18,10 +14,12 @@ h2, .h2 { font-size: 1.5rem; margin-top: 2.25rem; margin-bottom: 0.75rem; }
 h3, .h3 { font-size: 1.2rem; margin-top: 1.75rem; margin-bottom: 0.5rem; }
 h4, .h4 { font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
 
+/* A link is ink, so its underline is what says it is one. */
 main a,
 .content a,
 article a {
   color: var(--doc-link);
+  text-decoration-line: underline;
   text-decoration-color: var(--doc-link-underline);
   text-underline-offset: 2px;
 }

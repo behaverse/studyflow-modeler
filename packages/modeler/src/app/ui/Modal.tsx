@@ -14,6 +14,8 @@ type Props = {
   /** Tabs the dialog switches between, in the title row in place of the title. */
   tabs?: ReactNode;
   size?: keyof typeof SIZES;
+  /** What it holds grows with the room (a view, an editor of code), so it can fill the window. */
+  maximizable?: boolean;
   help?: ReactNode;
   actions?: ReactNode;
   /** The dialog's buttons, in its ruled footer; the default one last. */
@@ -24,14 +26,13 @@ type Props = {
 
 /**
  * The one dialog frame: a title row of the title (or the dialog's tabs), help, the feature's own actions, then the
- * shared window controls; what it holds; and, when it has buttons, a ruled footer. Every size but `sm` can fill the
+ * shared window controls; what it holds; and, when it has buttons, a ruled footer. A `maximizable` one can fill the
  * window; Esc and the backdrop close.
  * `transition` must stay on the panel: `dialog.panel` carries the `closed:` classes it activates.
  */
-export function Modal({ isOpen, onClose, title, tabs, size = 'lg', help, actions, footer, testId, children }: Props) {
+export function Modal({ isOpen, onClose, title, tabs, size = 'lg', maximizable = false, help, actions, footer, testId, children }: Props) {
   const [maximized, setMaximized] = useState(false);
-  const canMaximize = size !== 'sm';
-  const panelSize = canMaximize && maximized ? SIZES.full : SIZES[size];
+  const panelSize = maximizable && maximized ? SIZES.full : SIZES[size];
   return (
     <Dialog open={isOpen} onClose={onClose} className={d.root}>
       <div className={d.backdrop}>
@@ -43,7 +44,7 @@ export function Modal({ isOpen, onClose, title, tabs, size = 'lg', help, actions
               {help}
               <span className="flex-1" aria-hidden="true" />
               {actions}
-              {canMaximize && (
+              {maximizable && (
                 <button
                   type="button"
                   onClick={() => setMaximized((v) => !v)}

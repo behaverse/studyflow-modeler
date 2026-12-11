@@ -11,7 +11,7 @@ import { freshMetamodel, xmlOf, yamlOf } from '@tests/schemas';
 
 /** Another tool's choreography: the spec `bpmn:Choreography` shape, a root that carries more than its flow. */
 const CHOREOGRAPHY_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="chor_wire" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="chor_wire" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:choreography id="Process_1" name="Dyadic decision study" studyflow:signature="abc123">
     <bpmn2:documentation>A two-participant choreography.</bpmn2:documentation>
     <bpmn2:extensionElements><studyflow:study><studyflow:tags>Reference</studyflow:tags></studyflow:study></bpmn2:extensionElements>
@@ -99,8 +99,8 @@ test('a choreography task in a process keeps its type and its bands in the file,
   // actor on its bands and a data edge in, is a task in the XML, so the XML stays valid BPMN; the file keeps the type.
   const study = `id: exchange
 schemas:
-  cognitive: http://behaverse.org/schemas/studyflow/cognitive
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
 
 C:
   type: Collaboration

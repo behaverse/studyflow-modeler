@@ -7,9 +7,12 @@ export const RUN_COMMANDS: Command[] = [
   {
     id: 'run',
     group: 'Run',
-    label: t('Run'),
-    icon: ICONS.run,
-    // The composer's own press: it asks first when the plan has problems, and claims the runner's tab in this gesture.
+    label: t('Run in the Browser'),
+    // It opens elsewhere, in a tab of its own.
+    icon: ICONS.openOut,
+    keywords: 'runner participant tab start',
+    // The composer's own press: it says why while the runner would turn the study away, asks first when the plan has
+    // problems or the study expects values, and claims the runner's tab in this gesture.
     run: (context) => pressRun(context.modeler),
   },
 ];

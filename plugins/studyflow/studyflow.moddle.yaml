@@ -1,0 +1,857 @@
+# yaml-language-server: $schema=https://unpkg.com/moddle/resources/schema/moddle.json
+
+# The authoring conventions, and what every key means: plugins/SCHEMAS.md.
+
+name: Core
+prefix: studyflow
+description: >-
+  The building blocks every study uses: the study, its events, flows,
+  activities, data elements, and what an engine needs to run them.
+uri: https://w3id.org/studyflow/core
+icon: iconify tabler--hexagon-letter-s
+order: 1
+required: true
+xml:
+  tagAlias: lowerCase
+version: '26.9.1'
+
+# Inspector tabs, in the order they appear; an attribute joins one by naming it in `meta.categories`.
+# A `synthetic` tab is drawn by its own section rather than from attributes.
+categories:
+  - name: General
+    order: 10
+    description: Identity, and the fields particular to this element's type.
+  - name: Documentation
+    order: 20
+    description: Notes, checklist, tags, and registration records.
+  - name: Schedule
+    order: 30
+    description: Where the element sits on the schedule.
+  - name: Data
+    order: 40
+    description: 'How a value is laid out: format, schema, and location.'
+  - name: Execution
+    order: 50
+    synthetic: true
+    description: 'What runs and how: software, arguments, data in and out, state.'
+
+enumerations:
+  - name: DatasetFormatEnum
+    # A plugin adds the standards its domain keeps data in.
+    description: Data standard the dataset is organized by.
+    literalValues: []
+  - name: TableFormatEnum
+    description: On-disk format of a table.
+    literalValues:
+      - name: CSV
+        value: csv
+      - name: TSV
+        value: tsv
+      - name: Parquet
+        value: parquet
+      - name: Arrow
+        value: arrow
+      - name: JSON Lines
+        value: jsonl
+      - name: Excel (xlsx)
+        value: xlsx
+  - name: SchemaFormatEnum
+    description: Language the schema is written in.
+    literalValues:
+      - name: CSVW (CSV on the Web)
+        value: csvw
+      - name: LinkML
+        value: linkml
+      - name: JSON Schema
+        value: jsonschema
+      - name: Frictionless Table Schema
+        value: frictionless
+  - name: CompletionCodeTypeEnum
+    description: How the completion code is produced when the study ends.
+    literalValues:
+      - name: None
+        value: none
+        description: No completion code is issued.
+      - name: Static
+        value: static
+        description: One fixed code, typed in by the researcher.
+      - name: Dynamic
+        value: dynamic
+        description: A code the platform supplies at run time (Prolific, MTurk).
+  # The two runtimes (packages/runtime-local, packages/runtime-browser); another runtime adds itself by `extends`.
+  - name: RuntimeEnum
+    description: Environment the study runs in.
+    literalValues:
+      - name: Local
+        value: local
+        description: On the researcher's machine.
+      - name: Browser
+        value: browser
+        description: In the participant's browser, one session at a time.
+  - name: ItemTypeEnum
+    description: Common value types offered for a state item; any other type name is accepted.
+    literalValues:
+      - name: string
+        value: string
+      - name: integer
+        value: integer
+      - name: number
+        value: number
+      - name: boolean
+        value: boolean
+
+  - name: MemoryEnum
+    description: What a pool a runner plays remembers between the messages it is sent.
+    literalValues:
+      - name: None
+        value: none
+        description: Each message on its own.
+      - name: Conversation
+        value: conversation
+        description: The earlier messages from the same instance of the asking pool, and the answers to them.
+      - name: Window
+        value: window
+        # The conversation is the one `conversation` keeps; the instructions are the prompts a step sends once.
+        description: The conversation cut to the instructions and the last `memoryWindow` exchanges.
+  # Coarse on purpose: a plugin adds the kinds it knows with `extends: studyflow:ActorTypeEnum` (agentic adds `llm`).
+  - name: ActorTypeEnum
+    description: What kind of actor a pool is.
+    literalValues:
+      - name: Human
+        value: human
+      - name: Software
+        value: software
+        description: A program that takes part, such as an RL policy or a rule-based bot.
+      - name: Hardware
+        value: hardware
+        description: A device that takes part, such as an amplifier sending triggers.
+  # Offered on a message flow's Message field, as the structure its message is an item of. Empty here: a plugin adds
+  # the messages it exchanges with `extends: studyflow:MessageStructureEnum`; any other `structureRef` is accepted too.
+  - name: MessageStructureEnum
+    description: What a message flow carries, as the structure its message is an item of.
+    literalValues: []
+
+types:
+  - name: MarkdownString
+    description: Text with markdown formatting.
+    superClass:
+      - String
+    meta:
+      # Attributes of this type get the markdown editor unless they name their own.
+      widget: markdown
+  - name: YAMLString
+    description: Text holding a YAML document.
+    superClass:
+      - String
+    meta:
+      widget: code
+
+  - name: BaseElement
+    description: What every element of a studyflow carries.
+    extends:
+      - bpmn:BaseElement
+    isAbstract: true
+    properties:
+      - name: bpmn:documentation
+        description: Notes about this element, in markdown.
+        redefines: bpmn:BaseElement#documentation
+        isMany: true
+        type: bpmn:Documentation
+        meta:
+          widget: markdown
+          categories:
+            - Documentation
+  - name: Checklist
+    # Markdown task items (`- [ ]` / `- [x]`), an attribute of the element: BPMN's schema takes another namespace's
+    # attribute on any element, and no mark on a documentation entry.
+    description: Lets an element carry a checklist reviewers tick off.
+    extends:
+      - bpmn:BaseElement
+    isAbstract: true
+    properties:
+      - name: checklist
+        description: Items to check off when completing the element, as markdown task items.
+        isAttr: true
+        type: String
+        meta:
+          widget: checklist
+          categories:
+            - Documentation
+  - name: Icon
+    description: Lets an element on the canvas carry an icon of its own.
+    extends:
+      - bpmn:FlowElement
+      - bpmn:Participant
+    isAbstract: true
+    properties:
+      - name: icon
+        # An Iconify class or a `data:` image, on the element itself, a typed one included (its extension entry is
+        # no BPMN element, so no trait reaches it). Templates and files set it, and `hidden` keeps it out of the inspector.
+        description: The element's own icon, drawn in place of its type's.
+        isAttr: true
+        type: String
+        meta:
+          hidden: true
+  - name: Font
+    description: Lets a shape's or a flow's caption carry a look of its own.
+    # On their DI supertypes, not `bpmndi:BPMNShape` itself: moddle aliases a tag by the package of the type's last
+    # trait, and this lower-casing package would write `<bpmndi:bPMNShape>`. A supertype's traits come first.
+    extends:
+      - di:LabeledShape
+      - di:LabeledEdge
+    isAbstract: true
+    properties:
+      - name: font
+        # `bold italic right #ac5a54`: space-separated tokens, spelled by `packages/canvas/src/model/font.ts`. The
+        # canvas's text tools set it, so it is never an inspector field.
+        description: The caption's weight, slant, alignment, and colour.
+        isAttr: true
+        type: String
+        meta:
+          hidden: true
+
+  - name: Study
+    description: The study a diagram describes, and how it is run.
+    superClass:
+      - bpmn:Process
+    properties:
+      - name: seed
+        # Pinned in the plan, read by both runners, echoed on the archived copy. Partial runners get it in the plan
+        # (the python runner seeds each step with it). A browser link's seed replaces it.
+        description: Root seed for the study's random gateways; unset, a local run is unseeded.
+        isAttr: true
+        type: Integer
+        meta:
+          nullable: true
+          categories:
+            - Execution
+      - name: runtime
+        description: Environment the study runs in.
+        isAttr: true
+        type: RuntimeEnum
+        default: local
+        meta:
+          categories:
+            - Execution
+      - name: dependencies
+        # One entry per package, in the ecosystem's own spelling (`pandas>=2.0`, PEP 508 for Python). The
+        # local runtime installs them into every partial runner's environment (`uv run --with`).
+        description: Software the study needs, one package per entry (`pandas>=2.0`).
+        isAttr: false
+        isMany: true
+        type: String
+        meta:
+          categories:
+            - Execution
+      - name: authors
+        description: Who designed the study, one per entry.
+        isAttr: false
+        isMany: true
+        type: String
+      - name: tags
+        # On the study's entry, whose children BPMN's schema takes in `extensionElements`, as it takes no child of a
+        # process but its own.
+        description: Short labels for the kind of study (`pilot`, `fMRI`, `longitudinal`).
+        isAttr: false
+        isMany: true
+        type: String
+        meta:
+          categories:
+            - Documentation
+      - name: version
+        description: Version label of the study (`1.2`, a git tag).
+        isAttr: true
+        type: String
+        meta:
+          nullable: true
+      - name: registration
+        description: Pre-registration or trial-registry id (OSF, NCT number).
+        isAttr: true
+        type: String
+        meta:
+          nullable: true
+          categories:
+            - Documentation
+      - name: ethicsApproval
+        description: Ethics or IRB approval reference.
+        isAttr: true
+        type: String
+        meta:
+          nullable: true
+          categories:
+            - Documentation
+      - name: state
+        # A JSON string (not YAML) so a runner without a YAML library can read it; the
+        # `.studyflow` file lifts it to the top-level `state:` mapping. `hidden` keeps it
+        # out of the inspector: it is written by runners and never drawn.
+        description: Retrospective run state, a JSON tree keyed by element id.
+        isAttr: false
+        type: String
+        meta:
+          hidden: true
+  # BPMN gives a choreography task no data of its own. A cognitive task is one (the study's software presents,
+  # the actor on the lower band responds), and it reads settings and writes records, so here it may.
+  - name: ChoreographyData
+    description: A choreography task that reads and writes data through data associations.
+    extends:
+      - bpmn:ChoreographyTask
+    isAbstract: true
+    properties:
+      - name: dataInputAssociations
+        description: The data this exchange reads.
+        isMany: true
+        type: bpmn:DataInputAssociation
+      - name: dataOutputAssociations
+        description: The data this exchange writes.
+        isMany: true
+        type: bpmn:DataOutputAssociation
+      - name: ioSpecification
+        description: The standard BPMN form of the same, written on export.
+        type: bpmn:InputOutputSpecification
+
+  # A property lives for one instance of what declares it; a data store, for the whole study.
+  - name: InitialValue
+    # Names starting with `_` are reserved for the runner.
+    description: The initial value of a property or a data store.
+    extends:
+      - bpmn:Property
+      - bpmn:DataStore
+    isAbstract: true
+    properties:
+      - name: value
+        description: A literal a property takes when its scope starts, a data store when the study has none.
+        isAttr: true
+        type: String
+  - name: StartEvent
+    description: Lets a start event show a consent form before entry.
+    extends:
+      - bpmn:StartEvent
+    isAbstract: true
+    meta:
+      icon: iconify bpmn--start-event
+    properties:
+      - name: consentFormUri
+        description: Consent form shown before entry; untick to skip consent.
+        isAttr: true
+        type: String
+        meta:
+          # Overlay icon drawn on the event when this attribute is set.
+          icon: iconify tabler--shield-check
+          nullable: true
+      # The consent form's content in the registered protocol: `studyflow validate` fetches it and compares, and
+      # `studyflow run` refuses to start on another text. BPMN has no content hash, so it sits beside the address.
+      - name: consentFormDigest
+        description: The consent form's SHA-256 (`sha256:<hex>`); validate and run refuse another text.
+        isAttr: true
+        type: String
+        meta:
+          condition:
+            consentFormUri: $set
+  - name: SequenceFlow
+    description: Lets a flow carry the condition it is taken on.
+    extends:
+      - bpmn:SequenceFlow
+    isAbstract: true
+    properties:
+      - name: bpmn:conditionExpression
+        description: Take this flow when the expression holds (`accuracy >= 0.9`).
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:SequenceFlow#conditionExpression
+        meta:
+          expression: true
+  - name: EndEvent
+    description: Where a participant lands when the study ends, and the code they get.
+    extends:
+      - bpmn:EndEvent
+    isAbstract: true
+    meta:
+      icon: iconify bpmn--end-event
+    properties:
+      - name: redirectTo
+        description: URL the participant lands on; `{COMPLETION_CODE}` is filled in.
+        isAttr: true
+        type: String
+        meta:
+          nullable: true
+          # Overlay icon drawn on the event when this attribute is set.
+          icon: iconify tabler--logout
+      - name: completionCodeType
+        description: How the completion code is produced.
+        isAttr: true
+        type: CompletionCodeTypeEnum
+        default: none
+        meta:
+          condition:
+            redirectTo: $set
+      - name: completionCode
+        description: The fixed completion code.
+        isAttr: true
+        type: String
+        meta:
+          condition:
+            redirectTo: $set
+            completionCodeType: static
+
+  - name: Scheduling
+    description: Where an activity or event sits on the study schedule.
+    extends:
+      - bpmn:Activity
+      - bpmn:ChoreographyActivity
+      - bpmn:Event
+    isAbstract: true
+    properties:
+      - name: onset
+        description: 'When it starts: a date, an offset (`T0+30min`), or a label.'
+        isAttr: true
+        type: String
+        meta:
+          categories:
+            - Schedule
+      - name: duration
+        description: How long it lasts (`30min`, `PT1H`).
+        isAttr: true
+        type: String
+        meta:
+          showInline: true
+          categories:
+            - Schedule
+      - name: progress
+        description: 'How far along it is: a percentage or a label (`done`).'
+        isAttr: true
+        type: String
+        meta:
+          categories:
+            - Schedule
+  - name: SubProcessMemory
+    description: What the actor remembers of the messages the steps inside a sub-process send it.
+    extends:
+      - bpmn:SubProcess
+    isAbstract: true
+    properties:
+      - name: memory
+        # In place of the actor's own `memory` (an arm of a study whose actor keeps the conversation, and one whose
+        # actor does not). Unset, the actor's own.
+        description: What a pool a runner plays remembers of the messages this sub-process's steps send it.
+        isAttr: true
+        type: MemoryEnum
+        meta:
+          categories:
+            - Execution
+  - name: ChoreographyTask
+    description: One exchange between two actors, one on each band.
+    extends:
+      - bpmn:ChoreographyTask
+    isAbstract: true
+    meta:
+      icon: iconify mdi--account-switch-outline
+  # A choreography task in a process is no BPMN: BPMN defines one only in a choreography, with no data of its own.
+  # The BPMN XML writes one as the task it is, its bands as these two attributes, and reading the XML draws it back.
+  - name: Exchange
+    description: The bands of a task drawn as an exchange, as the BPMN XML writes them.
+    extends:
+      - bpmn:Task
+    isAbstract: true
+    properties:
+      - name: exchange
+        description: True when the task is drawn as an exchange.
+        isAttr: true
+        type: Boolean
+        meta:
+          hidden: true
+      - name: participants
+        description: Who the task's bands name, top first.
+        isAttr: true
+        isMany: true
+        isReference: true
+        type: bpmn:Participant
+        meta:
+          hidden: true
+      - name: initiator
+        description: The band that starts the exchange.
+        isAttr: true
+        isReference: true
+        type: bpmn:Participant
+        meta:
+          hidden: true
+
+  - name: Actor
+    description: A person, a program or a device that takes part, drawn as a pool or named on a band.
+    superClass:
+      - bpmn:Participant
+    meta:
+      icon: iconify tabler--layout-sidebar
+      # The kinds an actor that only takes bands can be: one per literal of this enum attribute.
+      actorKind: actorType
+    properties:
+      - name: actorType
+        description: What kind of actor this is.
+        isAttr: true
+        type: ActorTypeEnum
+        default: human
+        meta:
+          showInline: true
+      - name: implementation
+        description: The program, model, or device, as `<scheme>://<ref>`, a scheme a loaded plugin runs.
+        isAttr: true
+        type: String
+        meta:
+          condition:
+            actorType:
+              $not: human
+      - name: memory
+        # For a pool with no process, when a runner plays it (a model). `none`, each message on its own. `conversation`,
+        # the earlier messages from the same instance of the pool that asks, with its answers to them, so a model
+        # answering one participant sees that participant's earlier trials and no other's. `window`, that conversation
+        # cut to the instructions and the last `memoryWindow` exchanges, so what it is sent stays the same size however
+        # long the session.
+        description: What a pool a runner plays (a model) remembers between the messages it is sent.
+        isAttr: true
+        type: MemoryEnum
+        default: none
+        meta:
+          condition:
+            actorType:
+              $not: human
+      - name: memoryWindow
+        description: How many of the latest exchanges a `window` memory keeps, beside the instructions.
+        isAttr: true
+        type: Integer
+        default: 20
+        meta:
+          condition:
+            memory: window
+
+  # ===========================================================================
+  # Data elements. Each is a BPMN data reference with a layout: what kind of
+  # data it is and how it is laid out. Where the bytes live is `uri`, mixed
+  # onto every data element by the Artifact trait further down.
+  # ===========================================================================
+  - name: Schema
+    description: 'How a table or array is structured: columns, types, dimensions.'
+    superClass:
+      - bpmn:DataObjectReference
+    meta:
+      icon: iconify tabler--braces
+      # An attribute that references a Schema (`Dataset#schema`) edits it as text.
+      widget: code
+    properties:
+      - name: format
+        description: Language the schema is written in.
+        isAttr: true
+        type: SchemaFormatEnum
+        default: csvw
+        meta:
+          allowCustom: true
+          categories:
+            - Data
+      - name: body
+        description: The schema itself, or a path or URL to it.
+        isAttr: true
+        type: YAMLString
+        meta:
+          categories:
+            - Data
+          widget: csvw-table
+  - name: Dataset
+    description: A structured collection of data organized by a data standard.
+    superClass:
+      - bpmn:DataStoreReference
+    isAbstract: false
+    properties:
+      - name: format
+        description: Data standard the dataset follows.
+        isAttr: true
+        type: DatasetFormatEnum
+        meta:
+          order: 1
+          categories:
+            - Data
+      - name: schema
+        description: Schema describing the dataset's structure.
+        isAttr: true
+        type: Schema
+        meta:
+          order: 3
+          categories:
+            - Data
+      - name: catalog
+        description: Registry the dataset is published in.
+        isAttr: true
+        type: DataCatalog
+        meta:
+          order: 5
+          categories:
+            - Data
+  - name: DataCatalog
+    description: A registry datasets are published in.
+    superClass:
+      - bpmn:BaseElement
+    isAbstract: false
+    properties:
+      - name: uri
+        description: Where the registry is, as a URL.
+        isAttr: true
+        type: String
+        meta:
+          categories:
+            - Data
+  - name: Table
+    description: 'Tabular data: rows and columns.'
+    superClass:
+      - bpmn:DataObjectReference
+    isAbstract: false
+    meta:
+      icon: iconify tabler--table
+    properties:
+      - name: format
+        description: On-disk format of the table.
+        isAttr: true
+        type: TableFormatEnum
+        default: csv
+        meta:
+          categories:
+            - Data
+      - name: schema
+        description: Schema describing the table's columns.
+        isAttr: true
+        type: Schema
+        meta:
+          categories:
+            - Data
+
+  # ===========================================================================
+  # The executable layer: what an engine reads to run a diagram.
+  # ===========================================================================
+  - name: Implementation
+    description: Lets a task name the software it runs.
+    extends:
+      - bpmn:ServiceTask
+      - bpmn:UserTask
+      - bpmn:SendTask
+      - bpmn:ReceiveTask
+      - bpmn:BusinessRuleTask
+    isAbstract: true
+    properties:
+      - name: bpmn:implementation
+        # Schemes such as `python://`, `shell://`, `docker://`.
+        description: Software to run, as `<scheme>://<ref>[@<version>][#<fragment>]`.
+        isAttr: true
+        type: String
+        # One ref is enough: moddle resolves it per extended type.
+        redefines: bpmn:ServiceTask#implementation
+        meta:
+          order: 1
+          categories:
+            - Execution
+
+  - name: Script
+    description: Lets a script task carry its code in the diagram.
+    extends:
+      - bpmn:ScriptTask
+    isAbstract: true
+    properties:
+      - name: bpmn:script
+        description: The code this task runs, in the language picked in the editor.
+        type: String
+        redefines: bpmn:ScriptTask#script
+        meta:
+          order: 1
+          categories:
+            - Execution
+          widget: code
+          codeEditorLanguage: bpmn:scriptFormat
+
+  - name: Arguments
+    description: Lets an activity carry literal arguments for the software it calls.
+    extends:
+      - bpmn:Activity
+    isAbstract: true
+    properties:
+      - name: additionalArguments
+        # An attribute: BPMN's schema takes another namespace's attributes on any element, and no child element but
+        # `extensionElements`, so the XML stays valid BPMN.
+        description: Arguments for the software, as a YAML mapping; `args` lists positional ones.
+        isAttr: true
+        type: YAMLString
+        meta:
+          order: 3
+          categories:
+            - Execution
+          condition:
+            implementation: $set
+
+  # ===========================================================================
+  # Bindings. Inputs and outputs are never listed on a task: they are the data
+  # associations drawn on the canvas. BPMN's own `transformation` element on
+  # the association refines that detection; its body is `slot = selection`,
+  # each half optional. Nothing to declare here.
+  # ===========================================================================
+
+  # ===========================================================================
+  # Triggers, sensors, and delays are native BPMN: a timer start event is a
+  # schedule, a message start event an external event, a conditional catch
+  # event a sensor, a timer catch event a delay, a plain start event a manual
+  # run. The traits below only make their expressions authorable as flat
+  # strings, stored in BPMN's own expression-element form (`xsi:type`
+  # tFormalExpression).
+  # ===========================================================================
+  - name: Timer
+    description: Schedules and delays, authored as flat strings on timer events.
+    extends:
+      - bpmn:TimerEventDefinition
+    isAbstract: true
+    properties:
+      - name: bpmn:timeCycle
+        description: 'Fire repeatedly: cron (`0 6 * * 1`) or ISO 8601 interval (`R/PT24H`).'
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:TimerEventDefinition#timeCycle
+        meta:
+          categories:
+            - Execution
+          expression: true
+      - name: bpmn:timeDuration
+        description: Wait this long, as an ISO 8601 duration (`PT1H`).
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:TimerEventDefinition#timeDuration
+        meta:
+          categories:
+            - Execution
+          expression: true
+      - name: bpmn:timeDate
+        description: Fire once, at a fixed time (`2026-09-01T06:00Z`).
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:TimerEventDefinition#timeDate
+        meta:
+          categories:
+            - Execution
+          expression: true
+
+  - name: Condition
+    # A conditional catch event is the workflow sensor: the token waits until
+    # the condition over the run's variables holds, then passes.
+    description: The sensor condition, authored as a flat string on a conditional event.
+    extends:
+      - bpmn:ConditionalEventDefinition
+    isAbstract: true
+    properties:
+      - name: bpmn:condition
+        description: Fire when this holds over the run's variables (`raw.rowCount > 0`).
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:ConditionalEventDefinition#condition
+        meta:
+          categories:
+            - Execution
+          expression: true
+
+  # Cycles come in two interchangeable BPMN forms. The compact form is the
+  # standard-loop marker (`loopCondition`, `loopMaximum`, `testBefore`): one
+  # activity retried in place, the canvas ↻. The drawn form is a gateway whose
+  # conditioned back-edge returns upstream, bounded with the engine's run
+  # state (`state._meta.reached.<gateway-id>`). The traits below keep the
+  # marker's condition and the ad-hoc sub-process's exit test authorable as
+  # flat strings.
+  - name: CompletionCondition
+    description: The exit test of an ad-hoc sub-process, authored as a flat string.
+    extends:
+      - bpmn:AdHocSubProcess
+    isAbstract: true
+    properties:
+      - name: bpmn:completionCondition
+        description: Done when this holds, checked after each turn (`answer is not None`).
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:AdHocSubProcess#completionCondition
+        meta:
+          expression: true
+          categories:
+            - Execution
+
+  - name: LoopCondition
+    description: The standard-loop marker's condition, authored as a flat string.
+    extends:
+      - bpmn:StandardLoopCharacteristics
+    isAbstract: true
+    properties:
+      - name: bpmn:loopCondition
+        description: Keep looping while this holds (`score < 0.9`); `loopMaximum` still caps it.
+        type: bpmn:Expression
+        xml:
+          serialize: xsi:type
+        redefines: bpmn:StandardLoopCharacteristics#loopCondition
+        meta:
+          categories:
+            - Execution
+          expression: true
+
+  # ===========================================================================
+  # Artifacts. Two fields on every BPMN data element: where the bytes live,
+  # and, for content the protocol registers, their digest. How they are laid
+  # out is the element's own `format`; the engine reads it wherever the schema
+  # put it and falls back to the `uri`'s file extension. Unset `uri` means the
+  # value only flows in memory between steps.
+  # ===========================================================================
+  - name: Artifact
+    description: Storage location and registered content, mixed onto every data element.
+    extends:
+      - bpmn:ItemAwareElement
+    isAbstract: true
+    properties:
+      - name: uri
+        # `data/raw/`, `results/model.joblib`, `s3://bucket/study`, a DOI or URL.
+        description: Where the data lives (a path such as `data/raw/`, a DOI or URL); unset stays in memory.
+        isAttr: true
+        type: String
+        meta:
+          order: 1
+          categories:
+            - Data
+      # A material registered by its content (a trial list, a stimulus set): the digest is part of the protocol
+      # digest, `studyflow validate` reads the file (beside the study, or at its http(s) address) and compares, and
+      # `studyflow run` refuses to start on other content. BPMN has no content hash, so it sits beside `uri`.
+      - name: digest
+        description: The content's SHA-256 (`sha256:<hex>`); validate and run refuse other content.
+        isAttr: true
+        type: String
+        meta:
+          order: 2
+          categories:
+            - Data
+          condition:
+            uri: $set
+
+  # ===========================================================================
+  # A named configuration group the engine passes to steps like any other
+  # associated data, so a study varies by editing data, not the flow. It is
+  # how a task is configured: a step reads the Parameters wired into it,
+  # merged. Mappings merge key by key; a value two of them set is an error,
+  # since nothing drawn orders the wires. A key naming one of the step's own
+  # attributes (`instrument`) sets it, and the inspector shows that attribute
+  # locked; the rest is a task's configuration, or a sub-process's read-only
+  # properties. Only a wire makes a Parameters object take effect.
+  # ===========================================================================
+  - name: Parameters
+    description: A named group of configuration values, read by the steps it is wired into.
+    superClass:
+      - bpmn:DataObjectReference
+    meta:
+      icon: iconify tabler--adjustments-horizontal
+    properties:
+      - name: values
+        description: The configuration, as a YAML mapping.
+        isAttr: false
+        type: YAMLString
+        meta:
+          order: 1
+          categories:
+            - General

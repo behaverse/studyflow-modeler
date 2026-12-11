@@ -7,7 +7,7 @@ import { xmlOf, yamlOf } from '@tests/schemas';
 
 const DOC = `id: checklist_probe
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 P:
   type: Process

@@ -9,9 +9,9 @@ description: "Draw a study, check it, run it, and save it."
 
 ## 2. Start a study
 
-Choose **New** from the menu on the logo, and pick **Empty study** or a template. **All templates** lists every one, and **Recent** the files you opened lately.
+Choose **New Study** from the menu on the logo, and pick **Empty Study** or a template. **All Templates** lists every one, and **Recent** the files you opened lately.
 
-![](assets/img/modeler/new.png){fig-alt="The New Study dialog. A box reading Describe a study or an analysis is marked Soon, with a note to use a template below. Under Templates are four cards, Empty study and three example studies, beside an All templates link. Under Recent, three files are listed, each with when it was opened."}
+![](assets/img/modeler/new.png){fig-alt="The New Study dialog. Under Templates are four cards, Empty Study and three example studies, beside an All Templates link. Under Recent, three files are listed, each with when it was opened."}
 
 ## 3. Shape it
 
@@ -36,7 +36,7 @@ studyflow validate study.studyflow.yaml
 
 | Press or type | Runs |
 |:--|:--|
-| **▶** | a simulation on the canvas |
+| **Simulate** | a simulation on the canvas |
 | **Run** | the study in the browser, a screen per step |
 | `studyflow run study.studyflow.yaml` | the study on your machine, recording each step |
 

@@ -66,7 +66,7 @@ test('a Schedule row wears its element\'s colours, waits on the scheduled steps 
 test('a timer event lasts its delay, which the file writes once, on the timer', () => {
   const { study } = loadYaml(`id: Defs_Timer
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 Process_Timer:
   type: Process
   studyflow:Study: {}
@@ -248,7 +248,7 @@ test('an arrow leaves the end of its bar, lands on the waiting bar, and turns ba
 test('a row that states no onset starts where the rows it waits on end, and places the rows after it in turn', () => {
   const { study } = loadYaml(`id: Defs_Wait
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 Process_Wait:
   type: Process
   studyflow:Study: {}

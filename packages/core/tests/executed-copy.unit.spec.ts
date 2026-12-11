@@ -12,7 +12,7 @@ import { studyModel } from '@tests/schemas';
 const REGISTERED = `# The registered plan. Its comments, its folds and its short forms stay as they are written.
 id: spliced
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 P:
   type: Process

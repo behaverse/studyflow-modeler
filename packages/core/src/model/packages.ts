@@ -1,4 +1,4 @@
-/** The one place a metamodel is made: of BPMN's own packages (`notation/bpmn.ts`) and the skills' schemas. */
+/** The one place a metamodel is made: of BPMN's own packages (`notation/bpmn.ts`) and the plugins' schemas. */
 import { Metamodel, type PackageDef } from '@core/model/metamodel';
 import { bpmnPackages } from '@core/notation/bpmn';
 import { buildCatalog } from '@core/notation/compile';

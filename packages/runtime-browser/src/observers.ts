@@ -2,7 +2,7 @@ import type { LogFn } from '@runner/nodes/types';
 import type { Session } from '@runner/session';
 
 /**
- * A skill that watches each run the page plays (a server that records it, say): its browser module exports it in
+ * A plugin that watches each run the page plays (a server that records it, say): its browser module exports it in
  * `observers`, beside its `nodes`. `start` may name the run: the id its record and its stamp then carry.
  */
 export type RunObserver = {

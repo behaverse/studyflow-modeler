@@ -31,7 +31,7 @@ export class Aborted extends Error {
   }
 }
 
-const STUDYFLOW = 'http://behaverse.org/schemas/studyflow/v1';
+const STUDYFLOW = 'https://w3id.org/studyflow/core';
 
 /** The pools the person at the page plays: no process of their own, and a human actor (a pool says `actorType`, and
  * is human when it says none). What the study sends one is asked on a screen, and the answer goes back. */

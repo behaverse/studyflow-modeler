@@ -56,7 +56,7 @@ const iconFor = (icon: string): IconDef => (/^data:image\//i.test(icon) ? { href
 /**
  * The app's glyph pipeline as the canvas's icon resolver: a marker name or a BPMN
  * local name in, a resolved glyph out. `null` means "this type has no glyph". The live canvas, its pictures (Save As,
- * the Manuscript), the New dialog's cards and the Add panel's template pictures all draw with it, each with the
+ * the Manuscript), the New Study dialog's cards and the Add panel's template pictures all draw with it, each with the
  * `catalog` of the study it draws, which says what icon a schema type has.
  */
 export function resolveIcon(catalog: TypeCatalog, iconKey: string, element?: Element): IconDef | null | undefined {
@@ -111,7 +111,7 @@ const PLAIN_GLYPHS: Record<string, string> = {
  * task kind's or its gateway's), inside BPMN's shape where BPMN draws one; else its type's plain shape.
  */
 export function elementGlyph(catalog: TypeCatalog, element: Element): string {
-  // A schema type that wraps a BPMN one (a skill's gateway) wears that type's shape.
+  // A schema type that wraps a BPMN one (a plugin's gateway) wears that type's shape.
   const type = element.type.startsWith('bpmn:') ? element.type : catalog.getType(element.type)?.bpmnType ?? element.type;
   const definitions = element.eventDefinitions;
   const definition = Array.isArray(definitions) && isElement(definitions[0]) ? definitions[0].type : undefined;

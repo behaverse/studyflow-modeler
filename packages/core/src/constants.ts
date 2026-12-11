@@ -1,7 +1,7 @@
 /**
  * The types the code names, each once, in a map per package: `BPMN.Task` is `'bpmn:Task'`. A type joins its map when
  * the code first names it, and a spec holds every entry to its package: BPMN's own (`notation/bpmn.ts`) and the
- * required skill's schemas (`skills/studyflow`).
+ * required plugin's schemas (`plugins/studyflow`).
  */
 export const BPMN = {
   Task: 'bpmn:Task',
@@ -107,7 +107,7 @@ export const BPMNDI = {
   BPMNLabel: 'bpmndi:BPMNLabel',
 } as const;
 
-/** The required skill's own types (`skills/studyflow/studyflow.moddle.yaml`). */
+/** The required plugin's own types (`plugins/studyflow/studyflow.moddle.yaml`). */
 export const STUDYFLOW = {
   Study: 'studyflow:Study',
   StartEvent: 'studyflow:StartEvent',
@@ -119,7 +119,7 @@ export const STUDYFLOW = {
   ItemTypeEnum: 'studyflow:ItemTypeEnum',
 } as const;
 
-/** Studyflow's provenance vocabulary (`skills/studyflow/prov.moddle.yaml`): a record of the trail is a `prov:Activity`. */
+/** Studyflow's provenance vocabulary (`plugins/studyflow/prov.moddle.yaml`): a record of the trail is a `prov:Activity`. */
 export const PROV = {
   Activity: 'prov:Activity',
 } as const;

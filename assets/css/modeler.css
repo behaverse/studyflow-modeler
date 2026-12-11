@@ -1,11 +1,7 @@
-/* The modeler's chrome, on top of assets/css/app.css: macOS's typeface and sizes. The runner's screens load app.css too
- * and keep theirs. Plain rules on the root, so they win over the theme's variables everywhere `font-sans`, `text-sm` and
- * `text-base` are used. The canvas draws its labels in IBM Plex (packages/canvas/src/render/labels.ts), so a diagram
- * looks the same on every machine. */
+/* The modeler's chrome, on top of assets/css/app.css: macOS's sizes. The runner's screens load app.css too and keep
+ * theirs. Plain rules on the root, so they win over the theme's variables everywhere `text-sm` and `text-base` are
+ * used. */
 :root {
-  /* The system's typeface: SF on a Mac, Segoe on Windows, the desktop's own on Linux. */
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
-
   /* macOS's body (13px) and title (15px) sizes; 11 and 12 stay. */
   --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;

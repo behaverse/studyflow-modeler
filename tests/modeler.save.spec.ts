@@ -174,7 +174,7 @@ test.describe('Saving back into the opened file', () => {
     expect(await writes()).toBe(3);
     // The file card is the way out: its save is the explicit one, which replaces what is on disk.
     await status.click();
-    await page.getByTestId('file-card').getByRole('button', { name: 'Replace the file' }).click();
+    await page.getByTestId('file-card').getByRole('button', { name: 'Replace the File' }).click();
     await expect.poll(writes).toBe(4);
     const saved = await disk(page);
     expect(saved.text).toContain('second');
@@ -407,10 +407,17 @@ test.describe('A linked file, once the page is loaded again', () => {
     await expect.poll(() => copy(page)).toContain('first');
     await expect(fileTitle(page)).toHaveAttribute('data-file-state', 'clean');
 
-    // The save puts the edit in the file at once.
+    // The save puts the edit in the file at once. The browser swaps a written file in as the write closes, and a read in
+    // that instant finds none, so the poll reads again.
     await renameStudy(page, 'second');
     await page.keyboard.press('ControlOrMeta+s');
-    await expect.poll(() => page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('kept.bpmn')).getFile()).text())).toContain('second');
+    await expect.poll(() => page.evaluate(async () => {
+      try {
+        return await (await (await (await navigator.storage.getDirectory()).getFileHandle('kept.bpmn')).getFile()).text();
+      } catch {
+        return '';
+      }
+    })).toContain('second');
     await page.reload();
 
     // Either the study the file holds is back, or the link does not say the file is in step with what is: an older

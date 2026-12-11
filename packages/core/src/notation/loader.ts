@@ -2,47 +2,47 @@ import type { Metamodel } from '@core/model/metamodel';
 import { metamodelOf } from '@core/model/packages';
 import type { SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
-import { readSkills, type SkillFailure, type SkillManifest } from '@core/notation/skill';
+import { readPlugins, type PluginFailure, type PluginManifest } from '@core/notation/plugin';
 
-/** Every skill is a folder with a `SKILL.md`; its front matter says what the skill contributes. */
-const manifestSources = import.meta.glob('@skills/*/SKILL.md', {
+/** Every plugin is a folder with a `SKILL.md`; its front matter says what the plugin contributes. */
+const manifestSources = import.meta.glob('@plugins/*/SKILL.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-/** Every YAML under the skills but their examples, by path; a skill's `schema` picks its own out of these. */
-const yamlSources = import.meta.glob(['@skills/*/**/*.yaml', '!**/examples/**'], {
+/** Every YAML under the plugins but their examples, by path; a plugin's `schema` picks its own out of these. */
+const yamlSources = import.meta.glob(['@plugins/*/**/*.yaml', '!**/examples/**'], {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-/** The shipped skills, read once from what Vite bundled (`readSkills`, which a spec gives the same files from disk). */
-const shipped = readSkills(
+/** The shipped plugins, read once from what Vite bundled (`readPlugins`, which a spec gives the same files from disk). */
+const shipped = readPlugins(
   Object.fromEntries(Object.entries(manifestSources).map(([path, source]) => [path.split('/').at(-2) ?? path, source])),
   (folder, file) => yamlSources[Object.keys(yamlSources).find((path) => path.endsWith(`/${folder}/${file}`)) ?? ''],
 );
-for (const { sourceName, message } of shipped.failures) console.error(`[studyflow skill] ${sourceName} was not loaded: ${message}`);
+for (const { sourceName, message } of shipped.failures) console.error(`[studyflow plugin] ${sourceName} was not loaded: ${message}`);
 
-/** What of the shipped skills did not read, which Settings and `studyflow validate` say. */
-export const SCHEMA_LOAD_FAILURES: readonly SkillFailure[] = shipped.failures;
+/** What of the shipped plugins did not read, which Settings and `studyflow validate` say. */
+export const SCHEMA_LOAD_FAILURES: readonly PluginFailure[] = shipped.failures;
 
-export const SKILLS: SkillManifest[] = shipped.skills.map((skill) => skill.manifest);
+export const PLUGINS: PluginManifest[] = shipped.plugins.map((plugin) => plugin.manifest);
 
-export const SCHEMA_MODELS: SchemaModel[] = sortSchemas(shipped.skills.flatMap((skill) => skill.schemas));
+export const SCHEMA_MODELS: SchemaModel[] = sortSchemas(shipped.plugins.flatMap((plugin) => plugin.schemas));
 
 export const SCHEMAS: SchemaInfo[] = buildManifest(SCHEMA_MODELS);
 
 export const SCHEMA_NAMES: string[] = SCHEMAS.map((schema) => schema.prefix);
 
-/** The schemas the shipped skill `name` brings, in load order: none for a skill that brings none. */
-export function schemasOfSkill(name: string): SchemaModel[] {
-  return sortSchemas(shipped.skills.find((skill) => skill.manifest.name === name)?.schemas ?? []);
+/** The schemas the shipped plugin `name` brings, in load order: none for a plugin that brings none. */
+export function schemasOfPlugin(name: string): SchemaModel[] {
+  return sortSchemas(shipped.plugins.find((plugin) => plugin.manifest.name === name)?.schemas ?? []);
 }
 
 /** The metamodel of the shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of
- * skills installed beside the app (`studyflow skill add`), which load whenever given. What compiling them found wrong
+ * plugins installed beside the app (`studyflow plugin add`), which load whenever given. What compiling them found wrong
  * is warned of here, and kept on the metamodel's catalog (`diagnostics`). */
 export function loadSchemas(prefixes: string[], installed: SchemaModel[] = []): Metamodel {
   const enabled = new Set(prefixes);

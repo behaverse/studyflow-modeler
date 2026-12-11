@@ -92,7 +92,7 @@ function isOwnEnum(rawEnum: SchemaEnumModel): rawEnum is SchemaEnumModel & { nam
   return typeof rawEnum.name === 'string';
 }
 
-/** Literals a schema adds to another's enum (`extends: studyflow:ActorTypeEnum`), so a small skill grows a shared list instead of redeclaring it. */
+/** Literals a schema adds to another's enum (`extends: studyflow:ActorTypeEnum`), so a small plugin grows a shared list instead of redeclaring it. */
 function extendEnums(rawSchemas: Record<string, SchemaModel>, catalog: TypeCatalog): void {
   for (const [prefix, raw] of Object.entries(rawSchemas)) {
     for (const rawEnum of raw.enumerations) {
@@ -158,7 +158,7 @@ function compileCategories(raw: unknown): CategoryEntry[] {
     }));
 }
 
-/** The one tag a type's BPMN attach point implies; every other tag is a skill's to declare in `meta.tags`. */
+/** The one tag a type's BPMN attach point implies; every other tag is a plugin's to declare in `meta.tags`. */
 function inferTags(bpmnType: string | null): TypeTag[] {
   return bpmnType && isBpmnSubtypeOf(bpmnType, BPMN.ItemAwareElement) ? ['data-element'] : [];
 }

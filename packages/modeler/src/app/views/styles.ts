@@ -1,4 +1,4 @@
-import { choice } from '@modeler/app/ui/styles';
+import { button, choice } from '@modeler/app/ui/styles';
 
 /** The views dialog (`app/views/ViewsDialog.tsx`) and the views it holds. */
 export const view = {
@@ -12,6 +12,8 @@ export const view = {
   fill: 'flex-1 min-h-0 flex flex-col',
   /** A view's own line under the tabs: what it counts, and its actions. */
   bar: `flex items-center gap-3 mb-2 text-xs text-ink-muted`,
+  /** An action of that line that says what it does. */
+  action: `${button.base} ${button.secondary}`,
   /** An empty view: what it needs, and the one press that starts it. */
   empty: `flex flex-col items-start gap-2 pt-2 text-sm text-ink-muted`,
   emptyAction: 'inline-flex items-center gap-1.5 h-7 px-3 rounded-md border border-line-control bg-field hover:bg-field-hover text-sm font-medium text-ink-secondary hover:text-ink-strong cursor-pointer transition-colors',

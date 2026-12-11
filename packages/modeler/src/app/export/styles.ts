@@ -1,7 +1,7 @@
 import { ICONS } from '@modeler/app/icons';
 import { choice, dialog as d, divider, textField } from '@modeler/app/ui/styles';
 
-/** The Save dialog's look, which a skill's destination panel wears too. */
+/** The Save dialog's look, which a plugin's destination panel wears too. */
 export const saveDialog = {
   row: 'flex items-center gap-3',
   rowLabel: `text-sm font-medium text-ink-secondary shrink-0 w-16`,

@@ -1,8 +1,8 @@
 /**
  * The tools column, on the left, where a study is made: the five kinds (events, activities, gateways, data,
  * containers), each opening its flyout; the entries a person pinned; and the +, which opens the Add panel
- * (`features/palette/popup/addMenu.ts`) with everything the enabled skills add. However many skills are on, the column stays this
- * short: a skill's elements join their kind's flyout and the panel, not the column.
+ * (`features/palette/popup/addMenu.ts`) with everything the enabled plugins add. However many plugins are on, the column stays this
+ * short: a plugin's elements join their kind's flyout and the panel, not the column.
  */
 
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type MouseEvent as ReactMouseEvent } from 'react';
@@ -41,7 +41,7 @@ function PaletteButton({ ariaExpanded, className = palette.toolButton, children,
 function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDragHandlers }) {
   return (
     <PaletteButton
-      title={entry.skill ? `${entry.label} (${entry.skill.name})` : entry.label}
+      title={entry.plugin ? `${entry.label} (${entry.plugin.name})` : entry.label}
       className={`${palette.toolButton} touch-pan-y select-none`}
       onPointerDown={(e) => handlers.onPointerDown(entry, e)}
       onPointerMove={(e) => handlers.onPointerMove(entry, e)}
@@ -62,7 +62,7 @@ export function PaletteColumn() {
 
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
-  // The open study's: a skill turned on reads the study again, on a metamodel with another catalog.
+  // The open study's: a plugin turned on reads the study again, on a metamodel with another catalog.
   const { catalog } = useMetamodel(modeler);
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const pinnedIds = usePinned();

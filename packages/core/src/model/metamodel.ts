@@ -1,6 +1,6 @@
 /**
  * The metamodel: what each element type of a study holds, read from the package definitions every schema is written
- * in (BPMN's own, its diagram interchange, and each skill's `*.moddle.yaml` compiled by `toModdlePackages`). The study
+ * in (BPMN's own, its diagram interchange, and each plugin's `*.moddle.yaml` compiled by `toModdlePackages`). The study
  * model (`./types.ts`) is plain data; this says which key of an element is a reference, a list, an attribute or a
  * child, in which order a file writes them, and what each type inherits.
  *

@@ -43,9 +43,7 @@ export function saveAutosavedDiagram(xml: string): WriteResult {
 export function reportAutosaveFailure(err: unknown): void {
   if (!firstTime('failed')) return;
   console.warn('Auto-save failed: the study could not be serialized.', err);
-  notify('warning',
-    'Auto-save failed: the study could not be written, so no copy was stored. '
-    + 'Save it now if you need to keep it.');
+  notify('warning', t('Auto-save failed: the study could not be written, so no copy was stored. Save it now if you need to keep it.'));
 }
 
 function reportOnce(kind: 'quota' | 'unavailable'): void {

@@ -3,6 +3,7 @@ import { withTask, withTaskChecked } from '@core/document';
 import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/features/checklist/groups';
 import { executeCommand } from '@modeler/app/editor/bus';
+import { elementLabel } from '@modeler/app/elementLabel';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
 import { dialog as d, textField } from '@modeler/app/ui/styles';
 import { showElement } from '@modeler/app/views/hooks';
@@ -26,7 +27,8 @@ export function ChecklistView() {
   const { model } = modeler.study;
   const selected = selection.length === 1 ? modeler.study.get(selection[0]) : undefined;
   const target = (selected?.kind === 'label' ? selected.owner : selected?.id) ?? modeler.study.root.id;
-  const targetName = model.get(target)?.name || target;
+  const targetRecord = modeler.study.get(target);
+  const targetName = elementLabel(model.get(target)?.name, targetRecord?.extension ?? targetRecord?.type ?? target);
   const textOf = (id: string): string => {
     const element = model.get(id);
     const value = element && model.attribute(element, 'checklist');
@@ -53,7 +55,7 @@ export function ChecklistView() {
             className={`${textField.input} h-7 w-64 max-w-full text-xs`}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
-            placeholder={t('Add an item to {targetName}', { targetName: String(targetName) })}
+            placeholder={t('Add an item to {targetName}', { targetName })}
             aria-label={t('New checklist item')}
           />
         </form>
@@ -66,7 +68,7 @@ export function ChecklistView() {
               <li key={group.id} className={`-mx-1.5 rounded-md p-1.5 ${selection.includes(group.id) ? v.selected : ''}`}>
                 <button type="button" className="flex items-baseline justify-between gap-3 w-full pb-2 text-left cursor-pointer" onClick={() => showElement(modeler, group.id)}>
                   <span className="text-sm font-semibold text-ink-strong">{group.label}</span>
-                  <span className={`text-[0.6875rem] font-mono text-ink-muted`}>{group.type}</span>
+                  {group.type && <span className="shrink-0 text-[0.6875rem] text-ink-muted">{group.type}</span>}
                 </button>
                 <ul className="space-y-1.5">
                   {group.items.map((item, index) => {

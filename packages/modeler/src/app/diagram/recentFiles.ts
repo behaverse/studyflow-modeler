@@ -1,5 +1,5 @@
 /**
- * The files opened lately, newest first: what the New dialog offers to open again. They come from two places. A file
+ * The files opened lately, newest first: what the New Study dialog offers to open again. They come from two places. A file
  * of the disk's is kept by its handle, in this browser, so only one with the file pickers keeps any. A file
  * `studyflow ui` opened is kept by the desktop app's server (`packages/desktop/recent.ts`), which serves each again
  * and lists them at `recent.json`.

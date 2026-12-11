@@ -7,7 +7,7 @@ definitions:
   xmlns:color: http://www.omg.org/spec/BPMN/non-normative/color/1.0
   xmlns:dc: http://www.omg.org/spec/DD/20100524/DC
   xmlns:di: http://www.omg.org/spec/DD/20100524/DI
-  xmlns:studyflow: http://behaverse.org/schemas/studyflow/v1
+  xmlns:studyflow: https://w3id.org/studyflow/core
   xmlns:xsi: http://www.w3.org/2001/XMLSchema-instance
   xsi:schemaLocation: http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd
 Study_1:

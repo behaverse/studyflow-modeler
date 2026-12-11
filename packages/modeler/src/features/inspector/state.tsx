@@ -14,9 +14,9 @@ import { field as s } from '@modeler/features/inspector/styles';
 import { WrapInput } from '@modeler/features/inspector/WrapInput';
 import { t } from '@modeler/app/i18n';
 
-const SCOPE_DESCRIPTION = 'Values that last while this runs.';
+const SCOPE_DESCRIPTION = t('Values that last while this runs.');
 
-const STORES_DESCRIPTION = 'Values kept across participants and runs. A step reaches one through a data store.';
+const STORES_DESCRIPTION = t('Values kept across participants and runs. A step reaches one through a data store.');
 
 export function StateSection() {
   const element = useInspectedElement();

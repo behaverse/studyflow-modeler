@@ -2,7 +2,7 @@
 
 The rules CONTRACT.md beside this folder gives for messages ("Messages") and for the plan, worked out once for every runner:
 which flows a step talks along and who is at their other end, what rides with each message, the option an answer
-names, where a step's records go, and the stamp each record carries. A skill names the messages its steps exchange,
+names, where a step's records go, and the stamp each record carries. A plugin names the messages its steps exchange,
 as a message flow's `messageRef` → `itemRef` → `structureRef` names them (`structures`, the one sent and the one that
 answers it), such as a task's trial and its response.
 
@@ -71,7 +71,7 @@ def message_partners(element: dict[str, Any], plan: dict[str, dict[str, Any]], s
     """The participants at the other end of the message flows the step talks along: a pool itself, or the pool of
     the step the flow ends at. A flow that names its message outranks one that does not, and counts only when it
     carries the first of `structures` out of the step or the second back into it; a flow naming another message is
-    another skill's exchange (a marker to an EEG pool, say). More than one partner left is an ambiguity to fix in the
+    another plugin's exchange (a marker to an EEG pool, say). More than one partner left is an ambiguity to fix in the
     diagram, not an order to guess."""
     sent, answered = structures
     typed: list[str] = []

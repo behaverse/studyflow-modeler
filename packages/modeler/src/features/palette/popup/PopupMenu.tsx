@@ -60,7 +60,7 @@ export type PopupMenuItem = {
   keepOpen?: boolean;
   /** Extra text the search box matches on top of `label`. */
   keywords?: string;
-  /** A word or two at the row's end, muted: the skill an element comes from. List variant only. */
+  /** A word or two at the row's end, muted: the plugin an element comes from. List variant only. */
   tag?: string;
   /** The filter (`PopupMenuModel.filters`) the row answers to. */
   filter?: string;
@@ -314,7 +314,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
             ref={searchRef}
             type="text"
             className={s.searchInput}
-            placeholder={view?.placeholder ?? menu.placeholder ?? t('Search...')}
+            placeholder={view?.placeholder ?? menu.placeholder ?? t('Search')}
             aria-label={t('Search')}
             data-testid="popup-menu-search"
             value={query}

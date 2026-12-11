@@ -87,7 +87,7 @@ test.describe('provenance view model', () => {
 
     const elementRecord = records[1];
     expect(elementRecord.scopeId).toBe(task.id);
-    expect(elementRecord.scopeLabel).toBe(task.name || task.id);
+    expect(elementRecord.scopeLabel).toBe(task.name);
     expect(elementRecord.run).toBe('run-001');
     expect(elementRecord.icon).toBe(ICONS.plusBox);
     expect(records[0].icon).toBe(ICONS.document);

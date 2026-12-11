@@ -1,12 +1,12 @@
 # The browser runtime
 
-The browser runner executes a studyflow with a participant in front of it, one screen at a time: consent, a task, a message, and the screens skills add (instructions and questionnaires from `cognitive`, Behaverse (Unity) tasks). Served at `/run/`.
+The browser runner executes a studyflow with a participant in front of it, one screen at a time: consent, a task, a message, and the screens plugins add (instructions and questionnaires from `cognitive`, Behaverse (Unity) tasks). Served at `/run/`.
 
 It hosts the walk (`packages/core/src/engine`, the engine the local runtime hosts too) for one participant: a
 step one of its node modules has a screen for is handed to that screen, and the walk goes on when the screen is
 done. A timer event is the walk's own: it waits for the time, and the page shows the wait meanwhile, the time left
 counting down. Its own node modules under `src/nodes/` execute the core vocabulary (start, end, task, message,
-choreography, timer); every skill's `runtimes.browser` module exports its
+choreography, timer); every plugin's `runtimes.browser` module exports its
 screens the same way, and the page loads them all once (`src/nodes/README.md`).
 
 Pools talk as they do in a local run. A pool with no process whose actor is human (a pool that says no
@@ -40,4 +40,4 @@ through the study is the one a participant would take.
 run?diagram=https://example.org/p500.studyflow&participant=42&subject_id=P042&debug=1
 ```
 
-Each screen is a node kind, one folder under `src/nodes/`; a skill's own kind sits beside its schema (`skills/behaverse/browser/`). Adding one: [src/nodes/README.md](src/nodes/README.md).
+Each screen is a node kind, one folder under `src/nodes/`; a plugin's own kind sits beside its schema (`plugins/behaverse/browser/`). Adding one: [src/nodes/README.md](src/nodes/README.md).

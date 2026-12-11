@@ -6,20 +6,19 @@ import { browseForDiagram, exampleText, fileTitle, gotoModeler, studyName } from
 import { runAppCommand } from './appCommands';
 
 /**
- * The New Study dialog, a start page: the empty study and the templates the skills feature, the files opened lately,
- * and every shipped example on its skill's shelf under All templates.
+ * The New Study dialog, a start page: the empty study and the templates the plugins feature, the files opened lately,
+ * and every shipped example on its plugin's shelf under All Templates.
  */
 
 test.describe('New Study', () => {
-  test('the start page leads with the empty study and the featured templates; All templates shelves every example, and a card opens it', async ({ page }) => {
+  test('the start page leads with the empty study and the featured templates; All Templates shelves every example, and a card opens it', async ({ page }) => {
     await gotoModeler(page);
     await runAppCommand(page, 'new');
 
     const dialog = page.getByTestId('gallery-dialog');
     await expect(dialog).toBeVisible();
 
-    // The start page: a description is not read yet, and the row is the empty study and what the skills feature.
-    await expect(dialog.getByRole('textbox', { name: 'Describe a study or an analysis' })).toBeDisabled();
+    // The start page: the row is the empty study and what the plugins feature.
     await expect(dialog.getByRole('listitem')).toHaveCount(4);
     await expect(page.getByTestId('new-diagram-blank')).toBeVisible();
     for (const featured of ['cognitive_battery', 'sklearn_pipeline', 'reachy_session']) {
@@ -40,13 +39,13 @@ test.describe('New Study', () => {
     // A picture decodes after it is visible: wait for it rather than read it once.
     await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
-    // All templates turns the page to every example, and Back turns it to the start again.
-    await dialog.getByRole('button', { name: 'All templates' }).click();
+    // All Templates turns the page to every example, and Back turns it to the start again.
+    await dialog.getByRole('button', { name: 'All Templates' }).click();
     await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByTestId('example-reachy_pools')).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'All templates' }).click();
+    await dialog.getByRole('button', { name: 'All Templates' }).click();
 
-    // A shelf holds its skill's examples, and the blank card leads every shelf.
+    // A shelf holds its plugin's examples, and the blank card leads every shelf.
     await expect(page.getByTestId('new-diagram-blank')).toBeVisible();
     await page.getByTestId('example-filter-cognitive').click();
     await expect(card).toBeVisible();

@@ -26,7 +26,7 @@ function fileText(filename: string, content: string | ArrayBuffer): string {
 export function studyText(metamodel: Metamodel, filename: string, content: string | ArrayBuffer): string {
   const text = fileText(filename, content);
   if (looksLikeXml(text)) return text;
-  // A foreign format a skill opens (a jsPsych timeline): converted to a studyflow on the way in, same "Open".
+  // A foreign format a plugin opens (a jsPsych timeline): converted to a studyflow on the way in, same "Open".
   const opener = openerFor(filename);
   if (!opener) return text;
   return opener.toStudyflow(text, {

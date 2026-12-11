@@ -20,6 +20,8 @@ export const ICONS = {
   inspectorShow: 'iconify tabler--layout-sidebar-right-collapse',
   inspectorHide: 'iconify tabler--layout-sidebar-right-expand',
   help: 'iconify tabler--help-circle',
+  sourceCode: 'iconify tabler--brand-github',
+  documentation: 'iconify tabler--book',
   paintBrush: 'iconify tabler--brush',
   replace: 'iconify tabler--replace',
   spinner: 'iconify tabler--loader-2',
@@ -53,7 +55,6 @@ export const ICONS = {
   download: 'iconify tabler--download',
   thisMachine: 'iconify tabler--device-laptop',
   browser: 'iconify tabler--browser',
-  cloudUpload: 'iconify tabler--cloud-upload',
 
   person: 'iconify tabler--user',
   choreography: 'iconify mdi--account-switch-outline',

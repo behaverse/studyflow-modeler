@@ -228,7 +228,7 @@ export class FileLink {
   }
 
   /**
-   * The study was read again in place, which moved its revision on from `before` with no edit (a skill turned on):
+   * The study was read again in place, which moved its revision on from `before` with no edit (a plugin turned on):
    * what the link holds of the revision before moves with it.
    */
   carry(before: number): void {

@@ -3,6 +3,7 @@ import { openReplay } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { TOOL } from '@modeler/app/version';
 import { executeCommand } from '@modeler/app/editor/bus';
+import { elementLabel } from '@modeler/app/elementLabel';
 import { getStoredUserEmail } from '@modeler/app/provenance/user';
 import {
   assignLanes,
@@ -12,6 +13,7 @@ import {
   laneOf,
   type ProvenanceRecord,
   recordDetails,
+  scopeName,
   shortWhen,
 } from '@modeler/features/provenance/records';
 import { chip, dialog as d } from '@modeler/app/ui/styles';
@@ -32,7 +34,8 @@ const ICON_GUTTER = 22;
  * The provenance, a tab of the views dialog: who changed the study and who ran it, oldest first, as the
  * modeler and the runner stamped it into the file. Invalidating a run record appends a marker, so the next run
  * re-executes that step and what depends on it; the replay plays the timeline on the canvas. The selection's records
- * are marked, a press on a record shows its element on the canvas, and `p` shows one element's records alone.
+ * are marked, a press on a record shows its element on the canvas, and `p` shows one element's records alone. A row
+ * names its element as a person reads it; its id, the file's word for it, is the row's tooltip.
  */
 export function ProvenanceView() {
   const modeler = useModeler();
@@ -55,6 +58,9 @@ export function ProvenanceView() {
   const gutter = (laneCount + 1) * LANE_W;
 
   const { canUndo, canRedo } = modeler.study;
+  // The one element whose records show alone, by its name.
+  const scoped = scope ? modeler.study.get(scope) : undefined;
+  const scopedName = scope ? elementLabel(scoped?.name, scoped?.extension ?? scoped?.type ?? scope) : '';
 
   const invalidate = async (r: ProvenanceRecord) => {
     await executeCommand(modeler, {
@@ -85,8 +91,8 @@ export function ProvenanceView() {
         {scope && (
           <span className={chip.base}>
             <i className={`${ICONS.filter} size-3 shrink-0`} aria-hidden="true" />
-            <span className="font-mono truncate max-w-[16rem]">{scope}</span>
-            <button type="button" onClick={clearViewScope} className={chip.clear} title={t('Show every record')} aria-label={t('Clear provenance filter')}>
+            <span className="truncate max-w-[16rem]" title={scope}>{scopedName}</span>
+            <button type="button" onClick={clearViewScope} className={chip.clear} title={t('Show every record')} aria-label={t('Clear Provenance Filter')}>
               <i className={ICONS.close} aria-hidden="true" />
             </button>
           </span>
@@ -124,9 +130,8 @@ export function ProvenanceView() {
           </span>
         )}
         <span className="ml-auto flex items-center gap-0.5">
-          <button type="button" onClick={() => { closeView(); openReplay(); }} className={d.headerButton} title={t('Replay on the canvas')} aria-label={t('Replay on the canvas')} disabled={allRecords.length === 0}>
-            <i className={`${ICONS.replay} size-4 block`}></i>
-          </button>
+          <button type="button" onClick={() => { closeView(); openReplay(); }} className={`${v.action} mr-1`} title={t('Replay on the canvas')} aria-label={t('Replay on the canvas')} disabled={allRecords.length === 0}>
+            {t('Replay')}</button>
           <button type="button" onClick={() => executeCommand(modeler, { type: 'Undo' })} disabled={!canUndo} className={d.headerButton} title={t('Undo')} aria-label={t('Undo')}>
             <i className={`${ICONS.undo} size-4 block`}></i>
           </button>
@@ -137,9 +142,9 @@ export function ProvenanceView() {
       </div>
             {visible.length === 0 ? (
               <div className={v.empty}>
-                <p>{scope ? t('Nothing recorded for {scope} yet.', { scope: <span className="font-mono">{scope}</span> }) : t('No runs yet.')}</p>
+                <p>{scope ? t('Nothing recorded for {scope} yet.', { scope: scopedName }) : t('No runs yet.')}</p>
                 {/* Run, while that feature is on. */}
-                {!scope && <CommandButton id="run" className={v.emptyAction}>{t('Run the study')}</CommandButton>}
+                {!scope && <CommandButton id="run" className={v.emptyAction}>{t('Run the Study')}</CommandButton>}
               </div>
             ) : (
               <ol className="relative overflow-x-clip" data-testid="provenance-log">
@@ -206,10 +211,10 @@ export function ProvenanceView() {
                           {r.action}
                         </span>
                         <span
-                          className={`text-[0.6875rem] font-mono truncate max-w-[12rem] shrink-0 ${red ? 'text-danger-700/80' : 'text-ink-muted'}`}
-                          title={r.isDocument ? r.scopeId : r.scopeLabel}
+                          className={`text-xs truncate max-w-[12rem] shrink-0 ${red ? 'text-danger-700/80' : 'text-ink-muted'}`}
+                          title={r.scopeId}
                         >
-                          {r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId}
+                          {scopeName(r)}
                         </span>
                         {g.pendingBranch && (
                           <span
@@ -230,7 +235,7 @@ export function ProvenanceView() {
                         {recordDetails(r).map(([label, value]) => (
                           <span
                             key={label}
-                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] font-mono ${red ? 'text-danger-700/70' : 'text-ink-muted'}`}
+                            className={`inline-flex items-center gap-1 min-w-0 text-[0.6875rem] ${red ? 'text-danger-700/70' : 'text-ink-muted'}`}
                             title={`${label}: ${value}`}
                           >
                             <i
@@ -242,7 +247,7 @@ export function ProvenanceView() {
                         ))}
                         <span className="flex-1" aria-hidden="true" />
                         <span
-                          className={`text-[0.6875rem] font-mono whitespace-nowrap shrink-0 ${red ? 'text-danger-700' : 'text-ink-muted'}`}
+                          className={`text-[0.6875rem] tabular-nums whitespace-nowrap shrink-0 ${red ? 'text-danger-700' : 'text-ink-muted'}`}
                           title={r.when}
                         >
                           {shortWhen(r.when) ?? '—'}
@@ -255,7 +260,7 @@ export function ProvenanceView() {
                               onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
                               className="text-ink-faint hover:text-danger-600 transition-colors cursor-pointer"
                               title={t('Invalidate: the next run re-runs this step and what depends on it')}
-                              aria-label={t('Invalidate {action} record of {scopeId}', { action: r.action, scopeId: r.scopeId })}
+                              aria-label={t('Invalidate {action} record of {name}', { action: r.action, name: r.scopeLabel })}
                             >
                               <i className={`${ICONS.close} size-3.5 block`} aria-hidden="true"></i>
                             </button>

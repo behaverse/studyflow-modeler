@@ -1,8 +1,8 @@
 /**
- * A template's picture for the Add panel's Templates view: what it drops, drawn as the New dialog draws a study (the
+ * A template's picture for the Add panel's Templates view: what it drops, drawn as the New Study dialog draws a study (the
  * canvas's own drawing, its glyphs inlined). A template that drops a container shows its inside; one that drops a pool, or
  * a single shape, shows that. Drawn once per template, as an image the panel shows, and kept with the metamodel it was
- * drawn from: a skill turned on or off is another metamodel, which draws its own.
+ * drawn from: a plugin turned on or off is another metamodel, which draws its own.
  */
 
 import { Study, renderSvg } from '@canvas/index.ts';

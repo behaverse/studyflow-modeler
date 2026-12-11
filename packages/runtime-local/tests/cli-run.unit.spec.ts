@@ -16,16 +16,16 @@ import { RUNNER_SDK } from '@tests/utils';
 /** The local runtime (packages/runtime-local): what a run leaves in its repository, what a re-run reuses of it, and the
  * hand-off to partial runners. How the study is walked is pinned by packages/core/tests/engine.unit.spec.ts. */
 
-/** The CLI, built once per worker: `studyflow run` hosts the local runtime. No shipped skill is beside this copy, so
+/** The CLI, built once per worker: `studyflow run` hosts the local runtime. No shipped plugin is beside this copy, so
  * a test names the runners it needs (`--runner`, `STUDYFLOW_<NAME>_PY`). */
 const BIN = (() => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-cli-'));
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', out, '--logLevel', 'error'], { stdio: 'pipe' });
   return path.join(out, 'studyflow.mjs');
 })();
-// No skill is beside the built copy either, nor the SDK, so a runner is given it as the local runtime would.
+// No plugin is beside the built copy either, nor the SDK, so a runner is given it as the local runtime would.
 const ENV = { ...process.env, STUDYFLOW_HOME: path.dirname(BIN), PYTHONPATH: RUNNER_SDK };
-const PYTHON = path.resolve(__dirname, '../../../skills/python/local.py');
+const PYTHON = path.resolve(__dirname, '../../../plugins/python/local.py');
 
 function hasUv(): boolean {
   try {
@@ -461,7 +461,7 @@ S:
   test('re-runs the step whose drawing, or whose input file, has changed since its record', () => {
     // Raw XML: this needs `studyflow:uri` on a data object and `additionalArguments` on a task.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:startEvent id="S"><bpmn:outgoing>F1</bpmn:outgoing></bpmn:startEvent>
     <bpmn:task id="Read"><bpmn:incoming>F1</bpmn:incoming><bpmn:outgoing>F2</bpmn:outgoing>
@@ -769,7 +769,7 @@ S:
 
   test('hands partial runners a JSON digest of the plan', async () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" xmlns:lab="http://example.org/lab" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:lab="http://example.org/lab" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:collaboration id="C">
     <bpmn:extensionElements><studyflow:study runtime="local" seed="7"><studyflow:dependencies>pandas>=2.0</studyflow:dependencies><studyflow:dependencies>joblib</studyflow:dependencies></studyflow:study></bpmn:extensionElements>
     <bpmn:participant id="Pool" name="Lab" processRef="P"><bpmn:extensionElements><lab:actor kind="robot"/></bpmn:extensionElements></bpmn:participant>
@@ -839,7 +839,7 @@ S:
 
   test('hands a runner the element\'s attributes with their placeholders resolved, and the plan keeps them as written', async () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:extensionElements><studyflow:study runtime="local"/></bpmn:extensionElements>
     <bpmn:startEvent id="Start"><bpmn:outgoing>F1</bpmn:outgoing></bpmn:startEvent>
@@ -966,7 +966,7 @@ S:
   test('records a staged input under the hand-off that reads it, not one running beside it', async () => {
     // Two pools at once: Load cites the input by name and its runner stages it; Wait reads nothing and outlasts Load.
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="A">
     <bpmn:startEvent id="A0"><bpmn:outgoing>AF1</bpmn:outgoing></bpmn:startEvent>
     <bpmn:task id="Wait"><bpmn:incoming>AF1</bpmn:incoming><bpmn:outgoing>AF2</bpmn:outgoing></bpmn:task>
@@ -1048,7 +1048,7 @@ P:
 
   test('restores an output the worktree lost from the commit that made it, rather than redoing the step', () => {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:startEvent id="S"><bpmn:outgoing>F1</bpmn:outgoing></bpmn:startEvent>
     <bpmn:task id="Make"><bpmn:incoming>F1</bpmn:incoming><bpmn:outgoing>F2</bpmn:outgoing>
@@ -1243,7 +1243,7 @@ S:
     F1: Start -> Dump
     F2: Dump -> Done
 `);
-    // The python skill's runner, which stages `counts.json`, is named.
+    // The python plugin's runner, which stages `counts.json`, is named.
     const studyflow = (...args: string[]) => execFileSync(process.execPath, [BIN, 'run', ...args, '--quiet'], {
       cwd: path.join(dir, 'elsewhere'),
       stdio: 'pipe',

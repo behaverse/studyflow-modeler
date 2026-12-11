@@ -3,7 +3,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { InspectorContext } from '@modeler/features/inspector/hooks';
 import { CategoryTabs } from '@modeler/features/inspector/CategoryTabs';
 import { getAttributesByCategory } from '@modeler/features/inspector/categories';
-import { getTypeName, resolveDisplayName } from '@modeler/features/inspector/element';
+import { getTypeName, isNamed, resolveDisplayName, typeLabelOf } from '@modeler/features/inspector/element';
 import { clampPanelWidth, defaultPanelWidth, fromStoredWidth, loadInspectorWidth, saveInspectorWidth, toStoredWidth } from '@modeler/features/inspector/panelWidth';
 import { publishInspectorWidth } from '@modeler/features/inspector/visibility';
 import { inspector as s } from '@modeler/features/inspector/styles';
@@ -21,25 +21,28 @@ function reviewNote(change: ReviewChange | undefined): string | undefined {
 }
 
 /**
- * The inspected element's name and type. The accent dot says it is the selection, which wears the same accent on the
- * canvas, the context pad and the composer's chip. The name keeps to one line: a long one, written into its field,
- * would otherwise grow the header as the field lets go of it, and move what the pointer was about to press.
+ * The inspected element's name over its type, as a person reads each (`Text Annotation`); one without a name leads with
+ * its type, and the line under it stays, empty. So the header is as tall whatever is written into the name's field, and
+ * the name keeps to one line: a header that grew as the field let go of a name would move what the pointer was about
+ * to press.
  */
-function Header({ element, model, selected, review }: {
+function Header({ element, model, review }: {
   element: Element;
   model: StudyModel;
-  selected: number;
   /** Set while a version on disk is under review: what it did to this element, if anything. */
   review?: { change: ReviewChange | undefined };
 }) {
   const name = resolveDisplayName(model, element);
+  const named = isNamed(model, element);
+  // The type is said in words, with its qualified name (`studyflow:Study`) on hover; an element with no name of its own
+  // is called by its type, so the line under it stays empty rather than say it twice.
+  const type = getTypeName(model, element);
   return (
     <>
-      <h1 className={s.headerTitle} title={name}>
-        {selected === 1 && <span className={s.selectedDot} title={t('Selected on the canvas')} />}
+      <h1 className={s.headerTitle} title={named ? name : type}>
         <span className={s.headerName}>{name}</span>
       </h1>
-      <h2 className={`${s.headerSubtitle} ${selected === 1 ? s.headerSubtitleUnderName : ''}`}>{getTypeName(model, element)}</h2>
+      <h2 className={s.headerSubtitle} title={named ? type : undefined}>{named ? typeLabelOf(model, element) : ''}</h2>
       {review && reviewNote(review.change) && <p className={s.headerReview} data-testid="inspector-review">{reviewNote(review.change)}</p>}
     </>
   );
@@ -55,22 +58,19 @@ function inspected(editor: Editor, selection: readonly string[]): string {
   return record?.kind === 'label' && record.owner ? record.owner : id;
 }
 
-/**
- * The inspected element as the study holds it now, read again after every change so it is never an older one, and
- * how many elements the canvas has selected.
- */
-function useInspected(editor: Editor): { element: Element | undefined; selected: number } {
+/** The inspected element as the study holds it now, read again after every change so it is never an older one. */
+function useInspected(editor: Editor): Element | undefined {
   const selection = useSelection(editor);
   // Read again when the canvas drills in or out, and on every change of the study.
   useScope(editor);
   useRevision(editor);
-  return { element: editor.study.element(inspected(editor, selection)), selected: selection.length };
+  return editor.study.element(inspected(editor, selection));
 }
 
 /** The inspector; whether it shows is the app's, whose nav bar holds its toggle. */
 export function Panel({ isVisible }: { isVisible: boolean }) {
   const modeler = useModeler();
-  const { element, selected } = useInspected(modeler);
+  const element = useInspected(modeler);
   const { model } = modeler.study;
   // While a version on disk is under review the inspector shows it, read-only (`app/review/`).
   const review = useReview(modeler);
@@ -110,7 +110,6 @@ export function Panel({ isVisible }: { isVisible: boolean }) {
               <Header
                 element={element}
                 model={model}
-                selected={selected}
                 review={review && { change: review.changes.find((change) => change.id === element.id) }}
               />
               <div className={s.panelBody}>

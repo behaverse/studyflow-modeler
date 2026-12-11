@@ -1,69 +1,44 @@
-import { Fragment, useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, useState, useSyncExternalStore } from 'react';
 import { Modal } from '@modeler/app/ui/Modal';
-import { SCHEMAS, SCHEMA_LOAD_FAILURES } from '@core/notation/loader';
+import { firstSentence } from '@core/naming';
+import { PLUGINS, SCHEMAS, SCHEMA_LOAD_FAILURES, schemasOfPlugin } from '@core/notation/loader';
 import { installedSchemas } from '@modeler/app/installedSchemas';
 import { useModeler } from '@modeler/app/useModeler';
-import { loadEnabledSchemas } from '@modeler/app/skills';
+import { loadEnabledSchemas } from '@modeler/app/plugins';
 import { useMetamodel } from '@modeler/app/editor/hooks';
 import { contributions, featureStates, resolveFeatures } from '@modeler/app/features';
 import { notify } from '@modeler/app/noticeStore';
-import { ICONS } from '@modeler/app/icons';
 import { APP_VERSION } from '@modeler/app/version';
-import { URLS } from '@modeler/app/constants';
+import { APP_NAME, URLS } from '@modeler/app/constants';
+import { ICONS } from '@modeler/app/icons';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
-import {
-  clearAllLocalData,
-  getSettings,
-  getStorageEstimate,
-  resetSettings,
-  setSettings,
-  subscribeSettings,
-  type Settings,
-} from '@modeler/app/settings/store';
+import { getSettings, resetApp, setSettings, subscribeSettings, type Settings } from '@modeler/app/settings/store';
 import { Row, SectionHeader, SelectControl, ToggleControl } from '@modeler/app/settings/controls';
+import { pluginLines, type PluginLine, type ShippedPlugin } from '@modeler/app/settings/pluginList';
 import type { SettingsSection } from '@modeler/app/settings/sections';
 import { settingsView as s } from '@modeler/app/settings/styles';
 import { t } from '@modeler/app/i18n';
 
-function useSettings(): {
-  settings: Settings;
-  update: (partial: Partial<Settings>) => void;
-  reset: () => void;
-} {
+function useSettings(): { settings: Settings; update: (partial: Partial<Settings>) => void } {
   const settings = useSyncExternalStore(subscribeSettings, getSettings, getSettings);
-  return {
-    settings,
-    update: setSettings,
-    reset: resetSettings,
-  };
+  return { settings, update: setSettings };
 }
 
-function AboutSection() {
+/** What the app is, at the sidebar's foot: its version, and its source code and documentation a glyph each. */
+function About() {
+  const link = (href: string, icon: string, says: string) => (
+    <a href={href} target="_blank" rel="noreferrer" className={s.aboutLink} title={says} aria-label={says}>
+      <i className={icon} aria-hidden="true" />
+    </a>
+  );
   return (
-    <>
-      <SectionHeader title={t('About')} />
-
-      <Row label={t('Version')} control={<span className={s.valueChip}>{APP_VERSION}</span>} />
-      <Row
-        label={t('Source code')}
-        control={
-          <a
-            href={URLS.githubRepo}
-            target="_blank"
-            rel="noreferrer"
-            className={s.inlineBtn}
-          >
-            {t('GitHub ↗')}</a>
-        }
-      />
-      <Row
-        label={t('Documentation')}
-        control={
-          <a href={URLS.docs} target="_blank" rel="noreferrer" className={s.inlineBtn}>
-            {t('Docs ↗')}</a>
-        }
-      />
-    </>
+    <div className={s.about}>
+      <span className={s.version} title={t('{app} {version}', { app: APP_NAME, version: APP_VERSION })}>
+        {t('v{version}', { version: APP_VERSION })}
+      </span>
+      {link(URLS.githubRepo, ICONS.sourceCode, t('Source code'))}
+      {link(URLS.docs, ICONS.documentation, t('Documentation'))}
+    </div>
   );
 }
 
@@ -117,127 +92,93 @@ function EditorSection() {
   );
 }
 
-/** Those of `diagnostics`, what compiling the loaded schemas found wrong, that are about the schema `prefix`. */
-function diagnosticsFor(diagnostics: readonly string[], prefix: string): string[] {
-  return diagnostics.filter((diagnostic) => diagnostic.startsWith(`[${prefix} `) || diagnostic.startsWith(`[${prefix}]`));
-}
-
 /** A change that waits for the next load, and the way to load now. */
-function ReloadBanner({ text }: { text: string }) {
+function ReloadBanner() {
   return (
     <div className={`${s.pending} sticky top-0 z-10`}>
       <p className={`${s.rowHelp} flex items-center gap-1.5`}>
-        {text}<button
+        {t('Applies after a reload.')}<button
           type="button"
           className={`ms-2 shrink-0 ${s.inlineBtn}`}
           onClick={() => window.location.reload()}
         >
-          {t('Reload now')}</button>
+          {t('Reload Now')}</button>
       </p>
     </div>
   );
 }
 
-function SkillsSection() {
-  const { settings, update } = useSettings();
-  const disabled = useMemo(() => new Set(settings.disabledSchemas), [settings.disabledSchemas]);
-  // A set turned on loads now; one turned off stays loaded until a reload, since reading the study without it would
-  // drop its elements.
-  // What is loaded is what the open study is read with.
-  const modeler = useModeler();
-  const { catalog } = useMetamodel(modeler);
-  const loaded = useMemo(() => catalog.schemas.map((schema) => schema.prefix), [catalog]);
-  const leaving = useMemo(() => loaded.filter((prefix) => disabled.has(prefix)), [loaded, disabled]);
-  const [turningOn, setTurningOn] = useState<string>();
+/** Where a shipped plugin stands on the Plugins list: by the first schema it brings, in the schemas' order; one that
+ * brings none, after them. */
+const placeOf = ({ schemas }: ShippedPlugin) => (schemas.length > 0 ? SCHEMAS.indexOf(schemas[0]) : SCHEMAS.length);
 
-  // A required schema's switch is disabled, and it is never stored as off.
-  function toggle(prefix: string, on: boolean) {
-    const next = new Set(disabled);
-    if (on) next.delete(prefix);
-    else next.add(prefix);
-    update({ disabledSchemas: SCHEMAS.filter((sc) => !sc.required && next.has(sc.prefix)).map((sc) => sc.prefix) });
-    if (!on) return;
-    setTurningOn(prefix);
-    loadEnabledSchemas(modeler)
-      .catch((err) => notify('error', t('Could not load it: {reason}', { reason: err instanceof Error ? err.message : String(err) })))
-      .finally(() => setTurningOn(undefined));
-  }
+/** The shipped plugins as the Plugins list reads them. */
+const SHIPPED: ShippedPlugin[] = PLUGINS
+  .map(({ name, description }) => {
+    const prefixes = schemasOfPlugin(name).map((model) => model.prefix);
+    return { name, description, schemas: SCHEMAS.filter((schema) => prefixes.includes(schema.prefix)) };
+  })
+  .sort((a, b) => placeOf(a) - placeOf(b));
 
-  return (
-    <>
-      <SectionHeader title={t('Skills')} />
-
-      {leaving.length > 0 && <ReloadBanner text={t('Turned off after a reload.')} />}
-
-      {SCHEMA_LOAD_FAILURES.map((failure) => (
-        <Row
-          key={failure.sourceName}
-          label={t('{sourceName} (not loaded)', { sourceName: failure.sourceName })}
-          help={t("Couldn't be read: {message}", { message: failure.message })}
-          control={<i className={`${ICONS.warning} text-danger-600`} title={t('Failed to load')} aria-label={t('Failed to load')} />}
-        />
-      ))}
-
-      {SCHEMAS.map((schema) => {
-        const diagnostics = diagnosticsFor(catalog.diagnostics, schema.prefix);
-        const help = schema.description;
-        return (
-          <Row
-            key={schema.prefix}
-            label={<span title={help}>{schema.name}{schema.required && <i className={`${ICONS.lock} ms-1.5 text-xs text-ink-faint`} role="img" title="required" aria-label="required" />}</span>}
-            help={diagnostics.length > 0 ? diagnostics.join('; ') : undefined}
-            control={
-              <ToggleControl
-                label={t('Load the {name} elements', { name: schema.name })}
-                checked={schema.required || !disabled.has(schema.prefix)}
-                onChange={(on) => toggle(schema.prefix, on)}
-                disabled={schema.required || turningOn !== undefined}
-              />
-            }
-          />
-        );
-      })}
-
-      {installedSchemas().map(({ skill, model }) => (
-        <Row
-          key={model.prefix}
-          label={<>{model.name}<i className={`${ICONS.lock} ms-1.5 text-xs text-ink-faint`} role="img" title="installed" aria-label="installed" /></>}
-          help={t('studyflow skill add {skill}', { skill })}
-          control={<ToggleControl label={t('Load the {name} elements', { name: model.name })} checked onChange={() => {}} disabled />}
-        />
-      ))}
-    </>
-  );
+function loadFailed(err: unknown) {
+  notify('error', t('Could not load it: {reason}', { reason: err instanceof Error ? err.message : String(err) }));
 }
 
 /**
- * The app's own features (`features/index.ts`), a line each: its id, the ids of those it needs, its description, and
- * its switch for the next load, which boot reads. A feature that needs a switched-off one is off with it, its switch
- * held and that need marked until it is on again. A skill's feature that needs one is listed too, its switch always
- * held: it is on while what it needs is.
+ * Every plugin on one list (`pluginList.ts`): those that ship with the app, those installed beside the CLI, and the
+ * app's own features. A line is the plugin's id, the ids of the features it needs, what it gives, and its switch. A
+ * vocabulary switched on loads now; everything else waits for the next load, which the line over the list offers.
  */
-function AdvancedSection() {
+function PluginsSection() {
   const { settings, update } = useSettings();
-  const states = featureStates();
-  const ids = states.filter(({ module }) => !module.skill).map(({ module }) => module.feature.id);
-  // What the next load will run with, and whether it differs from what this one runs with.
-  const next = resolveFeatures(states.map(({ module }) => module), settings.disabledFeatures);
-  const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
-  const waiting = states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
-  const shown = next.filter(({ module }) => !module.skill || (module.feature.needs ?? []).length > 0);
+  const modeler = useModeler();
+  // What is loaded is what the open study is read with.
+  const { catalog } = useMetamodel(modeler);
+  const [loading, setLoading] = useState(false);
 
-  // Stored only for the features this build has, so one a later build drops is let go.
-  function toggle(id: string, on: boolean) {
-    const switchedOff = new Set(settings.disabledFeatures);
-    if (on) switchedOff.delete(id);
-    else switchedOff.add(id);
-    update({ disabledFeatures: ids.filter((other) => switchedOff.has(other)) });
+  const states = featureStates();
+  // What the next load will run with.
+  const next = resolveFeatures(states.map(({ module }) => module), settings.disabledFeatures);
+  const lines = pluginLines({
+    shipped: SHIPPED,
+    failures: SCHEMA_LOAD_FAILURES,
+    installed: installedSchemas().map(({ plugin, description, model }) => ({ plugin, description, prefix: model.prefix, blurb: firstSentence(model.description ?? '') })),
+    features: next,
+    disabledSchemas: settings.disabledSchemas,
+    diagnostics: catalog.diagnostics,
+  });
+
+  // A vocabulary turned off stays loaded until a reload, since reading the study without it would drop its elements;
+  // boot alone reads the features, so one switched either way waits for it too.
+  const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
+  const waiting = catalog.schemas.some((schema) => settings.disabledSchemas.includes(schema.prefix))
+    || states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
+
+  function toggle(line: PluginLine, on: boolean) {
+    if (line.from === 'app') {
+      const off = new Set(settings.disabledFeatures);
+      if (on) off.delete(line.id);
+      else off.add(line.id);
+      // Stored only for the features this build has, so one a later build drops is let go.
+      update({ disabledFeatures: lines.filter((other) => other.from === 'app' && off.has(other.id)).map((other) => other.id) });
+      return;
+    }
+    const off = new Set(settings.disabledSchemas);
+    for (const prefix of line.schemas) {
+      if (on) off.delete(prefix);
+      else off.add(prefix);
+    }
+    // A required schema is never stored as off.
+    update({ disabledSchemas: SCHEMAS.filter((schema) => !schema.required && off.has(schema.prefix)).map((schema) => schema.prefix) });
+    if (!on) return;
+    setLoading(true);
+    loadEnabledSchemas(modeler).catch(loadFailed).finally(() => setLoading(false));
   }
 
   return (
-    <>
-      <SectionHeader title={t('Advanced')} />
-      {waiting && <ReloadBanner text={t('Applies after a reload.')} />}
+    <section className={s.section}>
+      <SectionHeader title={t('Plugins')} description={t('What the app loads: each plugin\'s elements, and the app\'s own views, panels and commands.')} />
+      {waiting && <ReloadBanner />}
       <table className={s.table}>
         <thead>
           <tr className={s.tableHead}>
@@ -248,107 +189,87 @@ function AdvancedSection() {
           </tr>
         </thead>
         <tbody>
-          {shown.map(({ module: { feature, skill }, off }) => {
-            const needs = feature.needs ?? [];
+          {lines.map((line) => {
+            const said = line.control === 'unread' ? t("Couldn't be read: {message}", { message: line.problem ?? '' }) : line.problem ?? line.description;
             return (
-              <tr key={feature.id} className={s.tableRow}>
-                <td className={`${s.cell} ${s.id}`}>
-                  {feature.id}
-                  {skill && <span className={s.tag}>{t('skill')}</span>}
-                </td>
+              <tr key={`${line.from} ${line.id}`} className={s.tableRow}>
+                <td className={`${s.cell} ${s.id}`}>{line.id}</td>
                 <td className={`${s.cell} ${s.needs}`}>
-                  {needs.map((need, index) => (
-                    <Fragment key={need}>
+                  {line.needs.map((need, index) => (
+                    <Fragment key={need.id}>
                       {index > 0 && ', '}
-                      {offNext.has(need) ? <span className={s.needOff} title={t('Off')}>{need}</span> : need}
+                      {need.off ? <span className={s.needOff} title={t('Off')}>{need.id}</span> : need.id}
                     </Fragment>
                   ))}
                 </td>
-                <td className={`${s.cell} ${s.description}`} title={feature.description}>{feature.description}</td>
+                <td className={`${s.cell} ${s.description} ${line.problem ? s.problem : s.said}`}>{said}</td>
                 <td className={`${s.cell} ${s.switchCell}`}>
-                  <ToggleControl
-                    label={feature.id}
-                    checked={!off}
-                    onChange={(on) => toggle(feature.id, on)}
-                    disabled={!!skill || needs.some((need) => offNext.has(need))}
-                  />
+                  {line.control === 'required' && <span className={s.fixed}>{t('Required')}</span>}
+                  {line.control === 'installed' && <span className={s.fixed}>{t('Installed')}</span>}
+                  {(line.control === 'free' || line.control === 'held') && (
+                    <ToggleControl
+                      label={line.id}
+                      checked={line.on}
+                      onChange={(on) => toggle(line, on)}
+                      disabled={line.control === 'held' || (loading && line.from !== 'app')}
+                    />
+                  )}
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-    </>
+    </section>
   );
 }
 
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function PrivacySection() {
-  const { reset } = useSettings();
+/** The one way back to the app as it first opened in this browser. The open study stays on the canvas. */
+function ResetSection() {
   const modeler = useModeler();
-  const [estimate, setEstimate] = useState(() => getStorageEstimate());
 
-  const storageHelp = useMemo(
-    () => `${estimate.keys} key${estimate.keys === 1 ? '' : 's'}, ~${formatBytes(estimate.bytes)}`,
-    [estimate],
-  );
+  function reset() {
+    if (!window.confirm(t('Reset the app? Its settings, the study this browser saved, its recent files and what its plugins stored are cleared. This cannot be undone.'))) return;
+    resetApp();
+    // The open study stays on the canvas, in no file: its link is among what was cleared.
+    modeler.link.unlink();
+    // A vocabulary that was switched off is on again, and loads as one switched on does.
+    loadEnabledSchemas(modeler).catch(loadFailed);
+    notify('info', t('The app is reset.'));
+  }
 
   return (
-    <>
-      <SectionHeader title={t('Privacy')} />
-
-      <Row
-        label={t('Local storage')}
-        help={storageHelp}
-        control={
-          <button
-            type="button"
-            className={s.inlineBtnDanger}
-            onClick={() => {
-              if (window.confirm(t('Clear all local data, including settings and the saved study? This cannot be undone.'))) {
-                clearAllLocalData();
-                // The open study stays on the canvas, in no file: its link is among what was cleared.
-                modeler.link.unlink();
-                setEstimate(getStorageEstimate());
-              }
-            }}
-          >
-            {t('Clear all local data')}</button>
-        }
+    <section className={s.split}>
+      <SectionHeader
+        title={t('Reset')}
+        description={t('Clears what this browser keeps for the app: its settings, the study it saved, its recent files and what its plugins stored. The open study stays on the canvas.')}
       />
-
-      <Row
-        label={t('Reset settings')}
-        control={
-          <button type="button" className={s.inlineBtn} onClick={reset}>
-            {t('Reset to defaults')}</button>
-        }
-      />
-    </>
+      <button type="button" className={s.inlineBtnDanger} onClick={reset}>{t('Reset the App')}</button>
+    </section>
   );
 }
 
-// A feature's pages (a skill's account it signs in to) sit between the app's own and Privacy; Advanced and About stand
-// at the sidebar's foot.
-const OWN_FIRST: SettingsSection[] = [
-  { id: 'editor', label: t('Editor'), icon: 'tabler--pencil', Component: EditorSection },
-  { id: 'skills', label: t('Skills'), icon: 'lucide--blocks', Component: SkillsSection },
-];
-const OWN_LAST: SettingsSection[] = [
-  { id: 'privacy', label: t('Privacy'), icon: 'tabler--shield-check', Component: PrivacySection },
+/** The Advanced page: a section each, more to come. */
+function AdvancedSection() {
+  return (
+    <div className={s.sections}>
+      <PluginsSection />
+      <ResetSection />
+    </div>
+  );
+}
+
+// A feature's pages (a plugin's account it signs in to) follow the app's own; Advanced stands at the sidebar's foot,
+// over what the app is.
+const OWN: SettingsSection[] = [
+  { id: 'editor', label: t('Editor'), Component: EditorSection },
 ];
 const FOOT: SettingsSection[] = [
-  { id: 'advanced', label: t('Advanced'), icon: 'tabler--toggle-right', Component: AdvancedSection },
-  { id: 'about', label: t('About'), icon: 'tabler--info-circle', Component: AboutSection },
+  { id: 'advanced', label: t('Advanced'), Component: AdvancedSection },
 ];
 
 export function SettingsView({ onClose }: { onClose: () => void }) {
-  const TOP = [...OWN_FIRST, ...contributions('settings'), ...OWN_LAST];
+  const TOP = [...OWN, ...contributions('settings')];
   const [active, setActive] = useState(TOP[0].id);
   const ActiveSection = [...TOP, ...FOOT].find((sec) => sec.id === active)!.Component;
 
@@ -360,8 +281,7 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
         aria-current={active === sec.id ? 'page' : undefined}
         className={`${s.sidebarItem} ${active === sec.id ? s.sidebarItemActive : ''}`}
       >
-        <i className={`iconify ${sec.icon} ${s.sidebarItemIcon}`} aria-hidden="true" />
-        <span>{sec.label}</span>
+        {sec.label}
       </button>
     </li>
   );
@@ -371,7 +291,10 @@ export function SettingsView({ onClose }: { onClose: () => void }) {
       <div className={s.body}>
         <nav className={s.sidebar} aria-label={t('Settings sections')}>
           <ul className={s.sidebarList}>{TOP.map(item)}</ul>
-          <ul className={`${s.sidebarList} ${s.sidebarFoot}`}>{FOOT.map(item)}</ul>
+          <div className={s.sidebarFoot}>
+            <ul className={s.sidebarList}>{FOOT.map(item)}</ul>
+            <About />
+          </div>
         </nav>
 
         <main className={s.content}>

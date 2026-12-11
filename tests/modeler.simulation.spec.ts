@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './e2e';
 
-import { examplePath, exampleXml, gotoModeler } from './utils';
+import { examplePath, exampleXml, gotoModeler, runBy } from './utils';
 import { runAppCommand } from './appCommands';
 
 /**
@@ -68,7 +68,7 @@ P_Stops:
 /** A pool of two instances, and a pool that starts on the message the first sends once both have ended. */
 const COHORT_THEN_ONCE = `id: Defs_Cohort
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 C:
   type: Collaboration
   participants:
@@ -130,7 +130,8 @@ test.describe('token simulation', () => {
   test('tokens walk into an expanded sub-process, survive leaving a drilled-down plane, and pop at an end or stand where they stop', async ({ page }) => {
     await openExample(page, 'sklearn_pipeline');
     const app = page.getByTestId('modeler-app');
-    await page.getByRole('button', { name: /^simulate$/i }).click();
+    // Picked from Run's menu once; Run repeats it from then on.
+    await runBy(page, 'Simulate on the Canvas');
     await expect(app).toHaveClass(/simulation-active/);
 
     // Some token reaches the inner tasks of `prepare_data`, the expanded sub-process.
@@ -140,22 +141,22 @@ test.describe('token simulation', () => {
 
     // The transport holds them: paused, no token moves and no run starts; a step moves them on to where one arrives
     // next, and holds again.
-    await page.getByRole('button', { name: 'Pause simulation' }).click();
+    await page.getByRole('button', { name: 'Pause Simulation' }).click();
     const centres = async () => (await tokens(page, '.studyflow-simulation-token')).map((t) => `${Math.round(t.cx)},${Math.round(t.cy)}`).join(' ');
     await page.waitForTimeout(500); // a token already popping at an end is gone by now
     const held = await centres();
     await page.waitForTimeout(500);
     expect(await centres(), 'paused, nothing moves').toBe(held);
-    await page.getByRole('button', { name: 'Step simulation' }).click();
+    await page.getByRole('button', { name: 'Step Simulation' }).click();
     await expect.poll(centres).not.toBe(held);
-    await page.getByRole('button', { name: 'Resume simulation' }).click();
+    await page.getByRole('button', { name: 'Resume Simulation' }).click();
     await page.getByTitle(/stop/i).click();
     await expect(app, 'Stop restores editing').not.toHaveClass(/simulation-active/);
 
     // Simulating inside the expanded container: tokens spawn at its own start and stay in its frame.
     await drilldown(page, 'prepare_data');
     await expect(shape(page, 'start_analysis')).toBeHidden();
-    await page.getByRole('button', { name: /^simulate$/i }).click();
+    await page.getByTestId('run').click();
     // The container's own frame is not drawn on its plane, so its contents give the bounds.
     const contents = await Promise.all(['prepare_start', ...['select_features', 'select_target', 'split_train_test'], 'prepare_end'].map((id) => box(shape(page, id))));
     const frame = {
@@ -183,7 +184,7 @@ test.describe('token simulation', () => {
     // the ones still inside instead of dropping them.
     await drilldown(page, 'select_model');
     await expect(shape(page, 'build_pipeline')).toBeVisible();
-    await page.getByRole('button', { name: /^simulate$/i }).click();
+    await page.getByTestId('run').click();
     const plane = await box(shape(page, 'build_pipeline'));
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token'))
       .some((t) => t.shown && Math.abs(t.cy - (plane.y + plane.h / 2)) < plane.h), { timeout: 10_000 }).toBe(true);

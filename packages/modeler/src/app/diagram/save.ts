@@ -87,7 +87,7 @@ async function saveToNewFile(modeler: Editor, format: ExportFormat, print?: Prin
 
   // The file holds nothing of the study until the write below lands.
   modeler.link.set({ file: { handle, name: handle.name, format, seenModified: 0 }, opened: undefined, standing: undefined, savedRevision: undefined });
-  // A linked file is one the New dialog offers again.
+  // A linked file is one the New Study dialog offers again.
   void rememberRecentFile(handle);
   return saveInPlace(modeler, false, print);
 }

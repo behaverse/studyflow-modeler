@@ -11,8 +11,8 @@ import {
   collectProvenance,
   displayOrder,
   laneOf,
-  type ProvenanceRecord,
   recordDetails,
+  scopeName,
   shortWhen,
 } from '@modeler/features/provenance/records';
 import { elementsOf, useReplayHighlights } from '@modeler/features/provenance/replay';
@@ -24,10 +24,6 @@ const SPEEDS = [
   { label: '1×', ms: 800 },
   { label: '2×', ms: 400 },
 ];
-
-
-const scopeName = (r: ProvenanceRecord) =>
-  (r.isDocument ? (r.action === 'executed' ? r.scopeId : 'study') : r.scopeId);
 
 /**
  * The replay as the composer's face: the transport that walks the run trail, what the step at the playhead did, and
@@ -139,25 +135,25 @@ function ReplayTimeline() {
             <p className={`flex-1 text-sm text-ink-muted italic`}>{t('No provenance yet.')}</p>
           ) : (
             <>
-              <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title={t('Start')} aria-label={t('Jump to start')}>
+              <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title={t('Start')} aria-label={t('Jump to Start')}>
                 <i className={ICONS.jumpToStart} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => step(-1)} disabled={at <= 0} className={btn} title={t('Back')} aria-label={t('Step back')}>
+              <button type="button" onClick={() => step(-1)} disabled={at <= 0} className={btn} title={t('Back')} aria-label={t('Step Back')}>
                 <i className={ICONS.chevronLeft} aria-hidden="true" />
               </button>
-              <button type="button" onClick={togglePlay} className={control.primaryIcon} title={playing ? t('Pause (space)') : t('Play the timeline (space)')} aria-label={playing ? t('Pause') : t('Play')}>
+              <button type="button" onClick={togglePlay} className={control.transport.replay} title={playing ? t('Pause (Space)') : t('Play the timeline (Space)')} aria-label={playing ? t('Pause') : t('Play')}>
                 <i className={playing ? ICONS.pause : ICONS.play} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => step(1)} disabled={at >= total} className={btn} title={t('Forward')} aria-label={t('Step forward')}>
+              <button type="button" onClick={() => step(1)} disabled={at >= total} className={btn} title={t('Forward')} aria-label={t('Step Forward')}>
                 <i className={ICONS.chevronRight} aria-hidden="true" />
               </button>
-              <button type="button" onClick={() => jump(total)} disabled={at >= total} className={btn} title={t('End')} aria-label={t('Jump to end')}>
+              <button type="button" onClick={() => jump(total)} disabled={at >= total} className={btn} title={t('End')} aria-label={t('Jump to End')}>
                 <i className={ICONS.jumpToEnd} aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => setSpeedIdx((i) => (i + 1) % SPEEDS.length)}
-                className={`${control.quiet} font-mono`}
+                className={`${control.quiet} tabular-nums`}
                 title={t('Speed')}
                 aria-label={t('Speed {label}', { label: SPEEDS[speedIdx].label })}
               >
@@ -173,16 +169,16 @@ function ReplayTimeline() {
                 >
                   {current.icon && <i className={`${current.icon} size-3.5 shrink-0 text-ink-faint`} aria-hidden="true" />}
                   <span className={`text-sm font-semibold shrink-0 ${current.action === 'invalidated' ? 'text-danger-600' : 'text-ink-strong'}`}>{current.action}</span>
-                  <span className="text-xs font-mono text-ink-muted truncate min-w-0">{scopeName(current)}</span>
-                  <span className={`text-xs font-mono text-ink-muted shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
+                  <span className="text-xs text-ink-muted truncate min-w-0" title={current.scopeId}>{scopeName(current)}</span>
+                  <span className={`text-xs tabular-nums text-ink-muted shrink-0`} title={current.when}>{shortWhen(current.when) ?? '—'}</span>
                 </div>
               ) : (
                 <p className={`flex-1 text-xs text-ink-muted italic`}>{t('Before the first record.')}</p>
               )}
-              <span className={`text-[0.6875rem] font-mono text-ink-muted whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
+              <span className={`text-[0.6875rem] tabular-nums text-ink-muted whitespace-nowrap shrink-0 pl-1`}>{at}/{total}</span>
             </>
           )}
-          <button type="button" onClick={exitReplay} className={control.secondary} title={t('Stop the replay and bring the inspector back')} aria-label={t('Close replay')}>
+          <button type="button" onClick={exitReplay} className={control.secondary} title={t('Stop the replay and bring the inspector back')} aria-label={t('Close Replay')}>
             {t('Close')}</button>
         </div>
         {total > 0 && (

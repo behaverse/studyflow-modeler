@@ -4,7 +4,7 @@ import { ICONS } from '@modeler/app/icons';
 import { ReportingView } from '@modeler/features/reporting/Reporting';
 
 /**
- * The reporting documents a guideline asks for, drawn from the study by the skills in use. The view is offered only
+ * The reporting documents a guideline asks for, drawn from the study by the plugins in use. The view is offered only
  * while one draws a document, and found by the guideline's and the document's names.
  */
 export const feature: Feature = {

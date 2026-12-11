@@ -3,10 +3,10 @@ import {
   jsonCodec,
   persisted,
   STORAGE_KEYS,
-  storageEstimate,
   type WriteResult,
 } from '@core/storage';
 import { cell } from '@modeler/app/cell';
+import { t } from '@modeler/app/i18n';
 import { notify } from '@modeler/app/noticeStore';
 import { browserLinkStore } from '@modeler/app/diagram/handleStore';
 import { forgetRecentFiles } from '@modeler/app/diagram/recentFiles';
@@ -27,6 +27,9 @@ export type Settings = {
   pinnedTools: string[];
   /** The inspector, open beside the canvas. Closed, a selected step shows the inline inspector on the canvas instead. */
   showInspector: boolean;
+  /** The way to run the study pressed last, by its command's id, which the composer's Run repeats; none, and it is the
+   *  first the features give. */
+  runWay: string;
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -37,6 +40,7 @@ const DEFAULT_SETTINGS: Settings = {
   disabledFeatures: [],
   pinnedTools: [],
   showInspector: false,
+  runWay: '',
 };
 
 /** The settings the user changed: one left at its default is not stored, so a later default reaches whoever never
@@ -68,11 +72,9 @@ settingsStore.subscribe(() => settings.set(loadSettings()));
 function write(next: Settings): Settings {
   const result: WriteResult = settingsStore.save(changedSettings(next));
   if (result !== 'ok' && !unstored.get()) {
-    notify('warning',
-      'Settings could not be saved: ' +
-      (result === 'quota'
-        ? 'browser storage is full. Free space from Settings > Privacy > Clear all local data.'
-        : 'this browser blocks local storage. Allow it for this site to keep these settings. Until then, changes apply to this session only.'));
+    notify('warning', result === 'quota'
+      ? t('Settings could not be saved: browser storage is full. Free space from Settings > Advanced > Reset the App.')
+      : t('Settings could not be saved: this browser blocks local storage. Allow it for this site to keep these settings. Until then, changes apply to this session only.'));
   }
   unstored.set(result !== 'ok');
   // Stored or not, the page goes by them: the control the user just clicked has to reflect the click.
@@ -88,22 +90,19 @@ export function setSettings(partial: Partial<Settings>): Settings {
   return write({ ...settings.get(), ...partial });
 }
 
-export function resetSettings(): Settings {
-  return write({ ...DEFAULT_SETTINGS });
-}
-
 export function subscribeSettings(listener: () => void): () => void {
   return settings.subscribe(listener);
 }
 
-export function getStorageEstimate(): { keys: number; bytes: number } {
-  return storageEstimate();
-}
-
-export function clearAllLocalData(): void {
+/**
+ * Reset the App: everything it keeps in this browser is cleared (its settings, the study it saved, the file it is linked
+ * to and those it opened lately, what its plugins stored), and the page goes by the default settings.
+ */
+export function resetApp(): void {
   clearOwnedKeys();
   // The handles of the linked file and of the recent ones live in IndexedDB, which `clearOwnedKeys` cannot reach.
   void browserLinkStore.forget();
   void forgetRecentFiles();
-  write({ ...DEFAULT_SETTINGS });
+  // A setting at its default is not stored, so the defaults leave nothing to write.
+  settings.set({ ...DEFAULT_SETTINGS });
 }

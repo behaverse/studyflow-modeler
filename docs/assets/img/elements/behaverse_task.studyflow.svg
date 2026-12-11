@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-4 -4 128 88" width="128" height="88"><metadata><bpmn:definitions xmlns:behaverse="http://behaverse.org/schemas/studyflow/behaverse" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="element_behaverse_task" targetNamespace="http://bpmn.io/schema/bpmn">
+<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-4 -4 128 88" width="128" height="88"><metadata><bpmn:definitions xmlns:behaverse="https://w3id.org/studyflow/behaverse" xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:studyflow="https://w3id.org/studyflow/core" id="element_behaverse_task" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Element" name="behaverse_task">
     <bpmn:extensionElements>
       <studyflow:study/>

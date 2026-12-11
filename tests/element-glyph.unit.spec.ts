@@ -23,7 +23,7 @@ const ROWS: [string, Element, string][] = [
   ['an error end, the filled bolt it throws in the end ring', event(BPMN.EndEvent, BPMN.ErrorEventDefinition), `${BPMN_ICON_OVERRIDES['bpmn:ErrorEventDefinition:end']} bpmn-end`],
   ['a message boundary, the envelope in the double ring', event(BPMN.BoundaryEvent, BPMN.MessageEventDefinition), `${BPMN_ICON_OVERRIDES[BPMN.MessageEventDefinition]} bpmn-intermediate`],
   ['an exclusive gateway, its X in the diamond', { type: BPMN.ExclusiveGateway }, `${BPMN_ICON_OVERRIDES[BPMN.ExclusiveGateway]} bpmn-gateway`],
-  ['a skill\'s gateway, its schema\'s icon in the diamond of the type it wraps', { type: 'cognitive:RandomGateway' }, `${catalog.getType('cognitive:RandomGateway')?.iconClass} bpmn-gateway`],
+  ['a plugin\'s gateway, its schema\'s icon in the diamond of the type it wraps', { type: 'cognitive:RandomGateway' }, `${catalog.getType('cognitive:RandomGateway')?.iconClass} bpmn-gateway`],
   ['a data object, the document', { type: BPMN.DataObjectReference }, ICONS.document],
   ['a flow, which has no shape of its own', { type: BPMN.SequenceFlow }, ICONS.square],
 ];

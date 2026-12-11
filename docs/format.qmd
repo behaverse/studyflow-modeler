@@ -22,8 +22,8 @@ The first five convert into one another without loss ([`studyflow convert`](cli.
 
 ```yaml
 schemas:
-  cognitive: http://behaverse.org/schemas/studyflow/cognitive
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
 
 Minimal_Study:
   type: Process
@@ -71,7 +71,7 @@ The top level is BPMN's `definitions`:
 
 | Key | Holds |
 |:--|:--|
-| `schemas` | the namespaces the file uses besides BPMN's, prefix to URI; the core's URI carries the format version |
+| `schemas` | the namespaces the file uses besides BPMN's, prefix to URI |
 | `definitions` | the document's other attributes, such as `targetNamespace` |
 | one key per root element | each process, collaboration, data store and message, by its id |
 | `layout` | the drawing ([The drawing](#the-drawing)) |
@@ -114,7 +114,7 @@ Defaults are left out. [`names.ts`](https://github.com/behaverse/studyflow-model
 
 ### Extensions
 
-What Studyflow and its skills add is an extension, as in the XML. An element keeps its BPMN type, and its extension entries sit under `extensions`, each under its prefixed type:
+What Studyflow and its plugins add is an extension, as in the XML. An element keeps its BPMN type, and its extension entries sit under `extensions`, each under its prefixed type:
 
 ```yaml
     S1_FF_Flanker:

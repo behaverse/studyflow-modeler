@@ -1,5 +1,5 @@
-/** Paper on a desk (`assets/css/app.css`): every panel, menu and sheet is the warm paper, shadows tell them apart, and
- * a field or a card on one is lighter again, as fields are on a Mac. Nothing is pure white, so nothing glares. */
+/** Paper on a desk (`assets/css/app.css`): every panel, menu and sheet is the paper, a hairline round each, and a field
+ * or a card on one is lighter again, as fields are on a Mac. Nothing is pure white, so nothing glares. */
 export const surface = {
   canvas: 'bg-desk',
   chrome: 'bg-paper',
@@ -8,10 +8,10 @@ export const surface = {
   card: 'bg-field',
 } as const;
 
+/** The one shadow (`--shadow-float`, assets/css/app.css): under what floats over the page, a menu, a tooltip, a dialog
+ *  or a notice. A bar, a panel and a control have their hairline alone. */
 export const shadow = {
-  panel: 'shadow-[0_1px_3px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.06)]',
-  menu: 'shadow-[0_1px_3px_rgba(0,0,0,0.04),0_12px_36px_rgba(0,0,0,0.10)]',
-  sheet: 'shadow-[0_1px_3px_rgba(0,0,0,0.04),0_24px_72px_rgba(0,0,0,0.16)]',
+  float: 'shadow-float',
 } as const;
 
 export const border = {
@@ -19,7 +19,7 @@ export const border = {
 } as const;
 
 /** One tooltip material everywhere; callers add size, padding and positioning. */
-export const tooltip = 'bg-ink-strong text-cream-50 rounded-md shadow-[0_2px_8px_rgba(0,0,0,0.18)]';
+export const tooltip = `bg-ink-strong text-paper rounded-md ${shadow.float}`;
 
 /** The two tooltips: a label is one short line; help is a paragraph, whose width its caller sets. Both open 6 away. */
 export const tip = {
@@ -62,16 +62,16 @@ export const space = {
 } as const;
 
 /*
- * The chrome's design language. Four materials: a panel floats over the canvas (the nav bar's bars and trail, the
+ * The chrome's design language. Four materials: a panel stands on the canvas (the nav bar's bars and trail, the
  * palette, the inspector, the context pad, the minimap, the composer), a menu opens from one (popups,
  * flyouts, the file card, dropdown lists), a sheet takes the page (dialogs, the views, the command palette), and a field sits in
- * any of them. One hairline draws every edge and rule, and one accent every focus ring, highlighted row and default
- * button.
+ * any of them. One hairline draws every edge and rule, one shadow lifts a menu and a sheet, one accent draws every focus
+ * ring and selection, and the default button is ink.
  */
 export const material = {
-  panel: `${radius.card} ${surface.chrome} ${border.hairline} ${shadow.panel}`,
-  menu: `${radius.card} ${surface.menu} ${border.hairline} ${shadow.menu}`,
-  sheet: `${radius.card} ${surface.sheet} ${border.hairline} ${shadow.sheet}`,
+  panel: `${radius.card} ${surface.chrome} ${border.hairline}`,
+  menu: `${radius.card} ${surface.menu} ${border.hairline} ${shadow.float}`,
+  sheet: `${radius.card} ${surface.sheet} ${border.hairline} ${shadow.float}`,
 } as const;
 
 /** The hairline as a rule between things: across a bar, or under a header. */
@@ -89,11 +89,17 @@ export const chip = {
   clear: 'inline-flex items-center justify-center size-5 rounded-md text-accent-ink/70 hover:text-accent-ink hover:bg-accent/[0.12] cursor-pointer',
 } as const;
 
+/** A key as a keyboard shows it, in a line of words or at a row's end: a small cap, 18 tall, as wide as its glyph or its
+ *  word (`Space`), in the face of the words round it. */
+export const keycap = `inline-flex items-center justify-center min-w-[1.125rem] h-[1.125rem] px-1 rounded
+                       border border-line-control bg-field
+                       text-[0.6875rem] leading-none text-ink-muted`;
+
 /** One focus ring for every field and control: macOS's soft halo in the accent, round the field's own edge. */
 export const focusRing = 'focus:outline-none focus:ring-[3px] focus:ring-accent/30 focus:border-accent/70';
 
 /**
- * A field, wherever it is (the inspector, a dialog, Settings, a skill's panel): 32 tall, 10 in from its edge, on the
+ * A field, wherever it is (the inspector, a dialog, Settings, a plugin's panel): 32 tall, 10 in from its edge, on the
  * lighter fill with a soft hairline, and the one focus ring. Its caller sets its width. A select keeps room on the right
  * for its chevron, which sits at the same place in every one.
  */
@@ -110,28 +116,28 @@ export const sectionLabel = `text-[0.6875rem] font-semibold text-ink-muted`;
 export const item = {
   base: `flex items-center gap-2.5 w-full text-left px-2.5 py-1.5 ${radius.button} text-sm text-ink-secondary transition-colors`,
   hover: 'hover:bg-hovered hover:text-ink-strong',
-  /** The highlighted row, as a Mac's menus draw it: the accent, with everything in it white. */
-  active: 'bg-accent text-on-accent [&_*]:text-on-accent',
+  /** The row under the keys: the pressed tint, a step past the pointer's. */
+  active: 'bg-pressed text-ink-strong',
 } as const;
 
 /**
- * One of several choices side by side: the inspector's tabs, the gallery's shelves, the Save dialog's destinations. The
- * selected one is raised, as in a Mac's segmented control. On a `track` they read as one control; without one they wrap
- * onto as many rows as they need, so a long list of tabs stays whole.
+ * One of several choices side by side: the views' tabs, the gallery's shelves, the Save dialog's destinations. The
+ * selected one is the lighter field with an edge, as in a Mac's segmented control. On a `track` they read as one control;
+ * without one they wrap onto as many rows as they need, so a long list stays whole.
  */
 export const choice = {
   base: `inline-flex items-center justify-center gap-1.5 h-6 px-2.5 ${radius.button} text-xs font-medium transition-colors cursor-pointer`,
   idle: 'text-ink-muted hover:bg-hovered hover:text-ink-strong',
-  selected: 'bg-field text-ink shadow-[0_1px_2px_rgba(0,0,0,0.16),0_0_0_0.5px_rgba(0,0,0,0.08)]',
+  selected: 'bg-field text-ink ring-1 ring-line-control',
   track: `flex gap-0.5 p-0.5 ${radius.button} bg-sunken`,
 } as const;
 
 export const button = {
   /** A push button, the one size wherever it stands (a bar, a dialog, a card): 28 tall, a word or two. */
   base: 'inline-flex items-center justify-center gap-1.5 h-7 px-3 shrink-0 text-sm font-medium',
-  /** The colours, one per kind, each with its size above: the default button is the accent, the others a raised field. */
-  primary: `${radius.button} bg-accent hover:bg-accent-hover text-on-accent transition-colors cursor-pointer disabled:opacity-50`,
-  secondary: `${radius.button} border border-line-control bg-field hover:bg-field-hover shadow-[0_1px_1px_rgba(0,0,0,0.06)]
+  /** The colours, one per kind, each with its size above: the default button is ink, the others a field with an edge. */
+  primary: `${radius.button} bg-action hover:bg-action-hover text-on-action transition-colors cursor-pointer disabled:opacity-50`,
+  secondary: `${radius.button} border border-line-control bg-field hover:bg-field-hover
               text-ink-secondary hover:text-ink-strong transition-colors cursor-pointer disabled:opacity-50`,
   danger: `${radius.button} border border-danger-200 bg-danger-50 hover:bg-danger-100 text-danger-700 hover:text-danger-900
            transition-colors cursor-pointer disabled:opacity-50`,

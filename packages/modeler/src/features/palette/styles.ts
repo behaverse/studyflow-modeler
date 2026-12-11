@@ -26,9 +26,9 @@ export const palette = {
   /** The pins and the +, below the kinds. */
   stack: 'flex flex-col gap-1',
 
-  /** The +: the one filled tool, in the accent, since it opens everything the others do not show. */
+  /** The +: the one filled tool, in ink, since it opens everything the others do not show. */
   addButton: `flex items-center justify-center size-7 ${radius.paletteTool}
-              bg-accent text-on-accent hover:bg-accent-hover aria-expanded:bg-accent-hover
+              bg-action text-on-action hover:bg-action-hover aria-expanded:bg-action-hover
               cursor-pointer transition-colors`,
 
   /** A kind's flyout, marked as a tool group is: a small triangle in the tool's corner, clear of its glyph. */
@@ -51,7 +51,7 @@ export const paletteFlyout = {
   /** A popup menu's header: 40 tall, edge to edge over the panel's padding, its letters 16 in. */
   header: `${sectionLabel} flex items-center gap-1.5 h-10 -mx-1.5 -mt-1.5 mb-1.5 px-4 border-b ${divider.edge}`,
 
-  /** The tiles, and the skills' under a rule: one scroll for both. */
+  /** The tiles, and the plugins' under a rule: one scroll for both. */
   body: 'max-h-56 overflow-y-auto overflow-x-hidden overscroll-contain palette-flyout-scroll',
   grid: 'grid grid-cols-3 gap-1',
   rule: `my-1.5 mx-1 ${divider.horizontal}`,

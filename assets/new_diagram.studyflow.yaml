@@ -1,6 +1,6 @@
 id: sample-diagram
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Study_1:
   type: Process

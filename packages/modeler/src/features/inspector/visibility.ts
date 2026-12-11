@@ -1,6 +1,6 @@
 /**
  * Whether the inspector is open, kept with the Settings so it stays as the person left it. Closed (the default), a
- * selected step shows the inline inspector on the canvas (`InlineInspector.tsx`), whose All properties opens this one.
+ * selected step shows the inline inspector on the canvas (`InlineInspector.tsx`), whose All Properties opens this one.
  */
 
 import { useSyncExternalStore } from 'react';
@@ -17,7 +17,7 @@ export function showInspector(show: boolean): void {
   setSettings({ showInspector: show });
 }
 
-/** How wide the inspector stands over the canvas, 0 while it is closed: what a panel beside it (a skill's view) keeps clear of. */
+/** How wide the inspector stands over the canvas, 0 while it is closed: what a panel beside it (a plugin's view) keeps clear of. */
 const width = cell(0);
 
 export function publishInspectorWidth(next: number): void {

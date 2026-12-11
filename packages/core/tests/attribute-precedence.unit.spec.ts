@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { StudyModel, type Element } from '@core/model/index';
 import { freshMetamodel } from '@tests/schemas';
 
-/** Where an attribute lives (skills/SCHEMAS.md, "Attribute precedence"): the element, or its schema entry. */
+/** Where an attribute lives (plugins/SCHEMAS.md, "Attribute precedence"): the element, or its schema entry. */
 
 test('an attribute is read and written where it lives, and a read takes the value that wins', () => {
   const entryOf = (element: Element) => (element.extensionElements as Element[])[0];

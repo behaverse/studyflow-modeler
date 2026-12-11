@@ -23,7 +23,7 @@ test.describe('App popup menus', () => {
     const add = page.getByRole('button', { name: 'Add...' });
     const entry = (id: string) => page.getByTestId(`popup-menu-entry-${id}`);
 
-    // The tools' +: everything the skills add, found by name and narrowed to a skill. A pick arms a create
+    // The tools' +: everything the plugins add, found by name and narrowed to a plugin. A pick arms a create
     // gesture, as a tool does: the next click places it.
     await add.click();
     await page.getByTestId('popup-menu-search').fill('task');
@@ -61,7 +61,7 @@ test.describe('App popup menus', () => {
 
     // A double click on the canvas's background opens it there, and a pick lands there.
     await page.getByTestId('modeler-canvas').dblclick({ position: { x: 640, y: 420 } });
-    await expect(page.getByTestId('popup-menu-search')).toHaveAttribute('placeholder', 'Add here...');
+    await expect(page.getByTestId('popup-menu-search')).toHaveAttribute('placeholder', 'Add Here');
     await page.getByTestId('popup-menu-search').fill('exclusive');
     await page.keyboard.press('Enter');
     await expect(popup(page)).toHaveCount(0);
@@ -97,7 +97,8 @@ test.describe('App popup menus', () => {
 
     // The panel adds only while editing: asked for during a simulation it stays shut, and none waits for the stop.
     const app = page.getByTestId('modeler-app');
-    await page.getByRole('button', { name: /^simulate$/i }).click();
+    // Run's first way, until another is picked, is the simulation.
+    await page.getByTestId('run').click();
     await expect(app).toHaveClass(/simulation-active/);
     await page.getByTestId('modeler-canvas').dblclick({ position: { x: 640, y: 520 } });
     await expect(popup(page)).toHaveCount(0);

@@ -1,5 +1,5 @@
 /**
- * A skill's schema: a moddle package written in YAML (`<name>.moddle.yaml`), with the app's own keys beside
+ * A plugin's schema: a moddle package written in YAML (`<name>.moddle.yaml`), with the app's own keys beside
  * moddle's. `fromModdleYaml` reads one, the catalog compiles it (`compile.ts`), and `toModdlePackages` hands
  * it to `BpmnModdle`.
  */

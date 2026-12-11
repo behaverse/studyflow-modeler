@@ -17,7 +17,7 @@ export const feature: Feature = {
 
 export * as bus from '@modeler/features/palette/commands';
 
-// What the context pad and the storyboard skill reach of it.
+// What the context pad and the storyboard plugin reach of it.
 export { addEntries } from '@modeler/features/palette/catalog';
 export { openInsertMenu } from '@modeler/features/palette/popup/openers';
 export { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/popupMenus';

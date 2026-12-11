@@ -7,7 +7,7 @@ import type { Served } from './serve';
 
 /* The files `studyflow ui` opened lately, newest first, kept in `store`, a file the caller names
  * (`$STUDYFLOW_HOME/recent.json`, `~/.studyflow`). The desktop app serves each again at a path of its own and lists them
- * at `/recent.json`, which the modeler's New dialog shows under Recent. Apart from `ui.ts` for the tests, as `serve.ts`
+ * at `/recent.json`, which the modeler's New Study dialog shows under Recent. Apart from `ui.ts` for the tests, as `serve.ts`
  * is. */
 
 export type RecentFile = { path: string; openedAt: number };

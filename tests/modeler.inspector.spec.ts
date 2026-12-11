@@ -2,7 +2,7 @@ import * as yaml from 'js-yaml';
 
 import { expect, test } from './e2e';
 
-import { addPaletteElement, addSkillElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText, setSelectedElementName } from './utils';
+import { addPaletteElement, addPluginElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText, setSelectedElementName } from './utils';
 import { runAppCommand } from './appCommands';
 
 test("inspector fields: an optional one opens when ticked and clears unticked, a name is drawn, Enter in a checklist adds the next item and a tick checks it off in the Checklist view, and a many-valued enum's tick is stored", async ({ page }) => {
@@ -59,7 +59,7 @@ test("inspector fields: an optional one opens when ticked and clears unticked, a
   await view.getByRole('button', { name: 'Close', exact: true }).click();
 
   // A many-valued enum is a checkbox per literal, and a tick lands in the study.
-  await addSkillElement(page, 'Reachy Mini', 'Interaction Recording', { x: 340, y: 380 });
+  await addPluginElement(page, 'Reachy Mini', 'Interaction Recording', { x: 340, y: 380 });
   await inspector.getByRole('tab', { name: 'Reachy Mini' }).click();
   await inspector.getByRole('checkbox', { name: 'Audio' }).check();
   const study = yaml.load(await readDownloadText(await exportDiagram(page, 'studyflow'))) as any;
@@ -67,7 +67,7 @@ test("inspector fields: an optional one opens when ticked and clears unticked, a
   expect(recording.extensions['reachy:InteractionRecording'].streams).toEqual(['audio']);
 });
 
-test('closed, the inspector leaves a step the inline inspector on the canvas: its id, read-only, and the fields its schema marks, with All properties to open the rest; the composer names the selection by its id', async ({ page }) => {
+test('closed, the inspector leaves a step the inline inspector on the canvas: its id, read-only, and the fields its schema marks, with All Properties to open the rest; the composer names the selection as the canvas would, its id on hover', async ({ page }) => {
   await gotoModeler(page, { inspector: false });
   await expect(page.getByTestId('inspector-root')).toBeHidden();
   await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
@@ -78,12 +78,13 @@ test('closed, the inspector leaves a step the inline inspector on the canvas: it
   await expect(card.locator('[name="bpmn:name"]')).toHaveCount(0);
   await expect(card.locator('[name="bpmn:id"]')).toHaveJSProperty('readOnly', true);
   const id = await card.locator('[name="bpmn:id"]').inputValue();
-  await expect(page.getByRole('button', { name: 'Clear the selection' }).locator('..')).toContainText(id);
+  // A step nobody named is called by its type.
+  await expect(page.getByRole('button', { name: 'Clear the selection' }).locator('..').getByTitle(id)).toHaveText('Task');
   await card.locator('[name="studyflow:duration"]').fill('PT5M');
   await card.locator('[name="studyflow:duration"]').press('Tab');
 
   // The inspector opens on the step, holding what the card wrote; the pad is a pad again.
-  await page.getByRole('button', { name: 'All properties' }).click();
+  await page.getByRole('button', { name: 'All Properties' }).click();
   const inspector = page.getByTestId('inspector-root');
   await inspector.getByRole('tab', { name: 'Schedule' }).click();
   await expect(inspector.locator('[name="studyflow:duration"]')).toHaveValue('PT5M');
@@ -95,7 +96,7 @@ test("the code modals: a schema's columns are saved as the table is left, in the
   const inspector = page.getByTestId('inspector-root');
   const dialog = page.getByRole('dialog');
 
-  await addSkillElement(page, 'Core', 'Schema', { x: 340, y: 180 });
+  await addPluginElement(page, 'Core', 'Schema', { x: 340, y: 180 });
   await page.keyboard.press('Escape');
   await addPaletteElement(page, 'Activities', 'Script', { x: 340, y: 380 });
   await page.keyboard.press('Escape');
@@ -108,16 +109,16 @@ test("the code modals: a schema's columns are saved as the table is left, in the
 
   await page.getByTestId('modeler-canvas').click({ position: { x: 340, y: 180 } });
   await inspector.getByRole('tab', { name: 'Data' }).click();
-  await inspector.getByRole('button', { name: 'Edit columns' }).click();
+  await inspector.getByRole('button', { name: 'Edit Columns' }).click();
   await expect(dialog.getByRole('radio', { name: 'CSVW JSON-LD' })).toBeChecked();
   // Three columns, the last moved up past the second and the first removed.
   for (const name of ['rt', 'trial', 'acc']) {
-    await dialog.getByRole('button', { name: 'Add column' }).click();
+    await dialog.getByRole('button', { name: 'Add Column' }).click();
     await dialog.getByPlaceholder('column_name').last().fill(name);
   }
   await dialog.getByRole('combobox').last().selectOption('number');
-  await dialog.getByTitle('Move up').last().click();
-  await dialog.getByTitle('Remove column').first().click();
+  await dialog.getByTitle('Move Up').last().click();
+  await dialog.getByTitle('Remove Column').first().click();
   await dialog.getByRole('radio', { name: 'LinkML YAML' }).check();
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toHaveCount(0);

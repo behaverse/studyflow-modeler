@@ -1,7 +1,7 @@
 id: gonthier2016_stroop
 schemas:
-  cognitive: http://behaverse.org/schemas/studyflow/cognitive
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
 
 Gonthier2016:
   type: Process

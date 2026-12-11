@@ -15,7 +15,7 @@
         "@runner/*": ["./packages/runtime-browser/src/*"],
         "@runtime-local/*": ["./packages/runtime-local/src/*"],
         "@tests/*": ["./tests/*"],
-        "@skills/*": ["./skills/*"],
+        "@plugins/*": ["./plugins/*"],
         "#assets/*": ["./assets/*"]
     },
     "moduleResolution": "bundler",
@@ -33,6 +33,6 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["tests/**/*.ts", "skills/*/tests/**/*.ts", "packages/*/tests/**/*.ts", "packages/core/src/declarations.d.ts", "packages/modeler/src/declarations.d.ts", "packages/modeler/src/types/file-system-access.d.ts", "playwright.config.ts", "playwright.unit.config.ts"],
+  "include": ["tests/**/*.ts", "plugins/*/tests/**/*.ts", "packages/*/tests/**/*.ts", "packages/core/src/declarations.d.ts", "packages/modeler/src/declarations.d.ts", "packages/modeler/src/types/file-system-access.d.ts", "playwright.config.ts", "playwright.unit.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

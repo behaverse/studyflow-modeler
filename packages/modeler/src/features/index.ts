@@ -1,6 +1,6 @@
 /**
  * The app's own features, in the order they depend on each other: each is the `index.ts` of a folder here, and a
- * feature another needs comes before it. The entry (`index.tsx`) hands boot this list and the skills' features; the
+ * feature another needs comes before it. The entry (`index.tsx`) hands boot this list and the plugins' features; the
  * core reads none of it but the type of the bus's commands below.
  */
 

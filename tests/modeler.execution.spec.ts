@@ -203,7 +203,7 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   await expect(inspector.locator('[name$="timeline"]')).toBeDisabled();
 
   await overridden.click();
-  await expect(inspector).toContainText('studyflow:Parameters');
+  await expect(inspector.getByRole('heading', { level: 2 })).toHaveText('Parameters');
 
   // Wired into a sub-process, they are its properties, read-only beside the ones it declares.
   await page.locator('g[data-element-id="Block"]').click();

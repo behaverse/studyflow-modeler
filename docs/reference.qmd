@@ -86,7 +86,7 @@ The study's `runtime` attribute picks one, `local` unless set.
 | parallel | every flow; as a join, it waits for all of them |
 | inclusive | every flow whose condition holds, else the default flow |
 | event-based | the branch whose event comes first: a message, a timer, or a condition |
-| [random](https://github.com/behaverse/studyflow-modeler/blob/main/skills/cognitive/SKILL.md#allocation) | one flow, by a seeded draw |
+| [random](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation) | one flow, by a seeded draw |
 
 With a `seed` on the study, every draw replays.
 

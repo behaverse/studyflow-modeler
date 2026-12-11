@@ -1,6 +1,6 @@
 {
   "name": "@behaverse/studyflow-runtime-local",
-  "description": "The local runtime: hosts the walk on the researcher's machine, hands each element to the skill that claims it, and keeps the run repository.",
+  "description": "The local runtime: hosts the walk on the researcher's machine, hands each element to the plugin that claims it, and keeps the run repository.",
   "private": true,
   "type": "module",
   "license": "MIT",

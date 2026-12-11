@@ -27,7 +27,7 @@ import { t } from '@runner/i18n';
  */
 export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[]): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
-  const locally = 'The local runtime carries it (`studyflow run --runtime local`).';
+  const locally = t('The local runtime carries it (`studyflow run --runtime local`).');
   const { model } = studyflow;
   const { elements } = studyflow.plan;
   const graph = new Graph(studyflow.plan);
@@ -75,12 +75,12 @@ export function validateUnwalked(studyflow: Studyflow, nodes: readonly AnyNodeDe
       if (!element) continue;
       const label = element.name || element.id;
       if (element.type === 'participant' && !element.attributes.processRef && !people.has(element.id)) {
-        issues.push({ nodeId: flow.id, message: t("'{label}' is a pool no one in the page plays, so no one answers what {id} carries. {locally}", { label, id: flow.id, locally }) });
+        issues.push({ nodeId: flow.id, message: t("'{label}' is a pool no one in the page plays, so no one answers what '{flow}' carries. {locally}", { label, flow: flow.name || flow.id, locally }) });
       }
       const node = studyflow.flowNodes.get(element.id);
       const screen = node && findByFlowNode(nodes, node);
       if (screen && !('fallback' in screen.match) && !waitsForTime(node)) {
-        issues.push({ nodeId: flow.id, message: t("'{label}' is a screen, and a screen does not exchange messages along {id}. {locally}", { label, id: flow.id, locally }) });
+        issues.push({ nodeId: flow.id, message: t("'{label}' is a screen, and a screen does not exchange messages along '{flow}'. {locally}", { label, flow: flow.name || flow.id, locally }) });
       }
     }
   }

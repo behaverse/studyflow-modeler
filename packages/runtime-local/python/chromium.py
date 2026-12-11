@@ -1,4 +1,4 @@
-"""A Chromium of its own for a page a runner serves, for a skill whose tool runs in a browser.
+"""A Chromium of its own for a page a runner serves, for a plugin whose tool runs in a browser.
 
 A runner serves its page from a local port and opens it here, in a Chromium found on this machine with a throwaway
 profile, then closes it with `close`: the window or headless browser ends, the page stops being served, and the profile

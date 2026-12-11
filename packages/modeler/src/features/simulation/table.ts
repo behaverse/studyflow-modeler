@@ -7,7 +7,7 @@ export const SIMULATION_COMMANDS: Command[] = [
   {
     id: 'simulate',
     group: 'Run',
-    label: (context) => (context.isSimulating ? t('Stop Simulation') : t('Start Simulation')),
+    label: (context) => (context.isSimulating ? t('Stop Simulation') : t('Simulate on the Canvas')),
     icon: (context) => (context.isSimulating ? ICONS.stop : ICONS.simulate),
     run: (context) => context.send({ type: 'ToggleSimulation' }),
   },

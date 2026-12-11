@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import { expect, test } from '@tests/e2e';
 
 import { diagramHandoffKey } from '@core/storage';
-import { addPaletteElement, gotoModeler, runStudyflow } from '@tests/utils';
+import { addPaletteElement, fileTitle, gotoModeler, runBy, runStudyflow } from '@tests/utils';
 
 const CONSENT_DECLINE_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="runner-stages-consent" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-stages-consent" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:process id="Study_1" isExecutable="false">
     <bpmn2:extensionElements><studyflow:study /></bpmn2:extensionElements>
     <bpmn2:startEvent id="StartEvent_1" name="Consent" studyflow:consentFormUri="/consent.txt">
@@ -25,7 +25,7 @@ const CONSENT_DECLINE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn2:definitions>`;
 
 const UNTYPED_TASK_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="runner-stages-untyped" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-stages-untyped" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:process id="Study_1" isExecutable="false">
     <bpmn2:extensionElements><studyflow:study /></bpmn2:extensionElements>
     <bpmn2:startEvent id="StartEvent_1" name="Welcome">
@@ -46,7 +46,7 @@ const UNTYPED_TASK_XML = `<?xml version="1.0" encoding="UTF-8"?>
 
 /** A step named after the study's `task`, which nothing in the study sets, and an end event promising a code it does not hold. */
 const REFUSED_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="runner-refusals" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-refusals" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:process id="Study_1" isExecutable="false">
     <bpmn2:extensionElements><studyflow:study /></bpmn2:extensionElements>
     <bpmn2:property id="P_Task" name="task" />
@@ -66,7 +66,7 @@ const REFUSED_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn2:definitions>`;
 
 const PERSON_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="runner-person" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-person" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:collaboration id="C">
     <bpmn:participant id="Subject" name="Subject" processRef="S" />
     <bpmn:participant id="Person" name="Your turn" />
@@ -111,7 +111,7 @@ const PERSON_XML = `<?xml version="1.0" encoding="UTF-8"?>
 
 /** A bound task, then a choreography task in the native canvas form: it carries participantRef into a headless collaboration. */
 const NODE_SCREENS_XML = `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="runner-stages-screens" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-stages-screens" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:collaboration id="Participants_1">
     <bpmn2:participant id="P_Subject" name="Subject" />
     <bpmn2:participant id="P_Experimenter" name="Experimenter" />
@@ -160,7 +160,7 @@ Study:
 /** A study that starts and goes nowhere: its flows have no end event, which the plan's checks call an error. */
 const UNFINISHED = `id: unfinished
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Study_1:
   type: Process
@@ -337,13 +337,15 @@ test.describe('Studyflow runtime nodes', () => {
   // Every other case opens `run.html` directly; only this one covers the button. It has to claim
   // its tab inside the click: serializing the diagram is async, and a `window.open` that lands
   // after the await reads as an unprompted pop-up.
-  test('the Run button opens the runner in a new tab, and passes no seed of its own; a plan with problems asks first', async ({ page, context }) => {
+  test('Run in the Browser opens the runner in a new tab, and passes no seed of its own; a plan with problems asks first, a study that leaves values to its link is asked for them, and one the runner would refuse opens no tab and says why', async ({ page, context }) => {
     await gotoModeler(page);
     // A blank study's composer offers a first step instead; a shape brings Run.
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
 
     const unseededTab = context.waitForEvent('page');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    // Picked from Run's menu once; Run repeats it from then on.
+    await runBy(page, 'Run in the Browser');
+    const run = page.getByTestId('run');
 
     const unseeded = await unseededTab;
     await expect(unseeded).toHaveURL(/run\/\?diagram=[^&]+$/);
@@ -361,7 +363,7 @@ test.describe('Studyflow runtime nodes', () => {
     await inspector.getByLabel(/^seed$/i).press('Tab');
 
     const seededTab = context.waitForEvent('page');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await run.click();
 
     const seeded = await seededTab;
     await expect(seeded).toHaveURL(/run\/\?diagram=[^&]+$/);
@@ -372,15 +374,53 @@ test.describe('Studyflow runtime nodes', () => {
     await page.getByTestId('open-file-input').setInputFiles({ name: 'unfinished.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(UNFINISHED) });
     await expect(page.locator('g[data-element-id="Read"]')).toBeVisible();
     const card = page.getByTestId('run-problems');
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await run.click();
     await expect(card).toContainText('no end event');
     await card.getByRole('button', { name: 'Cancel' }).click();
     await expect(card).toHaveCount(0);
-    await page.getByRole('button', { name: 'Run', exact: true }).click();
-    await card.getByRole('button', { name: 'Add end' }).click();
+    await run.click();
+    await card.getByRole('button', { name: 'Add End' }).click();
     await expect(card).toContainText('Ready to run');
     const fixedTab = context.waitForEvent('page');
     await card.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(await fixedTab).toHaveURL(/run\/\?diagram=[^&]+$/);
+
+    // A study that leaves a value to the link that opens it is asked for it: the card has a field for `task`, and the
+    // runner's link carries what it is given.
+    const noCode = ' studyflow:completionCodeType="static"';
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'asks.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace(noCode, '')) });
+    await expect(fileTitle(page)).toContainText('asks.bpmn');
+    await run.click();
+    await expect(card).toContainText('This study asks for a value');
+    await expect(card.getByRole('button', { name: 'Run', exact: true })).toBeDisabled();
+    await card.getByLabel('task').fill('NB');
+    const askedTab = context.waitForEvent('page');
+    await card.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(await askedTab).toHaveURL(/run\/\?task=NB&diagram=[^&]+$/);
+
+    // The runner itself says whether it would start the study, so one it would turn away opens no tab. With the value,
+    // which the card kept, it still refuses this one's end event: the card says so, and no tab stays open.
+    const tabs = context.pages().length;
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'refused.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML) });
+    await expect(fileTitle(page)).toContainText('refused.bpmn');
+    await run.click();
+    await expect(card.getByLabel('task')).toHaveValue('NB');
+    await card.getByRole('button', { name: 'Run Anyway' }).click();
+    await expect(card).toContainText('The runner cannot run this study');
+    await expect(card.getByTestId('problem')).toHaveText([/completionCodeType: static and no completionCode/]);
+    await expect.poll(() => context.pages().length).toBe(tabs);
+
+    // One it would turn away as it stands leaves Run off, saying why, and a press lists the runner's reasons with no
+    // way on.
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'off.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace('{task}', 'Read')) });
+    await expect(fileTitle(page)).toContainText('off.bpmn');
+    await expect(run).toHaveAttribute('aria-disabled', 'true');
+    await expect(run).toHaveAttribute('title', /The runner cannot run this study\n.*completionCodeType: static and no completionCode/);
+    // Off to a reader, and still pressed: that is how it says why.
+    await run.click({ force: true });
+    await expect(card).toContainText('The runner cannot run this study');
+    await expect(card.getByTestId('problem')).toHaveText([/completionCodeType: static and no completionCode/]);
+    await expect(card.getByRole('button', { name: /^Run/ })).toHaveCount(0);
+    expect(context.pages().length).toBe(tabs);
   });
 });

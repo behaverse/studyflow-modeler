@@ -37,8 +37,8 @@ export const PAD_ICONS: Record<ContextPadIcon, string> = {
 
 /** The three entries that open a menu, and the menu's heading. */
 const MENUS: Partial<Record<ContextPadAction, { id: PopupMenuId; title: string }>> = {
-  append: { id: APPEND_MENU, title: t('Append element') },
-  replace: { id: REPLACE_MENU, title: t('Change element') },
+  append: { id: APPEND_MENU, title: t('Append Element') },
+  replace: { id: REPLACE_MENU, title: t('Change Element') },
   'set-color': { id: COLOR_MENU, title: t('Style') },
 };
 

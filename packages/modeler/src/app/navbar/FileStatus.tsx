@@ -16,20 +16,20 @@ import { t } from '@modeler/app/i18n';
 const keepsBrowserCopy = () => getSettings().diagramAutoSave === 'local';
 const writesToFile = () => getSettings().autoSaveToFile;
 
-/** The status's words; short of room, `where` gives way first. */
+/** The status: where the edits go, as an icon, and how far they got, in a word or two. */
 function StatusWords({ status }: { status: Status }) {
   return (
     <>
       <i className={`${status.icon} ${s.icon}`} aria-hidden="true" />
-      {status.where && <><span className={s.where}>{status.where}</span><span aria-hidden="true">·</span></>}
       <span className={s.label}>{status.label}</span>
     </>
   );
 }
 
 /**
- * The nav bar's title: the file the study saves into, or Untitled, over where its edits go (`app/navbar/fileState.ts`
- * decides which). A click opens the card that says so in full and holds what to do about it.
+ * The nav bar's title, two lines in every state: the file the study saves into, or Untitled, over where its edits go
+ * and how far they got (`app/navbar/fileState.ts` decides which), in its tone when it asks something (a save, a
+ * permission, a look at what changed). A click opens the card that holds what to do about it.
  */
 export function FileStatus() {
   const modeler = useModeler();
@@ -49,7 +49,7 @@ export function FileStatus() {
   const run = { save: () => { void saveLinkedFile(modeler); }, saveAs: () => performCommand(context, 'save-as') };
 
   // The tab, and the desktop app's window, carry the same title, after the app's name.
-  useEffect(() => { document.title = `${name ?? 'Untitled'} — ${APP_NAME}`; }, [name]);
+  useEffect(() => { document.title = `${name ?? t('Untitled')} — ${APP_NAME}`; }, [name]);
 
   return (
     <Popover className="flex min-w-0">

@@ -1,6 +1,8 @@
 import { BPMN, PROV } from '@core/constants';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { resolvePlaceholdersIn } from '@core/model/state';
+import { elementLabel } from '@modeler/app/elementLabel';
+import { t } from '@modeler/app/i18n';
 import { readTrail } from '@modeler/app/provenance/trail';
 import { ICONS } from '@modeler/app/icons';
 
@@ -43,6 +45,7 @@ export type ProvenanceRecord = {
   seed?: number;
   note?: string;
   scopeId: string;
+  /** The element's name, else its type's; the study's for a record of the document. */
   scopeLabel: string;
   isDocument: boolean;
   icon?: string;
@@ -147,7 +150,14 @@ function flowRanks(model: StudyModel): Map<string, number> {
   return ranks;
 }
 
-const nameOf = (el: Element | undefined, otherwise: string): string => (typeof el?.name === 'string' && el.name) || el?.id || otherwise;
+/** What a record's element is called (`elementLabel`), or `otherwise` where the study has none to name. */
+const nameOf = (model: StudyModel, el: Element | undefined, otherwise: string): string =>
+  (el ? elementLabel(el.name, model.extensionType(el) || model.host(el) || otherwise) : otherwise);
+
+/** What a record is of, as a row says it: its element by name, a run's stamp by the study's name, and the study's own
+ * history as the study. */
+export const scopeName = (record: ProvenanceRecord): string =>
+  (record.isDocument && record.action !== 'executed' ? t('study') : record.scopeLabel);
 
 export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
   const records: ProvenanceRecord[] = [];
@@ -156,7 +166,7 @@ export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
   for (const entry of readTrail(model)) {
     records.push(toRecord(entry, {
       id: root?.id ?? '(document)',
-      label: resolvePlaceholdersIn(model, nameOf(root, '(document)'), root?.id ?? ''),
+      label: resolvePlaceholdersIn(model, nameOf(model, root, '(document)'), root?.id ?? ''),
       isDocument: true,
       icon: ICONS.document,
     }));
@@ -167,7 +177,7 @@ export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
       for (const entry of readActivities(model, el)) {
         records.push(toRecord(entry, {
           id: el.id || '(unnamed)',
-          label: resolvePlaceholdersIn(model, nameOf(el, '(unnamed)'), el.id ?? ''),
+          label: resolvePlaceholdersIn(model, nameOf(model, el, '(unnamed)'), el.id ?? ''),
           isDocument: false,
           icon: shapeIconOf(model, el),
         }));

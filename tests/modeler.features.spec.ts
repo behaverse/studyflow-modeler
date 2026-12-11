@@ -49,7 +49,7 @@ test('a feature switched off on the Advanced page is gone after the reload, and 
   await expect(settings.getByRole('switch', { name: 'schedule', exact: true })).toBeChecked();
   await settings.getByRole('switch', { name: 'schedule', exact: true }).click();
   await expect(settings.getByText('Applies after a reload.')).toBeVisible();
-  await settings.getByRole('button', { name: 'Reload now' }).click();
+  await settings.getByRole('button', { name: 'Reload Now' }).click();
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
 
   // Neither its Show command nor its tab is offered; the other views are.
@@ -66,7 +66,7 @@ test('a feature switched off on the Advanced page is gone after the reload, and 
   settings = await openAdvancedPage(page);
   await expect(settings.getByRole('switch', { name: 'schedule', exact: true })).not.toBeChecked();
   await settings.getByRole('switch', { name: 'schedule', exact: true }).click();
-  await settings.getByRole('button', { name: 'Reload now' }).click();
+  await settings.getByRole('button', { name: 'Reload Now' }).click();
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
   await runAppCommand(page, 'view-schedule');
   await expect(page.getByTestId('views-dialog').getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');

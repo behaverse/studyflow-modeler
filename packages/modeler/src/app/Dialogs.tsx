@@ -6,7 +6,7 @@ import { OpenDialog } from '@modeler/app/open/Open';
 import { SaveDialog } from '@modeler/app/export/Save';
 
 /** The app's dialogs, opened from the command palette, a key, or the nav bar's file card: the core's, Open and Save,
- * and those the features give (`dialogs`), the New dialog's start page (`new`) among them. The views have their own
+ * and those the features give (`dialogs`), the New Study dialog's start page (`new`) among them. The views have their own
  * (`app/views/ViewsDialog.tsx`), opened by `openView`. */
 export type DialogId = string;
 

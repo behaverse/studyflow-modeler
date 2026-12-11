@@ -14,7 +14,7 @@ import { resolveFeatures } from '@modeler/app/features';
 
 const MODELER = join(process.cwd(), 'packages/modeler/src');
 const FEATURES = join(MODELER, 'features');
-const SKILLS = join(process.cwd(), 'skills');
+const PLUGINS = join(process.cwd(), 'plugins');
 
 const feature = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, description: id, needs } });
 const ABC = [feature('a'), feature('b', ['a']), feature('c', ['b']), feature('d')];
@@ -74,7 +74,7 @@ function listed(): string[] {
   return order;
 }
 
-/** What an object literal in `path` declares for `id` and `needs`: a feature's `index.ts`, a skill's `modeler.ts`. */
+/** What an object literal in `path` declares for `id` and `needs`: a feature's `index.ts`, a plugin's `modeler.ts`. */
 function declared(path: string): { id?: string; needs: string[] } {
   let id: string | undefined;
   let needs: string[] = [];
@@ -110,13 +110,13 @@ test('every folder of features/ is listed once, under its own name, after the fe
   }
 });
 
-test('no skill is named as one of the app\'s features', () => {
-  const skills = readdirSync(SKILLS).filter((entry) => existsSync(join(SKILLS, entry, 'SKILL.md')));
+test('no plugin is named as one of the app\'s features', () => {
+  const plugins = readdirSync(PLUGINS).filter((entry) => existsSync(join(PLUGINS, entry, 'SKILL.md')));
   const folders = readdirSync(FEATURES).filter((entry) => isFolder(join(FEATURES, entry)));
-  expect(skills.filter((skill) => folders.includes(skill))).toEqual([]);
+  expect(plugins.filter((plugin) => folders.includes(plugin))).toEqual([]);
 });
 
-test('a feature, or a skill, imports another feature only when it needs it', () => {
+test('a feature, or a plugin, imports another feature only when it needs it', () => {
   const asked: string[] = [];
   const check = (who: string, files: string[], needs: readonly string[]) => {
     for (const path of files) {
@@ -126,11 +126,11 @@ test('a feature, or a skill, imports another feature only when it needs it', () 
     }
   };
   for (const folder of order) check(folder, filesOf(join(FEATURES, folder)), needsOf.get(folder)!);
-  for (const skill of readdirSync(SKILLS)) {
-    const module = join(SKILLS, skill, 'modeler.ts');
+  for (const plugin of readdirSync(PLUGINS)) {
+    const module = join(PLUGINS, plugin, 'modeler.ts');
     if (!existsSync(module)) continue;
-    const folder = join(SKILLS, skill, 'modeler');
-    check(skill, [module, ...(existsSync(folder) ? filesOf(folder) : [])], declared(module).needs);
+    const folder = join(PLUGINS, plugin, 'modeler');
+    check(plugin, [module, ...(existsSync(folder) ? filesOf(folder) : [])], declared(module).needs);
   }
   expect([...new Set(asked)]).toEqual([]);
 });

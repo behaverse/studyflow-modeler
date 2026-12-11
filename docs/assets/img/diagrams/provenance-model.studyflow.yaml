@@ -1,6 +1,6 @@
 id: provenance_model
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Provenance_Model:
   type: Process

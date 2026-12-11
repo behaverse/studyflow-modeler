@@ -9,7 +9,7 @@ import type { Metamodel } from '@core/model/metamodel';
 import type { Editor } from '@modeler/app/editor/port';
 import type { Review } from '@modeler/app/review/store';
 
-/** The metamodel the study is read with: another one once a skill is turned on, which reads the study again with more schemas. */
+/** The metamodel the study is read with: another one once a plugin is turned on, which reads the study again with more schemas. */
 export function useMetamodel(editor: Editor): Metamodel {
   const subscribe = useCallback((onChange: () => void) => editor.study.on('change', onChange), [editor]);
   return useSyncExternalStore(subscribe, () => editor.study.model.metamodel);

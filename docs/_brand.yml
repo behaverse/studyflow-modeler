@@ -1,8 +1,8 @@
 # Light ground. The warm dark ground lives in assets/css/theme-dark.scss.
 color:
   palette:
+    ink: "#1c1917"
     navy: "#2c5282"
-    navy-dark: "#1a365d"
     cream: "#fbfaf6"
     cream-warm: "#efece3"
     border-warm: "#d8d4c6"
@@ -13,15 +13,8 @@ color:
     code-border: "#e2dccb"
   background: cream
   foreground: near-black
-  primary: navy
-  link: navy
+  # A link and the default action are ink, as in the modeler and the runner; the navy is a note's.
+  primary: ink
+  link: ink
 
-typography:
-  fonts:
-    - family: IBM Plex Sans
-      source: google
-      # regular / medium / semibold / bold -- the only weights the stylesheets ask for
-      weight: [400, 500, 600, 700]
-      style: [normal, italic]
-  base: IBM Plex Sans
-  headings: IBM Plex Sans
+# No typography block: the pages are set in the system's typeface, as the app is, and ask no font of the network.

@@ -1,4 +1,4 @@
-import { divider, item, material, sectionLabel, space } from '@modeler/app/ui/styles';
+import { divider, item, keycap, material, sectionLabel, space } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 
 export const commandPalette = {
@@ -24,8 +24,12 @@ export const commandPalette = {
     item: `${item.base} cursor-pointer`,
     icon: 'text-base text-ink-faint shrink-0 w-5 text-center',
     label: 'flex-1 truncate',
-    hint: '',
   },
+  /** The highlighted row; a cap in it is the row's colour with a light edge, since a raised cap would be white on white. */
   itemActive: item.active,
-  itemHint: `text-[0.6875rem] font-mono text-ink-muted shrink-0`,
+  /** Words at a row's end: an element's type. */
+  itemHint: `text-[0.6875rem] text-ink-muted shrink-0`,
+  /** A command's keys at a row's end, a cap each (`keycap`). */
+  keys: 'flex items-center gap-0.5 shrink-0',
+  key: keycap,
 } as const;

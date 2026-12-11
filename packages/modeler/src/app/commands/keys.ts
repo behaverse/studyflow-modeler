@@ -3,6 +3,7 @@
  * hint, so a key and its hint cannot part.
  */
 import { MOD_LABEL } from '@modeler/app/constants';
+import { t } from '@modeler/app/i18n';
 
 export type Shortcut = {
   /** The key as `KeyboardEvent.key` names it, a letter in lower case: `s`, `' '`, `ArrowRight`. */
@@ -15,7 +16,12 @@ export type Shortcut = {
 // Structural, so both React's synthetic events and the window's KeyboardEvents fit.
 type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
 
-const KEY_LABELS: Record<string, string> = { ' ': 'Space', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓' };
+const KEY_LABELS: Record<string, string> = { ' ': t('Space'), ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓' };
+
+/** The keys of `shortcut`, each as a keyboard names it: `⌘`, `⇧`, `S` (`Ctrl`, `⇧`, `S` off a Mac), `Space`, `→`. */
+export function shortcutKeys({ key, mod, shift }: Shortcut): string[] {
+  return [...(mod ? [MOD_LABEL.replace('+', '')] : []), ...(shift ? ['⇧'] : []), KEY_LABELS[key] ?? key.toUpperCase()];
+}
 
 /** What a menu shows for `shortcut`: `⌘⇧S` (`Ctrl+⇧S` off a Mac), `Space`, `→`. */
 export function shortcutLabel({ key, mod, shift }: Shortcut): string {

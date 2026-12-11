@@ -14,7 +14,7 @@ export const row = {
   study: 'flex min-w-0 max-w-full justify-self-start col-start-1 row-start-1',
   trail: 'col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1',
   actions: 'flex justify-self-end col-start-2 md:col-start-3 row-start-1',
-  /** The middle: the trail, and the switch between the flow and a skill's view. */
+  /** The middle: the trail, and the switch between the flow and a plugin's view. */
   middle: 'flex items-center gap-2',
   fileSlot: 'flex items-center min-w-0',
 } as const;
@@ -32,25 +32,23 @@ export const appMenu = {
   caret: `-ml-1 text-[0.6875rem] text-ink-secondary`,
 
   menu: `z-[240] w-60 ${space.list} ${material.menu} ${space.anchor} focus:outline-none`,
-  /** A Mac's menu row: the accent under the pointer or the keys, with everything in it white. */
-  item: `group ${listItem.base} data-[focus]:bg-accent data-[focus]:text-on-accent cursor-pointer`,
-  itemIcon: 'w-4 shrink-0 text-center text-ink-faint group-data-[focus]:text-on-accent',
+  /** A menu's row: the pressed tint under the pointer or the keys. */
+  item: `${listItem.base} data-[focus]:bg-pressed data-[focus]:text-ink-strong cursor-pointer`,
+  itemIcon: 'w-4 shrink-0 text-center text-ink-faint',
   itemLabel: 'flex-1',
-  itemHint: `shrink-0 font-mono text-[0.6875rem] text-ink-muted group-data-[focus]:text-on-accent/80`,
+  /** A command's keys, as a Mac's menu writes them: in the menu's own face, at the row's end. */
+  itemHint: `shrink-0 text-xs text-ink-muted`,
   separator: `my-1 mx-2 ${divider.horizontal}`,
 } as const;
 
 export const fileStatus = {
-  /* Two lines in the nav bar's height: the file's name over where its edits go. */
-  /** A control of the bar like the others, 28 tall: its two lines, 14 and 12, stand in it. */
+  /** A control of the bar like the others, 28 tall: two lines, 14 and 12, the file's name over its state. */
   title: `flex flex-col items-start justify-center h-7 min-w-0 md:max-w-[280px] px-2 ${radius.button}
           text-left hover:bg-hovered data-[open]:bg-pressed transition-colors cursor-pointer`,
   name: `flex min-w-0 max-w-full text-xs/[14px] font-medium text-ink`,
   /* No colour of its own: the status takes a tone's, else muted. */
   status: 'flex items-center gap-1 min-w-0 max-w-full text-[0.6875rem]/3 whitespace-nowrap',
-  /* Where gives way before how far: the state is the part to keep. */
-  where: 'truncate',
-  label: 'shrink-0',
+  label: 'truncate',
   icon: 'shrink-0',
   warning: 'text-warning-700',
   error: 'text-danger-700',

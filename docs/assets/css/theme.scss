@@ -18,9 +18,9 @@ $callout-color-note: #2c5282; // $brand-navy, in place of Bootstrap's stock blue
   --doc-border: #{$brand-border-warm};
   --doc-text: #{$brand-near-black};
   --doc-muted: #{$brand-muted-warm};
-  --doc-link: #{$brand-navy};
-  --doc-link-hover: #{$brand-navy-dark};
-  --doc-link-underline: #{rgba($brand-navy, 0.35)};
+  --doc-link: #{$brand-ink};
+  --doc-link-hover: #{$brand-ink};
+  --doc-link-underline: #{rgba($brand-ink, 0.45)};
   --doc-code-bg: #{$brand-code-bg};
   --doc-code-text: #{$brand-code-text};
   --doc-code-border: #{$brand-code-border};

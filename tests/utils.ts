@@ -6,16 +6,16 @@ import { expect, type Download, type Locator, type Page } from '@playwright/test
 import { studyToXml } from '@core/document';
 import { diagramHandoffKey, STORAGE_KEYS, type DiagramHandoffEnvelope } from '@core/storage';
 
-const SKILLS_DIR = path.join(process.cwd(), 'skills');
+const PLUGINS_DIR = path.join(process.cwd(), 'plugins');
 
 /**
  * Every shipped example by name: its file less `.studyflow.yaml`. The name is also its gallery card's test id.
  */
 const examplePaths = new Map<string, string>();
-for (const rel of globSync('*/examples/*.studyflow.yaml', { cwd: SKILLS_DIR })) {
+for (const rel of globSync('*/examples/*.studyflow.yaml', { cwd: PLUGINS_DIR })) {
   const name = path.basename(rel).replace(/\.studyflow\.yaml$/, '');
   if (examplePaths.has(name)) throw new Error(`Two shipped examples are named "${name}".`);
-  examplePaths.set(name, path.join(SKILLS_DIR, rel));
+  examplePaths.set(name, path.join(PLUGINS_DIR, rel));
 }
 
 /** Example names, sorted: the corpus every example-wide suite iterates. */
@@ -128,14 +128,20 @@ export async function runPaletteCommand(page: Page, ...labels: (string | RegExp)
   }
 }
 
-/** "Open File..." now opens a dialog; the picker is behind its Browse button. */
+/** Runs the study one of the ways the composer's Run offers, picked from its menu; Run repeats that way from then on. */
+export async function runBy(page: Page, way: 'Simulate on the Canvas' | 'Run in the Browser'): Promise<void> {
+  await page.getByTestId('run-ways').click();
+  await page.getByRole('menuitem', { name: way }).click();
+}
+
+/** "Open File..." opens a dialog; the picker is behind its Browse button. */
 export async function browseForDiagram(page: Page): Promise<void> {
   await runPaletteCommand(page, /^Open File/);
   await expect(page.getByTestId('open-dialog')).toBeVisible();
   await page.getByTestId('open-dropzone').click();
 }
 
-/** Save As `format`, as a download; `before` has the dialog with the format chosen, for what it asks of that format. */
+/** Save as `format`, as a download; `before` has the dialog with the format chosen, for what it asks of that format. */
 export async function exportDiagram(page: Page, format: string, before?: () => Promise<void>): Promise<Download> {
   await runPaletteCommand(page, /^Save As/);
   await expect(page.getByTestId('save-dialog')).toBeVisible();
@@ -169,17 +175,17 @@ export async function addPaletteElement(
   await page.getByTestId('modeler-canvas').click({ position });
 }
 
-/** Add a skill's element through the tools' +: found by name in the Add panel, narrowed to its skill, then placed with a click. */
-export async function addSkillElement(
+/** Add a plugin's element through the tools' +: found by name in the Add panel, narrowed to its plugin, then placed with a click. */
+export async function addPluginElement(
   page: Page,
-  skill: string,
+  plugin: string,
   label: string,
   position: { x: number; y: number },
 ): Promise<void> {
   await page.getByRole('button', { name: 'Add...' }).click();
   const panel = page.getByTestId('popup-menu');
   await panel.getByTestId('popup-menu-search').fill(label);
-  await panel.getByRole('group', { name: 'Show' }).getByRole('button', { name: skill, exact: true }).click();
+  await panel.getByRole('group', { name: 'Show' }).getByRole('button', { name: plugin, exact: true }).click();
   await panel.locator('[data-testid^="popup-menu-entry-"]').filter({ has: page.getByText(label, { exact: true }) }).first().click();
   await page.getByTestId('modeler-canvas').click({ position });
 }
@@ -203,7 +209,7 @@ export async function readDownload(download: Download): Promise<Buffer> {
   return readFileSync(filePath);
 }
 
-/** Stage a studyflow XML as a hand-off (mimicking the modeler's "Run" button), then open the runtime. */
+/** Stage a studyflow XML as a hand-off (mimicking the modeler's "Run in the Browser"), then open the runtime. */
 export async function runStudyflow(page: Page, id: string, xml: string): Promise<void> {
   const key = diagramHandoffKey(id);
   const envelope: DiagramHandoffEnvelope = { createdAt: Date.now(), xml };

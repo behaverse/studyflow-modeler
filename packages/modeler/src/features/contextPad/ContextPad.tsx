@@ -39,7 +39,7 @@ const TOOLTIP_DROP = 18;
  */
 const TOOLTIP_DELAY = 700;
 
-/** The pad where the document is editable and the flow shows: it stands down in a replay, a review and a skill's view. */
+/** The pad where the document is editable and the flow shows: it stands down in a replay, a review and a plugin's view. */
 export function ContextPadPanel() {
   const mode = useMode(useModeler());
   const canvasView = useShownCanvasView();

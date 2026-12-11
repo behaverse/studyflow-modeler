@@ -7,11 +7,11 @@ import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
 /** A fix's button, by what it adds. */
-const FIX_LABELS: Record<string, string> = { [BPMN.EndEvent]: 'Add end' };
+const FIX_LABELS: Record<string, string> = { [BPMN.EndEvent]: t('Add End') };
 
 /**
- * The checklist's rows, what the checks found: a press on one shows its element, and Fix mends it where its check
- * knows how (an end after a step that leads nowhere). `onPick` closes the card; `onFixed` follows a fix.
+ * The checklist's rows, what the checks found, each said in full: a press on one shows its element, and Fix mends it
+ * where its check knows how (an end after a step that leads nowhere). `onPick` closes the card; `onFixed` follows a fix.
  */
 export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPick: () => void; onFixed?: () => void }) {
   const modeler = useModeler();
@@ -20,14 +20,13 @@ export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPi
       <button
         type="button"
         className={s.problemShow}
-        title={issue.message}
         onClick={() => {
           onPick();
           if (issue.elementId) void executeCommand(modeler, { type: 'GoToElement', id: issue.elementId });
         }}
       >
         <i className={`${ICONS.warning} ${issue.severity === 'error' ? s.error : s.warning}`} aria-hidden="true" />
-        <span className={s.problemText}>{issue.message}</span>
+        <span>{issue.message}</span>
       </button>
       {issue.fix && (
         <button

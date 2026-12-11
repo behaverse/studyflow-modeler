@@ -1,6 +1,6 @@
 id: runner_contract
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Runner_Contract:
   type: Collaboration
@@ -18,7 +18,7 @@ Runner_Contract:
       process: $Walk
 
     Pool_Runner:
-      name: Partial runner, in its skill
+      name: Partial runner, in its plugin
       process: $Runner
 
     Pool_Tool:
@@ -137,7 +137,7 @@ Walk:
 
 Runner:
   type: Process
-  name: Partial runner, in its skill
+  name: Partial runner, in its plugin
   elements:
     Claims_Start:
       type: StartEvent

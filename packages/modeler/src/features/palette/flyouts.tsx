@@ -62,15 +62,15 @@ function PaletteTile({ draggable, icon, title, label, handlers }: TileProps) {
 
 type PopupProps = {
   group: PaletteGroup;
-  /** The kind's entries: BPMN's own, then the skills' (`catalog.ts`). */
+  /** The kind's entries: BPMN's own, then the plugins' (`catalog.ts`). */
   entries: AddEntry[];
   isOpen: boolean;
   handlers: PaletteDragHandlers;
 };
 
 /**
- * A kind's flyout: what is always there (BPMN's own, then the types of the skills that always load, as Core), then,
- * under a rule, what the skills a person turned on add of that kind.
+ * A kind's flyout: what is always there (BPMN's own, then the types of the plugins that always load, as Core), then,
+ * under a rule, what the plugins a person turned on add of that kind.
  */
 export function Popup({ group, entries, isOpen, handlers }: PopupProps) {
   const { ref } = useFlyoutPosition(isOpen);
@@ -81,14 +81,14 @@ export function Popup({ group, entries, isOpen, handlers }: PopupProps) {
           key={entry.id}
           draggable={entry}
           icon={entry.icon}
-          title={entry.skill ? t('Create {label} ({skill})', { label: entry.label, skill: entry.skill.name }) : t('Create {label}', { label: entry.label })}
+          title={entry.plugin ? t('Create {label} ({plugin})', { label: entry.label, plugin: entry.plugin.name }) : t('Create {label}', { label: entry.label })}
           label={entry.label}
           handlers={handlers}
         />
       ))}
     </div>
   );
-  const always = (entry: AddEntry): boolean => !entry.skill || entry.skill.required;
+  const always = (entry: AddEntry): boolean => !entry.plugin || entry.plugin.required;
   const added = entries.filter((entry) => !always(entry));
   return (
     <div ref={ref} className={paletteFlyout.panel(isOpen)}>

@@ -35,10 +35,10 @@ types:
       - { name: value, isBody: true, type: Markdown }
 `);
 
-const SKILL = fromModdleYaml(`
-name: Skill
-prefix: skill
-uri: http://example.test/skill
+const PLUGIN = fromModdleYaml(`
+name: Plugin
+prefix: plugin
+uri: http://example.test/plugin
 enumerations:
   - { extends: core:Format, literalValues: [{ name: Parquet, value: parquet }] }
 types:
@@ -115,24 +115,24 @@ test('connectionRule: a source\'s connectsTo list decides, a bpmn:* entry admits
 });
 
 test('a subclass inherits its parent\'s attach point, attributes, defaults and roles; data-element follows from the attach point', () => {
-  const catalog = buildCatalog([CORE, SKILL]);
-  const recording = catalog.getType('skill:Recording')!;
+  const catalog = buildCatalog([CORE, PLUGIN]);
+  const recording = catalog.getType('plugin:Recording')!;
   expect(recording.bpmnType).toBe('bpmn:DataObjectReference');
   expect(recording.attributes.map((spec) => spec.ns.name), 'the redefined name in its parent\'s place').toEqual([
-    'skill:name', 'core:rows', 'core:format', 'core:notes', 'skill:live', 'skill:config',
+    'plugin:name', 'core:rows', 'core:format', 'core:notes', 'plugin:live', 'plugin:config',
   ]);
-  expect(recording.defaults).toEqual({ 'core:rows': 3, 'core:format': 'csv', 'skill:live': true });
+  expect(recording.defaults).toEqual({ 'core:rows': 3, 'core:format': 'csv', 'plugin:live': true });
   expect([...recording.tags].sort(), 'data-element from bpmn:DataObjectReference, signal from Table').toEqual(['data-element', 'signal']);
   expect(catalog.getType('core:Holder')!.tags, 'no attach point, no data-element').toEqual([]);
 });
 
 test('a trait reaches every subtype of its BPMN types, an enum extension appends values, and a value type\'s editor reaches its attributes', () => {
-  const catalog = buildCatalog([CORE, SKILL]);
+  const catalog = buildCatalog([CORE, PLUGIN]);
   expect(catalog.instanceAttributesOf('bpmn:UserTask').map((spec) => spec.ns.name), 'a bpmn:Activity').toEqual(['bpmn:conditionExpression']);
   expect(catalog.instanceAttributesOf('bpmn:StartEvent'), 'not one').toEqual([]);
   expect(catalog.enumOf('core:Format')!.literals.map((literal) => literal.value)).toEqual(['csv', 'tsv', 'parquet']);
   expect(catalog.attributeOf('core:Table', 'notes')!.typeWidget, 'typed Markdown').toBe('markdown');
-  expect(catalog.attributeOf('skill:Recording', 'config'), 'typed Holder, whose body is Markdown').toMatchObject({
+  expect(catalog.attributeOf('plugin:Recording', 'config'), 'typed Holder, whose body is Markdown').toMatchObject({
     bodyProp: 'value', bodyType: 'core:Markdown', typeWidget: 'markdown',
   });
 });

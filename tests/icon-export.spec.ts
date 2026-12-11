@@ -21,7 +21,7 @@ const IMAGE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://
 const IMAGE_ICON_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
     xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
-    xmlns:studyflow="http://behaverse.org/schemas/studyflow/v1" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
+    xmlns:studyflow="https://w3id.org/studyflow/core" id="Defs" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="Process" isExecutable="false">
     <bpmn:userTask id="Task" name="Ask" studyflow:icon="${IMAGE_ICON}" />
   </bpmn:process>

@@ -23,7 +23,7 @@ brew install studyflow
 | [`ui`](#ui) | opens the desktop app |
 | [`mcp`](#mcp) | serves a study to an AI assistant |
 | [`prov`, `crate`, `ocel`](#exports) | export a run's record |
-| [`skill`](#skill) | installs, lists and removes skills |
+| [`plugin`](#plugin) | installs, lists and removes plugins |
 
 `<input>` is a study as `.studyflow.yaml`, `.bpmn` or `.xml`, `.studyflow.png`, `.studyflow.svg` or `.studyflow.tif`. `studyflow <command> --help` lists every option; the tables below show the main ones.
 
@@ -105,12 +105,12 @@ studyflow ocel <run> [out.json]                     # OCEL 2.0, for process mini
 
 `<run>` is a run repository or its `events.jsonl`. `crate` needs `--license`, an SPDX id or a URL.
 
-## skill {#skill}
+## plugin {#plugin}
 
 ```bash
-studyflow skill add <git-or-folder>
-studyflow skill list
-studyflow skill remove <name>
+studyflow plugin add <git-or-folder>
+studyflow plugin list
+studyflow plugin remove <name>
 ```
 
-Installs a skill into `~/.studyflow/skills` (or `$STUDYFLOW_HOME/skills`), where every command and the desktop app find it. Adding a skill of the same name replaces it.
+Installs a plugin into `~/.studyflow/plugins` (or `$STUDYFLOW_HOME/plugins`), where every command and the desktop app find it. Adding a plugin of the same name replaces it.

@@ -20,7 +20,7 @@ export function PlaybackFace() {
         type="button"
         className={s.playPause}
         title={t(paused ? 'Play ({key})' : 'Pause ({key})', { key: commandHint('simulation-pause') ?? '' })}
-        aria-label={paused ? t('Resume simulation') : t('Pause simulation')}
+        aria-label={paused ? t('Resume Simulation') : t('Pause Simulation')}
         onClick={() => performCommand(context, 'simulation-pause')}
       >
         <i className={paused ? ICONS.play : ICONS.pause} aria-hidden="true" />
@@ -29,13 +29,13 @@ export function PlaybackFace() {
         type="button"
         className={s.transport}
         title={paused ? t('Step to where a token arrives next ({key})', { key: commandHint('simulation-step') ?? '' }) : t('Pause to step')}
-        aria-label={t('Step simulation')}
+        aria-label={t('Step Simulation')}
         disabled={!paused}
         onClick={() => performCommand(context, 'simulation-step')}
       >
         <i className={ICONS.chevronRight} aria-hidden="true" />
       </button>
-      <button type="button" title={t('Stop simulation')} className={s.stop} onClick={() => performCommand(context, 'simulate')}>
+      <button type="button" title={t('Stop Simulation')} className={s.stop} onClick={() => performCommand(context, 'simulate')}>
         <i className={ICONS.stop} aria-hidden="true" />
         {t('Stop')}</button>
     </>

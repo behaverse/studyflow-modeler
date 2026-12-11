@@ -21,7 +21,7 @@ test.describe('studyflow YAML format', () => {
 definitions:
   id: legacy_demo
   targetNamespace: http://bpmn.io/schema/bpmn
-  xmlns:studyflow: http://behaverse.org/schemas/studyflow/v1
+  xmlns:studyflow: https://w3id.org/studyflow/core
 elements:
   - type: bpmn:Process
     id: P
@@ -82,7 +82,7 @@ diagram:
     const doc: any = yaml.load(await yamlOf(xml));
     expect(doc.id).toBe('legacy_demo');
     // The namespaces are the schemas the study uses, and BPMN's default target namespace goes without saying.
-    expect(doc.schemas).toEqual({ cognitive: 'http://behaverse.org/schemas/studyflow/cognitive', studyflow: 'http://behaverse.org/schemas/studyflow/v1' });
+    expect(doc.schemas).toEqual({ cognitive: 'https://w3id.org/studyflow/cognitive', studyflow: 'https://w3id.org/studyflow/core' });
     expect(doc.definitions).toBeUndefined();
     expect(doc.diagram).toBeUndefined();
     const process = doc.P;
@@ -102,7 +102,7 @@ diagram:
     const doc = `
 id: short_demo
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 P:
   type: Process
   elements:
@@ -208,7 +208,7 @@ P:
     const doc = (values: string) => `
 id: values_demo
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 P:
   type: Process
   elements:
@@ -246,9 +246,9 @@ P:
   test('extension entries nest under `extensions`, each under its type; typed straight on the element or as BPMN\'s one list, they read the same; interleaving types keep the list', () => {
     const study = (entries: string): string => `id: entries
 schemas:
-  cognitive: http://behaverse.org/schemas/studyflow/cognitive
+  cognitive: https://w3id.org/studyflow/cognitive
   prov: https://w3id.org/studyflow/prov
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 P:
   type: Process
@@ -298,7 +298,7 @@ ${entries}`;
   test('a message flow names its message, and the message its item definition, through a round trip', async () => {
     const text = `id: msg
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 C:
   type: Collaboration
   participants:
@@ -332,10 +332,10 @@ R:
     expect(xml).toContain('messageRef="Trial"');
     expect(xml).toContain('<bpmn:message id="Trial" itemRef="Trial_Item" />');
     expect(xml).toContain('<bpmn:itemDefinition id="Trial_Item" structureRef="cognitive:Trial" />');
-    // No element of the cognitive skill is written, so only its message names the prefix, which the XML still declares.
-    expect(xml).toContain('xmlns:cognitive="http://behaverse.org/schemas/studyflow/cognitive"');
+    // No element of the cognitive plugin is written, so only its message names the prefix, which the XML still declares.
+    expect(xml).toContain('xmlns:cognitive="https://w3id.org/studyflow/cognitive"');
     const back = await yamlOf(xml);
-    expect(back).toContain('schemas:\n  cognitive: http://behaverse.org/schemas/studyflow/cognitive\n');
+    expect(back).toContain('schemas:\n  cognitive: https://w3id.org/studyflow/cognitive\n');
     expect(back).toContain('      message: $Trial\n');
     expect(back).toContain('Trial:\n  type: Message\n  item: $Trial_Item\n');
     expect(back).toContain('Trial_Item:\n  type: ItemDefinition\n  structure: cognitive:Trial\n');
@@ -355,7 +355,7 @@ R:
 `;
     const text = `schemas:
   agentic: https://w3id.org/studyflow/agentic
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 P:
   type: Process
@@ -390,7 +390,7 @@ types:
 `, 'lab.moddle.yaml');
     const metamodel = metamodelOf([...loadSchemaModels(), lab]);
     const text = `schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 P:
   type: Process
@@ -400,13 +400,13 @@ P:
       lab:bench: B2
 `;
     const written = studyText(readStudy(text, metamodel), metamodel);
-    expect(written).toContain('schemas:\n  lab: https://example.org/schemas/lab\n  studyflow: http://behaverse.org/schemas/studyflow/v1\n');
+    expect(written).toContain('schemas:\n  lab: https://example.org/schemas/lab\n  studyflow: https://w3id.org/studyflow/core\n');
     expect(written).toContain('      type: Task\n      bench: B2\n');
   });
 
   test('a data store, its initial value and a reference to it keep their spelling through a round trip', async () => {
     const text = `schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 S:
   type: Process
@@ -445,7 +445,7 @@ Item_Count:
     // A standard loop names no type, `true` when it holds nothing; a multi-instance marker names its own.
     const text = `id: cohort
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 S:
   type: Process
@@ -493,7 +493,7 @@ S:
     // into lanes like a pool, and a participant's `participantMultiplicity` says how many instances of its process run.
     const text = `id: divided
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 C:
   type: Collaboration

@@ -9,7 +9,7 @@ import { studyModel } from './schemas';
 import { exampleNames, exampleText, exampleXml } from './utils';
 
 /**
- * An example ships as a `.studyflow.yaml`. The skill it ships with (`skills/<name>/examples/`) is the shelf its
+ * An example ships as a `.studyflow.yaml`. The plugin it ships with (`plugins/<name>/examples/`) is the shelf its
  * card lands on, so the file itself carries no category.
  */
 
@@ -61,7 +61,7 @@ test.describe('shipped examples', () => {
 });
 
 test.describe('gallery shelves', () => {
-  test('are the skill names, alphabetical, with Other last, and hold their cards in title order, the featured ones leading the start page', () => {
+  test('are the plugin names, alphabetical, with Other last, and hold their cards in title order, the featured ones leading the start page', () => {
     expect(galleryCategories(['Demos', 'AI & ML', 'Demos']))
       .toEqual(['AI & ML', 'Demos']);
     // No shelf, or a blank one, is Other.
@@ -77,7 +77,7 @@ test.describe('gallery shelves', () => {
     expect([...cards].sort(compareExamples).map((c) => c.title))
       .toEqual(['Agent evaluation harness', 'Random bot', 'CONSORT 2025', 'Zebra']);
 
-    // The start page takes its few from the front: what the skills feature, then the others, each in the order given.
+    // The start page takes its few from the front: what the plugins feature, then the others, each in the order given.
     const featured = ['Zebra', 'Random bot'];
     expect(leadingExamples(cards.map((card) => ({ ...card, featured: featured.includes(card.title) })), 3).map((c) => c.title))
       .toEqual(['Zebra', 'Random bot', 'CONSORT 2025']);

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  // Project-wide specs in tests/, each package's under packages/<name>/tests/, each skill's under skills/<name>/tests/.
+  // Project-wide specs in tests/, each package's under packages/<name>/tests/, each plugin's under plugins/<name>/tests/.
   testDir: '.',
   // `.claude/worktrees` holds other checkouts of this repo, with specs of their own.
   testIgnore: ['**/node_modules/**', '**/dist/**', 'playwright-report/**', 'test-results/**', '.claude/**'],

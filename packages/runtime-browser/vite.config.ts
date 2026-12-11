@@ -5,11 +5,12 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { ROOT, aliases, define } from '../../vite.shared'
 
-/** What skills add to this dev server: each `skills/<name>/browser/vite.ts`'s `devPlugins()` (behaverse: its Unity
- * build and the LLM proxy). The template-literal import is one esbuild resolves at config bundling, for every match. */
-async function skillDevPlugins(): Promise<Plugin[]> {
-  const skills = readdirSync(resolve(ROOT, 'skills')).filter((name) => existsSync(resolve(ROOT, 'skills', name, 'browser/vite.ts')))
-  const modules = await Promise.all(skills.map((name) => import(`../../skills/${name}/browser/vite.ts`)))
+/** What Studyflow's plugins add to this dev server, as Vite plugins: each `plugins/<name>/browser/vite.ts`'s
+ * `devPlugins()` (behaverse: its Unity build and the LLM proxy). The template-literal import is one esbuild resolves at
+ * config bundling, for every match. */
+async function devServerPlugins(): Promise<Plugin[]> {
+  const plugins = readdirSync(resolve(ROOT, 'plugins')).filter((name) => existsSync(resolve(ROOT, 'plugins', name, 'browser/vite.ts')))
+  const modules = await Promise.all(plugins.map((name) => import(`../../plugins/${name}/browser/vite.ts`)))
   return modules.flatMap((module: { devPlugins(): Plugin[] }) => module.devPlugins())
 }
 
@@ -22,7 +23,7 @@ export default defineConfig(async ({ command }) => ({
   plugins: [
     tailwindcss(),
     react(),
-    ...(command === 'serve' ? await skillDevPlugins() : []),
+    ...(command === 'serve' ? await devServerPlugins() : []),
   ],
   resolve: { alias: aliases },
   server: {
@@ -35,6 +36,8 @@ export default defineConfig(async ({ command }) => ({
     rollupOptions: {
       input: {
         runner: resolve(import.meta.dirname, 'index.html'),
+        // What the modeler asks before Run, in a hidden frame (src/check.ts).
+        check: resolve(import.meta.dirname, 'check.html'),
       },
     },
   },

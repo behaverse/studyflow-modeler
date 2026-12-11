@@ -38,14 +38,14 @@ function shipped(checkout: string, installed: string, marker: string): string | 
 }
 
 /** What `run` takes from the process, which the entry reads once: what the local runtime does (`LocalRun`), and the
- * folder the installed skills are in. */
-export type Hosting = Pick<LocalRun, 'env' | 'cwd' | 'pid' | 'runs' | 'machine' | 'interrupted' | 'ask'> & { skills: string };
+ * folder the installed plugins are in. */
+export type Hosting = Pick<LocalRun, 'env' | 'cwd' | 'pid' | 'runs' | 'machine' | 'interrupted' | 'ask'> & { plugins: string };
 
-/** The folders the local runtime looks for skills in, and so for their runners: the shipped ones, the installed ones,
- * then each `STUDYFLOW_SKILLS` directory. */
-function skillRoots({ env, skills }: Hosting): string[] {
-  const found = shipped('skills', 'skills', path.join('studyflow', 'SKILL.md'));
-  return [...(found ? [found] : []), skills, ...(env.STUDYFLOW_SKILLS ?? '').split(path.delimiter).filter(Boolean)];
+/** The folders the local runtime looks for plugins in, and so for their runners: the shipped ones, the installed ones,
+ * then each `STUDYFLOW_PLUGINS` directory. */
+function pluginRoots({ env, plugins }: Hosting): string[] {
+  const found = shipped('plugins', 'plugins', path.join('studyflow', 'SKILL.md'));
+  return [...(found ? [found] : []), plugins, ...(env.STUDYFLOW_PLUGINS ?? '').split(path.delimiter).filter(Boolean)];
 }
 
 async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, metamodel: Metamodel, digest: string, options: RunOptions, hosting: Hosting): Promise<number> {
@@ -74,7 +74,7 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
     model,
     write,
     read: async (bytes) => (await parseSource(sourceOf(bytes, source.container), metamodel, { asWritten: true })).model,
-    skillRoots: skillRoots(hosting),
+    pluginRoots: pluginRoots(hosting),
     sdk: shipped('packages/runtime-local/python', 'sdk', 'runner.py'),
     digest,
     tool: TOOL,
@@ -108,7 +108,7 @@ export async function run(input: string, options: RunOptions, metamodel: Metamod
   const source = await readSource(input);
   const { model } = await parseSource(source, metamodel);
 
-  // No list of runtimes here: a skill may add one to `RuntimeEnum`, and one this CLI cannot run is refused below.
+  // No list of runtimes here: a plugin may add one to `RuntimeEnum`, and one this CLI cannot run is refused below.
   const runtime = options.runtime ?? model.runtime();
 
   if (options.clock !== undefined && options.clock !== 'real' && options.clock !== 'virtual') {

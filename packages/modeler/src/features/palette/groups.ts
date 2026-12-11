@@ -69,7 +69,7 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
       { label: t('Parallel'), bpmnType: BPMN.ParallelGateway, icon: ICONS.bpmnGatewayParallel },
       { label: t('Inclusive'), bpmnType: BPMN.InclusiveGateway, icon: ICONS.bpmnGatewayOr },
       { label: t('Complex'), bpmnType: BPMN.ComplexGateway, icon: ICONS.bpmnGatewayComplex },
-      { label: t('Event-based'), bpmnType: BPMN.EventBasedGateway, icon: ICONS.bpmnGatewayEventBased },
+      { label: t('Event-Based'), bpmnType: BPMN.EventBasedGateway, icon: ICONS.bpmnGatewayEventBased },
     ],
   },
   {

@@ -7,7 +7,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 // The enforced boundaries: core/ is framework-free and names no bpmn-js service; moddle is core/document's, which
 // reads and writes BPMN XML with it; the modeler and the browser runtime never import each other (what both need
 // lives in core/, their shared localStorage in @core/storage); the modeler reaches the canvas through its index
-// only; the modeler's core (src/app/) imports none of its features, and a feature or a skill reaches a feature only
+// only; the modeler's core (src/app/) imports none of its features, and a feature or a plugin reaches a feature only
 // through that feature's index.ts; and the canvas's study/ needs no DOM.
 
 // What reaches moddle: the library itself, and core/document's modules but its surface (the barrel, the images, the
@@ -41,12 +41,12 @@ const CORE_IMPORTS_NO_FEATURE = 'The modeler\'s core (src/app/) imports no featu
 const THROUGH_ITS_INDEX = 'A feature is reached only through its index.ts, which says what the rest may use of it.';
 const PAST_AN_INDEX = ['@modeler/features/*/**', '!@modeler/features/*/index', '!@modeler/features/*/index.ts'];
 // The lists of features are the entry's to hand boot: what a feature gives, the rest reads through the core's points.
-const ENTRYS = 'The list of features and the skills\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.';
-const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/skillModules'].map((name) => ({ name, message: ENTRYS }));
+const ENTRYS = 'The list of features and the plugins\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.';
+const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/pluginModules'].map((name) => ({ name, message: ENTRYS }));
 // The core reads from the list only the type of the bus's commands.
 const CORE_PATHS = [
   { name: '@modeler/features/index.ts', allowTypeImports: true, message: CORE_IMPORTS_NO_FEATURE },
-  { name: '@modeler/skillModules', message: ENTRYS },
+  { name: '@modeler/pluginModules', message: ENTRYS },
 ];
 
 // Importing a module does nothing but give what it exports: a module that registers itself as it is imported hides what
@@ -105,7 +105,7 @@ const BLACK_OR_WHITE = `/(^|[\\s:])${COLOURED}-(black|white)(?![\\w-])/`;
 const WRITTEN_COLOUR = `/(^|[\\s:])${COLOURED}-\\[(#|rgb)/`;
 const THEME_COLOUR = {
   selector: [PALETTE_CLASS, BLACK_OR_WHITE, WRITTEN_COLOUR].flatMap((pattern) => [`Literal[value=${pattern}]`, `TemplateElement[value.raw=${pattern}]`]).join(', '),
-  message: 'A colour of the chrome or the runner is the theme\'s (assets/css/app.css): `text-ink-muted`, `bg-hovered`, `border-line`, `text-danger-700`, `bg-runner-accent`. Add a token there when none says what this one is for.',
+  message: 'A colour of the chrome or the runner is the theme\'s (assets/css/app.css): `text-ink-muted`, `bg-hovered`, `border-line`, `text-danger-700`, `bg-runner-sheet`. Add a token there when none says what this one is for.',
 };
 
 // The words an app shows go through `t` (src/i18n.ts in the modeler and the browser runner), written in English where
@@ -113,7 +113,7 @@ const THEME_COLOUR = {
 // capitalised word or two words together; an id, a class or a key is neither.
 const CLASSES = '(text-|bg-|border|flex|items-|justify-|gap-|font-|[pm][trblxy]?-|[wh]-|min-|max-|rounded|grid|leading-|tracking-|line-clamp|truncate|shrink|inline|block|absolute|relative|ring|shadow|cursor-|transition|opacity-|z-)';
 const WORDS = `/^(?!.*(^|\\s)${CLASSES})([A-Z][a-z]|.*[a-z]{2,}([ ,:;]|\\. ) ?[a-z]{2,})/`;
-const SHOWN = '/^(title|aria-label|placeholder|alt|label|help|hint|description|heading|caption|summary|tooltip|message|empty|subtitle|detail)$/';
+const SHOWN = '/^(title|aria-label|ariaLabel|placeholder|alt|label|help|hint|description|heading|caption|summary|tooltip|message|empty|emptyText|subtitle|detail)$/';
 // A text is the value itself, or a branch of a choice between two (`a ? 'One' : 'Other'`, `a && 'One'`, `() => 'One'`).
 const textIn = (holder) => ['Literal', 'TemplateLiteral > TemplateElement', 'ConditionalExpression > Literal',
   'ConditionalExpression > TemplateLiteral > TemplateElement', 'LogicalExpression > Literal', 'ArrowFunctionExpression > Literal',
@@ -129,6 +129,11 @@ const TEXT_IN_CODE = {
     ...textIn(`:matches(Property[key.name=${SHOWN}], Property[key.value=${SHOWN}])`),
     `CallExpression[callee.name=/^(notify|confirm|alert)$/] > :matches(Literal[value=/ /], TemplateLiteral)`,
     `CallExpression[callee.property.name=/^(confirm|alert)$/] > :matches(Literal[value=/ /], TemplateLiteral)`,
+    // A notice, a failure or a dialog's error is words wherever they stand in the call (a branch of a choice, a part of
+    // a sum, an item of a list), unless `t` holds them.
+    `CallExpression[callee.name=/^(notify|fail|setError)$/] :matches(Literal[value=${WORDS}], TemplateElement[value.raw=${WORDS}]):not(CallExpression[callee.name="t"] *)`,
+    // A sentence kept in a constant (a field's help, a failure's words) is shown somewhere.
+    'VariableDeclarator > Literal[value=/^[A-Z][a-z]+ .*[.!?]$/]',
   ].join(', '),
   message: 'Words an app shows go through `t` (src/i18n.ts): `t(\'Last saved {when}\', { when })`, with the text listed in src/locales/en.json.',
 };
@@ -166,13 +171,13 @@ export default [
   },
 
   {
-    files: ['packages/modeler/src/**/*.{ts,tsx}', 'packages/runtime-browser/src/**/*.{ts,tsx}', 'skills/*/browser/**/*.{ts,tsx}', 'skills/*/modeler/**/*.{ts,tsx}'],
+    files: ['packages/modeler/src/**/*.{ts,tsx}', 'packages/runtime-browser/src/**/*.{ts,tsx}', 'plugins/*/browser/**/*.{ts,tsx}', 'plugins/*/modeler/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs['recommended-latest'].rules,
   },
   // Each app may import itself but not the other.
   {
-    files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    files: ['packages/modeler/src/**/*.{ts,tsx}', 'plugins/*/modeler.ts', 'plugins/*/modeler/**/*.{ts,tsx}'],
     rules: { 'no-restricted-imports': ['error', { patterns: MODELER_IMPORTS }] },
   },
   // The modeler's core imports none of its features. These blocks replace the one above for their files, so they
@@ -186,7 +191,7 @@ export default [
       }],
     },
   },
-  // A feature reaches another only through that feature's index.ts, and a skill's modeler code reaches one so too.
+  // A feature reaches another only through that feature's index.ts, and a plugin's modeler code reaches one so too.
   ...FEATURE_NAMES.map((name) => ({
     files: [`${FEATURES}/${name}/**/*.{ts,tsx}`],
     rules: {
@@ -197,14 +202,14 @@ export default [
     },
   })),
   {
-    files: ['skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    files: ['plugins/*/modeler.ts', 'plugins/*/modeler/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { paths: THE_ENTRYS, patterns: [...MODELER_IMPORTS, { group: PAST_AN_INDEX, message: THROUGH_ITS_INDEX }] }],
     },
   },
   {
-    // The browser runtime, and a skill's `browser/` folder, one of its node modules.
-    files: ['packages/runtime-browser/src/**/*.{ts,tsx}', 'skills/*/browser/**/*.{ts,tsx}'],
+    // The browser runtime, and a plugin's `browser/` folder, one of its node modules.
+    files: ['packages/runtime-browser/src/**/*.{ts,tsx}', 'plugins/*/browser/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -310,13 +315,13 @@ export default [
     rules: { 'no-restricted-syntax': ['error', BPMN_JS_SERVICES, MODDLE, SIDE_EFFECT_IMPORT, MODULE_STATE, TYPE_NAME] },
   },
   {
-    files: ['packages/*/src/**/*.{ts,tsx}', 'skills/**/*.{ts,tsx}'],
-    ignores: ['packages/core/src/**', 'skills/*/tests/**'],
+    files: ['packages/*/src/**/*.{ts,tsx}', 'plugins/**/*.{ts,tsx}'],
+    ignores: ['packages/core/src/**', 'plugins/*/tests/**'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, ...NAMES] },
   },
   // The browser runner's screens take their colours from the theme too.
   {
-    files: ['packages/runtime-browser/src/**/*.{ts,tsx}', 'skills/*/browser/**/*.{ts,tsx}'],
+    files: ['packages/runtime-browser/src/**/*.{ts,tsx}', 'plugins/*/browser/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, THEME_COLOUR, ...NAMES] },
   },
   {
@@ -336,7 +341,7 @@ export default [
     },
   },
   {
-    files: ['packages/modeler/src/**/*.{ts,tsx}', 'skills/*/modeler.ts', 'skills/*/modeler/**/*.{ts,tsx}'],
+    files: ['packages/modeler/src/**/*.{ts,tsx}', 'plugins/*/modeler.ts', 'plugins/*/modeler/**/*.{ts,tsx}'],
     rules: { 'no-restricted-syntax': ['error', MODDLE, SIDE_EFFECT_IMPORT, PAGE_STATE, CONTRIBUTIONS_AT_LOAD, THEME_COLOUR, ...NAMES] },
   },
   // The modeler's words are its language file's; an export's own text (draw.io's, LinkML's) is the file's.

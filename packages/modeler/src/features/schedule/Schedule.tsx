@@ -89,7 +89,7 @@ export function ScheduleView() {
               <div className={v.empty}>
                 <p>{t('No step has a length yet.')}</p>
                 {unscheduledSteps(modeler).length > 0 && (
-                  <button type="button" className={v.emptyAction} onClick={giveLengths}>{t('Give each step 5 min')}</button>
+                  <button type="button" className={v.emptyAction} onClick={giveLengths}>{t('Give Each Step 5 min')}</button>
                 )}
               </div>
             ) : (

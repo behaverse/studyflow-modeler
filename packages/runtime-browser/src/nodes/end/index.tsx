@@ -94,7 +94,7 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
             className={nodeStyles.primaryButton}
             onClick={() => { window.location.href = redirectUrl; }}
           >
-            {t('Go back now')}</button>
+            {t('Go Back Now')}</button>
         </div>
       )}
     </NodePanel>

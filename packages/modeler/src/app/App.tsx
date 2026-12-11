@@ -16,7 +16,7 @@ import type { Editor } from '@modeler/app/editor/port';
 /** The app around `editor`, the one `boot` made before the page rendered this. */
 export function App({ editor: modeler }: { editor: Editor }) {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  // A skill's view stands in for the canvas while editing (`CanvasView`).
+  // A plugin's view stands in for the canvas while editing (`CanvasView`).
   const canvasView = useShownCanvasView();
   // A version written into the linked file elsewhere waits for the user over everything else (`app/mode.ts`).
   const mode = useMode(modeler);
@@ -52,7 +52,7 @@ export function App({ editor: modeler }: { editor: Editor }) {
           )}
           {/* The views of the study, a tab each in one dialog: the schedule, the checklists, the provenance, the figure. */}
           {mode === 'edit' && <ViewsDialog />}
-          {/* Over the canvas: the tools' popup menus (the Add panel, Change element, Style) and the selection's own
+          {/* Over the canvas: the tools' popup menus (the Add panel, Change Element, Style) and the selection's own
               commands beside it, the context pad, each standing down where it does not apply. */}
           <Slot name="canvas" />
           <DialogHost />

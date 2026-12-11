@@ -25,11 +25,11 @@ import { GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';
 import { PlainEnumSelect } from '@modeler/features/inspector/inputs';
 import { field as s } from '@modeler/features/inspector/styles';
 
-const TOP_HELP = 'Who is on the top band: a pool, or a new name.';
-const BOTTOM_HELP = 'Who is on the bottom band: a pool, or a new name.';
-const TAKER_HELP = 'Who takes this task: a pool, or a new name. Empty, whoever runs its pool.';
-const INITIATOR_HELP = 'Which band starts. It is drawn light.';
-const KIND_HELP = 'What kind of actor plays this pool.';
+const TOP_HELP = t('Who is on the top band: a pool, or a new name.');
+const BOTTOM_HELP = t('Who is on the bottom band: a pool, or a new name.');
+const TAKER_HELP = t('Who takes this task: a pool, or a new name. Empty, whoever runs its pool.');
+const INITIATOR_HELP = t('Which band starts. It is drawn light.');
+const KIND_HELP = t('What kind of actor plays this pool.');
 
 export function ChoreographyParticipantsSection({ element }: { element: any }) {
   const model = useInspectedModel();
@@ -134,7 +134,7 @@ export function ActorKindSection({ element }: { element: any }) {
       <div data-testid="participant-kind">
         <PlainEnumSelect
           name="participant:kind"
-          ariaLabel="Actor kind"
+          ariaLabel={t('Actor kind')}
           value={participantKind(model, element)?.id ?? ''}
           literalValues={kinds}
           onCommit={(next) => executeCommand(modeler, { type: 'UpdateParticipantKind', element, kind: next })}

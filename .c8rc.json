@@ -2,12 +2,12 @@
   "all": true,
   "src": [
     "packages",
-    "skills"
+    "plugins"
   ],
   "include": [
     "**/packages/*/src/**",
     "**/packages/desktop/*.ts",
-    "**/skills/**"
+    "**/plugins/**"
   ],
   "exclude": [
     "**/tests/**",
@@ -21,10 +21,10 @@
     "**/packages/runtime-browser/src/jobs.ts",
     "**/packages/runtime-browser/src/nodes/types.ts",
     "**/packages/runtime-browser/src/observers.ts",
-    "**/skills/behaverse/browser/llm/types.ts",
-    "**/skills/reporting-guidelines/modeler/guideline.ts",
-    "**/skills/*/browser/vite.ts",
-    "**/skills/*/browser/**/*.mjs"
+    "**/plugins/behaverse/browser/llm/types.ts",
+    "**/plugins/reporting-guidelines/modeler/guideline.ts",
+    "**/plugins/*/browser/vite.ts",
+    "**/plugins/*/browser/**/*.mjs"
   ],
   "extension": [
     ".ts",

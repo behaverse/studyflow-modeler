@@ -187,7 +187,7 @@ test('the digest for any actor leaves out who answers, and only that', async () 
   const CASES: [label: string, edit: (text: string) => string, changes: boolean, changesForAnyActor: boolean][] = [
     ['another model', swap('ollama://gemma4:e2b-mlx', 'ollama://llama3.1:8b'), true, false],
     ['a person instead', swap('      actorType: software\n      implementation: ollama://gemma4:e2b-mlx\n', '      actorType: human\n'), true, false],
-    // A kind of actor a skill declares: what it plants on the pool is who answers too.
+    // A kind of actor a plugin declares: what it plants on the pool is who answers too.
     ['a simulated actor instead', swap('      type: studyflow:Actor\n      name: Actor\n      actorType: software\n      implementation: ollama://gemma4:e2b-mlx\n',
       '      type: behaverse:SimulatedActor\n      name: Actor\n      implementation: behaverse://simulated-actor\n      missRate: 0.05\n      accuracy: "default: 0.85"\n'), true, false],
     // How the actor pool describes its actor is who answers too; how another pool is described is not.

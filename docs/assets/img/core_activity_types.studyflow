@@ -4,8 +4,8 @@ definitions:
   xmlns:bpmn2: http://www.omg.org/spec/BPMN/20100524/MODEL
   xmlns:bpmndi: http://www.omg.org/spec/BPMN/20100524/DI
   xmlns:dc: http://www.omg.org/spec/DD/20100524/DC
-  xmlns:studyflow: http://behaverse.org/schemas/studyflow/v1
-  xmlns:cognitive: http://behaverse.org/schemas/studyflow/cognitive
+  xmlns:studyflow: https://w3id.org/studyflow/core
+  xmlns:cognitive: https://w3id.org/studyflow/cognitive
   xmlns:xsi: http://www.w3.org/2001/XMLSchema-instance
   xsi:schemaLocation: http://www.omg.org/spec/BPMN/20100524/MODEL BPMN20.xsd
 Study_1:

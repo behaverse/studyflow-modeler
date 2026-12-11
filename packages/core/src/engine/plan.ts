@@ -285,7 +285,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
   }
   const multiplicity = element.participantMultiplicity;
   if (isElement(multiplicity) && typeof multiplicity.maximum === 'number') digest.multiplicity = multiplicity.maximum;
-  // An actor pool, or one of a kind a skill declares on it (`behaverse:SimulatedActor`).
+  // An actor pool, or one of a kind a plugin declares on it (`behaverse:SimulatedActor`).
   const actorOf = (entry: Element): boolean => typeof entry.type === 'string' && model.metamodel.has(entry.type) && model.metamodel.isA(entry.type, STUDYFLOW.Actor);
   const actor = actorOf(element) ? element : model.entries(element).find(actorOf);
   if (actor?.memory === 'conversation' || actor?.memory === 'window') digest.memory = actor.memory;
@@ -370,7 +370,7 @@ export function modelIndexOf(model: StudyModel): ModelIndex {
 }
 
 /**
- * The exchange a choreography task's band stands for. A task a skill types (a cognitive task, a questionnaire) whose
+ * The exchange a choreography task's band stands for. A task a plugin types (a cognitive task, a questionnaire) whose
  * band names a pool a program answers ({@link isAnsweringPool}), and that has no message flow of its own, exchanges
  * with that pool as a pair of message flows would carry it: one from the task to the pool, which each message it sends
  * goes along, and one back, which each answer comes along. They are written into the plan as message flows

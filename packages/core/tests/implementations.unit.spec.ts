@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 import { checkImplementations } from '@core/checks/implementations';
 import { studyModel } from '@tests/schemas';
 
-/** An implementation no loaded skill runs is reported before a run: a scheme the skills declare passes. */
-test('an implementation names a scheme some loaded skill declares', () => {
+/** An implementation no loaded plugin runs is reported before a run: a scheme the plugins declare passes. */
+test('an implementation names a scheme some loaded plugin declares', () => {
   const definitions = studyModel(`id: schemes
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

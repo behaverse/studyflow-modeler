@@ -21,6 +21,14 @@ Process_Checklist:
       bounds: 100 100 200 160
 `;
 
+/** A task nobody named, carrying a checklist too. */
+const UNNAMED = `    Task_1:
+      type: Task
+      checklist: |-
+        - [ ] pilot
+      bounds: 400 100 100 80
+`;
+
 const REACHED = `state:
   _meta:
     reached:
@@ -35,4 +43,10 @@ test("a checklist group heading shows the last run's state where its name cites 
     // The model keeps the placeholder; only the view resolves it.
     expect(study.get('Battery')?.name).toContain('{reached}');
   }
+});
+
+test('a checklist group is headed by what its element is called: its name with its type beside it, else its type alone, never its id', () => {
+  const { study } = loadYaml(YAML + UNNAMED).canvas;
+  const groups = collectChecklistGroups({ study } as any);
+  expect(groups.map(({ label, type }) => [label, type])).toEqual([['Battery (n=0)', 'Sub Process'], ['Task', undefined]]);
 });

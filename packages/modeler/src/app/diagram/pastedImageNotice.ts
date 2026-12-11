@@ -12,6 +12,6 @@ import { t } from '@modeler/app/i18n';
 export function attachPastedImageNotice(modeler: Editor): () => void {
   return modeler.study.on('change', ({ cause, added }) => {
     if (cause !== 'edit' || keepsPastedImages(defaultSaveFormat(modeler)) || !added.some((id) => isPastedImage(modeler.study.element(id)))) return;
-    notify('info', t('Only a .studyflow.png keeps a pasted image: use Save As and choose PNG to keep this one.'));
+    notify('info', t('Only a .studyflow.png keeps a pasted image: use "Save As..." and choose PNG to keep this one.'));
   });
 }

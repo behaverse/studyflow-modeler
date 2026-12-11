@@ -85,10 +85,10 @@ export async function studyToXml(model: StudyModel): Promise<string> {
   return declareStructurePrefixes(xml, written);
 }
 
-/** The XML with the namespace declared of each skill an item definition's `structureRef` names by its prefix
- * (`cognitive:Trial`), when nothing else the study writes uses that skill. moddle declares only the packages whose
+/** The XML with the namespace declared of each plugin an item definition's `structureRef` names by its prefix
+ * (`cognitive:Trial`), when nothing else the study writes uses that plugin. moddle declares only the packages whose
  * elements or attributes it writes, and a QName in an attribute's value is neither, so without this a study that names
- * a skill's message, and no element of that skill, would not be BPMN 2.0 (`structureRef` is an `xs:QName`). */
+ * a plugin's message, and no element of that plugin, would not be BPMN 2.0 (`structureRef` is an `xs:QName`). */
 function declareStructurePrefixes(xml: string, model: StudyModel): string {
   const root = /<([\w.-]+:)?definitions\b[^>]*>/.exec(xml);
   if (!root) return xml;

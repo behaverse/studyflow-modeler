@@ -2370,7 +2370,7 @@ test('a hand-off that fails after binding something keeps what it had bound, and
   expect(walk.steps.entries.find((entry) => entry.node === 'Collect')).toMatchObject({ status: 'error', build: '26.08' });
 });
 
-test('a step whose implementation no runner claims fails, naming the scheme no skill in reach declares', async () => {
+test('a step whose implementation no runner claims fails, naming the scheme no plugin in reach declares', async () => {
   const { error, walk } = await walked(`S:
   type: Process
   flowElements:
@@ -2378,7 +2378,7 @@ test('a step whose implementation no runner claims fails, naming the scheme no s
     Fit: { type: ServiceTask, implementation: "python://m.fit" }
     F1: Start -> Fit
 `);
-  expect(error?.message).toBe('no partial runner claims Fit (python://m.fit): no skill in reach declares python:// elements (or a studyflow-python on PATH)');
+  expect(error?.message).toBe('no partial runner claims Fit (python://m.fit): no plugin in reach declares python:// elements (or a studyflow-python on PATH)');
   expect(walk.steps.entries.find((entry) => entry.node === 'Fit')).toMatchObject({ status: 'error', implementation: 'python://m.fit' });
 });
 

@@ -1,5 +1,5 @@
 /**
- * The schema language's surface. `loader` parses each skill's YAML once and `loadSchemas` picks the enabled ones;
+ * The schema language's surface. `loader` parses each plugin's YAML once and `loadSchemas` picks the enabled ones;
  * `metamodelOf` (`model/packages.ts`) compiles those into the metamodel a study is read with, whose `catalog`
  * (`buildCatalog`) is what every module asks about a schema type.
  */

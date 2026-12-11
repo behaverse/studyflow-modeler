@@ -104,7 +104,7 @@ function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {
             complete();
           }}
         >
-          {t('I consent')}</button>
+          {t('I Consent')}</button>
       </div>
     </NodePanel>
   );

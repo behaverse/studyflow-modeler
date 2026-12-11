@@ -12,9 +12,9 @@ import { getPropertiesInScope } from '@modeler/features/inspector/statePropertie
 import { field as s } from '@modeler/features/inspector/styles';
 import { t } from '@modeler/app/i18n';
 
-const INPUT_DESCRIPTION = 'What this step reads, slot by slot (`X = folds[\'train\']`).';
+const INPUT_DESCRIPTION = t('What this step reads, slot by slot (`X = folds[\'train\']`).');
 
-const OUTPUT_DESCRIPTION = 'Where its result goes: a part of `result`, or all of it when blank.';
+const OUTPUT_DESCRIPTION = t('Where its result goes: a part of `result`, or all of it when blank.');
 
 type Direction = 'input' | 'output';
 

@@ -73,6 +73,7 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
         onClose={closeModal}
         title={t('Edit {name}', { name: attributeLabel(attrDef) })}
         size="xl"
+        maximizable
         footer={(
           <>
             <Button className={d.secondaryBtn} onClick={closeModal}>{t('Cancel')}</Button>
@@ -171,13 +172,14 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
   return (
     <>
       <Button className={s.openButton} onClick={open}>
-        <i className={ICONS.table} aria-hidden="true" />{' '}{t('Edit columns')}
+        <i className={ICONS.table} aria-hidden="true" />{' '}{t('Edit Columns')}
       </Button>
       <Modal
         isOpen={modalOpen}
         onClose={close}
-        title={t('Edit columns: {name}', { name: attributeLabel(attrDef) })}
+        title={t('Edit Columns: {name}', { name: attributeLabel(attrDef) })}
         size="xl"
+        maximizable
         footer={(
           <>
             <Button className={d.secondaryBtn} onClick={close}>{t('Cancel')}</Button>
@@ -196,7 +198,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                 {t('LinkML YAML')}</label>
             </div>
             <button type="button" className={s.quietLink} onClick={() => setShowSource((v) => !v)}>
-              {showSource ? t('Hide source') : t('View source')}
+              {showSource ? t('Hide Source') : t('View Source')}
             </button>
           </div>
 
@@ -263,13 +265,13 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
                           />
                         </td>
                         <td className={`${s.cell} text-right whitespace-nowrap`}>
-                          <button type="button" onClick={() => moveColumn(idx, -1)} disabled={idx === 0} title={t('Move up')} aria-label={t('Move up')} className={s.rowButton}>
+                          <button type="button" onClick={() => moveColumn(idx, -1)} disabled={idx === 0} title={t('Move Up')} aria-label={t('Move Up')} className={s.rowButton}>
                             <i className={ICONS.moveUp} aria-hidden="true" />
                           </button>
-                          <button type="button" onClick={() => moveColumn(idx, 1)} disabled={idx === columns.length - 1} title={t('Move down')} aria-label={t('Move down')} className={s.rowButton}>
+                          <button type="button" onClick={() => moveColumn(idx, 1)} disabled={idx === columns.length - 1} title={t('Move Down')} aria-label={t('Move Down')} className={s.rowButton}>
                             <i className={ICONS.moveDown} aria-hidden="true" />
                           </button>
-                          <button type="button" onClick={() => removeColumn(idx)} title={t('Remove column')} aria-label={t('Remove column')} className={s.removeButton}>
+                          <button type="button" onClick={() => removeColumn(idx)} title={t('Remove Column')} aria-label={t('Remove Column')} className={s.removeButton}>
                             <i className={ICONS.close} aria-hidden="true" />
                           </button>
                         </td>
@@ -281,7 +283,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
               <div className={s.tableFoot}>
                 <button type="button" onClick={addColumn} className={s.addButton}>
                   <i className={ICONS.plus} aria-hidden="true" />
-                  {t('Add column')}</button>
+                  {t('Add Column')}</button>
               </div>
             </div>
           )}

@@ -29,8 +29,8 @@ export function NavBar() {
         </div>
       </div>
 
-      {/* Where you are, and whether the study shows as its flow or as a view a skill puts in the canvas's place
-          (`CanvasView`), when a skill has one. A replay drives the view itself, so the trail stands down while one is
+      {/* Where you are, and whether the study shows as its flow or as a view a plugin puts in the canvas's place
+          (`CanvasView`), when a plugin has one. A replay drives the view itself, so the trail stands down while one is
           open; the switch is the editor's. */}
       <div className={`${row.trail} ${row.middle}`}>
         {mode !== 'replay' && !canvasView && <Breadcrumbs />}

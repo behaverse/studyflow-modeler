@@ -1,13 +1,13 @@
 /**
  * What a feature adds to the app. The core never imports a feature: it reads each point here over the features that
  * are on (`contributions`, `app/features.ts`). The app's own features are the folders of `src/features/`, each listed
- * once in `features/index.ts`; a skill's `modeler.ts` gives the points it adds (`SkillModule`), and `skillModules.ts`
- * makes it a feature named after the skill.
+ * once in `features/index.ts`; a plugin's `modeler.ts` gives the points it adds (`PluginModule`), and `pluginModules.ts`
+ * makes it a feature named after the plugin.
  */
 
 import type { ComponentType } from 'react';
 import type { Metamodel } from '@core/model/metamodel';
-import type { SkillManifest } from '@core/notation/skill';
+import type { PluginManifest } from '@core/notation/plugin';
 import type { Command, CommandContext } from '@modeler/app/commands/table';
 import type { PaletteCommand } from '@modeler/app/commandPalette/types';
 import type { DialogProps } from '@modeler/app/Dialogs';
@@ -17,9 +17,9 @@ import type { SaveDestination } from '@modeler/app/export/destinations';
 import type { SettingsSection } from '@modeler/app/settings/sections';
 
 export type Feature = {
-  /** Its folder's name, which Settings' Advanced page shows it by; a skill's, the skill's name. */
+  /** Its folder's name, which Settings' Advanced page shows it by; a plugin's, the plugin's name. */
   id: string;
-  /** What it gives, in a few words on its line of that page; a skill's, its `SKILL.md`'s. */
+  /** What it gives, in a few words on its line of that page; a plugin's, its `SKILL.md`'s. */
   description: string;
   /** The features whose code it imports, by id: it is off while any of them is off. */
   needs?: readonly string[];
@@ -37,6 +37,8 @@ export type Feature = {
   panels?: Panel[];
   /** The composer while a mode it runs is on. */
   faces?: ComposerFace[];
+  /** The ways it runs the study, which the composer's Run button offers. */
+  runs?: RunWay[];
   /** The projections it writes, among Save's formats. */
   exports?: ExportFormat[];
   /** The foreign formats it opens. */
@@ -49,7 +51,7 @@ export type Feature = {
   destinations?: SaveDestination[];
   /** The reporting documents it draws. */
   documents?: ReportingDocument[];
-  /** A skill's examples the New dialog shows before All templates is pressed, each by its file's name less
+  /** A plugin's examples the New Study dialog shows before All Templates is pressed, each by its file's name less
    * `.studyflow.yaml`: `cognitive_battery`. */
   featured?: string[];
   /** The views it shows in the canvas's place. */
@@ -57,16 +59,28 @@ export type Feature = {
 };
 
 /** A feature as boot is handed it: the object, the module whose `runX` exports handle bus command `X` if any, and the
- * manifest of the skill it is, for one of a skill's. */
-export type FeatureModule = { readonly feature: Feature; readonly bus?: object; readonly skill?: SkillManifest };
+ * manifest of the plugin it is, for one of a plugin's. */
+export type FeatureModule = { readonly feature: Feature; readonly bus?: object; readonly plugin?: PluginManifest };
 
 /**
  * Where a feature's component stands: at the left edge (`left`), at the right edge (`right`), over the canvas
  * (`canvas`), at the end of the nav bar (`navbar-end`), among the buttons of the composer's home face (`home`) or design
- * face (`design`), or in the composer itself, over whichever face it shows (`composer`). A slot draws its panels in the
- * list's order.
+ * face (`design`, before Run), or in the composer itself, over whichever face it shows (`composer`). A slot draws its
+ * panels in the list's order.
  */
 export type Panel = { slot: 'left' | 'right' | 'canvas' | 'navbar-end' | 'home' | 'design' | 'composer'; Panel: ComponentType };
+
+/**
+ * A way to run the study (a dry run on the canvas, a run in the runner). The composer's Run button offers each in its
+ * menu, under its command's name and glyph, and repeats the one pressed last.
+ */
+export type RunWay = {
+  /** The command that runs it, one of the feature's own (`commands`). */
+  command: string;
+  /** What stops it now, a line each, read as it changes. The button says so in its place; a press still reaches the
+   *  command, which shows why. */
+  useStops?: () => string[];
+};
 
 /** The composer while a mode a feature runs is on: what the bar holds, and its width. The mode's tint is the core's. */
 export type ComposerFace = { mode: 'simulation' | 'replay'; Face: ComponentType; width: string };
@@ -86,10 +100,10 @@ export type View = {
   View: ComponentType;
 };
 
-/** The default export of a skill's `modeler.ts`: what it adds, which `skillModules.ts` names after the skill. */
-export type SkillModule = Omit<Feature, 'id' | 'description'>;
+/** The default export of a plugin's `modeler.ts`: what it adds, which `pluginModules.ts` names after the plugin. */
+export type PluginModule = Omit<Feature, 'id' | 'description'>;
 
-/** The context "Open" passes to a skill that converts a foreign file. */
+/** The context "Open" passes to a plugin that converts a foreign file. */
 export type OpenContext = {
   /** The file's name without its extension, for naming what it becomes. */
   name: string;
@@ -99,7 +113,7 @@ export type OpenContext = {
   warn(message: string): void;
 };
 
-/** A foreign format a skill opens. Nothing writes one: "Open" converts it to BPMN XML on the way in. */
+/** A foreign format a plugin opens. Nothing writes one: "Open" converts it to BPMN XML on the way in. */
 export type Opener = {
   label: string;
   extension: string;
@@ -109,11 +123,11 @@ export type Opener = {
 };
 
 /**
- * A document a reporting guideline asks for, such as a participant flow or a schedule of visits. A skill draws it
+ * A document a reporting guideline asks for, such as a participant flow or a schedule of visits. A plugin draws it
  * from the diagram, and the Reporting Diagram view lists it and shows the drawing. The study stores none of it.
  */
 export type ReportingDocument = {
-  /** Unique among the skills: it names the file a download writes (`consort-2025-flow`). */
+  /** Unique among the plugins: it names the file a download writes (`consort-2025-flow`). */
   id: string;
   /** The guideline that asks for it: `CONSORT 2025`. */
   guideline: string;

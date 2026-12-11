@@ -92,7 +92,7 @@ function writeServed(file: string, request: IncomingMessage, response: ServerRes
 
 /** A static server over `root`, listening on `host:port` (port 0 picks a free one). `files` maps extra URL paths
  * to files anywhere on disk (the studies `studyflow ui` opens, which a PUT from the page writes back), or to text
- * (the skills installed beside it, the list of those studies). A POST of a file's path says the page opened that file,
+ * (the plugins installed beside it, the list of those studies). A POST of a file's path says the page opened that file,
  * which `opened` hears. The map is read per request, so its owner may change it while the server runs. */
 export function serveUi(
   root: string,

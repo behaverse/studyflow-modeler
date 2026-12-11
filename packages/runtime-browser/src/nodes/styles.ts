@@ -1,12 +1,12 @@
 export const nodeStyles = {
   card: 'flex flex-col items-center justify-center min-h-full bg-runner-page px-6 py-10 overflow-y-auto',
-  panel: 'w-full max-w-2xl bg-runner-sheet rounded-lg shadow-sm border border-runner-line p-6 flex flex-col gap-4',
+  panel: 'w-full max-w-2xl bg-runner-sheet rounded-lg border border-runner-line p-6 flex flex-col gap-4',
   title: 'text-2xl font-semibold text-ink-strong',
   subtitle: 'text-sm text-ink-faint',
   body: 'text-ink whitespace-pre-wrap leading-relaxed',
   actions: 'flex gap-3 justify-end pt-2',
   primaryButton:
-    'bg-runner-accent enabled:hover:bg-runner-accent-hover text-on-accent text-sm font-medium px-4 py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+    'bg-action enabled:hover:bg-action-hover text-on-action text-sm font-medium px-4 py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
   secondaryButton:
     'bg-runner-control hover:bg-runner-control-hover text-ink text-sm font-medium px-4 py-2 rounded transition-colors',
   formItem: 'flex flex-col gap-2 border-b border-runner-rule pb-3 last:border-b-0',

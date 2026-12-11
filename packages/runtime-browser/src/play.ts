@@ -2,7 +2,7 @@ import type { Host } from '@core/engine';
 import { loadAllSchemas } from '@core/notation/loader';
 import type { Job } from '@runner/jobs';
 import { validate, type Nodes } from '@runner/nodes';
-import type { LogFn, ValidationIssue } from '@runner/nodes/types';
+import type { AnyNodeDefinition, LogFn, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
 import { Aborted, Session } from '@runner/session';
 import { Studyflow } from '@runner/studyflow';
@@ -36,9 +36,40 @@ export function named(issue: ValidationIssue): string {
   return issue.nodeId ? `${issue.nodeId}: ${issue.message}` : issue.message;
 }
 
+/** What a study is examined for before a run of it starts. */
+export type Examined = {
+  /** The names the study declares and nothing binds. They come first: the checks would read a study missing them. */
+  unbound: string[];
+  /** What the checks found, a `warning` among them, which stops no run. */
+  issues: ValidationIssue[];
+};
+
+/** The study read with the values it was launched with, examined as a run examines it before its first screen. */
+async function examine(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], log: LogFn): Promise<Examined> {
+  const { unbound } = studyflow.parameters;
+  return { unbound, issues: unbound.length > 0 ? [] : await validate(studyflow, nodes, log) };
+}
+
+/**
+ * Whether a run of the study `xml` spells would reach its first screen, launched with `parameters`: what `play` reads
+ * and examines before it, with no screen and no observer. A study that cannot be read throws, as it stops a run. The
+ * modeler asks this before Run (`check.ts`).
+ */
+export async function check(xml: string, { parameters, loading, machine }: {
+  parameters: Record<string, string>;
+  loading: Promise<Nodes>;
+  machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
+}): Promise<Examined> {
+  const studyflow = await Studyflow.parse(xml, loadAllSchemas(), parameters);
+  const { nodes } = await loading;
+  // The session picks each step's screen as it is made: a study it cannot be made of stops here, as a run does.
+  new Session(studyflow, nodes, machine, { seed: studyflow.seed, variables: studyflow.parameters.values });
+  return examine(studyflow, nodes, () => undefined);
+}
+
 /**
  * One run of the study `xml` spells, for one participant, from reading it to its last screen: read the study with the
- * link's `parameters`, check it, start the skills that watch the run, walk it one screen at a time, and tell them how
+ * link's `parameters`, check it, start the plugins that watch the run, walk it one screen at a time, and tell them how
  * it ended. `loading` gives the screens and observers the page has, once its modules are in; `machine` is the clock and
  * chance the walk takes, and `newId` gives a fresh id (an anonymous participant's, a run's no observer names).
  */
@@ -58,7 +89,7 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
     view.phase('loading');
     const studyflow = await Studyflow.parse(xml, loadAllSchemas(), parameters);
     const { nodes, observers } = await loading;
-    const { values, overridden, undeclared, unbound } = studyflow.parameters;
+    const { values, overridden, undeclared } = studyflow.parameters;
     // A subject id names the run in the record.
     const agentId = readSubjectId(parameters) ?? `anon-${newId().slice(0, 8)}`;
     const participant = readParticipant(parameters);
@@ -85,9 +116,10 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
     }
 
     // A value the link leaves unset is the first thing to fix, before the checks read a study missing it.
+    const { unbound, issues: found } = await examine(studyflow, nodes, view.log);
     const issues: ValidationIssue[] = unbound.length > 0
       ? [{ message: t('This study expects {names} to be set, and this link does not set them. Add them to the address, e.g. &{first}=...', { count: unbound.length, names: unbound.join(', '), first: unbound[0] }) }]
-      : await validate(studyflow, nodes, view.log);
+      : found;
     for (const issue of issues) view.log(issue.severity === 'warning' ? 'skip' : 'error', named(issue));
     const blocking = issues.filter((issue) => issue.severity !== 'warning');
     if (blocking.length > 0) {
@@ -96,7 +128,7 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
       return;
     }
 
-    // The skills watching the run start with it; the first to name the run names it.
+    // The plugins watching the run start with it; the first to name the run names it.
     let runId: string | undefined;
     for (const observer of observers) {
       const started = await observer.start({ studyId: studyflow.studyId, agentId, log: view.log });

@@ -2,14 +2,14 @@
  * The app's commands, each declared once: its name in a menu, its glyph, its keys, when it is offered, and what it does.
  * The core's are here; a feature gives its own (`commands`, in its `table.ts`), and a view its Show command. The command
  * palette lists them all (`app/commandPalette/menu.ts`), the app menu shows the ones it names (`app/navbar/AppMenu.tsx`),
- * `useCommandKeys` runs their keys, and a button elsewhere (the composer's, the file card's) runs one by its id, in words
- * of its own. A menu's hint is drawn from the first key, never typed.
+ * `useCommandKeys` runs their keys, and a button elsewhere (the composer's, the file card's) runs one by its id, under the
+ * command's own name where the button says the same thing. A menu's hint is drawn from the first key, never typed.
  *
  * What a command reaches, it reaches through its context, so this table reads no module but data and runs in Node.
  */
 import type { DialogId } from '@modeler/app/Dialogs';
 import type { ControllerCommand } from '@modeler/features/index.ts';
-import { pressesShortcut, shortcutLabel, type Shortcut } from '@modeler/app/commands/keys';
+import { pressesShortcut, shortcutKeys, shortcutLabel, type Shortcut } from '@modeler/app/commands/keys';
 import { URLS } from '@modeler/app/constants';
 import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
@@ -26,7 +26,7 @@ export type CommandContext = {
   isPaused: boolean;
   /** The file the study is linked to, or was opened from as a copy, if any: Save writes there, and is named for it. */
   fileName?: string;
-  /** The reporting documents the skills in use draw. */
+  /** The reporting documents the plugins in use draw. */
   documents: readonly ReportingDocument[];
   openDialog: (id: DialogId) => void;
   openSettings: () => void;
@@ -44,7 +44,8 @@ export type Command = {
   id: string;
   /** The palette's group it is listed under. */
   group: string;
-  /** Its name in a menu, in Title Case. */
+  /** Its name in a menu, in sentence case as every word the app shows, with an ellipsis where it asks for more before
+   *  it acts. */
   label: Read<string>;
   icon: Read<string>;
   /** Extra search terms, for a command whose label lacks the word people look for. */
@@ -61,7 +62,7 @@ export type Command = {
 };
 
 /** The group of the commands whose home is the app menu. */
-const MENU_GROUP = 'Studyflow menu';
+const MENU_GROUP = 'Studyflow Menu';
 
 const warnOnFailure = (what: string) => (error: unknown) => console.warn(`${what} failed`, error);
 
@@ -72,7 +73,7 @@ export const COMMANDS: readonly Command[] = [
     searchOnly: true,
     // The start page a feature gives (the empty study, every shipped example as a template, the files opened lately),
     // else a blank study at once.
-    label: () => (startPage() ? t('New...') : t('New')),
+    label: () => (startPage() ? t('New Study...') : t('New Study')),
     icon: ICONS.fileNew,
     keywords: 'example gallery template blank empty recent start',
     run: (context) => (startPage() ? context.openDialog('new') : context.send({ type: 'NewDiagram' })),
@@ -83,7 +84,7 @@ export const COMMANDS: readonly Command[] = [
     searchOnly: true,
     label: t('Open File...'),
     icon: ICONS.folderOpen,
-    // Takes any diagram format, and the foreign ones skills open, converted on the way in.
+    // Takes any diagram format, and the foreign ones plugins open, converted on the way in.
     run: (context) => context.openDialog('open'),
   },
   {
@@ -142,7 +143,7 @@ export const COMMANDS: readonly Command[] = [
   },
 ];
 
-/** Whether a feature that is on gives the New dialog's start page. */
+/** Whether a feature that is on gives the New Study dialog's start page. */
 const startPage = () => contributions('dialogs').some(({ id }) => id === 'new');
 
 /** The app menu's commands, a group to each run of rows between its separators. */
@@ -190,7 +191,8 @@ export function commandForKey(commands: readonly Command[], context: CommandCont
   return offered.find((command) => pressesShortcut(event, command.keys![0])) ?? offered[0];
 }
 
-/** A command as a menu shows it now: its label, its glyph, its search terms, and its first key as the hint. */
+/** A command as a menu shows it now: its label, its glyph, its search terms, and its first key, as the hint a menu
+ * writes and as the keys the palette draws a cap for each of. */
 export function shownCommand(command: Command, context: CommandContext) {
   return {
     id: command.id,
@@ -198,6 +200,7 @@ export function shownCommand(command: Command, context: CommandContext) {
     icon: read(command.icon, context),
     keywords: command.keywords === undefined ? undefined : read(command.keywords, context),
     hint: command.keys?.[0] && shortcutLabel(command.keys[0]),
+    keys: command.keys?.[0] && shortcutKeys(command.keys[0]),
   };
 }
 

@@ -2,7 +2,7 @@ import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { INSTALLED_SKILLS_LIST, type ServedSchema } from '@core/served';
+import { INSTALLED_PLUGINS_LIST, type ServedSchema } from '@core/served';
 
 import { serveRecent } from './recent';
 import { serveUi, type Served } from './serve';
@@ -17,7 +17,7 @@ export type UiOptions = {
   host?: string;
   /** commander's `--no-open` sets this false. */
   open?: boolean;
-  /** The skills installed beside the CLI (`studyflow skill add`), whose schemas the modeler loads beside its own. */
+  /** The plugins installed beside the CLI (`studyflow plugin add`), whose schemas the modeler loads beside its own. */
   installed?: ServedSchema[];
   /** The file that keeps the list of the files opened lately (`recent.ts`). */
   recent: string;
@@ -54,7 +54,7 @@ export async function ui(file: string | undefined, options: UiOptions): Promise<
   if (file && !existsSync(file)) throw new Error(`No such file: ${file}`);
   const files: Record<string, Served> = {};
   const recent = serveRecent(options.recent, files, options.clock, file);
-  files[`/${INSTALLED_SKILLS_LIST}`] = { text: JSON.stringify(options.installed ?? []), type: 'application/json' };
+  files[`/${INSTALLED_PLUGINS_LIST}`] = { text: JSON.stringify(options.installed ?? []), type: 'application/json' };
   const host = options.host ?? '127.0.0.1';
   const server = await serveUi(root, host, options.port ?? 4174, files, recent.reopened);
   const address = server.address();

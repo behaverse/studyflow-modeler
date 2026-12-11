@@ -56,7 +56,6 @@ format:
       - assets/css/figures.css
     toc: true
     reference-location: margin
-    mainfont: "IBM Plex Sans"
     highlight-style: github
     link-external-icon: true
     link-external-newwindow: true

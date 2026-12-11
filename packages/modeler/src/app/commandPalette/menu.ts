@@ -4,24 +4,25 @@ import { ICONS } from '@modeler/app/icons';
 import { elementGlyph } from '@modeler/app/draw/icons';
 import type { PaletteCommand } from '@modeler/app/commandPalette/types';
 import type { Editor } from '@modeler/app/editor/port';
-import { toLocalName } from '@core/naming';
+import { elementLabel, typeLabel } from '@modeler/app/elementLabel';
 
 /** Every shape and every named flow of the study, as a row that shows it, in the glyph the canvas draws on it: found by
- * name, id or type. */
+ * name, id or type, and named as a person reads it, its type beside its name. */
 export function buildElementEntries(modeler: Editor): PaletteCommand[] {
   const { catalog } = modeler.study.model.metamodel;
   return modeler.study.list()
     .filter((record) => record.kind === 'node' || !!record.name?.trim())
     .map((record) => {
-      const type = toLocalName(record.extension ?? record.type);
+      const type = record.extension ?? record.type;
+      const named = !!record.name?.trim();
       const element = modeler.study.element(record.id);
       return {
         id: `element-${record.id}`,
         group: 'Elements',
-        label: record.name?.trim() || record.id,
-        hint: type,
+        label: elementLabel(record.name, type),
+        hint: named ? typeLabel(type) : undefined,
         icon: element ? elementGlyph(catalog, element) : ICONS.square,
-        keywords: `${record.id} ${type}`,
+        keywords: `${record.id} ${type} ${typeLabel(type)}`,
         action: () => executeCommand(modeler, { type: 'GoToElement', id: record.id }),
       };
     });

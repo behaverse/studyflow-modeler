@@ -1,6 +1,6 @@
 id: run_lifecycle
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Run_Lifecycle:
   type: Process

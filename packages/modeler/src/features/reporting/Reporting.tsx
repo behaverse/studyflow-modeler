@@ -12,7 +12,7 @@ import { t } from '@modeler/app/i18n';
 
 const chip = { base: choice.base, idle: choice.idle, active: choice.selected };
 
-/** The document's drawing of the study, or the reason it has none. A skill's error is reported here instead of thrown at the app. */
+/** The document's drawing of the study, or the reason it has none. A plugin's error is reported here instead of thrown at the app. */
 function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | { unavailable: string } {
   try {
     return document.draw(modeler);
@@ -24,7 +24,7 @@ function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | 
 
 /**
  * The views' Reporting tab: the documents reporting guidelines ask of a study, each drawn from the diagram as it
- * stands by the skill that knows the guideline. It lists what the skills in use offer and shows the one picked; it
+ * stands by the plugin that knows the guideline. It lists what the plugins in use offer and shows the one picked; it
  * reads the study and writes nothing to it.
  */
 export function ReportingView() {

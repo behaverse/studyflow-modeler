@@ -9,7 +9,7 @@ import type { Element } from '@core/model/index';
 import { edge, loadCanvas, loadYaml, node, rulesOf, sceneOf, xmlOf, type Loaded } from './canvasHarness';
 
 /**
- * Retyping an element in place: the context pad's wrench, "Change element",
+ * Retyping an element in place: the context pad's wrench, "Change Element",
  * `study.replace`.
  *
  * There is no rewriting a moddle object's `$type`, so a replace is a create, a

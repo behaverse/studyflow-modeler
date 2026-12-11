@@ -53,7 +53,7 @@ export function presenterIn(model: StudyModel, task: Element): string {
 
 /**
  * Whether a participant is a pool a program answers: one with no process, typed as an actor (`studyflow:Actor`, or a
- * kind a skill declares on it, such as `behaverse:SimulatedActor`) that is no human (its `actorType`, or the default
+ * kind a plugin declares on it, such as `behaverse:SimulatedActor`) that is no human (its `actorType`, or the default
  * its type declares) or names the program that plays it (`implementation`). A runner plays such a pool: each message
  * sent to it is one hand-off, and its answer comes back.
  */

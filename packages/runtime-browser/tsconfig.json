@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "react", "vite/client"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "../../packages/core/src/declarations.d.ts", "../../skills/*/browser/**/*.ts", "../../skills/*/browser/**/*.tsx", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "../../packages/core/src/declarations.d.ts", "../../plugins/*/browser/**/*.ts", "../../plugins/*/browser/**/*.tsx", "tests/**/*.ts"]
 }

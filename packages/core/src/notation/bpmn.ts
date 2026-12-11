@@ -1,7 +1,7 @@
 /**
  * BPMN's own types: the package definitions bpmn-moddle ships (BPMN 2.0, its diagram interchange in bpmndi, dc and di,
  * and the two colour vocabularies bpmn.io reads and writes, bioc and color), and what each type derives from, read
- * from those definitions. With the skills' schemas they are every package a study's metamodel reads (`metamodelOf`).
+ * from those definitions. With the plugins' schemas they are every package a study's metamodel reads (`metamodelOf`).
  */
 import bioc from 'bpmn-moddle/resources/bpmn-io/json/bioc.json';
 import bpmn from 'bpmn-moddle/resources/bpmn/json/bpmn.json';

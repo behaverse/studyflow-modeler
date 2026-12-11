@@ -2,10 +2,6 @@
  * window of the system's rather than a web page. The app entries set `desktop` on <html> when the page is a window of its
  * own (`display-mode: standalone`); in a browser tab none of this applies. */
 
-/* The system's own typeface, as native apps use (SF on macOS, Segoe on Windows, the desktop's own on Linux). A plain rule,
- * so it wins over the theme. No network: nothing waits on assets/css/fonts.css. */
-html.desktop { --font-sans: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif; }
-
 /* A window, not a page: no rubber-band bounce or swipe-to-navigate at the edges. */
 html.desktop, .desktop body { overscroll-behavior: none; }
 

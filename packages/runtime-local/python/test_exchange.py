@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import chromium  # noqa: E402
 import exchange  # noqa: E402
 
-STUDYFLOW = "http://behaverse.org/schemas/studyflow/v1"
+STUDYFLOW = "https://w3id.org/studyflow/core"
 STRUCTURES = ("cognitive:Trial", "cognitive:Response")
 
 
@@ -89,7 +89,7 @@ banded = {**cohort, **dict([flow("Play_to_Model", "Play", "Model"), flow("Model_
 assert exchange.talking_scope(banded["Play"], banded) == "Play"
 assert exchange.exchange_flows(banded["Play"], banded, STRUCTURES) == ("Play_to_Model", "Model_to_Play")
 assert exchange.message_partners(banded["Play"], banded, STRUCTURES) == ["Model"]
-# A flow naming another message is another skill's exchange (a marker to an EEG pool), and one carrying the step's
+# A flow naming another message is another plugin's exchange (a marker to an EEG pool), and one carrying the step's
 # message the wrong way is a fault of the diagram.
 marked = {**cohort, "EEG": {"id": "EEG", "type": "participant", "attributes": {}},
           "Marker": {"type": "message", "attributes": {"itemRef": "Marker_Item"}},

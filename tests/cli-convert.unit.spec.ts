@@ -39,7 +39,7 @@ test('convert warns about what reading drops; with --strict it writes nothing', 
   // Those examples still named `behaverse:Dataset`, since renamed `BDMDataset`.
   const old = path.join(dir, 'old.bpmn');
   writeFileSync(old, `<?xml version="1.0" encoding="UTF-8"?>
-<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:behaverse="http://behaverse.org/schemas/studyflow/behaverse" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:behaverse="https://w3id.org/studyflow/behaverse" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn:process id="P">
     <bpmn:dataStoreReference id="Trials" name="Trials">
       <bpmn:extensionElements>

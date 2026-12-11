@@ -25,8 +25,8 @@ export const layout = {
   terminalTitle: 'text-lg font-semibold',
   terminalBody: 'max-w-prose text-sm text-on-stage/70 text-center',
   terminalList: 'max-w-prose w-full text-xs text-on-stage/60 space-y-1 font-mono',
-  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] bg-runner-stage/70 hover:bg-runner-stage/85 text-on-stage rounded px-2.5 py-1 transition-colors shadow-md',
-  sidebar: 'absolute top-0 right-0 bottom-0 w-80 bg-runner-sidebar border-l border-runner-line-strong flex flex-col p-3 text-sm shadow-lg transition-transform duration-200 z-10',
+  logsToggle: 'absolute top-3 right-3 z-20 text-[0.6875rem] bg-runner-stage/70 hover:bg-runner-stage/85 text-on-stage rounded px-2.5 py-1 transition-colors',
+  sidebar: 'absolute top-0 right-0 bottom-0 w-80 bg-runner-sidebar border-l border-runner-line-strong flex flex-col p-3 text-sm shadow-float transition-transform duration-200 z-10',
   sidebarOpen: 'translate-x-0',
   sidebarClosed: 'translate-x-full',
   sidebarHeader: 'flex items-start justify-between gap-2 mb-3 pb-2 border-b border-runner-line-strong',
@@ -34,13 +34,13 @@ export const layout = {
   sidebarInfoMetaRow: 'flex items-center gap-2 flex-wrap',
   sidebarClose: 'text-ink-faint hover:text-ink text-lg leading-none shrink-0',
   recordToggle: 'flex items-center gap-2 mb-3 text-xs text-ink-muted select-none cursor-pointer',
-  recordLink: 'mb-3 text-xs text-runner-accent underline self-start',
+  recordLink: 'mb-3 text-xs text-ink-strong underline self-start',
   sidebarList: 'space-y-1 flex-1 min-h-0 overflow-y-auto',
   helpPage: 'p-6 max-w-xl mx-auto',
   helpTitle: 'text-2xl font-semibold mb-3',
   helpText: 'mb-4 text-ink-secondary',
   helpExample: 'bg-runner-sidebar p-3 text-xs mt-4',
-  uploadButton: 'inline-flex items-center gap-2 cursor-pointer bg-runner-accent hover:bg-runner-accent-hover text-on-accent text-sm font-medium px-4 py-2 rounded transition-colors',
+  uploadButton: 'inline-flex items-center gap-2 cursor-pointer bg-action hover:bg-action-hover text-on-action text-sm font-medium px-4 py-2 rounded transition-colors',
   uploadInput: 'sr-only',
 } as const;
 
@@ -116,7 +116,7 @@ export function Runner() {
     return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params), debug: isDebug(search) };
   }, []);
 
-  // The screens and the run observers, the built-in ones and the skills', loaded once for the page.
+  // The screens and the run observers, the built-in ones and the plugins', loaded once for the page.
   const [loading] = useState(loadNodes);
   const [loaded, setLoaded] = useState<Nodes | null>(null);
   const [seed, setSeed] = useState<number | undefined>();
@@ -151,7 +151,7 @@ export function Runner() {
     }
   }, []);
 
-  // The switches the skills watching a run offer, once their modules have loaded.
+  // The switches the plugins watching a run offer, once their modules have loaded.
   useEffect(() => {
     void loading.then((found) => {
       setLoaded(found);
@@ -291,7 +291,7 @@ export function Runner() {
               type="button"
               onClick={() => setLogsOpen(false)}
               className={layout.sidebarClose}
-              aria-label={t('Close logs')}
+              aria-label={t('Close Logs')}
             >
               ×
             </button>
@@ -312,7 +312,7 @@ export function Runner() {
   );
 }
 
-/** A skill's switch beside the log, such as recording the run. */
+/** A plugin's switch beside the log, such as recording the run. */
 function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']> }) {
   const [on, setOn] = useState(toggle.get);
   return (
@@ -321,7 +321,7 @@ function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']>
         type="checkbox"
         checked={on}
         onChange={(e) => { toggle.set(e.target.checked); setOn(toggle.get()); }}
-        className="accent-runner-accent"
+        className="accent-action"
       />
       <span>{toggle.label}</span>
     </label>
@@ -347,7 +347,7 @@ function Help({ onFileLoaded }: { onFileLoaded: (xml: string) => void }) {
 
   return (
     <div className={layout.helpPage}>
-      <h1 className={layout.helpTitle}>{t('Run a study')}</h1>
+      <h1 className={layout.helpTitle}>{t('Run a Study')}</h1>
       <p className={layout.helpText}>
         {t('Choose a {file} file, or open this page with a {parameter} parameter: a URL to fetch, or the id of a study the modeler handed over. Everything else in the address sets a parameter of the study.', { file: <code>.studyflow.yaml</code>, parameter: <code>diagram</code> })}</p>
       <label className={layout.uploadButton}>
@@ -357,7 +357,7 @@ function Help({ onFileLoaded }: { onFileLoaded: (xml: string) => void }) {
           onChange={onChange}
           className={layout.uploadInput}
         />
-        <span>{t('Choose a file...')}</span>
+        <span>{t('Choose a File...')}</span>
       </label>
       <pre className={layout.helpExample}>
         {t('run?diagram=URL&seed=42')}{'\n\n'}

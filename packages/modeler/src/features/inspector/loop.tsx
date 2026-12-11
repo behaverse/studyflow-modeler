@@ -19,14 +19,11 @@ import { field as s } from '@modeler/features/inspector/styles';
 
 const KIND_OPTIONS: LoopKind[] = ['none', 'loop', 'parallel', 'sequential'];
 
-const KIND_DESCRIPTION =
-  'How it repeats.';
+const KIND_DESCRIPTION = t('How it repeats.');
 
-const LOOP_MAXIMUM_DESCRIPTION =
-  'At most this many rounds. Set one so the loop ends.';
+const LOOP_MAXIMUM_DESCRIPTION = t('At most this many rounds. Set one so the loop ends.');
 
-const TEST_BEFORE_DESCRIPTION =
-  'Check the condition before each round, not after.';
+const TEST_BEFORE_DESCRIPTION = t('Check the condition before each round, not after.');
 
 function expressionText(value: any): string {
   if (typeof value === 'string') return value;

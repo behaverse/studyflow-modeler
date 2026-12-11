@@ -1,7 +1,7 @@
 /**
  * The inspector's sections: what a tab shows below its attribute fields. Each files under a tab, a category the
  * schemas declare, and draws for the inspected element when it applies to it, nothing otherwise. The modeler's own
- * are listed here; a skill adds more in its `modeler.ts` (`sections`).
+ * are listed here; a plugin adds more in its `modeler.ts` (`sections`).
  */
 import type { InspectorSection } from '@modeler/app/feature';
 import { DataFlowSection } from '@modeler/features/inspector/dataFlow';

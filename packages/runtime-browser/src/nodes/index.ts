@@ -1,5 +1,5 @@
 import { checkEntryExit } from '@core/checks/entry-exit';
-import { SKILLS } from '@core/notation/loader';
+import { PLUGINS } from '@core/notation/loader';
 import { validateUnwalked } from '@runner/unwalked';
 import type { RunObserver } from '@runner/observers';
 import type { Studyflow } from '@runner/studyflow';
@@ -11,25 +11,25 @@ type NodeModule = { nodes?: AnyNodeDefinition[]; observers?: RunObserver[] };
 
 // The built-in kinds: each `<kind>/index.tsx` here.
 const builtIn = import.meta.glob<NodeModule>('./*/index.tsx', { eager: true });
-// The skills' modules, in their `browser/` folders: the one a `SKILL.md` names as `runtimes.browser` is the skill's.
-const skillModules = import.meta.glob<NodeModule>('@skills/*/browser/**/*.tsx');
+// The plugins' modules, in their `browser/` folders: the one a `SKILL.md` names as `runtimes.browser` is the plugin's.
+const pluginModules = import.meta.glob<NodeModule>('@plugins/*/browser/**/*.tsx');
 
 /** The screens the page has and the observers of its runs. */
 export type Nodes = { nodes: readonly AnyNodeDefinition[]; observers: readonly RunObserver[] };
 
-/** Every screen and observer in reach: the built-in kinds', then each skill's, in the skills' order. Two screens of one
+/** Every screen and observer in reach: the built-in kinds', then each plugin's, in the plugins' order. Two screens of one
  * type are refused. */
 export async function loadNodes(): Promise<Nodes> {
   const modules = Object.values(builtIn);
-  for (const skill of SKILLS) {
-    const entry = skill.runtimes?.browser;
+  for (const plugin of PLUGINS) {
+    const entry = plugin.runtimes?.browser;
     if (typeof entry !== 'string') continue;
-    const key = Object.keys(skillModules).find((candidate) => candidate.endsWith(`/${skill.name}/${entry}`));
+    const key = Object.keys(pluginModules).find((candidate) => candidate.endsWith(`/${plugin.name}/${entry}`));
     if (!key) {
-      console.error(`[studyflow skill] ${skill.name}/SKILL.md names runtimes.browser ${entry}, but there is no such module`);
+      console.error(`[studyflow plugin] ${plugin.name}/SKILL.md names runtimes.browser ${entry}, but there is no such module`);
       continue;
     }
-    modules.push(await skillModules[key]());
+    modules.push(await pluginModules[key]());
   }
   const nodes = modules.flatMap((module) => module.nodes ?? []);
   const twice = nodes.find((node, index) => nodes.findIndex((other) => other.type === node.type) !== index);

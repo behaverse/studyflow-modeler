@@ -5,8 +5,8 @@ import path from 'node:path';
  * hands each path to what uses it; nothing else reads `STUDYFLOW_HOME` or the user's home.
  */
 export type Home = {
-  /** The skills installed with `studyflow skill add`, a folder each: `$STUDYFLOW_HOME/skills` (`~/.studyflow/skills`). */
-  skills: string;
+  /** The plugins installed with `studyflow plugin add`, a folder each: `$STUDYFLOW_HOME/plugins` (`~/.studyflow/plugins`). */
+  plugins: string;
   /** The files `studyflow ui` opened lately: `$STUDYFLOW_HOME/recent.json`. */
   recent: string;
   /** Where a run with no repository of its own gets one, named by its id: always `~/.studyflow/runs`. */
@@ -20,7 +20,7 @@ export function homeOf(env: { STUDYFLOW_HOME?: string }, userHome: string): Home
   const own = path.join(userHome, '.studyflow');
   const home = env.STUDYFLOW_HOME || own;
   return {
-    skills: path.join(home, 'skills'),
+    plugins: path.join(home, 'plugins'),
     recent: path.join(home, 'recent.json'),
     runs: path.join(own, 'runs'),
     profile: path.join(own, 'chromium'),

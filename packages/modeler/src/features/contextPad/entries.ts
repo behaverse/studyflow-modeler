@@ -73,13 +73,13 @@ export function contextPadEntries(context: ContextPadContext): ContextPadEntry[]
   const shape = single && context.isShape && !context.isLabel;
 
   if (shape && context.canAppend) {
-    entries.push({ action: 'append.end-event', title: t('Append end event'), icon: 'end-event', append: END_EVENT_APPEND });
+    entries.push({ action: 'append.end-event', title: t('Append End Event'), icon: 'end-event', append: END_EVENT_APPEND });
   }
   if (single && (shape || context.isConnection) && context.canAnnotate) {
-    entries.push({ action: 'append.text-annotation', title: t('Add text annotation'), icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
+    entries.push({ action: 'append.text-annotation', title: t('Add Text Annotation'), icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
   }
-  if (shape && context.canAppend) entries.push({ action: 'append', title: t('Append element'), icon: 'append' });
-  if (shape && context.canReplace) entries.push({ action: 'replace', title: t('Change element'), icon: 'wrench' });
+  if (shape && context.canAppend) entries.push({ action: 'append', title: t('Append Element'), icon: 'append' });
+  if (shape && context.canReplace) entries.push({ action: 'replace', title: t('Change Element'), icon: 'wrench' });
 
   entries.push({ action: 'delete', title: t('Delete'), icon: 'trash' });
   entries.push({ action: 'set-color', title: t('Style'), icon: 'palette' });
@@ -87,20 +87,20 @@ export function contextPadEntries(context: ContextPadContext): ContextPadEntry[]
   if (single && context.isConnection && context.canToggleDefault) {
     entries.push({
       action: 'flow.toggle-default',
-      title: context.isDefault ? t('Unset default flow') : t('Set as default flow'),
+      title: context.isDefault ? t('Unset Default Flow') : t('Set as Default Flow'),
       icon: 'default-flow',
     });
   }
   if (single && context.isConnection) entries.push({ action: 'flow.reroute', title: t('Re-route'), icon: 'reroute' });
-  if (shape && context.canConnect) entries.push({ action: 'connect', title: t('Connect to other element'), icon: 'connect' });
+  if (shape && context.canConnect) entries.push({ action: 'connect', title: t('Connect to Other Element'), icon: 'connect' });
   if (single && context.isChoreographyTask) {
-    entries.push({ action: 'choreography.swap-initiator', title: t('Switch initiator'), icon: 'swap' });
+    entries.push({ action: 'choreography.swap-initiator', title: t('Switch Initiator'), icon: 'swap' });
   }
   if (shape && context.isExpandable) {
     entries.push({ action: 'expand.toggle', ...(context.isExpanded
       ? { title: t('Collapse'), icon: 'collapse' as const }
       : { title: t('Expand'), icon: 'expand' as const }) });
-    if (context.hasPlane) entries.push({ action: 'drilldown', title: t('Open contents'), icon: 'open' });
+    if (context.hasPlane) entries.push({ action: 'drilldown', title: t('Open Contents'), icon: 'open' });
   }
   return entries;
 }

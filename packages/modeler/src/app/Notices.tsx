@@ -23,7 +23,7 @@ export function Notices() {
         <div
           key={notice.id}
           role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={`flex items-start gap-3 ${radius.card} ${shadow.panel} border p-4 text-sm whitespace-pre-wrap ${KIND_STYLES[notice.kind]}`}
+          className={`flex items-start gap-3 ${radius.card} ${shadow.float} border p-4 text-sm whitespace-pre-wrap ${KIND_STYLES[notice.kind]}`}
         >
           <span className="flex-1">{notice.text}</span>
           <button

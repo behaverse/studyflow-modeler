@@ -1,6 +1,6 @@
 id: schema_map
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 Schema_Map:
   type: Process
@@ -8,8 +8,8 @@ Schema_Map:
   extensions:
     studyflow:Study: {}
   documentation: >-
-    The element sets that ship with Studyflow. The four required sets always load; the rest, one per skill, load when
-    switched on in Settings, Skills. The catalog compiles every loaded set into the palette, the inspector tabs, and the
+    The element sets that ship with Studyflow. The required sets always load; the rest, one per plugin, load when
+    switched on in Settings, Advanced. The catalog compiles every loaded set into the palette, the inspector tabs, and the
     namespaces the XML may use. Drawn for docs/developers.qmd.
   elements:
     Opens:
@@ -23,15 +23,15 @@ Schema_Map:
         In_Required:
           source: $Required_Sets
 
-    Load_Skills:
+    Load_Plugins:
       type: Task
-      name: Load the skill sets switched on
+      name: Load the plugin sets switched on
       inputs:
         In_Settings:
           source: $Settings
 
-        In_Skills:
-          source: $Skill_Sets
+        In_Plugins:
+          source: $Plugin_Sets
 
     Compile:
       type: Task
@@ -48,13 +48,13 @@ Schema_Map:
       type: DataObjectReference
       name: "Required, always loaded: studyflow, prov"
 
-    Skill_Sets:
+    Plugin_Sets:
       type: DataObjectReference
-      name: "One per skill: cognitive, behaverse, eeg, agentic, reachy, reporting"
+      name: "One per plugin: cognitive, behaverse, eeg, agentic, reachy, reporting"
 
     Settings:
       type: DataStoreReference
-      name: Settings › Skills
+      name: Settings › Advanced
 
     Catalog:
       type: DataObjectReference
@@ -66,10 +66,10 @@ Schema_Map:
 
     Flow_Required:
       source: $Load_Required
-      target: $Load_Skills
+      target: $Load_Plugins
 
-    Flow_Skills:
-      source: $Load_Skills
+    Flow_Plugins:
+      source: $Load_Plugins
       target: $Compile
 
     Flow_Compiled:
@@ -80,19 +80,19 @@ layout:
   Opens: 60 132 36 36
   Load_Required: 140 110 150 80
   In_Required: 215,230 215,190
-  Load_Skills: 340 110 170 80
+  Load_Plugins: 340 110 170 80
   In_Settings: 425,60 425,110
-  In_Skills: 425,230 425,190
+  In_Plugins: 425,230 425,190
   Compile: 560 110 150 80
   Out_Catalog: 635,190 635,230
   Ready: 770 132 36 36
   Required_Sets: {bounds: 197 230 36 50, label: 125 285 180 45}
-  Skill_Sets: {bounds: 407 230 36 50, label: 335 285 180 45}
+  Plugin_Sets: {bounds: 407 230 36 50, label: 335 285 180 45}
   Settings: {bounds: 400 10 50 50, label: 458 27 150 15}
   Catalog: {bounds: 617 230 36 50, label: 555 285 160 45}
   Flow_Opened: 96,150 140,150
   Flow_Required: 290,150 340,150
-  Flow_Skills: 510,150 560,150
+  Flow_Plugins: 510,150 560,150
   Flow_Compiled: 710,150 770,150
 
 state:

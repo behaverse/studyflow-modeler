@@ -8,7 +8,7 @@ import type { ReviewChange } from '@modeler/app/review/store';
 import { t } from '@modeler/app/i18n';
 
 const KIND_ICONS: Record<ReviewChange['kind'], string> = { added: ICONS.added, changed: ICONS.changed, removed: ICONS.removed };
-const KIND_NAMES: Record<ReviewChange['kind'], string> = { added: 'Added', changed: 'Changed', removed: 'Removed' };
+const KIND_NAMES: Record<ReviewChange['kind'], string> = { added: t('Added'), changed: t('Changed'), removed: t('Removed') };
 
 /**
  * The composer's review face: a version written into the linked file elsewhere stands on the canvas, its new elements

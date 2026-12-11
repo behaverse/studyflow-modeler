@@ -17,7 +17,7 @@ export function AppMenu() {
   return (
     <>
       <Menu>
-        <MenuButton title={t('Studyflow menu')} aria-label={t('Studyflow menu')} className={s.button}>
+        <MenuButton title={t('Studyflow Menu')} aria-label={t('Studyflow Menu')} className={s.button}>
           <img src={logo_image} className={s.logo} alt="" />
           <span className={s.name}>
             <span className={s.nameLight}>{t('Studyflow')}</span>

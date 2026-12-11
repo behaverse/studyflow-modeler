@@ -1,7 +1,7 @@
 /** The `localStorage` the modeler and the browser runtime share: its keys, codecs, and the diagram hand-off from one to the other. */
 const STORAGE_PREFIX = 'studyflow-modeler:';
 
-/** The key the app keeps `name` under; a skill keeps what it stores under one too, so "Clear all local data" reaches it. */
+/** The key the app keeps `name` under; a plugin keeps what it stores under one too, so Settings' "Reset the App" reaches it. */
 export const storageKey = (name: string): string => `${STORAGE_PREFIX}${name}`;
 
 export const STORAGE_KEYS = {
@@ -185,22 +185,6 @@ export function createDiagramHandoff(xml: string): DiagramHandoff {
   const id = crypto.randomUUID().slice(0, 8);
   const envelope: DiagramHandoffEnvelope = { createdAt: Date.now(), xml };
   return { id, result: writeStored(diagramHandoffKey(id), JSON.stringify(envelope)) };
-}
-
-export function storageEstimate(): { keys: number; bytes: number } {
-  const ls = storage();
-  if (!ls) return { keys: 0, bytes: 0 };
-  let keys = 0;
-  let bytes = 0;
-  try {
-    for (let i = 0; i < ls.length; i++) {
-      const key = ls.key(i);
-      if (!key?.startsWith(STORAGE_PREFIX)) continue;
-      keys += 1;
-      bytes += key.length + (ls.getItem(key) ?? '').length;
-    }
-  } catch {}
-  return { keys, bytes };
 }
 
 export function clearOwnedKeys(): void {

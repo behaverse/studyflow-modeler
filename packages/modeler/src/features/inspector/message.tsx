@@ -1,4 +1,4 @@
-import { attributeLabel } from '@modeler/app/i18n';
+import { attributeLabel, t } from '@modeler/app/i18n';
 import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { HelpTooltip } from '@modeler/features/inspector/widgets';
@@ -9,7 +9,7 @@ import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { field as s } from '@modeler/features/inspector/styles';
 import { BPMN } from '@core/constants';
 
-const MESSAGE_DESCRIPTION = 'What the message carries, by a name a runner knows. Empty, anything fits.';
+const MESSAGE_DESCRIPTION = t('What the message carries, by a name a runner knows. Empty, anything fits.');
 
 /** A message flow's `messageRef`, picked among the structures the loaded schemas' `MessageStructureEnum` declares. */
 export function MessageSection({ element }: { element: any }) {
@@ -25,7 +25,7 @@ export function MessageSection({ element }: { element: any }) {
       </div>
       <PlainEnumSelect
         name="messageRef"
-        ariaLabel="Message"
+        ariaLabel={t('Message')}
         value={messageStructureOf(model, element)}
         literalValues={structures}
         onCommit={(structureRef) => executeCommand(modeler, { type: 'UpdateMessage', element, structureRef })}

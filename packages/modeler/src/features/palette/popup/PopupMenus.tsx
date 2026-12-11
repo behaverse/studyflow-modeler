@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import type { FontPatch, TextAlign } from '@canvas/index.ts';
 import { eventDefinitionTypeOf } from '@core/element';
-import { toLocalName } from '@core/naming';
-import { humanizeLabel } from '@core/notation';
 import { useCell } from '@modeler/app/cell';
+import { elementLabel } from '@modeler/app/elementLabel';
 import { useMode } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/app/editor/bus';
@@ -19,9 +18,9 @@ import { t } from '@modeler/app/i18n';
 
 
 const ALIGNMENTS: { align: TextAlign; glyph: string; label: string }[] = [
-  { align: 'left', glyph: ICONS.alignLeft, label: t('Align left') },
-  { align: 'center', glyph: ICONS.alignCenter, label: t('Align center') },
-  { align: 'right', glyph: ICONS.alignRight, label: t('Align right') },
+  { align: 'left', glyph: ICONS.alignLeft, label: t('Align Left') },
+  { align: 'center', glyph: ICONS.alignCenter, label: t('Align Center') },
+  { align: 'right', glyph: ICONS.alignRight, label: t('Align Right') },
 ];
 
 /** A caption's ink: black and the element palette's own strokes. With none picked, text takes the element's stroke. */
@@ -79,7 +78,7 @@ export function PopupMenus() {
         title: options?.title ?? t('Style'),
         width: options?.width ?? 220,
         variant: 'swatches',
-        emptyText: 'Select an element first',
+        emptyText: t('Select an element first'),
         sections: empty ? [] : [
           {
             id: 'element-colors',
@@ -130,7 +129,7 @@ export function PopupMenus() {
           },
           {
             id: 'text-colors',
-            name: t('Text color'),
+            name: t('Text Color'),
             items: INKS.map(({ label, color }): PopupMenuItem => ({
               id: `${label.toLowerCase()}-text-color`,
               label,
@@ -151,7 +150,7 @@ export function PopupMenus() {
       if (flow?.kind !== 'edge' || flow.source === undefined || flow.target === undefined) return null;
       const nameOf = (id: string): string => {
         const record = study.get(id);
-        return record?.name?.trim() || humanizeLabel(toLocalName(record?.extension ?? record?.type ?? id));
+        return elementLabel(record?.name, record?.extension ?? record?.type ?? id);
       };
       return addMenu(modeler, { kind: 'flow', id: flow.id, from: flow.source, between: [nameOf(flow.source), nameOf(flow.target)] }, pinned, position);
     }
@@ -160,15 +159,15 @@ export function PopupMenus() {
     const source = ids[0] === undefined ? undefined : study.get(ids[0]);
     if (!source) {
       return {
-        title: options?.title ?? t(isReplace ? 'Change element' : 'Append element'),
+        title: options?.title ?? t(isReplace ? 'Change Element' : 'Append Element'),
         width: options?.width ?? 260,
         sections: [],
-        emptyText: 'Select an element first',
+        emptyText: t('Select an element first'),
       };
     }
 
     if (!isReplace) {
-      const name = source.name?.trim() || humanizeLabel(toLocalName(source.extension ?? source.type));
+      const name = elementLabel(source.name, source.extension ?? source.type);
       return addMenu(modeler, { kind: 'element', id: source.id, name }, pinned, position);
     }
 
@@ -182,7 +181,7 @@ export function PopupMenus() {
       && study.can('replace', { id: source.id, type: entry.bpmnType }).ok
     ));
     return {
-      title: options?.title ?? t('Change element'),
+      title: options?.title ?? t('Change Element'),
       width: options?.width ?? 260,
       search: options?.search,
       sections: byKind(offered).map(({ kind, entries }) => ({
@@ -193,7 +192,7 @@ export function PopupMenus() {
           label: entry.label,
           icon: entry.icon,
           keywords: entry.keywords,
-          ...(entry.skill ? { tag: entry.skill.name } : {}),
+          ...(entry.plugin ? { tag: entry.plugin.name } : {}),
           title: t('Change to {label}', { label: entry.label }),
           onSelect: () => {
             executeCommand(modeler, {
@@ -206,7 +205,7 @@ export function PopupMenus() {
           },
         })),
       })),
-      emptyText: 'Nothing can replace this element',
+      emptyText: t('Nothing can replace this element'),
     };
     // `revision` is read for its dependency alone: it re-runs the build so the style
     // menu's toggles show the font the last click wrote.

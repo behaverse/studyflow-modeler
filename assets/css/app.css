@@ -1,9 +1,9 @@
-/* The app's style, the webapp's and the desktop app's alike; desktop.css adds what only the desktop app's window does. */
-@import './fonts.css';
+/* The app's style, the webapp's and the desktop app's alike; desktop.css adds what only the desktop app's window does.
+ * It asks the network for nothing: every face is the system's. */
 @import './desktop.css';
 
 /* Scan from the repo root: icon classes also live outside the app packages,
- * e.g. `icon: iconify ...` entries in skills/<name>/<name>.moddle.yaml. */
+ * e.g. `icon: iconify ...` entries in plugins/<name>/<name>.moddle.yaml. */
 @import "tailwindcss" source("../../");
 
 /* A glyph drawn at a 2px line (Tabler, Lucide, MDI) where one says it; Phosphor at its regular weight where none does. */
@@ -52,31 +52,31 @@
 }
 
 /*
- * The modeler's look follows macOS (`surface`, `button` and the rest in packages/modeler/src/app/ui/styles.ts, the typeface
- * and sizes in assets/css/modeler.css): warm greys that do not glare, and one accent, a softened violet, where macOS
- * puts the system blue (focus rings, selection, menu highlights, the default button).
+ * The modeler's look follows macOS (`surface`, `button` and the rest in packages/modeler/src/app/ui/styles.ts, the sizes
+ * in assets/css/modeler.css): greys with a trace of warmth, ink for what a person presses, and one colour, a softened
+ * violet, for the state a thing is in.
  *
  *   desk      -> the canvas
  *   paper     -> every panel, menu and sheet (nav bar, palette, inspector, dialogs), a step lighter than the desk
  *   field     -> inputs, cards and secondary buttons, lighter again, as fields are on a Mac
- *   accent    -> the default action, focus, selection and the highlighted menu row
- *   cream-*   -> the older warm tints, for the few places that still name them
+ *   action    -> the default action, in ink: a dialog's default button, the composer's, the runner's, the tools' +
+ *   accent    -> a state: focus, selection, a switch or a checkbox that is on
+ *
+ * Colour beyond these says the app is in a mode (a simulation, a replay, a review) or reports a status.
  *
  * Every colour the modeler's chrome uses is named here by what it is for (`text-ink-muted`, `bg-hovered`,
  * `text-danger-700`), so a change to one is a change to one line; lint refuses a Tailwind palette class there.
  */
 @theme {
-  --color-desk:  #ebe9e4;
-  --color-paper: #f7f6f3;
-  --color-field: #fdfcfa;
+  --color-desk:  #ebeae7;
+  --color-paper: #f7f6f5;
+  --color-field: #fdfcfb;
+  --color-action: var(--color-stone-900);
+  --color-action-hover: var(--color-stone-700);
+  --color-on-action: var(--color-white);         /* text on the default button */
   --color-accent: #6b55c8;
   --color-accent-hover: #5d48b8;
   --color-accent-ink: #4a3a99;
-  --color-cream-50:  #faf9f6;
-  --color-cream-100: #f7f5ee;
-  --color-cream-200: #f0ece1;
-  --color-cream-300: #ebe6d4;
-  --color-cream-400: #d8d2bc;
 
   /* Ink, the chrome's text and glyphs, from the darkest: each step says how much a thing stands out. */
   --color-ink-strong: var(--color-stone-900);    /* titles, a field's text, a quiet control under the pointer */
@@ -86,7 +86,8 @@
   --color-ink-faint: var(--color-stone-500);     /* icons, placeholders, a quiet control at rest */
   --color-ink-subtle: var(--color-stone-400);    /* large decorative glyphs, a caret */
   --color-ink-ghost: var(--color-stone-300);     /* a glyph that waits for the pointer */
-  --color-on-accent: var(--color-white);         /* text on the accent: the default button, the highlighted row */
+  --color-on-accent: var(--color-white);         /* on the accent: a checkbox's tick */
+  --color-on-mode: var(--color-white);           /* on a mode's colour: a simulation's or a replay's play and pause */
   --color-wordmark: var(--color-violet-800);     /* the app's name beside its logo */
 
   /* Tints and lines over paper: black, as strong as the state calls for. */
@@ -94,7 +95,7 @@
   --color-sunken-hover: rgb(0 0 0 / 0.07);       /* a sunken field under the pointer */
   --color-hovered: rgb(0 0 0 / 0.05);
   --color-pressed: rgb(0 0 0 / 0.08);            /* pressed, open or selected */
-  --color-track: rgb(0 0 0 / 0.12);              /* a switch that is off */
+  --color-track: rgb(0 0 0 / 0.12);              /* a switch that is off, a reference's pill under the pointer */
   --color-scrim: rgb(0 0 0 / 0.20);              /* behind a dialog */
   --color-line: rgb(0 0 0 / 0.10);               /* every hairline: an edge, a rule, a separator */
   --color-line-control: rgb(0 0 0 / 0.16);       /* the edge of a raised control, a card, a drop zone */
@@ -103,11 +104,11 @@
   --color-line-checkbox: rgb(0 0 0 / 0.45);      /* a checkbox's box */
   --color-field-hover: var(--color-white);       /* a field-coloured control under the pointer */
 
-  /* The modes the composer can be in, each a hue: its words, its panel's surface and edge, and the canvas's frame. */
+  /* The modes the composer can be in, each a hue: its words, its panel's surface and edge and, for a replay and a
+     review, the canvas's frame. A simulation's bar says it alone: its tokens mark the canvas. */
   --color-playback-ink: #93367f;
   --color-playback-surface: #fbf3f9;
   --color-playback-line: #efc2e8;
-  --color-playback-frame: #c028b0;
   --color-replay-ink: #5b3fc0;
   --color-replay-surface: #f7f4fe;
   --color-replay-line: #dcd0fa;
@@ -139,8 +140,9 @@
   --color-success-700: var(--color-emerald-700);
   --color-info-700: var(--color-blue-700);
 
-  /* The browser runner's screens: a white sheet on a pale page, a fuchsia default action, and a black stage for a task
-     that draws its own, which a cover dims (`bg-runner-stage/85`) while it loads. */
+  /* The browser runner's screens: a white sheet on a pale page, the default action in the app's ink (`action`), fuchsia
+     for what a participant picked, and a black stage for a task that draws its own, which a cover dims
+     (`bg-runner-stage/85`) while it loads. */
   --color-runner-page: var(--color-stone-50);            /* behind a step's sheet, an option under the pointer */
   --color-runner-sheet: var(--color-white);              /* a step's sheet, and jsPsych's page */
   --color-runner-sidebar: var(--color-stone-100);        /* the log's sidebar, a help example */
@@ -149,8 +151,6 @@
   --color-runner-rule: var(--color-stone-100);           /* between a form's items */
   --color-runner-line: var(--color-stone-200);           /* a sheet's edge, an option's, the consent's */
   --color-runner-line-strong: var(--color-stone-300);    /* the sidebar's edge, a text area's */
-  --color-runner-accent: var(--color-fuchsia-800);       /* the default button, a link, a checkbox */
-  --color-runner-accent-hover: var(--color-fuchsia-900);
   --color-runner-choice: var(--color-fuchsia-50);        /* a picked option */
   --color-runner-choice-line: var(--color-fuchsia-300);  /* its edge, and a focused field's ring */
   --color-runner-choice-ink: var(--color-fuchsia-900);
@@ -158,9 +158,14 @@
   --color-on-stage: var(--color-white);
   --color-runner-stimulus-ink: var(--color-black);       /* jsPsych's trials, in the ink their page is written for */
 
-  /* The app's typeface: declared here, it is what `font-sans` means. The modeler's chrome swaps in the system's
-     (assets/css/modeler.css); the runner's screens keep this one. */
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  /* The app's typeface, the system's (SF on a Mac, Segoe on Windows, the desktop's own on Linux): declared here, it is
+     what `font-sans` means in the modeler's chrome and on the runner's screens. The canvas draws in it too
+     (packages/canvas/src/render/labels.ts). */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
+
+  /* The one shadow: under what floats over the page (a menu, a tooltip, a dialog, a notice). A bar, a panel or a
+     control has its hairline alone. */
+  --shadow-float: 0 1px 3px rgb(0 0 0 / 0.04), 0 12px 36px rgb(0 0 0 / 0.10);
 }
 
 /*
@@ -170,11 +175,6 @@
 [data-testid="modeler-canvas"] {
   position: relative;
   background-color: var(--color-desk);
-}
-
-/* Simulating: the canvas wears a frame in the playback mode's colour. */
-.simulation-active [data-testid="modeler-canvas"] {
-  box-shadow: inset 0 0 0 3px var(--color-playback-frame);
 }
 
 /* Browser-native <select> option list - needs explicit colors so the OS
@@ -190,7 +190,7 @@
   display: none;
 }
 
-/* A skill's view stands in for the canvas (`CanvasView`): the tools step aside, and the canvas hides without giving
+/* A plugin's view stands in for the canvas (`CanvasView`): the tools step aside, and the canvas hides without giving
    up its size, so what it does meanwhile (an insert, a selection) keeps its place for the way back. */
 .canvas-view-active .studyflow-palette {
   display: none;
@@ -224,7 +224,6 @@
   fill: var(--color-replay-frame);
   stroke: #fff;
   stroke-width: 2;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
 /* --- Palette flyout: force a visible (classic, non-overlay) scrollbar

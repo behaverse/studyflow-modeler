@@ -70,10 +70,10 @@ function canonicalElementIn(model: StudyModel, element: Element, entry: boolean,
   const unbound = anyActor && model.metamodel.isA(host, STUDYFLOW.Actor);
   // An actor pool's documentation is the participant's, not its actor entry's, so it is left out on the pool.
   const pool = anyActor && !entry && model.isA(element, STUDYFLOW.Actor);
-  // The attributes a skill's kind of actor adds to the actor (a simulated actor's planted accuracies) also say who answers.
+  // The attributes a plugin's kind of actor adds to the actor (a simulated actor's planted accuracies) also say who answers.
   const actorOwn = unbound ? new Set(model.metamodel.descriptor(STUDYFLOW.Actor).properties.map((p) => p.ns.localName)) : undefined;
   const typed = entry ? undefined : model.typedEntry(element);
-  // For any actor, an actor is an actor, whatever kind a skill makes it.
+  // For any actor, an actor is an actor, whatever kind a plugin makes it.
   const entries: [string, unknown][] = [['$type', unbound ? STUDYFLOW.Actor : host]];
   let checklist: string | undefined;
   for (const p of model.metamodel.descriptor(host).properties) {

@@ -39,10 +39,10 @@ export const popupMenu = {
   itemTag: `shrink-0 max-w-[8rem] truncate text-[0.6875rem] text-ink-muted`,
   /** Cards, two to a row: a picture of what each adds, its label and its tag under it. */
   cards: 'grid grid-cols-2 gap-1.5',
-  card: `group/card relative ${radius.card} bg-field transition-shadow`,
+  card: `group/card relative ${radius.card} bg-field`,
   cardIdle: 'ring-1 ring-line',
-  /** The card under the pointer or the keys: the accent's ring and halo, as a focused field wears them. */
-  cardActive: 'ring-[1.5px] ring-accent shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-accent)_16%,transparent)]',
+  /** The card under the pointer or the keys: a heavier edge, where a row takes the pressed tint. */
+  cardActive: 'ring-[1.5px] ring-ink-faint',
   cardPick: 'touch-pan-y select-none flex flex-col gap-1 w-full p-1.5 pb-2 text-left cursor-grab',
   cardPicture: 'flex items-center justify-center h-[4.5rem] overflow-hidden text-ink-faint',
   cardImage: 'max-w-full max-h-full object-contain p-1.5 pointer-events-none',

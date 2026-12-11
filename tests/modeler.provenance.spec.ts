@@ -47,10 +47,11 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   const view = page.getByTestId('views-dialog');
   const rows = view.getByTestId('provenance-log').getByRole('listitem');
 
-  // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed.
+  // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed, each by its name
+  // (the study's, the step's), never its id.
   await runAppCommand(page, 'view-provenance');
   await expect(view).toContainText('git -C runs/demo log');
-  await expect(rows).toHaveText([/^executed\s*Run_Stamped/, /^executed\s*Fit/, /^executed\s*Score/]);
+  await expect(rows).toHaveText([/^executed\s*run stamped/, /^executed\s*fit/, /^executed\s*score/]);
   // The times stand in one column, whether or not a row offers to invalidate its record.
   const times = rows.getByText(/^\d{4}-\d\d-\d\d /);
   await expect(times).toHaveCount(3);
@@ -62,17 +63,17 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   // `p` on a selected step opens its own records alone.
   await page.locator('g[data-element-id="Fit"]').click();
   await pressOnCanvas(page, 'p');
-  await expect(view.getByRole('button', { name: 'Clear provenance filter' })).toBeVisible();
-  await expect(rows).toHaveText([/^executed\s*Fit/]);
+  await expect(view.getByRole('button', { name: 'Clear Provenance Filter' })).toBeVisible();
+  await expect(rows).toHaveText([/^executed\s*fit/]);
 
   // Invalidating keeps the record and appends a marker under it, where the next run branches; undo takes it back.
-  const invalidate = view.getByRole('button', { name: 'Invalidate executed record of Fit' });
+  const invalidate = view.getByRole('button', { name: 'Invalidate executed record of fit' });
   await invalidate.click();
-  await expect(rows).toHaveText([/^executed\s*Fit/, /^invalidated\s*Fit\s*branches here/]);
+  await expect(rows).toHaveText([/^executed\s*fit/, /^invalidated\s*fit\s*branches here/]);
   await expect(invalidate).toHaveCount(0);
   // Both are red now, and their times still read on the red tint.
   for (const time of await rows.getByText(/^\d{4}-\d\d-\d\d /).all()) expect(await textContrast(time)).toBeGreaterThan(4.5);
   await view.getByRole('button', { name: 'Undo' }).click();
-  await expect(rows).toHaveText([/^executed\s*Fit/]);
+  await expect(rows).toHaveText([/^executed\s*fit/]);
   await expect(invalidate).toBeVisible();
 });

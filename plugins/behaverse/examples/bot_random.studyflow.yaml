@@ -1,0 +1,189 @@
+id: demo3_external_bot
+schemas:
+  behaverse: https://w3id.org/studyflow/behaverse
+  prov: https://w3id.org/studyflow/prov
+  studyflow: https://w3id.org/studyflow/core
+
+Demo3_ExternalBot_Actors:
+  type: Collaboration
+  name: Random bot
+  extensions:
+    studyflow:Study: {}
+    prov:Activity:
+      - {action: created, when: "2026-07-30T22:51:26Z", with: studyflow-modeler/26.0615}
+  documentation: A 1-back warm-up and a 2-back block played by the Behaverse build's own random bot.
+  participants:
+    Actor_Random_bot:
+      name: Random bot
+      extensions:
+        studyflow:Actor:
+          actorType: software
+          implementation: behaverse://bot
+
+    Pool_Session:
+      name: N-Back session
+      process: $Demo3_ExternalBot
+
+Demo3_ExternalBot:
+  type: Process
+  elements:
+    Start:
+      type: StartEvent
+      name: Start
+
+    Warmup_1Back:
+      type: ChoreographyTask
+      name: 1-Back warm-up
+      participant: $Actor_Random_bot
+      extensions:
+        behaverse:Task:
+          instrument: NB
+          timeline: Demo3_Warmup
+      inputs:
+        In_Warmup_1Back_Parameters:
+          source: $Warmup_1Back_Parameters
+
+    Warmup_1Back_Parameters:
+      type: DataObjectReference
+      name: Parameters
+      extensions:
+        studyflow:Parameters:
+          values:
+            Blocks:
+              Demo3_Warmup:
+                Name: Demo3_Warmup
+                Inherits: Default
+                Parameters:
+                  NValue: 1
+                  Feature: Letters
+                  Streams:
+                    - Feature:
+                        Reference: Feature
+                      StimulusValue:
+                        Generate: OncePerBlock
+                        Sequence:
+                          Type: Ordered
+                          Values:
+                            - 3
+                            - 1
+                            - 2
+                            - 1
+                            - 3
+                            - 2
+                            - 3
+                            - 2
+                  StreamSize: 8
+                  FeatureValuesCount: 3
+                  MaxResponseTime: 2
+                  StimulusDisplayDuration: 0.5
+                  InterStimulusInterval: 1.5
+            Timelines:
+              Demo3_Warmup:
+                Name: Demo3_Warmup
+                blocks:
+                  - name: Demo3_Warmup
+            Bot:
+              Speed: 20
+              SkipInstructions: true
+              AutoClickInstructions: true
+              SkipFocusArea: true
+              OverrideTemporalParameters: true
+              StimulusDisplayDuration: 0.3
+              InterStimulusInterval: 0.3
+              TrialForeperiod: 0.1
+
+    Main_2Back:
+      type: ChoreographyTask
+      name: 2-Back main
+      participant: $Actor_Random_bot
+      extensions:
+        behaverse:Task:
+          instrument: NB
+          timeline: Demo3_Main
+      inputs:
+        In_Main_2Back_Parameters:
+          source: $Main_2Back_Parameters
+
+    Main_2Back_Parameters:
+      type: DataObjectReference
+      name: Parameters
+      extensions:
+        studyflow:Parameters:
+          values:
+            Blocks:
+              Demo3_Main:
+                Name: Demo3_Main
+                Inherits: Default
+                Parameters:
+                  NValue: 2
+                  Feature: Letters
+                  Streams:
+                    - Feature:
+                        Reference: Feature
+                      StimulusValue:
+                        Generate: OncePerBlock
+                        Sequence:
+                          Type: Ordered
+                          Values:
+                            - 3
+                            - 1
+                            - 2
+                            - 1
+                            - 3
+                            - 2
+                            - 3
+                            - 2
+                            - 1
+                            - 2
+                            - 3
+                            - 1
+                  StreamSize: 12
+                  FeatureValuesCount: 3
+                  MaxResponseTime: 2
+                  StimulusDisplayDuration: 0.5
+                  InterStimulusInterval: 1.5
+            Timelines:
+              Demo3_Main:
+                Name: Demo3_Main
+                blocks:
+                  - name: Demo3_Main
+            Bot:
+              Speed: 20
+              SkipInstructions: true
+              AutoClickInstructions: true
+              SkipFocusArea: true
+              OverrideTemporalParameters: true
+              StimulusDisplayDuration: 0.3
+              InterStimulusInterval: 0.3
+              TrialForeperiod: 0.1
+
+    End:
+      type: EndEvent
+      name: Done
+
+    Flow_Start_Warmup:
+      source: $Start
+      target: $Warmup_1Back
+
+    Flow_Warmup_Main:
+      source: $Warmup_1Back
+      target: $Main_2Back
+
+    Flow_Main_End:
+      source: $Main_2Back
+      target: $End
+
+layout:
+  Actor_Random_bot: {bounds: 110 418 600 60, expanded: false}
+  Pool_Session: 110 118 600 260
+  Start: {bounds: 160 180 36 36, label: 166 223 24 15}
+  Warmup_1Back: 260 138 120 120
+  In_Warmup_1Back_Parameters: 320,308 320,258
+  Warmup_1Back_Parameters: 302 308 36 50
+  Main_2Back: 450 138 120 120
+  In_Main_2Back_Parameters: 510,308 510,258
+  Main_2Back_Parameters: 492 308 36 50
+  End: {bounds: 640 180 36 36, label: 647 223 22 15}
+  Flow_Start_Warmup: 196,198 260,198
+  Flow_Warmup_Main: 380,198 450,198
+  Flow_Main_End: 570,198 640,198

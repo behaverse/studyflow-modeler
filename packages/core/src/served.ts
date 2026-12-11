@@ -4,15 +4,15 @@
  * server), the page finds neither.
  */
 
-/** The schemas of the skills installed beside the CLI (`studyflow skill add`), as JSON: a {@link ServedSchema} each. */
-export const INSTALLED_SKILLS_LIST = 'installed-skills.json';
+/** The schemas of the plugins installed beside the CLI (`studyflow plugin add`), as JSON: a {@link ServedSchema} each. */
+export const INSTALLED_PLUGINS_LIST = 'installed-plugins.json';
 
-/** An installed skill's schema, as the list holds it: the skill, and the schema's file as its text. */
+/** An installed plugin's schema, as the list holds it: the plugin, and the schema's file as its text. */
 export type ServedSchema = {
-  /** The skill's name, and what it says of itself. */
-  skill: string;
+  /** The plugin's name, and what it says of itself. */
+  plugin: string;
   description: string;
-  /** The schema's file under its skill (`lab/lab.moddle.yaml`), and that file's text. */
+  /** The schema's file under its plugin (`lab/lab.moddle.yaml`), and that file's text. */
   schema: string;
   source: string;
 };
@@ -24,7 +24,7 @@ export const RECENT_FILES_LIST = 'recent.json';
  * since the epoch). */
 export type ServedRecent = { url: string; name: string; openedAt: number };
 
-/** As many recent files as the modeler's New dialog lists, so as many as the server keeps and as a browser keeps. */
+/** As many recent files as the modeler's New Study dialog lists, so as many as the server keeps and as a browser keeps. */
 export const MAX_RECENT = 5;
 
 /**

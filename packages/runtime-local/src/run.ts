@@ -1,6 +1,6 @@
 /**
  * The local runtime: it hosts the walk (packages/core/src/engine) on this machine. It never executes an element
- * itself: each skill's `runtimes.local` command is started once, asked for its claims and then handed one element at
+ * itself: each plugin's `runtimes.local` command is started once, asked for its claims and then handed one element at
  * a time (CONTRACT.md, beside this folder, is that contract). A run leaves a run directory, `--repo DIR` or else
  * `~/.studyflow/runs/<id>/` (YYMMDD plus a codename, `260821heron/`), or the one the study handed to it already
  * lives in: the artifacts the `uri`s name, a copy of the study stamped `executed` (of a `.studyflow.yaml`, the file's
@@ -29,9 +29,9 @@ export type LocalRun = {
   write(model: StudyModel, target: string, warn: (message: string) => void): Promise<void>;
   /** Reads a study back from the bytes a commit holds under the archive's name; undefined when it will not read. */
   read(bytes: Uint8Array): Promise<StudyModel | undefined>;
-  /** The folders that hold skills, in the order a name is looked for: the shipped ones (the checkout's `skills/`, or
-   * `libexec/skills` as installed), those installed with `studyflow skill add`, then each `STUDYFLOW_SKILLS` directory. */
-  skillRoots: string[];
+  /** The folders that hold plugins, in the order a name is looked for: the shipped ones (the checkout's `plugins/`, or
+   * `libexec/plugins` as installed), those installed with `studyflow plugin add`, then each `STUDYFLOW_PLUGINS` directory. */
+  pluginRoots: string[];
   /** The runner SDK's folder (`runner.py`, `feel.py`), which each runner is given on its `PYTHONPATH`. */
   sdk?: string;
   /** The protocol's digest (core's `protocolDigest`), recorded as the run's `plan`. */
@@ -284,7 +284,7 @@ async function planRun(run: LocalRun): Promise<{ index: ModelIndex; elements: El
   const concealed = await concealedSeeds(plan, given);
 
   // The runners, once the study is read: its `dependencies` go into every script runner's environment.
-  const commands = discoverRunners(run.skillRoots, plan.study.dependencies, run.env);
+  const commands = discoverRunners(run.pluginRoots, plan.study.dependencies, run.env);
   for (const spec of run.runners ?? []) {
     const at = spec.indexOf('=');
     if (at < 1 || at === spec.length - 1) throw new Error(`--runner wants NAME=COMMAND, got '${spec}'`);

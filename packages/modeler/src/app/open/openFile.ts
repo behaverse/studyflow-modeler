@@ -16,13 +16,14 @@ import type { Editor } from '@modeler/app/editor/port';
 import { pastedImagesIn, printSizeOf, studyText } from '@modeler/app/open/decode';
 import { t } from '@modeler/app/i18n';
 
-const openInvalidMessage = (): string => `Choose a ${[
-  ...importableFormats().map((format) => format.extension),
-  ...openers().map((opener) => `${opener.label} ${opener.extension}`),
-].join(', ')} file.`;
+const openInvalidMessage = (): string => t('Choose a {formats} file.', {
+  formats: [
+    ...importableFormats().map((format) => format.extension),
+    ...openers().map((opener) => `${opener.label} ${opener.extension}`),
+  ].join(', '),
+});
 
-const OPEN_FAILURE_MESSAGE =
-  'Could not open that file. Check it is a studyflow or BPMN diagram, then try again.';
+const OPEN_FAILURE_MESSAGE = t('Could not open that file. Check it is a studyflow or BPMN diagram, then try again.');
 
 const isOpenable = (filename: string): boolean =>
   openableExtensions().some((extension) => filename.toLowerCase().endsWith(extension));
@@ -76,10 +77,10 @@ export async function openStudy(modeler: Editor, { filename, content, file, hand
     savedRevision: study.revision,
     printSize: printSizeOf(filename, content),
   });
-  // A linked file is one the New dialog offers again.
+  // A linked file is one the New Study dialog offers again.
   if (handle && format) void rememberRecentFile(handle);
 
-  if (warnings.length > 0) notify('warning', [`Reading ${filename} raised warnings:`, ...warnings].join('\n'), { keep: true });
+  if (warnings.length > 0) notify('warning', [t('Reading {filename} raised warnings:', { filename }), ...warnings].join('\n'), { keep: true });
   canvas.zoom('fit');
 }
 

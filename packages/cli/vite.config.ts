@@ -4,7 +4,7 @@ import { aliases, define } from '../../vite.shared'
 
 // One self-contained Node executable: core is compiled in from source and the schema YAMLs are inlined at build
 // time (core's `import.meta.glob(?raw)`). At run time it finds the local runtime and the modeler it serves beside
-// itself: skills/ and dist/ in a checkout, libexec/ in the Homebrew install.
+// itself: plugins/ and dist/ in a checkout, libexec/ in the Homebrew install.
 export default defineConfig({
   define,
   resolve: { alias: aliases },
@@ -26,7 +26,7 @@ export default defineConfig({
       output: {
         entryFileNames: '[name].mjs',
         banner: '#!/usr/bin/env node',
-        // One file: the bin resolves the repo's skills relative to
+        // One file: the bin resolves the repo's plugins relative to
         // import.meta.url, which code-split chunks would point elsewhere.
         inlineDynamicImports: true,
         // By absolute path: a spec builds into the temp folder, which macOS reaches through a symlink.

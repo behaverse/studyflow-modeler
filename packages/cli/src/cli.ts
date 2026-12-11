@@ -13,7 +13,7 @@ import { prov } from '@cli/prov';
 import { crate } from '@cli/crate';
 import { ocel } from '@cli/ocel';
 import { homeOf } from '@cli/home';
-import { addSkill, installedSchemas, installedSkills, removeSkill } from '@cli/skills';
+import { addPlugin, installedSchemas, installedPlugins, removePlugin } from '@cli/plugins';
 import { MACHINE } from '@core/engine/machine';
 import { loadAllSchemas } from '@core/notation/loader';
 import { ui } from '@desktop/ui';
@@ -30,9 +30,9 @@ program
   .description('Convert, check, run, edit and export a study.')
   .version(import.meta.env?.APP_VERSION ?? 'dev');
 
-/** The metamodel a command reads studies with, over the shipped schemas and the installed skills': built once, by the
+/** The metamodel a command reads studies with, over the shipped schemas and the installed plugins': built once, by the
  * command that needs it. */
-const metamodel = () => loadAllSchemas(installedSkills(home.skills).flatMap((skill) => skill.schemas));
+const metamodel = () => loadAllSchemas(installedPlugins(home.plugins).flatMap((plugin) => plugin.schemas));
 
 const positive = (what: string) => (value: string): number => {
   const n = Number(value);
@@ -55,36 +55,36 @@ program
     console.log(await convert(input, output, options, await metamodel()));
   });
 
-const skill = program
-  .command('skill')
-  .description(`Skills installed beside the CLI, in ${'$'}STUDYFLOW_HOME/skills (~/.studyflow/skills): a vocabulary and runners a domain brings, found by validate, convert, mcp, run and the desktop app (ui).`);
-skill
+const plugin = program
+  .command('plugin')
+  .description(`Plugins installed beside the CLI, in ${'$'}STUDYFLOW_HOME/plugins (~/.studyflow/plugins): a vocabulary and runners a domain brings, found by validate, convert, mcp, run and the desktop app (ui).`);
+plugin
   .command('add')
-  .argument('<source>', 'a git URL or a folder holding the skill\'s SKILL.md')
-  .description('Install a skill (a skill of the same name is replaced).')
+  .argument('<source>', 'a git URL or a folder holding the plugin\'s SKILL.md')
+  .description('Install a plugin (a plugin of the same name is replaced).')
   .action((source: string) => {
-    const added = addSkill(source, home.skills);
+    const added = addPlugin(source, home.plugins);
     console.log(`Installed ${added.manifest.name} in ${added.folder}${added.schemas.length > 0 ? ` (schema ${added.schemas.map((schema) => `${schema.prefix}:`).join(', ')})` : ''}`);
   });
-skill
+plugin
   .command('list')
-  .description('The installed skills.')
+  .description('The installed plugins.')
   .action(() => {
-    const skills = installedSkills(home.skills);
-    if (skills.length === 0) console.log(`No skill installed in ${home.skills}.`);
-    for (const { manifest, schemas } of skills) {
+    const plugins = installedPlugins(home.plugins);
+    if (plugins.length === 0) console.log(`No plugin installed in ${home.plugins}.`);
+    for (const { manifest, schemas } of plugins) {
       const runs = Object.keys(manifest.runtimes ?? {}).join(', ');
       const prefixes = schemas.map((schema) => `  ${schema.prefix}:`).join('');
       console.log(`${manifest.name}${prefixes}${runs ? `  runs in ${runs}` : ''}  ${manifest.description.split('. ')[0]}`);
     }
   });
-skill
+plugin
   .command('remove')
-  .argument('<name>', 'the installed skill\'s name')
-  .description('Uninstall a skill.')
+  .argument('<name>', 'the installed plugin\'s name')
+  .description('Uninstall a plugin.')
   .action((name: string) => {
-    if (!removeSkill(name, home.skills)) {
-      console.error(`No skill ${name} in ${home.skills}.`);
+    if (!removePlugin(name, home.plugins)) {
+      console.error(`No plugin ${name} in ${home.plugins}.`);
       process.exitCode = 1;
     }
   });
@@ -103,8 +103,8 @@ program
   .argument('<input>', 'file to check')
   .option('--strict', 'exit non-zero on warnings, not just errors')
   .action(async (input: string, options: { strict?: boolean }) => {
-    const installed = installedSkills(home.skills);
-    const report = await validate(input, loadAllSchemas(installed.flatMap((skill) => skill.schemas)), installed);
+    const installed = installedPlugins(home.plugins);
+    const report = await validate(input, loadAllSchemas(installed.flatMap((plugin) => plugin.schemas)), installed);
     for (const warning of report.warnings) console.warn(`warning: ${warning}`);
     for (const error of report.errors) console.error(`error: ${error}`);
     if (!report.ok || (options.strict && report.warnings.length > 0)) process.exitCode = 1;
@@ -143,7 +143,7 @@ const collect = (value: string, all: string[] = []): string[] => [...all, value]
 
 program
   .command('run')
-  .description('Execute a studyflow in the runtime it declares (or --runtime). `local` walks it on this machine (packages/runtime-local), once the plan passes the checks `validate` applies to it, and hands each element to the skill that claims it.')
+  .description('Execute a studyflow in the runtime it declares (or --runtime). `local` walks it on this machine (packages/runtime-local), once the plan passes the checks `validate` applies to it, and hands each element to the plugin that claims it.')
   .argument('<input>', 'studyflow file: .studyflow(.yaml), .bpmn/.xml, .studyflow.png, .studyflow.svg or .studyflow.tif')
   .option('--runtime <runtime>', 'override the document: local | browser')
   .option('--author <name>', 'who runs the study, as git writes an author (\'Name <email>\', the email optional): the run\'s commits and its record name them. Without it they name no one (studyflow-runner), never this machine\'s user')
@@ -172,7 +172,7 @@ program
       cwd: process.cwd(),
       pid: process.pid,
       runs: home.runs,
-      skills: home.skills,
+      plugins: home.plugins,
       machine: MACHINE,
       interrupted: (stop) => {
         process.once('SIGINT', stop);
@@ -204,7 +204,7 @@ program
       port: Number(options.port),
       host: options.host,
       open: options.open,
-      installed: installedSchemas(home.skills),
+      installed: installedSchemas(home.plugins),
       recent: home.recent,
       clock: () => Date.now(),
       window: { app: chromium(process.platform, existsSync, dirs), profile: home.profile, platform: process.platform, env: process.env },

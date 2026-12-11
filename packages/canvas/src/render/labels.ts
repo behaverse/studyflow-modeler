@@ -9,9 +9,14 @@ import { breakLines, CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/st
 import { categoryOf } from '@core/document/outline.ts';
 import { append, create } from '@canvas/render/svg.ts';
 
-export const LABEL_FONT = '"IBM Plex Sans", Helvetica, sans-serif';
+/**
+ * The face of a diagram's text: the system's, as the chrome round it is, so a diagram asks the network for no font. A
+ * picture travels, so the list ends in faces other tools know. Its letters' widths then differ from one machine to the
+ * next, which is why a view measures a name where it stands (`measure.ts`).
+ */
+export const LABEL_FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 /** The face for text that reads as prose beside the diagram: a note (a BPMN text annotation), and nothing else. */
-export const NOTE_FONT = '"IBM Plex Serif", ui-serif, Georgia, serif';
+export const NOTE_FONT = "ui-serif, Georgia, 'Times New Roman', serif";
 
 /** The face the text an element of `type` holds is set in. */
 export function familyOf(type: string): string {

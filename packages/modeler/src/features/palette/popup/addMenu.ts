@@ -1,6 +1,6 @@
 /**
  * The Add panel: every element and template the modeler can add (`features/palette/catalog.ts`), in two views. Elements are
- * found by name, narrowed by skill and filed by kind; templates are cards, each a picture of what it drops
+ * found by name, narrowed by plugin and filed by kind; templates are cards, each a picture of what it drops
  * (`features/palette/templatePicture.ts`). Every entry has the pin that puts it in the tools column. Three places open it, and
  * each says what a pick does: the tools' + arms it as a tool does (it follows the pointer, and a click drops it), a double click
  * on the canvas puts it there, and the selection's append puts it after the selection, connected. A row dragged out
@@ -28,10 +28,10 @@ export type AddTo =
   | { kind: 'element'; id: string; name: string }
   | { kind: 'flow'; id: string; from: string; between: [string, string] };
 
-/** The filter BPMN's own entries answer to; a skill's answer to its prefix. */
+/** The filter BPMN's own entries answer to; a plugin's answer to its prefix. */
 const OWN = { id: 'bpmn', label: t('BPMN') };
 
-/** Wide enough for the shipped skills' filters on two rows. */
+/** Wide enough for the shipped plugins' filters on two rows. */
 const PANEL_WIDTH = 340;
 
 function whatOf(entry: AddEntry): AddWhat {
@@ -67,11 +67,12 @@ function passesThrough(entry: AddEntry): boolean {
     && ![BPMN.StartEvent, BPMN.EndEvent, BPMN.BoundaryEvent].includes(entry.bpmnType as never);
 }
 
+/** What the panel's search field says a pick does: where it goes, else what the field searches. */
 function placeholderFor(to: AddTo, what: 'elements' | 'templates'): string {
-  if (to.kind === 'element') return `Append to ${to.name}...`;
-  if (to.kind === 'flow') return `Between ${to.between[0]} and ${to.between[1]}...`;
-  if (to.kind === 'point') return 'Add here...';
-  return `Search ${what}...`;
+  if (to.kind === 'element') return t('Append to {name}', { name: to.name });
+  if (to.kind === 'flow') return t('Between {from} and {to}', { from: to.between[0], to: to.between[1] });
+  if (to.kind === 'point') return t('Add Here');
+  return what === 'elements' ? t('Search elements') : t('Search templates');
 }
 
 /** The panel for `to`, with `pinned` (the pinned entries' ids) marked, opened at `anchor`. */
@@ -85,7 +86,7 @@ export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], a
   const elements = entries.filter((entry) => !entry.template);
   const templates = entries.filter((entry) => entry.template);
   const filters = new Map<string, string>();
-  for (const entry of elements) filters.set(entry.skill?.prefix ?? OWN.id, entry.skill?.name ?? OWN.label);
+  for (const entry of elements) filters.set(entry.plugin?.prefix ?? OWN.id, entry.plugin?.name ?? OWN.label);
 
   const row = (entry: AddEntry): PopupMenuItem => {
     const what = whatOf(entry);
@@ -95,12 +96,12 @@ export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], a
       label: entry.label,
       icon: entry.icon,
       keywords: entry.keywords,
-      // A skill's row names its skill; BPMN's own go untagged, so the skills' stand out.
-      ...(entry.skill ? { tag: entry.skill.name } : {}),
-      // Templates are few, and their cards name their skill: only elements are narrowed by one.
+      // A plugin's row names its plugin; BPMN's own go untagged, so the plugins' stand out.
+      ...(entry.plugin ? { tag: entry.plugin.name } : {}),
+      // Templates are few, and their cards name their plugin: only elements are narrowed by one.
       ...(entry.template
         ? { picture: () => templatePicture(entry.template!, modeler.study.model.metamodel) }
-        : { filter: entry.skill?.prefix ?? OWN.id }),
+        : { filter: entry.plugin?.prefix ?? OWN.id }),
       title: entry.description ? `${entry.label}: ${entry.description}` : entry.label,
       pin: { pinned: pinned.includes(entry.id), toggle: () => togglePin(entry.id) },
       onDragStart: drag,
@@ -121,7 +122,7 @@ export function addMenu(modeler: Editor, to: AddTo, pinned: readonly string[], a
       { id: 'templates', label: t('Templates'), placeholder: placeholderFor(to, 'templates') },
     ],
     filters: [...filters].map(([id, label]) => ({ id, label })),
-    ...(entries.length === 0 ? { emptyText: 'Nothing can follow this element' } : {}),
+    ...(entries.length === 0 ? { emptyText: t('Nothing can follow this element') } : {}),
     sections: [
       ...byKind(elements).map(({ kind, entries: filed }) => ({ id: kind, name: kind, view: 'elements', items: filed.map(row) })),
       { id: 'templates', view: 'templates', layout: 'cards' as const, items: templates.map(row) },

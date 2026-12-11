@@ -1,19 +1,18 @@
 import type { Feature } from '@modeler/app/feature';
 import { t } from '@modeler/app/i18n';
 import { PlaybackFace } from '@modeler/features/simulation/PlaybackFace';
-import { SimulateButton } from '@modeler/features/simulation/SimulateButton';
 import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
 
 /**
  * The simulation: a dry run on the canvas, the tokens walking the study as a run would, held or stepped at will. The
- * token engine is the editor's (`editor.simulation`); this is the way to run it: its commands, the design face's
- * Simulate, and the composer's transport while it plays.
+ * token engine is the editor's (`editor.simulation`); this is the way to run it: its commands, one of them a way of
+ * the composer's Run, and the composer's transport while it plays.
  */
 export const feature: Feature = {
   id: 'simulation',
   description: t('Dry runs on the canvas: tokens walk the study.'),
   commands: SIMULATION_COMMANDS,
-  panels: [{ slot: 'design', Panel: SimulateButton }],
+  runs: [{ command: 'simulate' }],
   faces: [{ mode: 'simulation', Face: PlaybackFace, width: 'w-[19rem]' }],
 };
 

@@ -3,11 +3,14 @@ import type { Element, StudyModel } from '@core/model/index';
 import { resolvePlaceholdersIn } from '@core/model/state';
 import type { ElementRecord } from '@canvas/index.ts';
 import type { Editor } from '@modeler/app/editor/port';
+import { elementLabel, typeLabel } from '@modeler/app/elementLabel';
 
 export type ElementGroup = {
   id: string;
+  /** The element's name, else its type's. */
   label: string;
-  type: string;
+  /** Its type as a person reads it, beside a name; none beside a label that is the type already. */
+  type?: string;
   items: ChecklistItem[];
 };
 
@@ -19,8 +22,8 @@ function buildChecklistGroup(record: ElementRecord, model: StudyModel, element: 
   return {
     id: record.id,
     // A view, like the canvas: `{reached}` in a name shows the last run's value.
-    label: resolvePlaceholdersIn(model, (typeof element!.name === 'string' && element!.name) || record.id || '(unnamed)', record.id),
-    type: record.type,
+    label: resolvePlaceholdersIn(model, elementLabel(element!.name, record.extension ?? record.type), record.id),
+    type: typeof element!.name === 'string' && element!.name.trim() ? typeLabel(record.extension ?? record.type) : undefined,
     items,
   };
 }

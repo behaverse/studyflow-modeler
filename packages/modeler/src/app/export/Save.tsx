@@ -14,14 +14,13 @@ import {
 import { PrintSizeFields, usePrintSize } from '@modeler/app/export/PrintSizeFields';
 import { saveDialog as s } from '@modeler/app/export/styles';
 import { contributions } from '@modeler/app/features';
-import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
 /**
- * Where the diagram goes: this machine, or a place a skill sends it (a server it publishes to). Whether it lands
+ * Where the diagram goes: this machine, or a place a plugin sends it (a server it publishes to). Whether it lands
  * locally as a file the user places or as a download depends on the browser, so the dialog does not ask.
  */
-const LOCAL = { id: 'local', label: t('Local'), icon: ICONS.thisMachine, hint: '' };
+const LOCAL = { id: 'local', label: t('Local'), hint: '' };
 
 type Props = {
   isOpen: boolean;
@@ -39,18 +38,17 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
 
   // Same destination, two mechanisms: the browser either lets the user place the file or it does not.
-  const localAction = canSaveToFile ? 'Save' : 'Download';
-  const localIcon = canSaveToFile ? ICONS.save : ICONS.download;
+  const localAction = canSaveToFile ? t('Save') : t('Download');
   const localHint = canSaveToFile
-    ? 'Choose where it goes; edits keep saving there'
-    : 'This browser can only put files in the downloads folder';
+    ? t('Choose where it goes; edits keep saving there')
+    : t('This browser can only put files in the downloads folder');
 
   const format = getExportFormat(formatId);
   const filename = saveFilename(modeler, diagramName ?? 'diagram', format);
 
   // A TIFF needs its size on paper.
   const size = usePrintSize(modeler, isOpen && formatId === 'tif');
-  // A skill's destination asks what it needs and sends the study itself.
+  // A plugin's destination asks what it needs and sends the study itself.
   const destinations = contributions('destinations');
   const Panel = destinations.find((option) => option.id === destination)?.Panel;
 
@@ -65,7 +63,7 @@ export function SaveDialog({ isOpen, onClose }: Props) {
       if (outcome !== 'skipped') onClose();
     } catch (err: any) {
       console.error(err);
-      setError(err?.message || 'Saving failed. Try a different format, or reload the page.');
+      setError(err?.message || t('Saving failed. Try a different format, or reload the page.'));
     } finally {
       setBusy(false);
     }
@@ -86,7 +84,6 @@ export function SaveDialog({ isOpen, onClose }: Props) {
               onClick={() => { setDestination(option.id); setError(null); }}
               className={`${s.segment} ${destination === option.id ? s.segmentActive : s.segmentIdle}`}
             >
-              <i className={option.icon}></i>
               {option.label}
             </button>
           ))}
@@ -129,7 +126,6 @@ export function SaveDialog({ isOpen, onClose }: Props) {
           <div className={s.footer}>
             <span className={s.filename} data-testid="export-filename">{filename}</span>
             <Button type="button" onClick={runLocal} disabled={busy || !size.printable} data-testid="save-submit" className={s.primaryBtn}>
-              <i className={localIcon}></i>
               {busy ? t('Working...') : localAction}
             </Button>
           </div>

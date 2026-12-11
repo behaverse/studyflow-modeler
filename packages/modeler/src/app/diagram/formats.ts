@@ -115,7 +115,7 @@ const CORE_FORMATS: ExportFormat[] = [
 
 /**
  * Every format: the core's, then each projection (a document derived for another tool, which carries its descriptor
- * and its encoder) a feature that is on gives, draw.io's, LinkML's and a skill's among them.
+ * and its encoder) a feature that is on gives, draw.io's, LinkML's and a plugin's among them.
  */
 export function exportFormats(): ExportFormat[] {
   return [...CORE_FORMATS, ...contributions('exports')];
@@ -164,7 +164,7 @@ export function openableAccept(): Record<string, string[]> {
   }, {}));
 }
 
-/** The skill that opens `filename`, if a foreign format claims its extension. */
+/** The plugin that opens `filename`, if a foreign format claims its extension. */
 export function openerFor(filename: string): Opener | undefined {
   const lower = filename.toLowerCase();
   return openers().find((opener) => lower.endsWith(opener.extension.toLowerCase()));

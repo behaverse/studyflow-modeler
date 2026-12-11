@@ -64,7 +64,7 @@ test('run refuses a study that fails a plan check, and records a passing one\'s 
   expect(refused.stdout).toBe('');
 
   const file = write('decided.studyflow.yaml', study('ExclusiveGateway').replace('name: Split here', 'name: Split here\n      default: F1'));
-  // No skill is beside this copy of the CLI, so no runner is asked for its claims.
+  // No plugin is beside this copy of the CLI, so no runner is asked for its claims.
   const started = studyflow(['run', file, '--repo', path.join(dir, 'run'), '--quiet'], { STUDYFLOW_HOME: dir });
   expect(started.status, started.stderr).toBe(0);
   const protocol = JSON.parse(studyflow(['info', '--json', file]).stdout).protocol;

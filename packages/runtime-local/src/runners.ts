@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import type { Readable, Writable } from 'node:stream';
 
 import { HandoffError, PROTOCOL, type Asker, type Conversation, type Handback, type Message, type Talk } from '@core/engine';
-import { parseSkillManifest } from '@core/notation/skill';
+import { parsePluginManifest } from '@core/notation/plugin';
 import type { RunLog } from '@runtime-local/log';
 
 /** A command line as a shell would split it: quotes group, a backslash escapes. */
@@ -45,11 +45,11 @@ function shellQuote(word: string): string {
 }
 
 /**
- * Every skill folder (one with a `SKILL.md`) under each of `roots`, in their order: the caller names the shipped skills'
- * (the checkout's `skills/`, or `libexec/skills` as installed), then those installed with `studyflow skill add`
- * (`$STUDYFLOW_HOME/skills`), then each `STUDYFLOW_SKILLS` directory. A name found twice is the first one's.
+ * Every plugin folder (one with a `SKILL.md`) under each of `roots`, in their order: the caller names the shipped plugins'
+ * (the checkout's `plugins/`, or `libexec/plugins` as installed), then those installed with `studyflow plugin add`
+ * (`$STUDYFLOW_HOME/plugins`), then each `STUDYFLOW_PLUGINS` directory. A name found twice is the first one's.
  */
-export function skillDirs(roots: string[]): string[] {
+export function pluginDirs(roots: string[]): string[] {
   const found = new Map<string, string>();
   for (const root of roots) {
     if (!existsSync(root)) continue;
@@ -63,16 +63,16 @@ export function skillDirs(roots: string[]): string[] {
 export type RunnerCommand = { command: string; cwd?: string };
 
 /**
- * Partial runners in reach, by name, each claiming its own elements: every skill under `roots` whose `SKILL.md` declares
- * a `runtimes.local` command (run in the skill's folder), a `studyflow-<name>` on `env`'s PATH, then its
+ * Partial runners in reach, by name, each claiming its own elements: every plugin under `roots` whose `SKILL.md` declares
+ * a `runtimes.local` command (run in the plugin's folder), a `studyflow-<name>` on `env`'s PATH, then its
  * `STUDYFLOW_<NAME>_PY` overrides. The study's `dependencies` join every uv script's environment (`uv run --with`);
  * anything else brings its own.
  */
 export function discoverRunners(roots: string[], dependencies: string[], env: NodeJS.ProcessEnv): Map<string, RunnerCommand> {
   const withs = dependencies.map((dependency) => ` --with ${shellQuote(dependency)}`).join('');
   const found = new Map<string, RunnerCommand>();
-  for (const folder of skillDirs(roots)) {
-    let command = parseSkillManifest(readFileSync(path.join(folder, 'SKILL.md'), 'utf8')).runtimes?.local;
+  for (const folder of pluginDirs(roots)) {
+    let command = parsePluginManifest(readFileSync(path.join(folder, 'SKILL.md'), 'utf8')).runtimes?.local;
     if (!command) continue; // a vocabulary alone, or nothing for this runtime
     if (withs && command.startsWith('uv run')) command = `uv run${withs}${command.slice('uv run'.length)}`;
     found.set(path.basename(folder).toLowerCase(), { command, cwd: folder });

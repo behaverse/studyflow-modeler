@@ -34,7 +34,7 @@ test('the shipped schemas compile with no diagnostics', () => {
 });
 
 // Two schemas with one prefix are a compile diagnostic; a shared URI or name is not.
-test("no two schemas share a URI or declare the same name, and the required ones are the studyflow skill's", () => {
+test("no two schemas share a URI or declare the same name, and the required ones are the studyflow plugin's", () => {
   const uris = models.map((model) => model.uri);
   expect(new Set(uris).size, 'one URI per schema').toBe(uris.length);
 
@@ -49,7 +49,7 @@ test("no two schemas share a URI or declare the same name, and the required ones
 
   expect(SCHEMAS.filter((schema) => schema.required).map((schema) => schema.prefix).sort())
     .toEqual(['prov', 'studyflow']);
-  // Every shipped skill and schema reads: one that did not would be missing from the specs, not failing them.
+  // Every shipped plugin and schema reads: one that did not would be missing from the specs, not failing them.
   expect(SCHEMA_FAILURES).toEqual([]);
 });
 
@@ -61,7 +61,7 @@ test('each schema has a quoted YY.M.N version, an http(s) uri, a lowercase prefi
     expect(model.prefix, `${model.prefix} is lowercase`).toBe(model.prefix.toLowerCase());
     expect(model.xml?.tagAlias, `${model.prefix} tagAlias`).toBe('lowerCase');
     for (const name of namesOf(model)) expect(name, `${model.prefix}:${name}`).toMatch(/^[A-Z][A-Za-z0-9]*$/);
-    // The inspector and the palette show a description in a 256px tooltip (skills/SCHEMAS.md, "Conventions").
+    // The inspector and the palette show a description in a 256px tooltip (plugins/SCHEMAS.md, "Conventions").
     for (const [where, description] of descriptionsOf(model)) {
       expect(description.length, `${model.prefix}${where} fits a tooltip`).toBeLessThanOrEqual(90);
     }

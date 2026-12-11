@@ -6,13 +6,14 @@ import { exampleMetadata } from '@modeler/features/gallery/examples/metadata';
 import { drawPreview } from '@modeler/features/gallery/examples/preview';
 import { filenameStem } from '@modeler/app/diagram/file';
 import { activeFeatures } from '@modeler/app/features';
+import { t } from '@modeler/app/i18n';
 
 /**
- * An example ships with a skill, as a `.studyflow.yaml` in its `examples/` folder, and that skill is
+ * An example ships with a plugin, as a `.studyflow.yaml` in its `examples/` folder, and that plugin is
  * its gallery shelf. Its card is drawn when the gallery first opens.
  */
 const exampleFiles = import.meta.glob(
-  '@skills/*/examples/*.studyflow.yaml',
+  '@plugins/*/examples/*.studyflow.yaml',
   { query: '?url', import: 'default', eager: true },
 ) as Record<string, string>;
 
@@ -23,16 +24,16 @@ export type ExampleEntry = {
   thumb?: string;
   title: string;
   summary: string;
-  /** Gallery shelf: the skill whose `examples/` folder holds the file. */
+  /** Gallery shelf: the plugin whose `examples/` folder holds the file. */
   category: string;
-  /** Its skill features it (`featured` in the skill's `modeler.ts`): the New dialog leads with it. */
+  /** Its plugin features it (`featured` in the plugin's `modeler.ts`): the New Study dialog leads with it. */
   featured: boolean;
   error?: string;
 };
 
 /**
  * The cards read with each metamodel, kept for the page: the gallery remounts on every open, and a card is drawn with
- * the schemas the study is read with, so a skill turned on, which reads the study with another metamodel, draws them again.
+ * the schemas the study is read with, so a plugin turned on, which reads the study with another metamodel, draws them again.
  */
 type Read = { reading: Promise<ExampleEntry[]>; cards?: ExampleEntry[] };
 const READ = new WeakMap<Metamodel, Read>();
@@ -42,7 +43,7 @@ export function buildInitialEntries(metamodel: Metamodel): ExampleEntry[] {
   return READ.get(metamodel)?.cards ?? named();
 }
 
-/** The examples the features that are on lead the New dialog with, each as `<skill>/<example>` (`featured`). */
+/** The examples the features that are on lead the New Study dialog with, each as `<plugin>/<example>` (`featured`). */
 function featuredExamples(): ReadonlySet<string> {
   return new Set(activeFeatures().flatMap(({ feature }) => (feature.featured ?? []).map((example) => `${feature.id}/${example}`)));
 }
@@ -74,7 +75,7 @@ export function loadExampleEntries(metamodel: Metamodel): Promise<ExampleEntry[]
           return card(entry, await fetch(entry.url).then((r) => r.text()), metamodel);
         } catch (err) {
           console.error(`Failed to read example ${entry.filename}:`, err);
-          return { ...entry, error: 'Could not be read. Reload the page to try again.' };
+          return { ...entry, error: t('Could not be read. Reload the page to try again.') };
         }
       }),
     ).then((entries) => (read.cards = entries.filter((entry) => entry !== undefined).sort(compareExamples))),

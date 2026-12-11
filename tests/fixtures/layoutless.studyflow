@@ -1,8 +1,8 @@
 id: layoutless_demo
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
-  xmlns:studyflow: http://behaverse.org/schemas/studyflow/v1
-  xmlns:cognitive: http://behaverse.org/schemas/studyflow/cognitive
+  xmlns:studyflow: https://w3id.org/studyflow/core
+  xmlns:cognitive: https://w3id.org/studyflow/cognitive
 
 Design:
   type: bpmn:Process

@@ -8,8 +8,8 @@ $dark-ink-raised: #221f19;
 $dark-border: #3a342b;
 $dark-parchment: #e6e0d4;
 $dark-parchment-muted: #a8a08f;
+$dark-parchment-bright: #f5f1e8;
 $dark-sky: #8fb8e0;
-$dark-sky-bright: #b6d3ef;
 $dark-code-text: #d9c39a;
 
 $body-bg: $dark-ink;
@@ -17,11 +17,12 @@ $body-color: $dark-parchment;
 $body-secondary-color: $dark-parchment-muted;
 $body-secondary-bg: $dark-ink-warm;
 $body-tertiary-bg: $dark-ink-raised;
-$body-emphasis-color: #f5f1e8;
+$body-emphasis-color: $dark-parchment-bright;
 $headings-color: $dark-parchment;
 
-$link-color: $dark-sky;
-$link-hover-color: $dark-sky-bright;
+// A link is the ground's ink, underlined, as on the light ground; the sky is a note's.
+$link-color: $dark-parchment-bright;
+$link-hover-color: $dark-parchment-bright;
 
 $border-color: $dark-border;
 $hr-color: $dark-border;
@@ -58,9 +59,9 @@ $dropdown-link-hover-bg: $dark-ink-raised;
   --doc-border: #{$dark-border};
   --doc-text: #{$dark-parchment};
   --doc-muted: #{$dark-parchment-muted};
-  --doc-link: #{$dark-sky};
-  --doc-link-hover: #{$dark-sky-bright};
-  --doc-link-underline: #{rgba($dark-sky, 0.4)};
+  --doc-link: #{$dark-parchment-bright};
+  --doc-link-hover: #{$dark-parchment-bright};
+  --doc-link-underline: #{rgba($dark-parchment-bright, 0.5)};
   --doc-code-bg: #{$dark-ink-raised};
   --doc-code-text: #{$dark-code-text};
   --doc-code-border: #{$dark-border};

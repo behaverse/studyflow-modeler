@@ -1,10 +1,9 @@
 /**
- * The New dialog, a start page: a box for describing a study in words (not built yet), the empty study and the
- * templates the skills feature, and the files opened lately. All templates turns the page to every shipped example, in
- * shelves by skill.
+ * The New Study dialog, a start page: the empty study and the templates the plugins feature, and the files opened
+ * lately. All Templates turns the page to every shipped example, in shelves by plugin.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { schemasOfSkill } from '@core/notation/loader';
+import { schemasOfPlugin } from '@core/notation/loader';
 import { notify } from '@modeler/app/noticeStore';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/app/editor/bus';
@@ -13,7 +12,6 @@ import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { recentFiles, type RecentFile } from '@modeler/app/diagram/recentFiles';
 import { galleryCategories, leadingExamples } from '@modeler/features/gallery/examples/catalog';
 import { buildInitialEntries, loadExampleEntries, type ExampleEntry } from '@modeler/features/gallery/examples/entries';
-import { Prompt } from '@modeler/features/gallery/Prompt';
 import { Recents } from '@modeler/features/gallery/Recents';
 import { ICONS } from '@modeler/app/icons';
 import { openRecentFile } from '@modeler/app/open/openFile';
@@ -49,15 +47,15 @@ const g = {
 
   body: 'flex flex-col gap-1 px-4 py-3',
   title: 'text-sm font-semibold tracking-tight text-ink-strong line-clamp-2',
-  skill: `text-[0.6875rem] text-ink-muted`,
+  plugin: `text-[0.6875rem] text-ink-muted`,
   error: d.error,
 
   blankIcon: 'text-[2rem] text-ink-ghost group-hover:text-ink-subtle transition-colors',
 } as const;
 
-/** A shelf's name as the dialog shows it: its skill's schema's name (`Reachy Mini`), else the skill's, capitalized. */
+/** A shelf's name as the dialog shows it: its plugin's schema's name (`Reachy Mini`), else the plugin's, capitalized. */
 function shelfLabel(shelf: string): string {
-  const [schema] = schemasOfSkill(shelf);
+  const [schema] = schemasOfPlugin(shelf);
   return schema?.name ?? shelf.replace(/-/g, ' ').replace(/^./, (first) => first.toUpperCase());
 }
 
@@ -71,7 +69,7 @@ const LEADING = 3;
 
 type CardsProps = {
   entries: ExampleEntry[];
-  /** Each example names its skill under its title. Not on one skill's shelf, where every card would say the same. */
+  /** Each example names its plugin under its title. Not on one plugin's shelf, where every card would say the same. */
   tagged: boolean;
   opening: Opening;
   onBlank: () => void;
@@ -86,7 +84,7 @@ function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
         <button
           type="button"
           data-testid="new-diagram-blank"
-          aria-label={t('Empty study')}
+          aria-label={t('Empty Study')}
           onClick={onBlank}
           disabled={!!opening}
           className={g.card}
@@ -95,7 +93,7 @@ function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
             <i className={`${opening === BLANK ? g.thumbSpinner : ICONS.fileNew} ${g.blankIcon}`}></i>
           </div>
           <div className={g.body}>
-            <span className={g.title}>{t('Empty study')}</span>
+            <span className={g.title}>{t('Empty Study')}</span>
           </div>
         </button>
       </li>
@@ -122,7 +120,7 @@ function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
             </div>
             <div className={g.body}>
               <span className={g.title}>{entry.title}</span>
-              {tagged && entry.category && <span className={g.skill}>{shelfLabel(entry.category)}</span>}
+              {tagged && entry.category && <span className={g.plugin}>{shelfLabel(entry.category)}</span>}
               {entry.error && <span className={g.error}>{entry.error}</span>}
             </div>
           </button>
@@ -189,20 +187,20 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
   const startBlank = () => open(BLANK, async () => {
     await executeCommand(modeler, { type: 'NewDiagram' });
     return true;
-  }, 'Could not start an empty study. Reload the page and try again.');
+  }, t('Could not start an empty study. Reload the page and try again.'));
 
   const selectExample = (entry: ExampleEntry) => open(entry.filename, async () => {
     const content = await (await fetch(entry.url)).arrayBuffer();
     await executeCommand(modeler, { type: 'OpenDiagram', filename: entry.filename, content });
     return true;
-  }, 'Could not open the template. Try another, or reload the page.');
+  }, t('Could not open the template. Try another, or reload the page.'));
 
   const openRecent = (file: RecentFile) => open(file, async () => {
     const opened = await openRecentFile(modeler, file);
     // A file that was not there has left the list.
     if (!opened) setRecents(await recentFiles());
     return opened;
-  }, `Could not open ${file.name}.`);
+  }, t('Could not open {name}.', { name: file.name }));
 
   const turnTo = (next: typeof view) => {
     setView(next);
@@ -221,12 +219,11 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
     >
       {view === 'start' ? (
         <div className={g.page}>
-          <Prompt />
           <section aria-label={t('Templates')}>
             <div className={g.head}>
               <h4 className={g.label}>{t('Templates')}</h4>
               <button type="button" autoFocus={turned} className={g.all} onClick={() => turnTo('templates')}>
-                {t('All templates')}<i className={ICONS.chevronRight} aria-hidden="true" />
+                {t('All Templates')}<i className={ICONS.chevronRight} aria-hidden="true" />
               </button>
             </div>
             <ul className={g.row}>

@@ -1,6 +1,6 @@
 id: file_format
 schemas:
-  studyflow: http://behaverse.org/schemas/studyflow/v1
+  studyflow: https://w3id.org/studyflow/core
 
 File_Format:
   type: Process

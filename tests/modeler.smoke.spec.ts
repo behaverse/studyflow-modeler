@@ -1,8 +1,8 @@
 import { expect, test } from './e2e';
 
-import { STORAGE_KEYS } from '@core/storage';
+import { STORAGE_KEYS, storageKey } from '@core/storage';
 
-import { SCHEMAS } from './schemas';
+import { VOCABULARIES } from './schemas';
 import { addPaletteElement, gotoModeler, openCommandPalette } from './utils';
 import { runAppCommand } from './appCommands';
 
@@ -37,10 +37,10 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(page.getByTestId('inspector-root')).toBeVisible();
     await expect(page.getByTestId('modeler-loading')).toHaveCount(0);
 
-    // A first shape turns the composer to designing, with Simulate.
+    // A first shape turns the composer to designing, with Run.
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
     await expect(composer).not.toHaveAttribute('data-face', 'home');
-    await expect(composer.getByRole('button', { name: /^simulate$/i })).toBeVisible();
+    await expect(composer.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
 
     // The selection is one thing everywhere it shows. Escape closes the innermost thing first: the new task's name
     // editor, then the palette the composer opens on it (whose first group is the pad's commands), then the selection.
@@ -55,7 +55,8 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(composer).toHaveAttribute('data-face', 'selection');
     await page.keyboard.press('Escape');
     await expect(composer).toHaveAttribute('data-face', 'design');
-    await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 2 })).toHaveText('studyflow:Study');
+    // With nothing selected the inspector shows the study, called by its type while it has no name.
+    await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 1 })).toHaveText('Study');
 
     // The schedule opens in the views dialog, a tab of it; Esc closes it, and the composer's toggle opens the last view.
     await runAppCommand(page, 'view-schedule');
@@ -75,7 +76,7 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(views).toBeHidden();
   });
 
-  test('Settings: Auto-save off drops the kept copy, a skill switched off leaves the palette on reload and one switched on joins it at once, and a reset or a clear the browser cannot store still applies, with one warning', async ({ page }) => {
+  test('Settings: Auto-save off drops the kept copy, a plugin switched off leaves the palette on reload and one switched on joins it at once, a change the browser cannot store still applies, with one warning, and Reset the app clears what it keeps', async ({ page }) => {
     await gotoModeler(page);
     const autosaved = () => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autosaveDiagram);
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
@@ -85,17 +86,16 @@ test.describe('Studyflow modeler smoke', () => {
     await autoSave.selectOption('off');
     await expect.poll(autosaved).toBeNull();
 
-    // Skills lists every schema the app loads, each a switch, a required one locked on.
-    await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
-    for (const schema of SCHEMAS) {
-      const toggle = page.getByRole('switch', { name: new RegExp(`\\b${schema.name}\\b`) });
-      await expect(toggle).toBeAttached();
-      if (schema.required) await expect(toggle).toBeDisabled();
+    // Advanced lists every plugin that brings a vocabulary, a line each: its switch, or that it is required in its place.
+    const settings = page.getByTestId('settings-view');
+    await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
+    for (const { plugin, required } of VOCABULARIES) {
+      const line = settings.getByRole('row').filter({ has: page.getByRole('cell', { name: plugin, exact: true }) });
+      await expect(line.getByRole('switch')).toHaveCount(required ? 0 : 1);
+      if (required) await expect(line).toContainText('Required');
     }
-    await expect(page.getByRole('img', { name: /required/i }))
-      .toHaveCount(SCHEMAS.filter((schema) => schema.required).length);
-    await page.getByRole('switch', { name: 'Load the Reachy Mini elements' }).click();
-    await page.getByRole('button', { name: 'Reload now' }).click();
+    await settings.getByRole('switch', { name: 'reachy', exact: true }).click();
+    await page.getByRole('button', { name: 'Reload Now' }).click();
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
     await page.getByRole('button', { name: 'Add...' }).click();
     await expect(page.getByTestId('popup-menu-filter-cognitive')).toBeVisible();
@@ -106,18 +106,21 @@ test.describe('Studyflow modeler smoke', () => {
     await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
     await page.keyboard.press('Escape');
     await runAppCommand(page, 'settings');
-    await page.getByTestId('settings-view').getByRole('navigation').getByRole('button', { name: 'Skills' }).click();
-    await page.getByRole('switch', { name: 'Load the Reachy Mini elements' }).click();
-    await expect(page.getByRole('switch', { name: 'Load the Reachy Mini elements' })).toBeChecked();
-    await expect(page.getByRole('button', { name: 'Reload now' })).toHaveCount(0);
+    await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
+    await settings.getByRole('switch', { name: 'reachy', exact: true }).click();
+    await expect(settings.getByRole('switch', { name: 'reachy', exact: true })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Reload Now' })).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('g[data-element-type="bpmn:Task"]')).toHaveCount(1);
     await page.getByRole('button', { name: 'Add...' }).click();
     await expect(page.getByTestId('popup-menu-filter-reachy')).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // With the settings' writes blocked, a reset still applies for the session, and clearing the local data still takes
-    // every key the app keeps, the settings stored before included; that neither was kept is said once.
+    // With the settings' writes blocked, a change still applies for the session, and that it was not kept is said once,
+    // however many are not; Reset the App then takes what the app keeps, the settings stored before and a plugin's key
+    // included, and the page goes by the defaults.
+    const pluginKey = storageKey('kept-by-a-plugin');
+    await page.evaluate((key) => localStorage.setItem(key, '1'), pluginKey);
     await page.evaluate((key) => {
       const setItem = Storage.prototype.setItem;
       Storage.prototype.setItem = function (this: Storage, name: string, value: string) {
@@ -126,15 +129,17 @@ test.describe('Studyflow modeler smoke', () => {
       };
     }, STORAGE_KEYS.settings);
     await runAppCommand(page, 'settings');
-    const privacy = page.getByRole('button', { name: 'Privacy' });
-    await privacy.click();
-    await page.getByRole('button', { name: 'Reset to defaults' }).click();
-    await page.getByRole('button', { name: 'Editor' }).click();
-    await expect(autoSave).toHaveValue('local');
-    await privacy.click();
+    const snap = settings.getByRole('switch', { name: 'Snap to grid' });
+    await snap.click();
+    await expect(snap).not.toBeChecked();
+    await snap.click();
+    await expect(snap).toBeChecked();
+    await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
     page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Clear all local data' }).click();
-    await expect(page.getByText('0 keys, ~0 B')).toBeVisible();
+    await settings.getByRole('button', { name: 'Reset the App' }).click();
+    await expect.poll(() => page.evaluate((keys) => keys.map((key) => localStorage.getItem(key)), [STORAGE_KEYS.settings, pluginKey])).toEqual([null, null]);
+    await settings.getByRole('navigation').getByRole('button', { name: 'Editor' }).click();
+    await expect(autoSave).toHaveValue('local');
     await expect(page.getByTestId('notices').getByText(/^Settings could not be saved: this browser blocks local storage/)).toHaveCount(1);
   });
 });

@@ -869,7 +869,7 @@ export class Walk {
     if (implementation) {
       const scheme = implementation.includes('://') ? implementation.split('://', 1)[0] : implementation;
       throw new Error(`no partial runner claims ${element.id} (${implementation}): `
-        + `no skill in reach declares ${scheme}:// elements (or a studyflow-${scheme} on PATH)`);
+        + `no plugin in reach declares ${scheme}:// elements (or a studyflow-${scheme} on PATH)`);
     }
     this.log(thread, 'implementation.missing', '    (no implementation — nothing to call)', { level: 'warning' });
   }
