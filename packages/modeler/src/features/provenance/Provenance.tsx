@@ -198,7 +198,7 @@ export function ProvenanceView() {
                         )}
                       </svg>
                       <span
-                        className={`absolute top-[0.71875rem] size-[0.5625rem] rounded-full ring-2 ring-cream-100 ${voided ? 'bg-danger-300' : muted ? 'bg-ink-ghost opacity-60' : red ? 'bg-danger-500' : laneOf(g.lane).dot}`}
+                        className={`absolute top-[0.71875rem] size-[0.5625rem] rounded-full ring-2 ring-paper ${voided ? 'bg-danger-300' : muted ? 'bg-ink-ghost opacity-60' : red ? 'bg-danger-500' : laneOf(g.lane).dot}`}
                         style={{ left: ICON_GUTTER + g.lane * 12 }}
                         aria-hidden="true"
                       />
