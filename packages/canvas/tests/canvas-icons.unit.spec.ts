@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { JSDOM } from 'jsdom';
 
-import type { Canvas, IconDef } from '@canvas/index.ts';
+import { renderSvg, type Canvas, type IconDef } from '@canvas/index.ts';
 import { canvasInternals } from '@canvas/Canvas.ts';
 import { CHROME } from '@canvas/render/labels.ts';
 import { LINE_HEIGHT } from '@canvas/study/text.ts';
@@ -168,6 +169,21 @@ test('a name sits centred on its task, and goes under the glyph only when a line
   }
   // A line short enough to stand beside the glyph does, rather than the name being cut to fit under it.
   expect([...graphics(canvas, 'Tight').querySelectorAll('text')].map((text) => text.textContent).join(' ')).toBe('Accuracy per agent and condition');
+});
+
+test('a document that can measure a line sends a name under the glyph by its letters\' own widths, not their count', async () => {
+  const { canvas } = loadYaml(NAMES_YAML, { iconResolver: (key) => (key === 'Task' ? null : GLYPH_DEF) });
+  // A browser's document measures in the face itself. Here every letter is 10 wide: `Rate the`, eight letters the
+  // average calls 48 wide and clear of the glyph, is 80, more than the 62 between the glyph and its mirror.
+  const { window } = new JSDOM('<!doctype html><html><body></body></html>');
+  Object.assign(window, { CanvasRenderingContext2D: class {} });
+  window.HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (text: string) => ({ width: text.length * 10 }) })) as never;
+  const page = window.document as unknown as Document;
+  page.body.innerHTML = renderSvg(canvas.study, { document: page, iconResolver: (key) => (key === 'Task' ? null : GLYPH_DEF) });
+  const firstLineTop = (id: string): number => Number(page.querySelector(`[data-element-id="${id}"] text`)!.getAttribute('y')) - LINE_HEIGHT / 2;
+  expect(firstLineTop('Beside'), 'a first line that would touch the glyph starts under its row').toBeGreaterThanOrEqual(CHROME.head);
+  // `Rate`, 40 wide, still clears it and stays centred on the task.
+  expect(firstLineTop('Short')).toBe((node(canvas, 'Short').height - LINE_HEIGHT) / 2);
 });
 
 test('an activity too short for a line under its glyph stands its glyph, name and markers on one row', async () => {

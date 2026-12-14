@@ -7,6 +7,7 @@ import type { Font, TextAlign } from '@canvas/study/font.ts';
 import type { Bounds, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { breakLines, CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/study/text.ts';
 import { categoryOf } from '@core/document/outline.ts';
+import { LETTER_WIDTH, measureIn, type Face, type Measure } from '@canvas/render/measure.ts';
 import { append, create } from '@canvas/render/svg.ts';
 
 /**
@@ -97,8 +98,6 @@ function drawLines(
 
 /** The most lines of a name, however tall its shape. */
 const MAX_LINES = 4;
-/** The average width of a name's letters, in ems: less than the room `wrap` keeps for them, which would cut a name that stands clear of a glyph. */
-const LETTER_WIDTH = 0.5;
 
 /** The gap a name on one row keeps from the glyphs on it, and from the shape's top and bottom. */
 const ROW_GAP = 6;
@@ -136,14 +135,20 @@ function floorOf(node: SceneNode, reach: GlyphReach): number {
   return node.height - reach.foot;
 }
 
+/** The face a shape's name is drawn in, as `drawInternalLabel` sets it. */
+function faceOf(node: SceneNode): Face {
+  return { fontSize: FONT.internal, weight: node.font?.bold ? '700' : WEIGHT.internal, italic: node.font?.italic, family: LABEL_FONT };
+}
+
 /**
  * Set `name` centred on the shape, so names line up across a row of shapes whatever each one draws, and moved up only
- * as far as a marker row asks. A line that falls in the glyphs' row stays when it stands clear between them; else the
- * name goes under them, cut short if the room there is too little. Where that room is one line or less, the glyphs
- * stand level with the name, which wraps beside them as far as the height lets it; a shape with no name keeps its
- * glyphs where they are. An expanded container captions its top strip, between the glyphs.
+ * as far as a marker row asks. A line that falls in the glyphs' row stays when it stands clear between them, by its
+ * width as `measure` finds it; else the name goes under them, cut short if the room there is too little. Where that
+ * room is one line or less, the glyphs stand level with the name, which wraps beside them as far as the height lets
+ * it; a shape with no name keeps its glyphs where they are. An expanded container captions its top strip, between the
+ * glyphs.
  */
-function captionOf(node: SceneNode, name: string, reach: GlyphReach): Caption {
+function captionOf(node: SceneNode, name: string, reach: GlyphReach, measure: Measure): Caption {
   const { width, height } = node;
   const room = width - 4;
   const align = node.font?.align ?? 'center';
@@ -169,7 +174,8 @@ function captionOf(node: SceneNode, name: string, reach: GlyphReach): Caption {
   const top = centred(lines.length);
   // A line set to one side runs along the glyph on that side, however short it is.
   const between = align === 'center' ? width - 2 * aside : 0;
-  const clear = aside === 0 || lines.every((line, i) => top + i * LINE_HEIGHT >= CHROME.head || line.length * FONT.internal * LETTER_WIDTH <= between);
+  const face = faceOf(node);
+  const clear = aside === 0 || lines.every((line, i) => top + i * LINE_HEIGHT >= CHROME.head || measure(line, face) <= between);
   if (clear) return { lines, top, x: 2, width: room, align, row: false };
   if (floor - head < 2 * LINE_HEIGHT) return oneRow();
   const under = wrap(name, room, FONT.internal, rows(floor - head));
@@ -177,13 +183,14 @@ function captionOf(node: SceneNode, name: string, reach: GlyphReach): Caption {
 }
 
 /** Whether a shape's glyphs stand level with its name, on one row. */
-export function isOneRow(node: SceneNode, name: string, reach: GlyphReach): boolean {
-  return captionOf(node, name, reach).row;
+export function isOneRow(node: SceneNode, name: string, reach: GlyphReach, measure: Measure): boolean {
+  return captionOf(node, name, reach, measure).row;
 }
 
+/** Draws a shape's name in it, its lines measured in the container's document. */
 export function drawInternalLabel(container: SVGElement, node: SceneNode, name: string, color: string, reach = NO_GLYPHS): void {
   if (!name) return;
-  const { lines, top, x, width, align } = captionOf(node, name, reach);
+  const { lines, top, x, width, align } = captionOf(node, name, reach, measureIn(container.ownerDocument));
   const at = alignedX(x, width, align);
   const style = styled({ fontSize: FONT.internal, color, weight: WEIGHT.internal, anchor: at.anchor }, node.font);
   drawLines(container, lines, at.x, top + LINE_HEIGHT / 2, style);
@@ -192,11 +199,11 @@ export function drawInternalLabel(container: SVGElement, node: SceneNode, name: 
 /**
  * The node-local box an internal caption is edited in, and how its text is aligned: as much of the shape as stays
  * centred on the name as drawn, so the text holds still when the editor opens. An expanded container captions its top
- * strip; a name on one row with its glyphs keeps the span between them.
+ * strip; a name on one row with its glyphs keeps the span between them. `measure` is the drawing's (`measureIn`).
  */
-export function internalLabelRegion(node: SceneNode, name = '', reach = NO_GLYPHS): Bounds & { align: TextAlign } {
+export function internalLabelRegion(node: SceneNode, name: string, reach: GlyphReach, measure: Measure): Bounds & { align: TextAlign } {
   const { width, height } = node;
-  const { lines, top, x, width: span, align, row } = captionOf(node, name, reach);
+  const { lines, top, x, width: span, align, row } = captionOf(node, name, reach, measure);
   if (node.isExpanded === true) return { x: 0, y: 0, width, height: TOP_STRIP, align };
   if (row) return { x, y: 0, width: span, height, align };
   const centre = top + (Math.max(1, lines.length) * LINE_HEIGHT) / 2;

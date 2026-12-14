@@ -35,6 +35,7 @@ import {
   textLine,
   WEIGHT,
 } from '@canvas/render/labels.ts';
+import { measureIn } from '@canvas/render/measure.ts';
 import { fit, FONT, LINE_HEIGHT, textWidth, wrap } from '@canvas/study/text.ts';
 import {
   activityMarkers,
@@ -330,7 +331,7 @@ export class Renderer {
           const band = choreographyBandHeight(node.height);
           const middle = { ...node, height: node.height - 2 * band } as SceneNode;
           const inner = append(g, group(this.doc, 0, band));
-          this.drawTypeGlyph(inner, middle, iconColor, style.stroke, isOneRow(middle, name, this.glyphReach(node)));
+          this.drawTypeGlyph(inner, middle, iconColor, style.stroke, isOneRow(middle, name, this.glyphReach(node), measureIn(this.doc)));
           this.drawOverlayIcons(g, node, iconColor);
         } else {
           // A typed one (a cognitive task) naming no party: the study's own participant takes it, and it is drawn
@@ -449,7 +450,7 @@ export class Renderer {
   /** A task's glyphs and name: the glyphs in their corners and at its foot, or level with the name when it is too short for that. */
   private drawGlyphsAndName(g: SVGGElement, node: SceneNode, name: string, iconColor: string, stroke: string): void {
     const reach = this.glyphReach(node);
-    const row = isOneRow(node, name, reach);
+    const row = isOneRow(node, name, reach, measureIn(this.doc));
     this.drawTypeGlyph(g, node, iconColor, stroke, row);
     this.drawMarkers(g, node, iconColor, row);
     this.drawOverlayIcons(g, node, iconColor, OVERLAY_ICON_INSET, row ? (node.height - OVERLAY_ICON_SIZE) / 2 : OVERLAY_ICON_Y);

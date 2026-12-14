@@ -12,6 +12,7 @@ import { nameOf } from '@canvas/study/elements.ts';
 import type { Bounds, Point, SceneEdge, SceneElement, SceneNode, TextAlign } from '@canvas/study/scene.ts';
 import { edgeLabelBox, FONT, LINE_HEIGHT, nodeLabelBox, textWidth, wrap } from '@canvas/study/text.ts';
 import { familyOf, internalLabelRegion, LABEL_FONT, NO_GLYPHS, WEIGHT, type GlyphReach } from '@canvas/render/labels.ts';
+import { byLetters, measureIn, type Measure } from '@canvas/render/measure.ts';
 import { choreographyBandHeight } from '@core/document/outline.ts';
 import type { Viewport } from '@canvas/view/viewport.ts';
 
@@ -61,8 +62,9 @@ function choreographyBandAt(node: SceneNode, point: Point): LabelBand {
   return 'name';
 }
 
-/** The diagram-space region the text of `band` occupies; `reach` is how far the glyphs around the name reach in. */
-export function labelBounds(element: SceneNode | SceneEdge, band: LabelBand, reach = NO_GLYPHS): LabelBounds {
+/** The diagram-space region the text of `band` occupies; `reach` is how far the glyphs around the name reach in, and
+ *  `measure` how the drawing finds a line's width beside them. */
+export function labelBounds(element: SceneNode | SceneEdge, band: LabelBand, reach = NO_GLYPHS, measure: Measure = byLetters): LabelBounds {
   if (element.kind === 'edge') return element.label ?? edgeLabelBox(element, nameOf(element.element) || 'x');
   const node = element;
   if (isChoreographyTask(node)) {
@@ -72,11 +74,11 @@ export function labelBounds(element: SceneNode | SceneEdge, band: LabelBand, rea
     // The name is captioned inside the middle band, laid out like a task's (`renderer.ts drawChoreography`);
     // a typed one naming no party is drawn as a plain task and captions the whole box.
     const plain = extensionTypeOf(node.element) !== undefined && participantRefs(node.element).length === 0;
-    const region = internalLabelRegion(plain ? node : { ...node, height: node.height - 2 * h }, nameOf(node.element), reach);
+    const region = internalLabelRegion(plain ? node : { ...node, height: node.height - 2 * h }, nameOf(node.element), reach, measure);
     return { ...region, x: node.x + region.x, y: node.y + (plain ? 0 : h) + region.y };
   }
   if (hasExternalLabel(node)) return node.label ?? nodeLabelBox(node, nameOf(node.element) || 'x');
-  const region = internalLabelRegion(node, nameOf(node.element), reach);
+  const region = internalLabelRegion(node, nameOf(node.element), reach, measure);
   return { ...region, x: node.x + region.x, y: node.y + region.y };
 }
 
@@ -140,7 +142,8 @@ export class LabelEditing {
       : 'name';
     const initial = this.textOf(element, band);
     const reach = element.kind === 'node' ? this.options.glyphReach(element) : NO_GLYPHS;
-    const session: LabelEditingSession = { element, band, initial, bounds: labelBounds(element, band, reach) };
+    const measure = measureIn(this.options.container.ownerDocument);
+    const session: LabelEditingSession = { element, band, initial, bounds: labelBounds(element, band, reach, measure) };
     this.session = session;
     this.options.onEditing?.(element, true);
     this.input = this.createInput(session);
