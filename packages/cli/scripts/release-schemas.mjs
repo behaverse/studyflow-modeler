@@ -33,8 +33,7 @@ const tag = `v${version}`;
 if (!out('git', ['tag', '-l', tag])) fail(`No tag ${tag} here (\`git fetch --tags\`).`);
 // A release from before `npm run release` wrote its version into the schemas, whose plugins were not yet in
 // `plugins/` either, has no schemas of its version to publish.
-const before = `${tag} came out before a release wrote its version into the schemas, so it has none to publish: `
-  + 'run `npm run release`, then `npm run release:schemas`.';
+const before = `Release ${tag} is not the latest commit. Run 'npm run release', then 'npm run release:schemas'.`;
 if (!out('git', ['ls-tree', '--name-only', tag, 'plugins/'])) fail(before);
 
 /* The release's plugins, from its tag; their schemas, committed in a fresh clone; that commit, pushed. */
