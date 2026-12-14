@@ -2,37 +2,37 @@
 class Studyflow < Formula
   desc "Command-line tool and desktop app for studyflow diagrams"
   homepage "https://github.com/behaverse/studyflow-modeler"
-  # No `version`: Homebrew scans 26.12.1 out of the release url, and audit calls a second copy redundant.
+  # No `version`: Homebrew scans 26.12.2 out of the release url, and audit calls a second copy redundant.
   license "MIT"
-  # `studyflow run --runtime local` drives the skills in libexec with uv.
+  # `studyflow run --runtime local` drives the plugins in libexec with uv.
   depends_on "uv"
 
   on_macos do
     on_arm do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.1/studyflow-26.12.1-darwin-arm64.tar.gz"
-      sha256 "e97aabeb846d1c3cad00d3e3fe4e3df3731927aa39e902b21efce25d0fb5a408"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-darwin-arm64.tar.gz"
+      sha256 "395660645819cf9d489d39a26bfd93aa2d42a7dee8ca8aa7a8818374a8eddbea"
     end
     on_intel do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.1/studyflow-26.12.1-darwin-x64.tar.gz"
-      sha256 "570e74802a18684cea39467a67fecc6abc1cb0b23685a7106453e64bb41629b3"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-darwin-x64.tar.gz"
+      sha256 "98d81e7ed51531338cd1e8105693d9dfddc7232c738a312eaf9e5ed78956486e"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.1/studyflow-26.12.1-linux-arm64.tar.gz"
-      sha256 "f2a157ee199541797f95b7b471b582ea1a4ce9844c2b81fa79ac394ec83acf86"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-linux-arm64.tar.gz"
+      sha256 "e033071f368cf687f65605b3f244a8066df56dd3196c1f889a31caaacab0e6f5"
     end
     on_intel do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.1/studyflow-26.12.1-linux-x64.tar.gz"
-      sha256 "c0fadbb694ff2f36f7bd5986b04eaf310be9fcd1a1f1211b2d91654350ac8ade"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-linux-x64.tar.gz"
+      sha256 "ddcbbe2055b260401883afae563a9eb08932f70432a1199d62f47ae6d4374a5c"
     end
   end
 
   def install
     bin.install "studyflow"
-    # The skills, found from bin/studyflow as ../libexec/skills, and the runner SDK they import, as ../libexec/sdk.
-    libexec.install "skills"
+    # The plugins, found from bin/studyflow as ../libexec/plugins, and the runner SDK they import, as ../libexec/sdk.
+    libexec.install "plugins"
     libexec.install "sdk"
     # The desktop app, served by `studyflow ui` from ../libexec/ui.
     libexec.install "ui"

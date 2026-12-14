@@ -17,7 +17,7 @@ icon: &reachy-icon "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 order: 104
 xml:
   tagAlias: lowerCase
-version: '26.9.1'
+version: '26.12.2'
 
 enumerations:
   - name: VariantEnum
