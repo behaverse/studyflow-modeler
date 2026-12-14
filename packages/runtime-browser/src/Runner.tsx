@@ -11,11 +11,13 @@ import { findByType, loadNodes, type Nodes } from '@runner/nodes';
 import type { LogKind, NodeProps, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
 import { t } from '@runner/i18n';
+import { whereOf } from '@runner/where';
 
 export const layout = {
   page: 'flex flex-col h-screen',
   title: 'font-semibold text-ink-strong text-sm leading-tight',
-  badge: 'text-[0.6875rem] bg-runner-control text-ink-secondary rounded px-2 py-0.5',
+  /** Where the run stands, in words (`where.ts`), and what it runs with. */
+  where: 'text-[0.6875rem] text-ink-secondary',
   meta: 'text-[0.6875rem] text-ink-faint',
   body: 'relative flex flex-1 min-h-0',
   stage: 'relative flex-1 bg-runner-stage',
@@ -31,7 +33,7 @@ export const layout = {
   sidebarClosed: 'translate-x-full',
   sidebarHeader: 'flex items-start justify-between gap-2 mb-3 pb-2 border-b border-runner-line-strong',
   sidebarInfo: 'flex flex-col gap-1 min-w-0',
-  sidebarInfoMetaRow: 'flex items-center gap-2 flex-wrap',
+  sidebarInfoMetaRow: 'flex flex-col gap-0.5',
   sidebarClose: 'text-ink-faint hover:text-ink text-lg leading-none shrink-0',
   recordToggle: 'flex items-center gap-2 mb-3 text-xs text-ink-muted select-none cursor-pointer',
   recordLink: 'mb-3 text-xs text-ink-strong underline self-start',
@@ -283,8 +285,8 @@ export function Runner() {
             <div className={layout.sidebarInfo}>
               <span className={layout.title}>{studyflowName ?? t('Untitled study')}</span>
               <div className={layout.sidebarInfoMetaRow}>
-                <span className={layout.badge}>{phase}</span>
-                {seed != null && <span className={layout.meta}>{t('seed=')}{seed}</span>}
+                <span className={layout.where} data-testid="runner-where">{whereOf(phase, currentJob)}</span>
+                {seed != null && <span className={layout.meta}>{t('Seed {seed}', { seed })}</span>}
               </div>
             </div>
             <button

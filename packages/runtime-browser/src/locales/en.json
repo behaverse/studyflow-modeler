@@ -37,7 +37,6 @@
   "Preparing the study...": "Preparing the study...",
   "Logs": "Logs",
   "Untitled study": "Untitled study",
-  "seed=": "seed=",
   "Close Logs": "Close Logs",
   "Download the run's record (events.jsonl)": "Download the run's record (events.jsonl)",
   "Run a Study": "Run a Study",
@@ -50,5 +49,13 @@
   "'{name}' is kept at {uri}, which this runtime neither loads nor saves. {locally}": "'{name}' is kept at {uri}, which this runtime neither loads nor saves. {locally}",
   "'{label}' is a pool no one in the page plays, so no one answers what '{flow}' carries. {locally}": "'{label}' is a pool no one in the page plays, so no one answers what '{flow}' carries. {locally}",
   "'{label}' is a screen, and a screen does not exchange messages along '{flow}'. {locally}": "'{label}' is a screen, and a screen does not exchange messages along '{flow}'. {locally}",
-  "The local runtime carries it (`studyflow run --runtime local`).": "The local runtime carries it (`studyflow run --runtime local`)."
+  "The local runtime carries it (`studyflow run --runtime local`).": "The local runtime carries it (`studyflow run --runtime local`).",
+  "Seed {seed}": "Seed {seed}",
+  "At {step}, on the {kind} screen": "At {step}, on the {kind} screen",
+  "Between two steps": "Between two steps",
+  "Finished": "Finished",
+  "Stopped": "Stopped",
+  "Not started": "Not started",
+  "Failed": "Failed",
+  "Preparing the study": "Preparing the study"
 }

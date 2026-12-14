@@ -196,7 +196,8 @@ test.describe('Studyflow runtime nodes', () => {
     await page.getByRole('button', { name: /decline/i }).click();
 
     await expect(page.getByRole('heading', { name: 'Should not appear' })).toBeHidden();
-    await expect(page.getByText('aborted', { exact: true })).toBeVisible();
+    // The Logs drawer says where the run stands in words.
+    await expect(page.getByTestId('runner-where')).toHaveText('Stopped');
     // The consent screen goes with the run, and the page says the study has ended.
     await expect(page.getByRole('alert')).toContainText('The study has ended');
     await expect(page.getByRole('button', { name: /i consent/i })).toHaveCount(0);
@@ -352,7 +353,7 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(unseeded).toHaveTitle(/studyflow/i);
     // A study that pins no seed runs unseeded: the link adds none.
     await expect(unseeded.getByText('Study_1')).toBeVisible();
-    await expect(unseeded.getByText(/^seed=/)).toHaveCount(0);
+    await expect(unseeded.getByText(/^Seed /)).toHaveCount(0);
 
     // A seed the study pins is the run's, and the link still adds none. The inspector shows the study again once the
     // composer lets the new task go.
@@ -367,7 +368,7 @@ test.describe('Studyflow runtime nodes', () => {
 
     const seeded = await seededTab;
     await expect(seeded).toHaveURL(/run\/\?diagram=[^&]+$/);
-    await expect(seeded.getByText('seed=7')).toBeVisible();
+    await expect(seeded.getByText('Seed 7')).toBeVisible();
 
     // A plan with problems asks first, read as Run is pressed: the card lists them, and Cancel runs nothing. A fix in it
     // mends the plan and reads the checks again, so the card can run it.
