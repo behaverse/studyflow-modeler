@@ -23,7 +23,8 @@
     "coverage": "c8 npm run test",
     "docs": "quarto preview docs --no-browser",
     "docs:build": "quarto render docs",
-    "release": "node packages/cli/scripts/release.mjs"
+    "release": "node packages/cli/scripts/release.mjs",
+    "release:schemas": "node packages/cli/scripts/release-schemas.mjs"
   },
   "devDependencies": {
     "@behaverse/studyflow-core": "*",

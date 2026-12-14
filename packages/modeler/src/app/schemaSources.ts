@@ -17,7 +17,8 @@ export type SchemaSourceId = 'local' | 'remote' | 'packaged';
 export const SCHEMA_SOURCES: readonly SchemaSourceId[] = ['local', 'remote', 'packaged'];
 
 /** The folder the remote source reads unless the Settings name another: the schemas repository's `studyflow` folder.
- * A published set is a folder of the same layout under it, `versions/v<YY.MMDD>/`. */
+ * A published set is a folder of the same layout under it: `versions/v<YY.M.N>/` for a Studyflow release's
+ * (`npm run release:schemas`), `versions/v<YY.MMDD>/` for one published before. */
 export const DEFAULT_SCHEMAS_URL = 'https://github.com/behaverse/schemas/tree/main/studyflow/';
 
 /** How long a source may take before it is given up, so a slow network never holds the boot. */

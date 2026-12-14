@@ -2,13 +2,15 @@
  * `npm run release` — the release, end to end, from this machine; nothing in CI writes to the repository.
  *
  * Picks the next version (`YY.M.N`: the month's counter climbs, or restarts at 1 in a new month; or pass one, e.g.
- * `npm run release -- 26.10.1`) and writes it to the root package.json (the repo's one version). Then typecheck, lint,
- * the unit tests, the CLI and the desktop app, every platform's binary, the tarballs with their checksums, and
- * Formula/studyflow.rb from that same build (so the checksums match). Only once all of that is done does it commit the
- * version (amended into HEAD while origin has not seen HEAD, else as `release YY.M.N` on top, so main is never
- * rewritten), tag `vYY.M.N`, push, and create the GitHub release with the tarballs and, as its notes, the subjects of
- * the commits since the last release. A failure anywhere before the commit puts the tree back as it was. Needs a clean
- * tree on main, not behind origin, `bun` (a dev dependency of the CLI), and `gh` logged in.
+ * `npm run release -- 26.10.1`) and writes it to the root package.json (the repo's one version) and to every schema the
+ * plugins ship, the core's included, as its `version`. Then typecheck, lint, the unit tests, the CLI and the desktop
+ * app, every platform's binary, the tarballs with their checksums, and Formula/studyflow.rb from that same build (so
+ * the checksums match). Only once all of that is done does it commit the version (amended into HEAD while origin has
+ * not seen HEAD, else as `release YY.M.N` on top, so main is never rewritten), tag `vYY.M.N`, push, and create the
+ * GitHub release with the tarballs and, as its notes, the subjects of the commits since the last release. A failure
+ * anywhere before the commit puts the tree back as it was. Needs a clean tree on main, not behind origin, `bun` (a dev
+ * dependency of the CLI), and `gh` logged in. The release's schemas go to behaverse/schemas when you run
+ * `npm run release:schemas` (`release-schemas.mjs`).
  *
  * `--local`: keep the version, build the host platform only, and write a formula with file:// urls for a local
  * `brew install`; nothing touches git or GitHub.
@@ -18,6 +20,8 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { shippedSchemas, withVersion } from './schemas.mjs';
 
 const cliDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const repoDir = resolve(cliDir, '../..');
@@ -144,10 +148,16 @@ ${blockFor(assets, 'linux-x64', '      ')}
 end
 `;
 
+// The schemas the plugins ship, with the release's version, read before anything is written.
+const schemas = (() => {
+  try { return local ? [] : withVersion(shippedSchemas(pluginsDir), version); } catch (err) { return fail(err.message); }
+})();
+
 /* Everything from here writes. A failure puts the tree back and stops before any commit. */
-const RELEASE_FILES = ['package.json', 'package-lock.json', 'Formula/studyflow.rb'];
+const RELEASE_FILES = ['package.json', 'package-lock.json', 'Formula/studyflow.rb', ...schemas.map(({ path }) => relative(repoDir, path))];
 try {
   if (!local) sh('npm', ['version', version, '--no-git-tag-version']);
+  for (const { path, text } of schemas) writeFileSync(path, text);
   sh('npm', ['run', 'typecheck']);
   sh('npm', ['run', 'lint']);
   sh('npm', ['run', 'test:unit']);
@@ -215,3 +225,4 @@ const notes = out('git', ['log', '--format=%s', `${previous}..${tag}`]).split('\
   .map((subject) => `- ${shown(subject)}\n`).join('');
 sh('gh', ['release', 'create', tag, '--title', tag, '--notes', notes, '--generate-notes', '--verify-tag', ...assetFiles]);
 console.log(`\n${tag} is out. Users: brew upgrade studyflow (or the install lines in the README).`);
+console.log(`Its schemas go to behaverse/schemas when you run \`npm run release:schemas\`.`);

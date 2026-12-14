@@ -43,6 +43,9 @@ studyflow ocel ~/.studyflow/runs/<run> run.ocel.json   # the record as an OCEL 2
 
 ```bash
 npm run release                 # the next version; `-- 26.10.1` for a given one, `-- --local` for a local brew install
+npm run release:schemas         # that release's schemas to behaverse/schemas; `-- 26.10.1` for another release's
 ```
 
-Needs a clean `main` on macOS and `gh` logged in (`bun` comes with the dev dependencies). Versions are `YY.M.N`. The release checks, builds, cross-compiles, writes the tarballs and `Formula/studyflow.rb`, then commits, tags, pushes, and creates the GitHub release; a failure before the commit puts the tree back. The deploy workflow publishes the webapp from the tag.
+Needs a clean `main` on macOS and `gh` logged in (`bun` comes with the dev dependencies). Versions are `YY.M.N`, one for the app and every schema a plugin ships. The release writes the version into each, checks, builds, cross-compiles, writes the tarballs and `Formula/studyflow.rb`, then commits, tags, pushes, and creates the GitHub release; a failure before the commit puts the tree back. The deploy workflow publishes the webapp from the tag.
+
+`release:schemas` publishes a release's schemas when you choose to, read from its tag, and needs `gh` logged in as an account that can push to behaverse/schemas. It commits them alone on top of that repository's latest main: the core as `studyflow/studyflow.moddle.yaml`, each plugin's as `studyflow/plugins/<name>.moddle.yaml`, and the set again as `studyflow/versions/vYY.M.N/`, tagged `studyflow-vYY.M.N`. A release whose schemas are there already is left as it is.

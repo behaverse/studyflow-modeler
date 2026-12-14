@@ -30,7 +30,7 @@ templates: []
 | `name`, `prefix`, `uri` | Required. The prefix is lowercase, and no other schema shares it or the `uri`. |
 | `description` | Its first sentence, a few words (`Tasks and questionnaires.`), is the plugin's blurb in Settings, Advanced; what follows it is for the docs. |
 | `icon` | The plugin's glyph, an Iconify class. |
-| `version` | `'YY.M.N'`, quoted. |
+| `version` | `'YY.M.N'`, quoted. A schema shipped here has the app's, which `npm run release` writes into it. |
 | `required: true` | The schema always loads and cannot be switched off. |
 | `order` | Where it loads and lists, among the others. |
 | `xml.tagAlias: lowerCase` | In every schema: tags are written `<mylab:calibration>`. |
