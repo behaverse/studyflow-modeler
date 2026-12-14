@@ -42,15 +42,17 @@ export function schemasOfPlugin(name: string): SchemaModel[] {
 }
 
 /** The metamodel of the shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of
- * plugins installed beside the app (`studyflow plugin add`), which load whenever given. What compiling them found wrong
- * is warned of here, and kept on the metamodel's catalog (`diagnostics`). */
-export function loadSchemas(prefixes: string[], installed: SchemaModel[] = []): Metamodel {
+ * plugins installed beside the app (`studyflow plugin add`), which load whenever given. `shipped` is the shipped
+ * schemas as they are read: the packaged ones, or the same schemas fetched from elsewhere (the modeler's
+ * `schemaSources.ts`). What compiling them found wrong is warned of here, and kept on the metamodel's catalog
+ * (`diagnostics`). */
+export function loadSchemas(prefixes: string[], installed: SchemaModel[] = [], shipped: readonly SchemaModel[] = SCHEMA_MODELS): Metamodel {
   const enabled = new Set(prefixes);
   for (const schema of SCHEMAS) if (schema.required) enabled.add(schema.prefix);
 
-  const own = new Set(SCHEMA_MODELS.map((model) => model.prefix));
+  const own = new Set(shipped.map((model) => model.prefix));
   const models = sortSchemas([
-    ...SCHEMA_MODELS.filter((model) => enabled.has(model.prefix)),
+    ...shipped.filter((model) => enabled.has(model.prefix)),
     ...installed.filter((model) => !own.has(model.prefix)),
   ]);
 

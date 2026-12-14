@@ -10,9 +10,9 @@
 
 name: Agentic
 prefix: agentic
-description: |
-  Language models as actors in an experiment, with the request and response
-  message flows, and a prompt template as data for the elements that ask one.
+description: >-
+  Language models as actors. The request and response message flows, and a prompt template as data for the
+  elements that ask one.
 uri: https://w3id.org/studyflow/agentic
 icon: iconify tabler--hexagon-letter-a
 order: 102

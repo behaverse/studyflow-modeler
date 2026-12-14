@@ -198,13 +198,15 @@ program
   .option('--port <port>', 'port to listen on', '4174')
   .option('--host <host>', 'address to bind', '127.0.0.1')
   .option('--no-open', 'print the URL instead of opening a window')
-  .action(async (file: string | undefined, options: { port: string; host: string; open: boolean }) => {
+  .option('--schemas <folder>', 'a folder of schemas laid out as the schemas repository\'s studyflow folder, which the modeler reads when its Settings put Local first', home.schemas)
+  .action(async (file: string | undefined, options: { port: string; host: string; open: boolean; schemas: string }) => {
     const dirs = (process.env.PATH ?? '').split(path.delimiter);
     await ui(file, {
       port: Number(options.port),
       host: options.host,
       open: options.open,
       installed: installedSchemas(home.plugins),
+      schemas: options.schemas,
       recent: home.recent,
       clock: () => Date.now(),
       window: { app: chromium(process.platform, existsSync, dirs), profile: home.profile, platform: process.platform, env: process.env },

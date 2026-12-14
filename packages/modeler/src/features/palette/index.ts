@@ -10,7 +10,7 @@ import { PopupMenus } from '@modeler/features/palette/popup/PopupMenus';
  */
 export const feature: Feature = {
   id: 'palette',
-  description: t('The tools at the left edge, and the Add panel.'),
+  description: t('Tools and the Add panel'),
   attach: attachCanvasMenus,
   panels: [{ slot: 'left', Panel: PaletteColumn }, { slot: 'canvas', Panel: PopupMenus }],
 };

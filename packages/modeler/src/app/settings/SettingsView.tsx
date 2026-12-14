@@ -1,10 +1,11 @@
-import { Fragment, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { Modal } from '@modeler/app/ui/Modal';
 import { firstSentence } from '@core/naming';
 import { PLUGINS, SCHEMAS, SCHEMA_LOAD_FAILURES, schemasOfPlugin } from '@core/notation/loader';
-import { installedSchemas } from '@modeler/app/installedSchemas';
+import { installedSchemas, isServedByCli } from '@modeler/app/installedSchemas';
 import { useModeler } from '@modeler/app/useModeler';
-import { loadEnabledSchemas } from '@modeler/app/plugins';
+import { loadEnabledSchemas, shippedSchemas } from '@modeler/app/plugins';
+import { DEFAULT_SCHEMAS_URL, sourceOrder, type SchemaSourceId } from '@modeler/app/schemaSources';
 import { useMetamodel } from '@modeler/app/editor/hooks';
 import { contributions, featureStates, resolveFeatures } from '@modeler/app/features';
 import { notify } from '@modeler/app/noticeStore';
@@ -36,7 +37,7 @@ function About() {
       <span className={s.version} title={t('{app} {version}', { app: APP_NAME, version: APP_VERSION })}>
         {t('v{version}', { version: APP_VERSION })}
       </span>
-      {link(URLS.githubRepo, ICONS.sourceCode, t('Source code'))}
+      {link(URLS.githubRepo, ICONS.sourceCode, t('Source Code'))}
       {link(URLS.docs, ICONS.documentation, t('Documentation'))}
     </div>
   );
@@ -146,6 +147,8 @@ function PluginsSection() {
     features: next,
     disabledSchemas: settings.disabledSchemas,
     diagnostics: catalog.diagnostics,
+    sources: shippedSchemas().from,
+    order: shippedSchemas().order,
   });
 
   // A vocabulary turned off stays loaded until a reload, since reading the study without it would drop its elements;
@@ -177,49 +180,150 @@ function PluginsSection() {
 
   return (
     <section className={s.section}>
-      <SectionHeader title={t('Plugins')} description={t('What the app loads: each plugin\'s elements, and the app\'s own views, panels and commands.')} />
+      <SectionHeader title={t('Plugins')} />
       {waiting && <ReloadBanner />}
-      <table className={s.table}>
-        <thead>
-          <tr className={s.tableHead}>
-            <th scope="col" className={s.headCell}>{t('ID')}</th>
-            <th scope="col" className={s.headCell}>{t('Needs')}</th>
-            <th scope="col" className={s.headCell}>{t('Description')}</th>
-            <th scope="col" className={s.headCell} />
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line) => {
-            const said = line.control === 'unread' ? t("Couldn't be read: {message}", { message: line.problem ?? '' }) : line.problem ?? line.description;
-            return (
-              <tr key={`${line.from} ${line.id}`} className={s.tableRow}>
-                <td className={`${s.cell} ${s.id}`}>{line.id}</td>
-                <td className={`${s.cell} ${s.needs}`}>
-                  {line.needs.map((need, index) => (
-                    <Fragment key={need.id}>
-                      {index > 0 && ', '}
-                      {need.off ? <span className={s.needOff} title={t('Off')}>{need.id}</span> : need.id}
-                    </Fragment>
-                  ))}
-                </td>
-                <td className={`${s.cell} ${s.description} ${line.problem ? s.problem : s.said}`}>{said}</td>
-                <td className={`${s.cell} ${s.switchCell}`}>
-                  {line.control === 'required' && <span className={s.fixed}>{t('Required')}</span>}
-                  {line.control === 'installed' && <span className={s.fixed}>{t('Installed')}</span>}
-                  {(line.control === 'free' || line.control === 'held') && (
-                    <ToggleControl
-                      label={line.id}
-                      checked={line.on}
-                      onChange={(on) => toggle(line, on)}
-                      disabled={line.control === 'held' || (loading && line.from !== 'app')}
-                    />
-                  )}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <ul className={s.plugins}>
+        {lines.map((line) => {
+          const said = line.control === 'unread' ? t("Couldn't be read: {message}", { message: line.problem ?? '' }) : line.problem ?? line.description.replace(/\.$/, '');
+          return (
+            <li key={`${line.from} ${line.id}`} className={s.plugin} data-testid={`plugin-${line.id}`}>
+              <code className={s.pluginId}>{line.id}</code>
+              <div className={s.pluginText}>
+                <p className={line.problem ? s.problem : s.said}>{said}</p>
+                {line.needs.length > 0 && (
+                  <p className={s.needs}>
+                    {t('Needs')}{' '}
+                    {line.needs.map((need, index) => (
+                      <span key={need.id}>
+                        {index > 0 && ', '}
+                        <span className={need.off ? s.needOff : undefined} title={need.off ? t('Off') : undefined}>{need.id}</span>
+                      </span>
+                    ))}
+                  </p>
+                )}
+              </div>
+              <span className={s.pluginSource}>{line.sources.map((source) => SOURCE_NAMES[source]).join(', ')}</span>
+              <div className={s.pluginSwitch}>
+                {line.control === 'required' && <span className={s.fixed}>{t('Required')}</span>}
+                {line.control === 'installed' && <span className={s.fixed}>{t('Installed')}</span>}
+                {(line.control === 'free' || line.control === 'held') && (
+                  <ToggleControl
+                    label={line.id}
+                    checked={line.on}
+                    onChange={(on) => toggle(line, on)}
+                    disabled={line.control === 'held' || (loading && line.from !== 'app')}
+                  />
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** A source's name, as the plugin registry shows it. */
+const SOURCE_NAMES: Record<SchemaSourceId, string> = {
+  local: t('Local'),
+  remote: t('Remote'),
+  packaged: t('Packaged'),
+};
+
+/** `order` with `id` moved to `index` among the sources `shown`; one not shown keeps its place. */
+function moved(order: readonly SchemaSourceId[], shown: readonly SchemaSourceId[], id: SchemaSourceId, index: number): SchemaSourceId[] {
+  const rest = shown.filter((other) => other !== id);
+  const next = [...rest.slice(0, index), id, ...rest.slice(index)];
+  return order.map((slot) => (shown.includes(slot) ? next.shift()! : slot));
+}
+
+/**
+ * The plugin registry: where the shipped plugins' schemas are read from. Every source is read, and one higher up
+ * overrides the same schema lower down. A row is dragged into place, or moved by its handle's arrow keys; a change
+ * waits for the next load.
+ */
+function RegistrySection() {
+  const { settings, update } = useSettings();
+  const booted = shippedSchemas();
+  const order = sourceOrder(settings.schemaSources);
+  // The local folder is one only `studyflow ui` serves.
+  const shown = order.filter((id) => id !== 'local' || isServedByCli());
+  const [dragged, setDragged] = useState<SchemaSourceId>();
+  const [over, setOver] = useState<SchemaSourceId>();
+  const waiting = order.join() !== booted.order.join() || settings.schemasUrl.trim() !== booted.url.trim();
+
+  const move = (id: SchemaSourceId, index: number) => update({ schemaSources: moved(order, shown, id, Math.max(0, Math.min(shown.length - 1, index))) });
+  const end = () => {
+    setDragged(undefined);
+    setOver(undefined);
+  };
+  /** The dragged row takes the place of the one it is dropped on. */
+  const drop = (target: SchemaSourceId) => {
+    if (dragged && dragged !== target) move(dragged, shown.indexOf(target));
+    end();
+  };
+
+  // A source shows nothing unless it could not be read at all.
+  const stateOf = (id: SchemaSourceId) => {
+    const state = booted.states[id];
+    return state.state === 'failed'
+      ? <span className={`${s.sourceState} ${s.sourceFailed}`} title={state.reason}>{t('Unreachable')}</span>
+      : null;
+  };
+
+  return (
+    <section className={s.section}>
+      <SectionHeader title={t('Plugin registry')} description={t('Where plugins load from. Higher overrides lower; drag to reorder.')} />
+      {waiting && <ReloadBanner />}
+      <ol className={s.sources} aria-label={t('Schema sources')}>
+        {shown.map((id, index) => (
+          <li
+            key={id}
+            draggable
+            onDragStart={(event) => { event.dataTransfer.effectAllowed = 'move'; setDragged(id); }}
+            onDragOver={(event) => { event.preventDefault(); setOver(id); }}
+            onDragEnd={end}
+            onDrop={(event) => { event.preventDefault(); drop(id); }}
+            className={`${s.source} ${dragged === id ? s.sourceDragged : ''} ${dragged && over === id && dragged !== id ? (shown.indexOf(dragged) > index ? s.dropAbove : s.dropBelow) : ''}`}
+            data-testid={`schema-source-${id}`}
+          >
+            <button
+              type="button"
+              className={s.grip}
+              title={t('Drag to reorder')}
+              aria-label={t('Move {source}', { source: SOURCE_NAMES[id] })}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                event.preventDefault();
+                move(id, index + (event.key === 'ArrowUp' ? -1 : 1));
+              }}
+            >
+              <i className={s.gripGlyph} aria-hidden="true" />
+            </button>
+            <span className={s.sourceRank} aria-hidden="true">{index + 1}</span>
+            <span className={s.sourceName}>{SOURCE_NAMES[id]}</span>
+            {id === 'remote' && (
+              <input
+                type="url"
+                className={s.sourceUrl}
+                aria-label={t('Schemas folder')}
+                title={t('A folder of schemas: studyflow/, or one of its versions/ for an earlier set.')}
+                value={settings.schemasUrl}
+                placeholder={DEFAULT_SCHEMAS_URL}
+                spellCheck={false}
+                // Its end is what tells one folder from another (`studyflow/`, `versions/v26.1210/`), so it shows
+                // there while the field is not being edited.
+                ref={(field) => { if (field && document.activeElement !== field) field.scrollLeft = field.scrollWidth; }}
+                onBlur={(event) => { event.currentTarget.scrollLeft = event.currentTarget.scrollWidth; }}
+                draggable
+                onDragStart={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                onChange={(event) => update({ schemasUrl: event.target.value })}
+              />
+            )}
+            {stateOf(id)}
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -242,7 +346,7 @@ function ResetSection() {
     <section className={s.split}>
       <SectionHeader
         title={t('Reset')}
-        description={t('Clears what this browser keeps for the app: its settings, the study it saved, its recent files and what its plugins stored. The open study stays on the canvas.')}
+        description={t('Clear the app\'s settings and saved data in this browser.')}
       />
       <button type="button" className={s.inlineBtnDanger} onClick={reset}>{t('Reset the App')}</button>
     </section>
@@ -253,6 +357,7 @@ function ResetSection() {
 function AdvancedSection() {
   return (
     <div className={s.sections}>
+      <RegistrySection />
       <PluginsSection />
       <ResetSection />
     </div>

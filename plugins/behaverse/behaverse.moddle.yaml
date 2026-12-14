@@ -2,8 +2,8 @@
 
 name: Behaverse
 prefix: behaverse
-description: |
-  The Behaverse assessment battery and the Behaverse Data Model.
+description: >-
+  Behaverse tasks and datasets. The Behaverse assessment battery and the Behaverse Data Model.
 uri: https://w3id.org/studyflow/behaverse
 icon: iconify tabler--hexagon-letter-b
 order: 4

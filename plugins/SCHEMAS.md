@@ -28,7 +28,7 @@ templates: []
 | Key | Says |
 | --- | --- |
 | `name`, `prefix`, `uri` | Required. The prefix is lowercase, and no other schema shares it or the `uri`. |
-| `description` | Its first sentence is the plugin's blurb in Settings, Advanced. |
+| `description` | Its first sentence, a few words (`Tasks and questionnaires.`), is the plugin's blurb in Settings, Advanced; what follows it is for the docs. |
 | `icon` | The plugin's glyph, an Iconify class. |
 | `version` | `'YY.M.N'`, quoted. |
 | `required: true` | The schema always loads and cannot be switched off. |

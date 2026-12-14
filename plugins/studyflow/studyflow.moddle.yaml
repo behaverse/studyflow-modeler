@@ -5,8 +5,7 @@
 name: Core
 prefix: studyflow
 description: >-
-  The building blocks every study uses: the study, its events, flows,
-  activities, data elements, and what an engine needs to run them.
+  Studies, steps, flows and data. The building blocks every study uses, and what an engine needs to run them.
 uri: https://w3id.org/studyflow/core
 icon: iconify tabler--hexagon-letter-s
 order: 1

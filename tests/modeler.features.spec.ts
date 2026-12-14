@@ -42,7 +42,7 @@ test('a feature switched off on the Advanced page is gone after the reload, and 
   await settings.getByRole('switch', { name: 'inspector', exact: true }).click();
   await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).toBeDisabled();
   await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).not.toBeChecked();
-  await expect(settings.getByRole('row', { name: /contextPad/ }).getByTitle('Off')).toHaveText('inspector');
+  await expect(settings.getByTestId('plugin-contextPad').getByTitle('Off')).toHaveText('inspector');
   await settings.getByRole('switch', { name: 'inspector', exact: true }).click();
   await expect(settings.getByRole('switch', { name: 'contextPad', exact: true })).toBeEnabled();
 

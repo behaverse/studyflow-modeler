@@ -108,7 +108,7 @@ test.describe('Studyflow modeler smoke', () => {
     const settings = page.getByTestId('settings-view');
     await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
     for (const { plugin, required } of VOCABULARIES) {
-      const line = settings.getByRole('row').filter({ has: page.getByRole('cell', { name: plugin, exact: true }) });
+      const line = settings.getByTestId(`plugin-${plugin}`);
       await expect(line.getByRole('switch')).toHaveCount(required ? 0 : 1);
       if (required) await expect(line).toContainText('Required');
     }

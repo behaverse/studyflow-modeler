@@ -8,8 +8,8 @@
 name: Reporting guidelines
 prefix: reporting
 description: >-
-  The documents reporting guidelines ask of a study, drawn from its diagram: CONSORT's
-  participant flow and SPIRIT's schedule. An exit can say what leaving there counts as.
+  CONSORT and SPIRIT documents. The documents reporting guidelines ask of a study, drawn from its diagram:
+  CONSORT's participant flow and SPIRIT's schedule. An exit can say what leaving there counts as.
 uri: https://w3id.org/studyflow/reporting
 icon: iconify tabler--hexagon-letter-r
 order: 105

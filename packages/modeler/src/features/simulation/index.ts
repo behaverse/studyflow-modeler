@@ -10,7 +10,7 @@ import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
  */
 export const feature: Feature = {
   id: 'simulation',
-  description: t('Dry runs on the canvas: tokens walk the study.'),
+  description: t('Token simulation'),
   commands: SIMULATION_COMMANDS,
   runs: [{ command: 'simulate' }],
   faces: [{ mode: 'simulation', Face: PlaybackFace, width: 'w-[19rem]' }],

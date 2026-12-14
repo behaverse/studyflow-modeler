@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { INSTALLED_PLUGINS_LIST, type ServedSchema } from '@core/served';
 
 import { serveRecent } from './recent';
+import { serveSchemas } from './schemas';
 import { serveUi, type Served } from './serve';
 import { openWindow, type WindowOptions } from './window';
 
@@ -19,6 +20,8 @@ export type UiOptions = {
   open?: boolean;
   /** The plugins installed beside the CLI (`studyflow plugin add`), whose schemas the modeler loads beside its own. */
   installed?: ServedSchema[];
+  /** A folder of schemas the modeler may read its own from (`schemas.ts`); none is served when it does not exist. */
+  schemas?: string;
   /** The file that keeps the list of the files opened lately (`recent.ts`). */
   recent: string;
   /** The time, in ms since the epoch: when a file was opened. */
@@ -55,6 +58,7 @@ export async function ui(file: string | undefined, options: UiOptions): Promise<
   const files: Record<string, Served> = {};
   const recent = serveRecent(options.recent, files, options.clock, file);
   files[`/${INSTALLED_PLUGINS_LIST}`] = { text: JSON.stringify(options.installed ?? []), type: 'application/json' };
+  serveSchemas(options.schemas, files);
   const host = options.host ?? '127.0.0.1';
   const server = await serveUi(root, host, options.port ?? 4174, files, recent.reopened);
   const address = server.address();

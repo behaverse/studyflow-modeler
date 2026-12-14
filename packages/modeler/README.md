@@ -64,6 +64,7 @@ What the whole page shares, and no study owns, is a module's, its state in a `ce
 | `app/views/store.ts`, `app/canvasView.ts`, `features/inspector/visibility.ts` | The view the views dialog shows, a plugin's view standing in for the canvas, the inspector's width over the canvas. |
 | `features/run/run.ts` | Run's card while it is up, and the values it was given for a study that leaves some to its link, kept while the page is open. |
 | `app/diagram/recentFiles.ts`, `app/installedSchemas.ts` | The files opened lately; the installed plugins' schemas the page was served with. |
+| `app/plugins.ts` | The shipped schemas the boot read, and where each came from: the plugin registry in Settings › Advanced orders the sources (`app/schemaSources.ts`: the folder `studyflow ui --schemas` serves, the schemas repository, the packaged ones), every source is read, and one higher up overrides the same schema lower down. |
 
 A page loaded again comes back from two things auto-save keeps together (`app/diagram/autosave.ts`): the copy of the study in this browser (`app/diagram/draft.ts`, localStorage) and the link to its file (`handleStore.ts`, IndexedDB, the one place a browser keeps a file handle). The link kept says how the file stood to that copy and names it by its digest, so the boot picks the link up only with the copy it speaks of: a study never comes back under a file that holds another, marked saved.
 

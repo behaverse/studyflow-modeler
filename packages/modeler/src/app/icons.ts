@@ -8,6 +8,8 @@ export const ICONS = {
   chevronLeft: 'iconify tabler--chevron-left',
   chevronRight: 'iconify tabler--chevron-right',
   threeDots: 'iconify tabler--dots',
+  /** A row's handle, dragged to reorder a list. */
+  grip: 'iconify tabler--grip-vertical',
   search: 'iconify tabler--search',
   plus: 'iconify tabler--plus',
   plusBox: 'iconify tabler--square-plus',

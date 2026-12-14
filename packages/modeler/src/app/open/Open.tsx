@@ -3,7 +3,7 @@ import { Modal } from '@modeler/app/ui/Modal';
 import { useModeler } from '@modeler/app/useModeler';
 import { droppedHandle, openDiagramFile } from '@modeler/app/open/openFile';
 import { extensionsOf, importableFormats, openers } from '@modeler/app/diagram/formats';
-import { radius, sectionLabel } from '@modeler/app/ui/styles';
+import { radius } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
@@ -15,14 +15,16 @@ const s = {
   dropActive: 'border-accent bg-accent/[0.06]',
   dropIcon: 'text-[2rem] text-ink-subtle',
   dropTitle: `text-sm font-medium text-ink-secondary`,
-
-  formats: 'mt-4 pt-4 border-t border-line',
-  formatsLabel: `${sectionLabel} mb-2`,
-  list: 'space-y-1',
-  row: 'flex items-baseline justify-between gap-4 text-xs',
-  rowLabel: 'text-ink-secondary',
-  rowExt: `font-mono text-[0.6875rem] text-ink-muted text-right`,
+  /** The extensions it opens, a line under the title. */
+  extensions: 'max-w-xs font-mono text-[0.6875rem] text-ink-muted text-balance',
 } as const;
+
+/** The extensions the dialog opens, each once, a longer one left out where a shorter one the list has ends it
+ * (`.studyflow.svg` where `.svg` is). */
+function openedExtensions(): string[] {
+  const all = [...new Set([...importableFormats().flatMap(extensionsOf), ...openers().map((opener) => opener.extension)])];
+  return all.filter((ext) => !all.some((other) => other !== ext && ext.endsWith(other)));
+}
 
 type Props = {
   isOpen: boolean;
@@ -69,25 +71,8 @@ export function OpenDialog({ isOpen, onClose, onBrowse }: Props) {
         <span className={s.dropTitle}>
           {busy ? t('Opening...') : t('Drop a file here, or click to browse')}
         </span>
+        <span className={s.extensions}>{openedExtensions().join(' ')}</span>
       </button>
-
-      <div className={s.formats}>
-        <div className={s.formatsLabel}>{t('Opens')}</div>
-        <ul className={s.list}>
-          {importableFormats().map((format) => (
-            <li key={format.id} className={s.row}>
-              <span className={s.rowLabel}>{format.label}</span>
-              <span className={s.rowExt}>{extensionsOf(format).join(' ')}</span>
-            </li>
-          ))}
-          {openers().map((opener) => (
-            <li key={opener.extension} className={s.row}>
-              <span className={s.rowLabel}>{opener.label}</span>
-              <span className={s.rowExt}>{opener.extension}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </Modal>
   );
 }

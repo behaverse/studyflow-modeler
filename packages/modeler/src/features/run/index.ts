@@ -12,7 +12,7 @@ import { useRunStops, watchRunner } from '@modeler/features/run/verdict';
  */
 export const feature: Feature = {
   id: 'run',
-  description: t('Opens the study in the runner.'),
+  description: t('Run in the browser'),
   attach: watchRunner,
   commands: RUN_COMMANDS,
   runs: [{ command: 'run', useStops: useRunStops }],

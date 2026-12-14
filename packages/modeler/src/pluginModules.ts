@@ -28,8 +28,8 @@ function loadPluginModules(): { plugin: PluginManifest; module: PluginModule }[]
 
 const BY_PLUGIN = loadPluginModules();
 
-/** Each plugin's feature: its name and its manifest's description, over what its `modeler.ts` adds. */
+/** Each plugin's feature: its name, and its own description or else its manifest's, over what its `modeler.ts` adds. */
 export const PLUGIN_FEATURES: readonly FeatureModule[] = BY_PLUGIN.map(({ plugin, module }) => ({
-  feature: { ...module, id: plugin.name, description: plugin.description },
+  feature: { ...module, id: plugin.name, description: module.description ?? plugin.description },
   plugin,
 }));

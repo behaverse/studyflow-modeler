@@ -1,4 +1,4 @@
-import { button, focusRing, radius, sectionLabel, space, surface, textField } from '@modeler/app/ui/styles';
+import { button, focusRing, idText, radius, space, surface, textField } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 
 export const settingsView = {
@@ -46,26 +46,26 @@ export const settingsView = {
   split: 'flex items-start justify-between gap-6',
 
   /**
-   * The Plugins list: a line a plugin, two where its description runs on. The id and the needs are as wide as their
-   * longest, the switch as the switch, and the description takes the rest.
+   * The Plugins list: a row a plugin, in columns that line up down the list: its id, what it gives (with the features
+   * it needs under it, where it needs any), where it came from, and its switch.
    */
-  table: 'w-full text-sm',
-  tableHead: `text-left ${sectionLabel} border-b border-line`,
-  headCell: 'py-1.5 pe-4 last:pe-0 font-semibold',
-  tableRow: 'border-b border-line last:border-b-0',
-  cell: 'py-1.5 pe-4 last:pe-0 align-middle',
-  id: 'whitespace-nowrap font-mono text-xs text-ink-strong',
-  needs: 'whitespace-nowrap font-mono text-xs text-ink-muted',
-  description: 'w-full text-pretty',
-  /** What a plugin gives, in that cell. */
-  said: 'text-ink-secondary',
-  /** What is wrong with a plugin, in the same cell instead. */
-  problem: 'text-danger-700',
+  plugins: `divide-y divide-line border border-line ${radius.card}`,
+  plugin: 'grid grid-cols-[9rem_minmax(0,1fr)_5rem_3.5rem] items-center gap-x-4 min-h-11 px-3 py-2 text-sm',
+  /** A plugin's id, and the ids of the features it needs: ids shown on purpose (`idText`). */
+  pluginId: `${idText} justify-self-start max-w-full truncate`,
+  pluginText: 'min-w-0',
+  /** What a plugin gives. */
+  said: 'text-ink-secondary truncate',
+  /** What is wrong with a plugin, in the same place instead. */
+  problem: 'text-danger-700 text-pretty',
+  needs: 'mt-0.5 text-xs text-ink-faint truncate',
   /** A need that is off, which holds its feature off. */
   needOff: 'text-danger-700',
-  switchCell: 'w-px [&>button]:ms-auto',
+  /** Where a plugin came from: a registry source, or the app. */
+  pluginSource: 'text-xs text-ink-muted truncate',
+  pluginSwitch: 'flex justify-end',
   /** In the switch's place, why a plugin has none: the app requires it, or it is installed beside the CLI. */
-  fixed: 'block text-right whitespace-nowrap text-xs text-ink-muted',
+  fixed: 'whitespace-nowrap text-xs text-ink-muted',
 
   /** A line that sticks over the list as it scrolls, on the sheet's own paper so the rows under it stay hidden. */
   pending: `${surface.sheet} py-1`,
@@ -78,6 +78,26 @@ export const settingsView = {
   selectChevron: `${ICONS.caretDown} ${textField.chevron}`,
 
   textInput: `w-72 max-w-full font-mono ${textField.input}`,
+
+  /** The plugin registry: a row a source, dragged by the row into its place; higher overrides lower. */
+  sources: `divide-y divide-line border border-line overflow-hidden ${radius.card}`,
+  source: `relative flex items-center gap-3 h-12 ps-1.5 pe-3 bg-paper
+           cursor-grab active:cursor-grabbing hover:bg-hovered transition-colors`,
+  /** The row being dragged, left as a ghost of where it was. */
+  sourceDragged: 'opacity-40 bg-sunken',
+  /** The row it would land on: a bar on the edge it lands at. */
+  dropAbove: 'before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-accent',
+  dropBelow: 'before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 before:bg-accent',
+  grip: `inline-flex items-center justify-center size-7 shrink-0 ${radius.button} text-lg text-ink-muted
+         hover:text-ink-strong hover:bg-pressed cursor-grab ${focusRing}`,
+  gripGlyph: ICONS.grip,
+  /** Where a source stands in the order. */
+  sourceRank: `inline-flex items-center justify-center size-5 shrink-0 ${radius.pill}
+               bg-sunken text-[0.6875rem] font-semibold tabular-nums text-ink-muted`,
+  sourceName: 'w-20 shrink-0 text-sm font-medium text-ink',
+  sourceUrl: `flex-1 min-w-0 font-mono ${textField.input}`,
+  sourceState: 'ms-auto shrink-0 text-xs whitespace-nowrap',
+  sourceFailed: 'text-danger-700',
 
   switchTrack: `relative flex h-5 w-9 cursor-pointer ${radius.pill}
                 bg-track p-0.5 transition-colors

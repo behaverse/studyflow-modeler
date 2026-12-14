@@ -1,8 +1,13 @@
 /**
  * What the desktop app's server (`packages/desktop`, behind `studyflow ui`) and the page it serves, the modeler, agree
- * on: two lists and a header. The server serves the lists beside the app; where nothing does (the web app, the dev
- * server), the page finds neither.
+ * on: two lists, a folder and a header. The server serves the lists and the folder beside the app; where nothing does
+ * (the web app, the dev server), the page finds none of them.
  */
+
+/** The folder of local schemas (`studyflow ui --schemas`), laid out as the schemas repository's `studyflow` folder:
+ * the core at its root, every other schema in `plugins/`. The modeler reads the shipped schemas from it when the
+ * Settings put the local source first (`app/schemaSources.ts`). */
+export const LOCAL_SCHEMAS = 'local-schemas/';
 
 /** The schemas of the plugins installed beside the CLI (`studyflow plugin add`), as JSON: a {@link ServedSchema} each. */
 export const INSTALLED_PLUGINS_LIST = 'installed-plugins.json';

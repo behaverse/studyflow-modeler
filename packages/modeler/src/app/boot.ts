@@ -1,6 +1,6 @@
 /**
  * Starting the modeler, in the order it happens: the features it is handed, on or off by the Settings; the schemas the
- * Settings leave on and the installed plugins'; the study (the copy this browser kept, else a new one); the editor on a
+ * Settings leave on, read from the schemas repository or the packaged ones (`plugins.ts`), and the installed plugins'; the study (the copy this browser kept, else a new one); the editor on a
  * canvas of its own, the core's commands and those of the features that are on, and auto-save; the file the last
  * session was linked to, and the file `?open=` names; then the watch on the linked file, and what each feature runs on
  * the editor. The page renders the app once this has an editor to hand it (`index.tsx`), so no view waits for one.
@@ -11,7 +11,7 @@ import type { Metamodel } from '@core/model/metamodel';
 import { loadSchemas } from '@core/notation/loader';
 import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
 import { notify } from '@modeler/app/noticeStore';
-import { enabledSchemas } from '@modeler/app/plugins';
+import { enabledSchemas, fetchShippedSchemas } from '@modeler/app/plugins';
 import { CORE_BUS, connectBus } from '@modeler/app/bus';
 import type { FeatureModule } from '@modeler/app/feature';
 import { activeFeatures, keepFeatures, resolveFeatures } from '@modeler/app/features';
@@ -34,7 +34,9 @@ import { t } from '@modeler/app/i18n';
 
 export async function boot(doc: Document, features: readonly FeatureModule[]): Promise<Editor> {
   keepFeatures(resolveFeatures(features, getSettings().disabledFeatures));
-  const metamodel = loadSchemas(enabledSchemas(), await fetchInstalledSchemas());
+  // The installed schemas first: their list says whether `studyflow ui` serves the page, and so a local folder.
+  const installed = await fetchInstalledSchemas();
+  const metamodel = loadSchemas(enabledSchemas(), installed, await fetchShippedSchemas());
   const draft = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
   const { study, copy } = await firstStudy(draft, metamodel);
 

@@ -38,8 +38,8 @@ test('the modeler loads the schema of a plugin installed beside the CLI', async 
   await runAppCommand(page, 'settings');
   const settings = page.getByTestId('settings-view');
   await settings.getByRole('navigation').getByRole('button', { name: 'Advanced' }).click();
-  const line = settings.getByRole('row').filter({ has: page.getByRole('cell', { name: 'lab', exact: true }) });
-  await expect(line).toContainText('A rig the lab drives.');
+  const line = settings.getByTestId('plugin-lab');
+  await expect(line).toContainText('A rig the lab drives');
   await expect(line).toContainText('Installed');
   await expect(line.getByRole('switch')).toHaveCount(0);
 });

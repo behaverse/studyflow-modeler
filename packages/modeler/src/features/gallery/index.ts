@@ -9,7 +9,7 @@ import { TemplatesButton } from '@modeler/features/gallery/TemplatesButton';
  */
 export const feature: Feature = {
   id: 'gallery',
-  description: t('New Study\'s start page: templates and recent files.'),
+  description: t('Templates and recent files'),
   dialogs: [{ id: 'new', Dialog: GalleryDialog }],
   panels: [{ slot: 'home', Panel: TemplatesButton }],
 };

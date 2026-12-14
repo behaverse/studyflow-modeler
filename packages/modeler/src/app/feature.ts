@@ -102,8 +102,9 @@ export type View = {
   View: ComponentType<{ id: string }>;
 };
 
-/** The default export of a plugin's `modeler.ts`: what it adds, which `pluginModules.ts` names after the plugin. */
-export type PluginModule = Omit<Feature, 'id' | 'description'>;
+/** The default export of a plugin's `modeler.ts`: what it adds, which `pluginModules.ts` names after the plugin, and
+ * described in a few words for Settings, where a plugin that brings a schema is described by its schema instead. */
+export type PluginModule = Omit<Feature, 'id' | 'description'> & { description?: string };
 
 /** The context "Open" passes to a plugin that converts a foreign file. */
 export type OpenContext = {

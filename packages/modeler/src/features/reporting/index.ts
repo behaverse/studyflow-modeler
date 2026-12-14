@@ -33,6 +33,6 @@ function documentViews(): View[] {
  */
 export const feature: Feature = {
   id: 'reporting',
-  description: t('The documents a reporting guideline asks for.'),
+  description: t('Reporting documents'),
   views: [documentViews],
 };

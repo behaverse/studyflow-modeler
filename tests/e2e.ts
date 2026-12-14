@@ -1,8 +1,8 @@
-import { writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { test as base, type Page } from '@playwright/test';
+import { test as base, type BrowserContext, type Page } from '@playwright/test';
 
 export { expect } from '@playwright/test';
 
@@ -52,8 +52,33 @@ function write(scripts: Script[]): void {
 
 const recording = new WeakMap<Page, Promise<boolean>>();
 
+/** The shipped schemas' files, by their name in the schemas repository's folder (`studyflow.moddle.yaml`,
+ * `plugins/cognitive.moddle.yaml`), as `app/schemaSources.ts` reads them. */
+function shippedSchemaFiles(): Map<string, string> {
+  const files = new Map<string, string>();
+  const plugins = path.join(ROOT, 'plugins');
+  for (const folder of readdirSync(plugins, { withFileTypes: true }).filter((entry) => entry.isDirectory())) {
+    for (const file of readdirSync(path.join(plugins, folder.name)).filter((name) => name.endsWith('.moddle.yaml'))) {
+      files.set(folder.name === 'studyflow' && file === 'studyflow.moddle.yaml' ? file : `plugins/${file}`, readFileSync(path.join(plugins, folder.name, file), 'utf8'));
+    }
+  }
+  return files;
+}
+
+/** The schemas repository the modeler reads at boot answers with the packaged schemas' files, so every spec runs on
+ * them, none reaches the network, and the remote path is the one taken. */
+const offline = (context: BrowserContext) => {
+  const files = shippedSchemaFiles();
+  return context.route('https://raw.githubusercontent.com/**', (route) => {
+    const file = /\/studyflow\/(.+)$/.exec(new URL(route.request().url()).pathname)?.[1];
+    const text = file === undefined ? undefined : files.get(file);
+    return text === undefined ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ status: 200, contentType: 'text/yaml', body: text });
+  });
+};
+
 export const test = base.extend({
   context: async ({ context, browserName }, use) => {
+    await offline(context);
     if (!DIR || browserName !== 'chromium') return use(context);
     const pages: Page[] = [];
     const record = (page: Page) => {
@@ -83,6 +108,7 @@ export const test = base.extend({
 export const withProfile = test.extend({
   context: async ({ playwright, baseURL, viewport, headless, contextOptions }, use, testInfo) => {
     const context = await playwright.chromium.launchPersistentContext(testInfo.outputPath('profile'), { ...contextOptions, baseURL, viewport, headless });
+    await offline(context);
     await use(context);
     await context.close();
   },

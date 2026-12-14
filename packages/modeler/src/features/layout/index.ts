@@ -5,7 +5,7 @@ import { LAYOUT_COMMANDS } from '@modeler/features/layout/table';
 /** Auto Layout: the study laid out afresh in one of the canvas's formats. */
 export const feature: Feature = {
   id: 'layout',
-  description: t('Auto Layout: the study laid out afresh.'),
+  description: t('Auto layout'),
   commands: LAYOUT_COMMANDS,
 };
 

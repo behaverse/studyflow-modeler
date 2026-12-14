@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { recentFiles, serveRecent } from '../recent';
+import { serveSchemas } from '../schemas';
 import { resolveFile, serveUi, type Served } from '../serve';
 
 /** `studyflow ui` serves dist/ the way a static host does: `/app` is app.html, `/run/` is run/index.html,
@@ -178,4 +179,21 @@ test('the files `studyflow ui` opened are served again at a path each, listed ne
   // No more are kept than the New Study dialog lists.
   for (let n = 0; n < 7; n += 1) serveRecent(store, {}, clock, study(`${n}.studyflow.yaml`));
   expect(recentFiles(store).map((file) => file.path.split('/').pop())).toEqual(['6', '5', '4', '3', '2'].map((n) => `${n}.studyflow.yaml`));
+});
+
+test('`studyflow ui --schemas` serves a folder laid out as the schemas repository\'s, its core and its plugins\' schemas, and nothing of a folder that is not there', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'studyflow-schemas-'));
+  mkdirSync(join(folder, 'plugins'));
+  writeFileSync(join(folder, 'studyflow.moddle.yaml'), '');
+  writeFileSync(join(folder, 'plugins', 'cognitive.moddle.yaml'), '');
+  writeFileSync(join(folder, 'README.md'), '');
+  const files: Record<string, Served> = {};
+  serveSchemas(folder, files);
+  expect(files).toEqual({
+    '/local-schemas/studyflow.moddle.yaml': join(folder, 'studyflow.moddle.yaml'),
+    '/local-schemas/plugins/cognitive.moddle.yaml': join(folder, 'plugins', 'cognitive.moddle.yaml'),
+  });
+  const none: Record<string, Served> = {};
+  serveSchemas(join(folder, 'missing'), none);
+  expect(none).toEqual({});
 });

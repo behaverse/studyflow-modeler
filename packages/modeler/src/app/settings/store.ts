@@ -10,6 +10,7 @@ import { t } from '@modeler/app/i18n';
 import { notify } from '@modeler/app/noticeStore';
 import { browserLinkStore } from '@modeler/app/diagram/handleStore';
 import { forgetRecentFiles } from '@modeler/app/diagram/recentFiles';
+import { DEFAULT_SCHEMAS_URL, SCHEMA_SOURCES, type SchemaSourceId } from '@modeler/app/schemaSources';
 
 type DiagramAutoSave = 'off' | 'local';
 
@@ -19,6 +20,11 @@ export type Settings = {
   autoSaveToFile: boolean;
   /** Whether a drag lands on the 10-unit grid; alignment snapping wins inside its own threshold either way. */
   snapToGrid: boolean;
+  /** Where the boot reads the shipped schemas from, tried in this order (`schemaSources.ts`). */
+  schemaSources: SchemaSourceId[];
+  /** The remote source: the folder of schemas it reads, `studyflow/` in the schemas repository or a `versions/` one
+   *  (`schemasFolder`). */
+  schemasUrl: string;
   /** Moddle prefixes of the shipped schemas the user turned off; a required one is never among them. */
   disabledSchemas: string[];
   /** The ids of the app's features the user turned off (`features/index.ts`); boot reads them, so a change waits for a reload. */
@@ -38,6 +44,8 @@ const DEFAULT_SETTINGS: Settings = {
   diagramAutoSave: 'local',
   autoSaveToFile: true,
   snapToGrid: true,
+  schemaSources: [...SCHEMA_SOURCES],
+  schemasUrl: DEFAULT_SCHEMAS_URL,
   disabledSchemas: [],
   disabledFeatures: [],
   pinnedTools: [],

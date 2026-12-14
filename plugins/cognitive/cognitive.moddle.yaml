@@ -3,8 +3,7 @@
 name: Cognitive
 prefix: cognitive
 description: >-
-  Cognitive and behavioral research: tasks, questionnaires, instructions,
-  rest periods, and screening and allocation gateways.
+  Tasks and questionnaires. Also instructions, rest periods, and screening and allocation gateways.
 uri: https://w3id.org/studyflow/cognitive
 icon: iconify tabler--hexagon-letter-c
 order: 3

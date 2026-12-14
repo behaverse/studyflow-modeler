@@ -11,6 +11,11 @@ import { cell } from '@modeler/app/cell';
 export type InstalledSchema = { plugin: string; description: string; model: SchemaModel };
 
 const installed = cell<readonly InstalledSchema[]>([]);
+/** Whether `studyflow ui` serves the page: only it serves the list, empty or not. */
+const servedByCli = cell(false);
+
+/** Whether the page is the desktop app's, served by `studyflow ui`, and so has what it serves beside it. */
+export const isServedByCli = (): boolean => servedByCli.get();
 
 /** The installed schemas the modeler booted with. */
 export const installedSchemas = (): readonly InstalledSchema[] => installed.get();
@@ -20,6 +25,7 @@ async function served(): Promise<InstalledSchema[]> {
   try {
     const response = await fetch(new URL(INSTALLED_PLUGINS_LIST, document.baseURI));
     if (!response.ok || !response.headers.get('content-type')?.includes('json')) return [];
+    servedByCli.set(true);
     const plugins = await response.json() as ServedSchema[];
     return plugins.flatMap(({ plugin, description, schema, source }) => {
       try {
