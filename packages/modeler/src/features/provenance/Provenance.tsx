@@ -11,12 +11,15 @@ import {
   DETAIL_ICONS,
   displayOrder,
   laneOf,
+  markOf,
+  MARKS,
   type ProvenanceRecord,
+  type RecordMark,
   recordDetails,
   scopeName,
   shortWhen,
 } from '@modeler/features/provenance/records';
-import { chip, dialog as d } from '@modeler/app/ui/styles';
+import { chip, dialog as d, idText } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 import { CommandButton } from '@modeler/app/commands/CommandButton';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
@@ -31,11 +34,29 @@ const laneX = (lane: number) => lane * LANE_W + 4.5;
 const ICON_GUTTER = 22;
 
 /**
+ * A record's mark on its lane, 13 across. Its colour is the lane's (the class it is given), which says which branch;
+ * its shape says what became of the record: a disc ran, a ring was kept from an earlier run, a cross was invalidated.
+ * The paper under it keeps the lane's line from showing through.
+ */
+function Mark({ mark, className, style }: { mark: RecordMark; className: string; style?: React.CSSProperties }) {
+  return (
+    <svg viewBox="-6.5 -6.5 13 13" className={`size-[0.8125rem] ${className}`} style={style} data-mark={mark} aria-hidden="true">
+      <circle r="6.5" className="fill-paper" />
+      {mark === 'ran' && <circle r="4.5" fill="currentColor" />}
+      {mark === 'kept' && <circle r="3.5" fill="none" stroke="currentColor" strokeWidth="2" />}
+      {mark === 'invalidated' && <path d="M -3.25 -3.25 L 3.25 3.25 M 3.25 -3.25 L -3.25 3.25" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />}
+    </svg>
+  );
+}
+
+/**
  * The provenance, a tab of the views dialog: who changed the study and who ran it, oldest first, as the
  * modeler and the runner stamped it into the file. Invalidating a run record appends a marker, so the next run
  * re-executes that step and what depends on it; the replay plays the timeline on the canvas. The selection's records
  * are marked, a press on a record shows its element on the canvas, and `p` shows one element's records alone. A row
- * names its element as a person reads it; its id, the file's word for it, is the row's tooltip.
+ * names its element as a person reads it; its id, the file's word for it, is the row's tooltip, and stands in the row
+ * where the element has no name of its own. A record's mark is in its branch's colour, and the legend under the trail
+ * says what its shape means.
  */
 export function ProvenanceView() {
   const modeler = useModeler();
@@ -197,10 +218,10 @@ export function ProvenanceView() {
                           />
                         )}
                       </svg>
-                      <span
-                        className={`absolute top-[0.71875rem] size-[0.5625rem] rounded-full ring-2 ring-paper ${voided ? 'bg-danger-300' : muted ? 'bg-ink-ghost opacity-60' : red ? 'bg-danger-500' : laneOf(g.lane).dot}`}
-                        style={{ left: ICON_GUTTER + g.lane * 12 }}
-                        aria-hidden="true"
+                      <Mark
+                        mark={markOf(r)}
+                        className={`absolute top-[0.59375rem] ${laneOf(g.lane).ink} ${muted ? 'opacity-60' : ''}`}
+                        style={{ left: ICON_GUTTER + g.lane * 12 - 2 }}
                       />
                       <div
                         className={`flex items-center gap-x-2.5 flex-nowrap min-w-0 rounded-md -mx-1.5 px-1.5 py-0.5 ${red ? 'bg-danger-500/[0.06]' : 'hover:bg-hovered'} ${muted ? 'opacity-60' : ''} transition-colors`}
@@ -216,6 +237,7 @@ export function ProvenanceView() {
                         >
                           {scopeName(r)}
                         </span>
+                        {!r.named && <code className={`${idText} shrink-0`}>{r.scopeId}</code>}
                         {g.pendingBranch && (
                           <span
                             className="inline-flex items-center gap-1 text-[0.6875rem] text-danger-500/90 whitespace-nowrap"
@@ -274,6 +296,16 @@ export function ProvenanceView() {
                   );
                 })}
               </ol>
+            )}
+            {visible.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-[0.6875rem] text-ink-muted" data-testid="provenance-legend">
+                {MARKS.map(({ mark, label }) => (
+                  <span key={mark} className="inline-flex items-center gap-1">
+                    <Mark mark={mark} className="shrink-0 text-ink-faint" />
+                    {label}
+                  </span>
+                ))}
+              </p>
             )}
     </>
   );

@@ -71,6 +71,10 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await invalidate.click();
   await expect(rows).toHaveText([/^executed\s*fit/, /^invalidated\s*fit\s*branches here/]);
   await expect(invalidate).toHaveCount(0);
+  // What became of a record is its mark's shape, which the line under the trail spells out: the record and its marker
+  // wear the cross, in their branch's colour.
+  await expect(view.getByTestId('provenance-legend')).toHaveText(/ran.*kept from an earlier run.*invalidated/);
+  expect(await rows.locator('[data-mark]').evaluateAll((marks) => marks.map((mark) => mark.getAttribute('data-mark')))).toEqual(['invalidated', 'invalidated']);
   // Both are red now, and their times still read on the red tint.
   for (const time of await rows.getByText(/^\d{4}-\d\d-\d\d /).all()) expect(await textContrast(time)).toBeGreaterThan(4.5);
   await view.getByRole('button', { name: 'Undo' }).click();

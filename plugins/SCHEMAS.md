@@ -12,7 +12,7 @@ To start, copy `eeg/eeg.moddle.yaml`. The vocabulary every study uses is `studyf
 
 ```yaml
 # yaml-language-server: $schema=https://unpkg.com/moddle/resources/schema/moddle.json
-name: My lab                            # shown in the Add panel and as its inspector tab
+name: My lab                            # shown in the Add panel
 prefix: mylab                           # its elements are mylab:Calibration
 uri: http://example.org/schemas/mylab   # its XML namespace
 version: '26.11.0'
@@ -34,8 +34,8 @@ templates: []
 | `required: true` | The schema always loads and cannot be switched off. |
 | `order` | Where it loads and lists, among the others. |
 | `xml.tagAlias: lowerCase` | In every schema: tags are written `<mylab:calibration>`. |
-| `categories` | The inspector's tabs, each a `name`, an `order` and a `description`. The core schema's alone; any other schema gets one tab, under its `name`. |
-| `synthetic: true` | On a tab: it shows even when no attribute files under it, because the app draws sections of its own there (Execution: data in and out, state). |
+| `categories` | The inspector's sections, each a `name`, an `order` and a `description`, which shows on hover. The core schema's alone; any other schema gets one section, titled with the element's type where the element is of one of its types, else with its `name`. |
+| `synthetic: true` | On a category: its section shows even when no attribute files under it, because the app draws there itself (Execution: data in and out, state). |
 
 ## Types
 
@@ -113,8 +113,8 @@ Where it shows:
 
 | Key | Says |
 | --- | --- |
-| `categories: [Tab]` | Its inspector tab. Left out, the schema's own tab. |
-| `order` | Its place in the tab. |
+| `categories: [Section]` | Its inspector section. Left out, the schema's own section. |
+| `order` | Its place in the section. |
 | `showInline: true` | Also in the inline inspector on the canvas: the few fields set on most steps of the type. |
 | `hidden: true` | Never shown: files, templates or runners set it. |
 | `condition` | Shown only when sibling attributes match: `{attr: value}`, `$set` for any value, a list for any of several, `{$not: value}`. The app's own key, not a BPMN condition. |

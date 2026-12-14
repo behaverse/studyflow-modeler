@@ -1,8 +1,9 @@
-import { createElement, useState } from 'react';
+import { createElement } from 'react';
 import type { ChangeEvent, ComponentType } from 'react';
 import { Checkbox, Label, Textarea } from '@headlessui/react';
 import { WIDGET_NAMES, type AttributeSpec, type WidgetName } from '@core/notation';
 import { attributeLabel } from '@modeler/app/i18n';
+import { ICONS } from '@modeler/app/icons';
 import { executeCommand } from '@modeler/app/editor/bus';
 import { ArrayInput, ChecklistInput, EnumInput, EnumListInput, ExpressionInput } from '@modeler/features/inspector/inputs';
 import { CodeEditor, SchemaEditor } from '@modeler/features/inspector/editors';
@@ -50,7 +51,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
       {isMarkdown ? (
         <Textarea name={name} onChange={handleChange} onBlur={flush} value={value} rows={4} className={s.textArea} />
       ) : (
-        <WrapInput name={name} onChange={handleChange} onBlur={flush} value={String(value ?? '')} className={s.textInput} readOnly={fixed} />
+        <WrapInput name={name} onChange={handleChange} onBlur={flush} value={String(value ?? '')} className={fixed ? `${s.textInput} ${s.idInput}` : s.textInput} readOnly={fixed} />
       )}
       {resolved !== value && (
         <div className={`${s.note} truncate`} title={resolved}>→ {resolved}</div>
@@ -76,41 +77,49 @@ function BooleanInput({ attrDef }: { attrDef: AttributeSpec }) {
   );
 }
 
+/**
+ * A text the study may go without: a plain field that reads None while it holds nothing, and a button at its end
+ * that empties it in one press while it holds something. The study keeps no empty value, so an empty field is an absent
+ * one.
+ */
 function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
-  const { value, commit, element } = useAttributeState<string | undefined>(
+  const { value, commit, flush } = useAttributeState<string | undefined>(
     attrDef,
-    (raw) => (raw == null ? undefined : String(raw)),
+    (raw) => (raw == null || raw === '' ? undefined : String(raw)),
+    { debounceMs: TYPING_DEBOUNCE_MS },
   );
   const name = attrDef.ns.name;
-  // The study keeps no empty value, so a field ticked and not yet typed into is open here alone, for this element.
-  const [openFor, setOpenFor] = useState<unknown>(undefined);
-  const isSet = value !== undefined || (openFor !== undefined && openFor === element?.id);
-
-  function handleToggle(checked: boolean) {
-    setOpenFor(checked ? element?.id : undefined);
-    if (!checked) commit(undefined);
-  }
-
-  function handleTextChange(e: ChangeEvent<HTMLTextAreaElement>) {
-    commit(e.target.value);
-  }
+  const label = attributeLabel(attrDef);
 
   return (
     <>
-      <Checkbox checked={isSet} onChange={handleToggle} className={s.checkbox}>
-        <CheckIcon />
-      </Checkbox>
-      <Label className={s.checkLabel}>
-        <HelpTooltip name={name} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
+      <Label className={s.label}>
+        <HelpTooltip name={name} description={attrDef?.description}>{label}</HelpTooltip>
       </Label>
-      {isSet && (
+      <div className={s.clearable}>
         <WrapInput
           name={name}
-          onChange={handleTextChange}
+          placeholder={t('None')}
+          onChange={(e) => commit(e.target.value === '' ? undefined : e.target.value)}
+          onBlur={flush}
           value={value ?? ''}
-          className={s.textInput}
+          className={`${s.textInput} ${value === undefined ? '' : s.clearableInput}`}
         />
-      )}
+        {value !== undefined && (
+          <button
+            type="button"
+            className={s.clear}
+            title={t('Clear')}
+            aria-label={t('Clear {field}', { field: label })}
+            onClick={() => {
+              commit(undefined);
+              flush();
+            }}
+          >
+            <i className={ICONS.close} aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </>
   );
 }

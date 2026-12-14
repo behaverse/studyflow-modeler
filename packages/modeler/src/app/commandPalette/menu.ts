@@ -35,6 +35,8 @@ export function buildPaletteCommands(context: CommandContext): PaletteCommand[] 
     group: command.group,
     shortcut: command.paletteKey,
     searchOnly: command.searchOnly,
+    family: command.family,
+    choice: command.choice,
     action: () => performCommand(context, command.id),
   }));
 }

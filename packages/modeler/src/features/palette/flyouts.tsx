@@ -91,7 +91,8 @@ export function Popup({ group, entries, isOpen, handlers }: PopupProps) {
   const always = (entry: AddEntry): boolean => !entry.plugin || entry.plugin.required;
   const added = entries.filter((entry) => !always(entry));
   return (
-    <div ref={ref} className={paletteFlyout.panel(isOpen)}>
+    // Closed, it stays in the page so it can fade in, and is inert: none of its tiles takes focus or is read out.
+    <div ref={ref} className={paletteFlyout.panel(isOpen)} inert={!isOpen} data-testid="palette-flyout">
       <span className={paletteFlyout.gapBridge} aria-hidden="true" />
 
       <div className={paletteFlyout.header}>{group.label}</div>

@@ -98,6 +98,13 @@ const PLAIN_GLYPHS: Record<string, string> = {
   [BPMN.BoundaryEvent]: ICONS.bpmnIntermediateEvent,
   [BPMN.EndEvent]: ICONS.bpmnEndEvent,
   [BPMN.SubProcess]: `${ICONS.plusBox} bpmn-subprocess`,
+  [BPMN.SequenceFlow]: ICONS.flow,
+  [BPMN.MessageFlow]: ICONS.flow,
+  [BPMN.Association]: ICONS.flow,
+  [BPMN.DataInputAssociation]: ICONS.flow,
+  [BPMN.DataOutputAssociation]: ICONS.flow,
+  [BPMN.TextAnnotation]: ICONS.annotation,
+  [BPMN.Lane]: ICONS.pool,
   [BPMN.DataObjectReference]: ICONS.document,
   [BPMN.DataStoreReference]: ICONS.database,
   [BPMN.Group]: ICONS.squareDashed,
@@ -106,9 +113,10 @@ const PLAIN_GLYPHS: Record<string, string> = {
 };
 
 /**
- * An element's glyph in chrome, as a row of the command palette shows the element it names: the symbol the canvas
- * draws on it (its event definition's, else what `resolveIcon` gives: its template's or its schema type's icon, its
- * task kind's or its gateway's), inside BPMN's shape where BPMN draws one; else its type's plain shape.
+ * An element's glyph in chrome, as a row of the command palette and the inspector's header show the element they
+ * name: the symbol the canvas draws on it (its event definition's, else what `resolveIcon` gives: its template's or
+ * its schema type's icon, its task kind's or its gateway's), inside BPMN's shape where BPMN draws one; else its type's
+ * plain shape (a flow's arrow, a note's bracket).
  */
 export function elementGlyph(catalog: TypeCatalog, element: Element): string {
   // A schema type that wraps a BPMN one (a plugin's gateway) wears that type's shape.

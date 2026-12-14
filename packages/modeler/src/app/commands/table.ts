@@ -15,7 +15,7 @@ import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
 import type { ReportingDocument } from '@modeler/app/feature';
 import type { View } from '@modeler/app/feature';
-import { contributions } from '@modeler/app/features';
+import { contributions, featureViews } from '@modeler/app/features';
 import { t } from '@modeler/app/i18n';
 
 /** What a command reads, and the doors it opens (`app/commands/useCommands.ts` builds it). */
@@ -40,6 +40,12 @@ export type CommandContext = {
 
 type Read<T> = T | ((context: CommandContext) => T);
 
+/**
+ * Commands that are choices of one thing (a view to show, a way to lay the study out). Until something is typed the
+ * palette lists a family on one row, under its name, with each choice a press away in it.
+ */
+export type CommandFamily = { id: string; label: string; icon: string };
+
 export type Command = {
   id: string;
   /** The palette's group it is listed under. */
@@ -56,6 +62,10 @@ export type Command = {
   paletteKey?: string;
   /** Listed in the palette only once something is typed: its home is the app menu, and it is found there by name. */
   searchOnly?: boolean;
+  /** The family it is a choice of, if any. */
+  family?: CommandFamily;
+  /** Its name among its family's choices (`Horizontal`); left out, it is the family's own row (`Auto Layout`). */
+  choice?: string;
   /** Offered, in a menu and by its keys, only while this holds. */
   when?: (context: CommandContext) => boolean;
   run: (context: CommandContext) => void | Promise<unknown>;
@@ -149,10 +159,14 @@ const startPage = () => contributions('dialogs').some(({ id }) => id === 'new');
 /** The app menu's commands, a group to each run of rows between its separators. */
 export const APP_MENU: readonly (readonly string[])[] = [['new', 'open', 'save-as'], ['settings', 'help']];
 
+/** The views, a choice each of what to show. */
+const SHOW: CommandFamily = { id: 'show', label: t('Show'), icon: ICONS.views };
+
 /** A view's Show command, which opens it in the views dialog. */
 function showCommand({ id, label, icon, keywords, when, paletteKey }: View): Command {
   return {
     id: `view-${id}`, group: 'View', label: t('Show {label}', { label }), icon, keywords, when, paletteKey,
+    family: SHOW, choice: label,
     run: (context) => context.openView(id),
   };
 }
@@ -166,7 +180,7 @@ const GROUPS = [MENU_GROUP, 'Run', 'View'];
  */
 export function allCommands(): Command[] {
   const rank = ({ group }: Command) => (GROUPS.includes(group) ? GROUPS.indexOf(group) : GROUPS.length);
-  return [...COMMANDS, ...contributions('commands'), ...contributions('views').map(showCommand)].sort((a, b) => rank(a) - rank(b));
+  return [...COMMANDS, ...contributions('commands'), ...featureViews().map(showCommand)].sort((a, b) => rank(a) - rank(b));
 }
 
 export function commandById(id: string): Command {

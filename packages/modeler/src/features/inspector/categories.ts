@@ -1,7 +1,9 @@
 import { getAttributeSpec } from '@core/element';
 import { isExtensionPrefix, readAttribute, type Element, type StudyModel } from '@core/model/index';
 import { UNDECLARED_CATEGORY_ORDER, type AttributeSpec, type TypeCatalog } from '@core/notation';
-import { toLocalName } from '@core/naming';
+import { toLocalName, toPrefix } from '@core/naming';
+import { typeLabel } from '@modeler/app/elementLabel';
+import { attributeLabel } from '@modeler/app/i18n';
 import { supportsLoopCharacteristics } from '@modeler/features/inspector/loopCharacteristics';
 import { isScopeContainer } from '@modeler/features/inspector/stateProperties';
 
@@ -20,7 +22,7 @@ export function isAttributeVisible(model: StudyModel, attrDef: AttributeSpec | u
   return Object.entries(conditions).every(([key, expected]) => matches(readAttribute(model, element, key), expected));
 }
 
-/** The tabs an attribute files under: the ones it names, else its schema's default (`TypeCatalog.defaultCategoryOf`). */
+/** The sections an attribute files under: the ones it names, else its schema's default (`TypeCatalog.defaultCategoryOf`). */
 export function categoriesOf(catalog: TypeCatalog, attrDef: AttributeSpec): string[] {
   return attrDef.meta?.categories ?? [catalog.defaultCategoryOf(attrDef.ns?.prefix)];
 }
@@ -112,13 +114,28 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   );
 }
 
-/** The inline inspector's fields (`InlineInspector.tsx`): the id, then the ones the type's schema marks `showInline`,
- * in the inspector's order, each once. The name is not among them: it is edited on the canvas. */
+/**
+ * What a section is called, and what it says of itself on hover. A schema's own section, on an element of one of that
+ * schema's types, is named for what it holds: the type's fields, so the type (`Cognitive Task`). Any other goes by its
+ * category's name.
+ */
+export function sectionHead(model: StudyModel, element: Element, category: string): { title: string; description?: string } {
+  const { catalog } = model.metamodel;
+  const type = model.extensionType(element);
+  const own = !!type && category !== 'General' && catalog.defaultCategoryOf(toPrefix(type)) === category;
+  return {
+    title: own ? typeLabel(type) : attributeLabel(category),
+    description: catalog.categories().find((entry) => entry.name === category)?.description,
+  };
+}
+
+/** The inline inspector's fields (`InlineInspector.tsx`): the name, then the ones the type's schema marks
+ * `showInline`, in the inspector's order, each once. The id, which a person changes least, is left to the inspector. */
 export function inlineFields(model: StudyModel, element: Element): AttributeSpec[] {
   const all = Object.values(getAttributesByCategory(model, element)).flat();
   const keyOf = (attrDef: AttributeSpec): string => attrDef.ns?.name ?? attrDef.name;
-  const id = all.filter((attrDef) => keyOf(attrDef) === 'bpmn:id').slice(0, 1);
-  const marked = all.filter((attrDef, index) => attrDef.meta?.showInline
+  const name = all.filter((attrDef) => keyOf(attrDef) === 'bpmn:name').slice(0, 1);
+  const marked = all.filter((attrDef, index) => attrDef.meta?.showInline && keyOf(attrDef) !== 'bpmn:name'
     && all.findIndex((other) => keyOf(other) === keyOf(attrDef)) === index);
-  return [...id, ...marked];
+  return [...name, ...marked];
 }

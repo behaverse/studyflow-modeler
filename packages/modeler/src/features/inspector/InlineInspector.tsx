@@ -1,8 +1,8 @@
 /**
  * The inline inspector: what a person sets on most steps, where the step is. While the inspector is closed it sits
- * under the context pad's actions (and in a plugin's view of a selected step): the step's id and the fields its type's
- * schema marks `showInline` (plugins/SCHEMAS.md), edited with the inspector's own inputs; All Properties opens the
- * inspector.
+ * under the context pad's actions (and in a plugin's view of a selected step): the step's name and the fields its
+ * type's schema marks `showInline` (plugins/SCHEMAS.md), edited with the inspector's own inputs; All Properties opens
+ * the inspector.
  */
 
 import { useEffect, useReducer } from 'react';

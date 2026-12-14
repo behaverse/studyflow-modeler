@@ -110,6 +110,8 @@ export const ICONS = {
   /* Context-pad */
   annotation: 'iconify tabler--brackets-contain-start',
   connect: 'iconify tabler--arrow-up-right',
+  /** A flow or an association, as chrome names one the canvas draws as an arrow. */
+  flow: 'iconify tabler--arrow-right',
   append: 'iconify lucide--git-branch-plus',
   trash: 'iconify tabler--trash',
   expand: 'iconify tabler--arrows-diagonal',

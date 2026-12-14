@@ -1,4 +1,4 @@
-import { button, choice, dialog, divider, material, radius, sectionLabel, space, surface, textField, tip } from '@modeler/app/ui/styles';
+import { button, dialog, divider, material, radius, sectionLabel, space, surface, textField, tip } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 
 /** A row of fields at rest (a list's item, a suggestion field): a value's faint fill, a field's while one is edited. */
@@ -12,7 +12,7 @@ export const inspector = {
   panel: `relative ${material.panel} text-ink-strong max-h-[calc(100vh-4rem)] overflow-y-auto`,
   panelHidden: 'hidden',
   panelBody: 'w-full',
-  /** The tabs' fields in a fieldset, so a review makes every one read-only at once: none of a fieldset's own frame. */
+  /** A section's fields in a fieldset, so a review makes every one read-only at once: none of a fieldset's own frame. */
   fields: 'm-0 p-0 border-0 min-w-0',
 
   resizeHandle: `absolute top-0 bottom-0 left-0 w-1.5 -translate-x-1/2 z-10 cursor-col-resize touch-none
@@ -21,22 +21,22 @@ export const inspector = {
                  after:bg-ink-strong/0 hover:after:bg-ink-strong/20 focus-visible:after:bg-ink-strong/40
                  after:transition-colors`,
 
-  headerTitle: 'flex items-center text-sm font-semibold px-3 pt-2.5 text-ink-strong tracking-tight',
+  /** One line: the canvas's symbol, then the name. */
+  headerTitle: 'flex items-center gap-1.5 text-sm font-semibold px-3 py-2.5 text-ink-strong tracking-tight',
+  headerGlyph: 'shrink-0 text-base text-ink-secondary',
   headerName: 'min-w-0 truncate',
-  /** The type under the name: one line of 16, kept while an element without a name has nothing to say there. */
-  headerSubtitle: `box-content h-4 px-3 pb-1.5 text-[0.6875rem]/4 text-left text-ink-muted truncate`,
   /** A review's note, in the colour of what it marks as changed on the canvas. */
-  headerReview: 'px-3 pb-1.5 -mt-0.5 text-xs text-warning-800',
+  headerReview: 'px-3 pb-1.5 -mt-1 text-xs text-warning-800',
 
-  /** The tabs as the choice chips (`choice`), smaller, onto a second row when the panel is narrow. */
-  tabList: `flex flex-wrap gap-px px-2 pb-1.5 border-b ${divider.edge}`,
-  tabBase: `inline-flex items-center h-5.5 px-1.5 ${radius.button} text-xs font-medium transition-colors cursor-pointer
-            focus:outline-none focus-visible:ring-[3px] focus-visible:ring-accent/30`,
-  tabSelected: choice.selected,
-  tabUnselected: choice.idle,
-  tabPanels: 'px-2.5 py-2',
-  /** A tab's fields as one grid (`field.field`): the labels' column as wide as the longest of them, up to 7.5rem. */
-  tabPanel: `grid grid-cols-[fit-content(7.5rem)_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-start ${radius.card}`,
+  /** A section of the list: a rule above it, its title, which folds it, and its fields. */
+  section: `border-t ${divider.edge}`,
+  sectionToggle: `flex items-center gap-1 w-full h-7 px-2 text-xs font-medium text-ink-secondary hover:text-ink-strong
+                  cursor-pointer focus:outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-accent/30`,
+  /** The caret points at a folded section's title, and down while its fields show. */
+  sectionCaret: 'shrink-0 text-xs text-ink-faint transition-transform duration-100',
+  sectionCaretOpen: 'rotate-90',
+  /** A section's fields as one grid (`field.field`): the labels' column as wide as the longest of them, up to 7.5rem. */
+  sectionBody: 'grid grid-cols-[fit-content(7.5rem)_minmax(0,1fr)] gap-x-2 gap-y-0.5 items-start px-2.5 pb-2',
 } as const;
 
 /**
@@ -48,7 +48,7 @@ const quiet = `rounded border border-transparent bg-sunken hover:bg-sunken-hover
 
 export const field = {
   /**
-   * A field is a row of its tab's grid (`inspector.tabPanel`, `inline.fields`), whose columns it shares: its label in
+   * A field is a row of its section's grid (`inspector.sectionBody`, `inline.fields`), whose columns it shares: its label in
    * the first, its value and what follows it in the second. A checkbox stands where a label does, at the column's end
    * by its own label, which stands where a value does; a list, or a text of paragraphs, runs across both under its
    * label (`wideLabel`).
@@ -79,6 +79,12 @@ export const field = {
   overriddenSource: 'font-semibold text-ink underline decoration-dotted underline-offset-2 hover:text-ink-strong cursor-pointer',
   /** A field's text: one line, taller as `WrapInput` wraps it; in the value's column, under a checkbox's label too. */
   textInput: `col-start-2 block min-h-6 px-1.5 py-px w-full font-sans text-[0.8125rem]/5 text-ink-strong ${quiet}`,
+  /** An element's id, shown to read and to copy: the code face, on the field's own faint ground (`idText`). */
+  idInput: 'font-mono text-xs/5',
+  /** A text that may be absent (`OptionalStringInput`): its field, and the button that empties it, at the field's end. */
+  clearable: 'col-start-2 relative',
+  clearableInput: 'pr-6',
+  clear: 'absolute top-0 right-0 h-6 w-6 flex items-center justify-center rounded text-xs text-ink-faint hover:text-ink-strong cursor-pointer',
   /** What makes a `WrapInput` grow with its text rather than scroll it. */
   wrap: 'resize-none overflow-hidden [field-sizing:content] break-words',
   /** A text of paragraphs, across the panel under its label. */
@@ -196,7 +202,7 @@ export const codeEditor = {
 
 /**
  * The inline inspector (`InlineInspector.tsx`): the inspector's own fields (`field`) as a compact property list, in a
- * grid of the same two columns as a tab's (`inspector.tabPanel`), the labels' up to 6rem.
+ * grid of the same two columns as a section's (`inspector.sectionBody`), the labels' up to 6rem.
  */
 export const inline = {
   fields: 'grid grid-cols-[fit-content(6rem)_minmax(0,1fr)] gap-x-1.5 gap-y-0.5 items-start p-1.5 max-h-[45vh] overflow-y-auto',

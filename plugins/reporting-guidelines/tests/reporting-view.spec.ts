@@ -4,22 +4,25 @@ import { STORAGE_KEYS } from '@core/storage';
 import { examplePath, gotoModeler, openCommandPalette, readDownloadText, studyName } from '@tests/utils';
 import { runAppCommand } from '@tests/appCommands';
 
-/** The Reporting Diagram view on the plugin's documents: what each draws is pinned by reporting-documents.unit.spec.ts. */
+/** The plugin's documents as views of the study: what each draws is pinned by reporting-documents.unit.spec.ts. */
 
-test('the Reporting Diagram view lists the documents of the guidelines in use, shows the one picked, saves it, and goes with its extension', async ({ page }) => {
+test('each document of the guidelines in use is a tab of the views dialog under its guideline\'s name, shows its drawing, saves it, and goes with its extension', async ({ page }) => {
   await gotoModeler(page);
   await page.getByTestId('open-file-input').setInputFiles(examplePath('spirit2025'));
   await expect(studyName(page)).toHaveValue('SPIRIT 2025 trial protocol');
-  await runAppCommand(page, 'view-reporting');
+  await runAppCommand(page, 'view-reporting-consort-2025-flow');
 
   const dialog = page.getByTestId('views-dialog');
   const figure = dialog.getByTestId('reporting-figure');
-  // One tab per document, the first shown: the picture, drawn from the study that is open.
-  await expect(dialog.getByRole('tablist', { name: 'Reporting documents' }).getByRole('tab')).toHaveText(['CONSORT 2025 · Participant flow', 'SPIRIT 2025 · Schedule']);
+  // A tab a document, among the dialog's own, under its guideline's name; inside, the document's full name over the
+  // picture, drawn from the study that is open.
+  await expect(dialog.getByRole('tab', { name: 'CONSORT' })).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByRole('heading', { name: 'CONSORT 2025 · Participant flow' })).toBeVisible();
   await expect(figure).toHaveAttribute('alt', 'CONSORT 2025: Participant flow');
   await expect.poll(() => figure.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
-  await dialog.getByTestId('reporting-spirit-2025-schedule').click();
+  await dialog.getByRole('tab', { name: 'SPIRIT' }).click();
+  await expect(dialog.getByRole('heading', { name: 'SPIRIT 2025 · Schedule' })).toBeVisible();
   await expect(figure).toHaveAttribute('alt', 'SPIRIT 2025: Schedule');
   await expect.poll(() => figure.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
@@ -32,11 +35,11 @@ test('the Reporting Diagram view lists the documents of the guidelines in use, s
   expect(text).toContain('<title>SPIRIT 2025 schedule of enrollment, interventions and assessments: SPIRIT 2025 trial protocol</title>');
   expect(text).toContain('>Intervention: cognitive training</text>');
 
-  // The documents are the plugin's: with its extension switched off, nothing draws one, and the command goes.
+  // The documents are the plugin's: with its extension switched off, nothing draws one, and their commands go.
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ disabledSchemas: ['reporting'] })), STORAGE_KEYS.settings);
   await page.reload();
   await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
   await openCommandPalette(page);
   await expect(page.getByRole('dialog').getByRole('button', { name: /^Show Schedule/ })).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('button', { name: /^Show Reporting/ })).toHaveCount(0);
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Show (CONSORT|SPIRIT)/ })).toHaveCount(0);
 });

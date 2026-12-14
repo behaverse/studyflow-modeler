@@ -9,8 +9,8 @@ Schema_Map:
     studyflow:Study: {}
   documentation: >-
     The element sets that ship with Studyflow. The required sets always load; the rest, one per plugin, load when
-    switched on in Settings, Advanced. The catalog compiles every loaded set into the palette, the inspector tabs, and the
-    namespaces the XML may use. Drawn for docs/developers.qmd.
+    switched on in Settings, Advanced. The catalog compiles every loaded set into the palette, the inspector's
+    sections, and the namespaces the XML may use. Drawn for docs/developers.qmd.
   elements:
     Opens:
       type: StartEvent
@@ -58,7 +58,7 @@ Schema_Map:
 
     Catalog:
       type: DataObjectReference
-      name: "The catalog: palette, inspector tabs, XML namespaces"
+      name: "The catalog: palette, inspector sections, XML namespaces"
 
     Flow_Opened:
       source: $Opens

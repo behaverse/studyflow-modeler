@@ -7,8 +7,8 @@ import { ICONS } from '@modeler/app/icons';
 import { freshMetamodel } from '@tests/schemas';
 
 /**
- * An element's glyph in chrome, as the command palette's rows show the elements they name: the symbol the canvas draws
- * on it, inside BPMN's shape where BPMN draws one; else its type's plain shape.
+ * An element's glyph in chrome, as the command palette's rows and the inspector's header show the elements they name:
+ * the symbol the canvas draws on it, inside BPMN's shape where BPMN draws one; else its type's plain shape.
  */
 
 const { catalog } = freshMetamodel();
@@ -25,7 +25,9 @@ const ROWS: [string, Element, string][] = [
   ['an exclusive gateway, its X in the diamond', { type: BPMN.ExclusiveGateway }, `${BPMN_ICON_OVERRIDES[BPMN.ExclusiveGateway]} bpmn-gateway`],
   ['a plugin\'s gateway, its schema\'s icon in the diamond of the type it wraps', { type: 'cognitive:RandomGateway' }, `${catalog.getType('cognitive:RandomGateway')?.iconClass} bpmn-gateway`],
   ['a data object, the document', { type: BPMN.DataObjectReference }, ICONS.document],
-  ['a flow, which has no shape of its own', { type: BPMN.SequenceFlow }, ICONS.square],
+  ['a flow, the arrow the canvas draws it as', { type: BPMN.SequenceFlow }, ICONS.flow],
+  ['a note, its bracket', { type: BPMN.TextAnnotation }, ICONS.annotation],
+  ['a study, which the canvas draws no symbol for: the plain square', { type: BPMN.Process }, ICONS.square],
 ];
 
 for (const [title, element, glyph] of ROWS) {

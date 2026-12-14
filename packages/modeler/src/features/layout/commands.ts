@@ -8,11 +8,12 @@ import type { Editor } from '@modeler/app/editor/port';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** The formats, in the order the palette lists them: each part whichever way reads best, then the flow across the page, and down it. */
-export const LAYOUT_FORMATS: readonly { format: LayoutFormat; label: string; icon: string; keywords: string }[] = [
+/** The formats, in the order the palette lists them: each part whichever way reads best, then the flow across the page,
+ *  and down it. `choice` names a format among the others, on the one row the unsearched palette gives them. */
+export const LAYOUT_FORMATS: readonly { format: LayoutFormat; label: string; choice?: string; icon: string; keywords: string }[] = [
   { format: 'mixed', label: t('Auto Layout'), icon: ICONS.layout, keywords: 'tidy arrange clean up mixed readable best fit wrap lines' },
-  { format: 'horizontal', label: t('Auto Layout: Horizontal'), icon: ICONS.layoutHorizontal, keywords: 'tidy arrange clean up across left to right' },
-  { format: 'vertical', label: t('Auto Layout: Vertical'), icon: ICONS.layoutVertical, keywords: 'tidy arrange clean up down top to bottom' },
+  { format: 'horizontal', label: t('Auto Layout: Horizontal'), choice: t('Horizontal'), icon: ICONS.layoutHorizontal, keywords: 'tidy arrange clean up across left to right' },
+  { format: 'vertical', label: t('Auto Layout: Vertical'), choice: t('Vertical'), icon: ICONS.layoutVertical, keywords: 'tidy arrange clean up down top to bottom' },
 ];
 
 export type AutoLayoutCommand = {

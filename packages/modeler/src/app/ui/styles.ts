@@ -82,6 +82,10 @@ export const divider = {
   edge: 'border-line',
 } as const;
 
+/** An id the app shows on purpose (an element's, a plugin's): the code face on a faint ground, wherever it stands. A
+ *  name, a type or a time is in the app's own face. */
+export const idText = 'px-[5px] py-px rounded bg-sunken font-mono text-[0.6875rem] text-ink-secondary';
+
 /** A chip: what a view is about (the selection, a filter), 24 tall in the accent the selection wears, with a way to let
  *  it go. */
 export const chip = {

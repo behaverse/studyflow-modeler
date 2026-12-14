@@ -17,6 +17,19 @@ export function showInspector(show: boolean): void {
   setSettings({ showInspector: show });
 }
 
+const open = (): readonly string[] => getSettings().inspectorOpen;
+
+/** The inspector's sections that are unfolded, by their category's name: kept with the Settings, so a section stays
+ *  as it was left whatever element the inspector goes on to show. */
+export function useOpenSections(): readonly string[] {
+  return useSyncExternalStore(subscribeSettings, open, open);
+}
+
+export function foldSection(name: string, unfolded: boolean): void {
+  const others = open().filter((other) => other !== name);
+  setSettings({ inspectorOpen: unfolded ? [...others, name] : others });
+}
+
 /** How wide the inspector stands over the canvas, 0 while it is closed: what a panel beside it (a plugin's view) keeps clear of. */
 const width = cell(0);
 

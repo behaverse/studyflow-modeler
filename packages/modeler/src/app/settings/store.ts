@@ -30,6 +30,8 @@ export type Settings = {
   /** The way to run the study pressed last, by its command's id, which the composer's Run repeats; none, and it is the
    *  first the features give. */
   runWay: string;
+  /** The inspector's sections left open, by their category's name, whatever element it shows. */
+  inspectorOpen: string[];
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +43,7 @@ const DEFAULT_SETTINGS: Settings = {
   pinnedTools: [],
   showInspector: false,
   runWay: '',
+  inspectorOpen: ['General'],
 };
 
 /** The settings the user changed: one left at its default is not stored, so a later default reaches whoever never

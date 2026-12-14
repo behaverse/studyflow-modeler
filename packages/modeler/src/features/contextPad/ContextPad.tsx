@@ -1,6 +1,6 @@
 /**
- * The per-shape context pad: the floating box beside the selection, with append, change, delete, style, connect and
- * the choreography task's `choreography.swap-initiator`.
+ * The per-shape context pad: the floating box beside the selection, with what adds to it, connects it, changes it and
+ * deletes it, a group after another; with the inline inspector under it, a rule parts the groups.
  *
  * `features/contextPad/entries.ts` decides what is offered (pure, unit-tested), and `features/contextPad/actions.ts` runs it, for the pad
  * and for the command palette's Selection group alike. This file positions the box, previews, and keeps the pad's own
@@ -14,10 +14,10 @@
  * out of the way of a gesture.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { executeCommand } from '@modeler/app/editor/bus';
-import { contextPadEntries, type ContextPadAppend, type ContextPadEntry } from '@modeler/features/contextPad/entries';
+import { contextPadEntries, padGroups, PAD_GROUP_TITLES, type ContextPadAppend, type ContextPadEntry } from '@modeler/features/contextPad/entries';
 import { PAD_ICONS, actionableSelection, padContext, applyPadEntry } from '@modeler/features/contextPad/actions';
 import { newShape } from '@modeler/app/shape/newShape';
 import { contextPad as s } from '@modeler/features/contextPad/styles';
@@ -152,7 +152,11 @@ export function ContextPad() {
         onMouseLeave={clearPreview}
       >
         <div className={inline ? s.inlineActions : 'contents'} {...(inline ? { role: 'toolbar', 'aria-label': t('Selected element actions') } : {})}>
-        {entries.map((entry) => {
+        {padGroups(entries).map(({ group, entries: members }, at) => (
+          <Fragment key={group}>
+          {inline && at > 0 && <span className={s.rule} aria-hidden="true" />}
+          <div className={inline ? s.group : 'contents'} role="group" aria-label={PAD_GROUP_TITLES[group]}>
+          {members.map((entry) => {
           const { title } = entry;
           return (
             <button
@@ -180,9 +184,12 @@ export function ContextPad() {
               <span className={`${PAD_ICONS[entry.icon]} ${s.entryIcon}`} aria-hidden="true" />
             </button>
           );
-        })}
+          })}
+          </div>
+          </Fragment>
+        ))}
         </div>
-        {inline && <InlineInspector id={element.id} />}
+        {inline && <div className={s.inlineBody}><InlineInspector id={element.id} /></div>}
       </div>
       {tooltip && (
         <div

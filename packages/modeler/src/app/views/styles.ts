@@ -10,6 +10,8 @@ export const view = {
   body: 'flex-1 flex flex-col min-h-[min(36rem,calc(100vh-10rem))] overflow-auto',
   /** A view that fills its room, a picture above its buttons (the manuscript's, the reporting documents'). */
   fill: 'flex-1 min-h-0 flex flex-col',
+  /** What a view shows, said in full where its tab says it short (a reporting document's guideline and name). */
+  heading: 'mb-2 text-sm font-semibold text-ink-strong',
   /** A view's own line under the tabs: what it counts, and its actions. */
   bar: `flex items-center gap-3 mb-2 text-xs text-ink-muted`,
   /** An action of that line that says what it does. */

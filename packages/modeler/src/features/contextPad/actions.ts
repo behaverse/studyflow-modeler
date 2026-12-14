@@ -146,13 +146,9 @@ export function applyPadEntry(modeler: Editor, entry: ContextPadEntry, records: 
   }
 }
 
-const MINOR_WORDS = new Set(['a', 'an', 'as', 'and', 'of', 'on', 'or', 'the', 'to']);
-
-/** A pad title as a palette row: Title Case, as menu commands are, and "..." on one that opens a menu. */
+/** A pad title as a palette row: with "..." on one that opens a menu. */
 function commandLabel(entry: ContextPadEntry): string {
-  const words = entry.title.split(' ').map((word, index) =>
-    index > 0 && MINOR_WORDS.has(word) ? word : word.charAt(0).toUpperCase() + word.slice(1));
-  return `${words.join(' ')}${MENUS[entry.action] ? '...' : ''}`;
+  return `${entry.title}${MENUS[entry.action] ? '...' : ''}`;
 }
 
 /**

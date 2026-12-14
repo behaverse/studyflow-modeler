@@ -1,8 +1,8 @@
 /**
- * The context pad's look: 28px entries with 18px glyphs on a small chrome chip, with the material, hairline and
- * shadow of the palette, so the two read as one family of floating controls. Entries wrap three to a row, and the
- * delete entry turns red on hover. A ring in the accent ties the pad to the selection it acts on, which wears the
- * same accent on the canvas, in the inspector and on the composer's chip.
+ * The context pad's look: 28px entries with 18px glyphs on a small chrome chip, with the material and hairline of the
+ * palette, so the two read as one family of floating controls. Entries wrap three to a row, and the delete entry
+ * turns red on hover. A ring in the accent ties the pad to the selection it acts on, which wears the same accent on
+ * the canvas, in the inspector and on the composer's chip.
  *
  * z-order: palette 210 < context pad 215 < palette flyouts 300 < popover 320.
  */
@@ -14,9 +14,15 @@ export const contextPad = {
   root: `fixed z-[215] left-0 top-0 w-[6.5rem] select-none
          flex flex-wrap gap-1 ${space.barInset} ${material.panel} ring-1 ring-accent/30`,
 
-  /** The pad with the inline inspector under it (`features/inspector/InlineInspector.tsx`): its actions in a row, then the fields. */
-  inline: `fixed z-[215] left-0 top-0 w-60 flex flex-col ${material.panel} ring-1 ring-accent/30`,
-  inlineActions: `flex flex-wrap gap-1 ${space.barInset} select-none border-b ${divider.edge}`,
+  /** The pad with the inline inspector under it (`features/inspector/InlineInspector.tsx`): its actions in a row, then
+   *  the fields. The row sets its width where it is longer than the card, so it never wraps. */
+  inline: `fixed z-[215] left-0 top-0 w-max min-w-60 flex flex-col ${material.panel} ring-1 ring-accent/30`,
+  /** The row parts its entries by what they do: a rule between two groups. */
+  inlineActions: `flex items-center gap-[3px] ${space.barInset} select-none border-b ${divider.edge}`,
+  group: 'flex gap-0.5',
+  rule: divider.vertical,
+  /** The fields take the card's width and add nothing to it. */
+  inlineBody: 'flex flex-col w-0 min-w-full',
 
   entry: `flex items-center justify-center w-7 h-7 rounded-md
           text-ink-muted cursor-pointer

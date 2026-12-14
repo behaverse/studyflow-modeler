@@ -15,16 +15,36 @@ export const DETAIL_ICONS: Record<string, string> = {
   what: ICONS.script,
 };
 
-/** One colour per branch lane: the dialog's Tailwind classes, and the same colour in hex for the replay's SVG token. */
+/** One colour per branch lane: the dialog's Tailwind classes (a record's mark is drawn in `ink`, the lane's line in
+ *  `stroke`), and the same colour in hex for the replay's SVG token. A colour says which branch, never what became of
+ *  a record: that is its mark's shape (`markOf`). */
 const LANES = [
-  { dot: 'bg-stone-400', stroke: 'stroke-stone-300/70', hex: '#a8a29e' },
-  { dot: 'bg-violet-500', stroke: 'stroke-violet-400/70', hex: '#8b5cf6' },
-  { dot: 'bg-sky-500', stroke: 'stroke-sky-400/70', hex: '#0ea5e9' },
-  { dot: 'bg-amber-500', stroke: 'stroke-amber-400/70', hex: '#f59e0b' },
-  { dot: 'bg-emerald-500', stroke: 'stroke-emerald-400/70', hex: '#10b981' },
+  { ink: 'text-stone-400', stroke: 'stroke-stone-300/70', hex: '#a8a29e' },
+  { ink: 'text-violet-500', stroke: 'stroke-violet-400/70', hex: '#8b5cf6' },
+  { ink: 'text-sky-500', stroke: 'stroke-sky-400/70', hex: '#0ea5e9' },
+  { ink: 'text-amber-500', stroke: 'stroke-amber-400/70', hex: '#f59e0b' },
+  { ink: 'text-emerald-500', stroke: 'stroke-emerald-400/70', hex: '#10b981' },
 ];
 
 export const laneOf = (lane: number) => LANES[lane % LANES.length];
+
+/** What became of a record, which its mark's shape says: it ran (or was made), a run kept it from an earlier one, or
+ *  it was invalidated. */
+export type RecordMark = 'ran' | 'kept' | 'invalidated';
+
+/** The marks, in the order the trail's legend lists them, each with its words. */
+export const MARKS: readonly { mark: RecordMark; label: string }[] = [
+  { mark: 'ran', label: t('ran') },
+  { mark: 'kept', label: t('kept from an earlier run') },
+  { mark: 'invalidated', label: t('invalidated') },
+];
+
+/** A record's mark: a record that was invalidated and the marker that did it share one, and a step a run reused is
+ *  kept. */
+export function markOf(record: ProvenanceRecord): RecordMark {
+  if (record.invalidated || record.action === 'invalidated') return 'invalidated';
+  return record.action === 'reused' ? 'kept' : 'ran';
+}
 
 /** Icons only where the shape says something at a glance: gateways, events, containers; the rest stay bare. */
 function shapeIconOf(model: StudyModel, el: Element): string | undefined {
@@ -47,6 +67,8 @@ export type ProvenanceRecord = {
   scopeId: string;
   /** The element's name, else its type's; the study's for a record of the document. */
   scopeLabel: string;
+  /** Whether the element has a name of its own: without one, its id is what tells it from another of its type. */
+  named: boolean;
   isDocument: boolean;
   icon?: string;
   /** The `prov:Activity` entry as the study model holds it, on its element or, for a document row, on the study's root. */
@@ -74,7 +96,7 @@ function readActivities(model: StudyModel, el: Element): Element[] {
 
 function toRecord(
   activity: any,
-  scope: { id: string; label: string; isDocument: boolean; icon?: string },
+  scope: { id: string; label: string; named: boolean; isDocument: boolean; icon?: string },
 ): ProvenanceRecord {
   return {
     action: activity.action || '(unspecified)',
@@ -88,6 +110,7 @@ function toRecord(
     note: activity.note || undefined,
     scopeId: scope.id,
     scopeLabel: scope.label,
+    named: scope.named,
     isDocument: scope.isDocument,
     icon: scope.icon,
     entry: activity,
@@ -167,6 +190,7 @@ export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
     records.push(toRecord(entry, {
       id: root?.id ?? '(document)',
       label: resolvePlaceholdersIn(model, nameOf(model, root, '(document)'), root?.id ?? ''),
+      named: true,
       isDocument: true,
       icon: ICONS.document,
     }));
@@ -178,6 +202,7 @@ export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
         records.push(toRecord(entry, {
           id: el.id || '(unnamed)',
           label: resolvePlaceholdersIn(model, nameOf(model, el, '(unnamed)'), el.id ?? ''),
+          named: typeof el.name === 'string' && el.name.trim() !== '',
           isDocument: false,
           icon: shapeIconOf(model, el),
         }));

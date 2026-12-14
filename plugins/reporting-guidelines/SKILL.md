@@ -8,8 +8,8 @@ metadata:
 ---
 
 A reporting guideline asks a study for documents its diagram already holds. This plugin draws them from the diagram,
-each in the form its guideline gives it, and the modeler lists them in its Reporting Diagram view ("View as Reporting
-Diagram..."), where one is shown and saved as an SVG. A document reads the study and writes nothing to it, so it
+each in the form its guideline gives it, and the modeler shows each as a view of its own, a tab of the views dialog
+under its guideline's name ("Show CONSORT", "Show SPIRIT"), where it is saved as an SVG. A document reads the study and writes nothing to it, so it
 cannot drift from the diagram, and its counts are the last run's (`state._meta.reached`, 0 before any run).
 
 | Guideline | Document | Read off |

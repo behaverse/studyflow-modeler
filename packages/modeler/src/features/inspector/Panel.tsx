@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
 import { InspectorContext } from '@modeler/features/inspector/hooks';
-import { CategoryTabs } from '@modeler/features/inspector/CategoryTabs';
+import { SectionList } from '@modeler/features/inspector/SectionList';
 import { getAttributesByCategory } from '@modeler/features/inspector/categories';
-import { getTypeName, isNamed, resolveDisplayName, typeLabelOf } from '@modeler/features/inspector/element';
+import { getTypeName, resolveDisplayName, typeLabelOf } from '@modeler/features/inspector/element';
+import { elementGlyph } from '@modeler/app/draw/icons';
 import { clampPanelWidth, defaultPanelWidth, fromStoredWidth, loadInspectorWidth, saveInspectorWidth, toStoredWidth } from '@modeler/features/inspector/panelWidth';
 import { publishInspectorWidth } from '@modeler/features/inspector/visibility';
 import { inspector as s } from '@modeler/features/inspector/styles';
 import { useReview, useRevision, useScope, useSelection } from '@modeler/app/editor/hooks';
 import type { ReviewChange } from '@modeler/app/review/store';
+import { BPMN } from '@core/constants';
 import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/app/editor/port';
 import { t } from '@modeler/app/i18n';
@@ -21,10 +23,9 @@ function reviewNote(change: ReviewChange | undefined): string | undefined {
 }
 
 /**
- * The inspected element's name over its type, as a person reads each (`Text Annotation`); one without a name leads with
- * its type, and the line under it stays, empty. So the header is as tall whatever is written into the name's field, and
- * the name keeps to one line: a header that grew as the field let go of a name would move what the pointer was about
- * to press.
+ * The inspected element on one line: the symbol the canvas draws on it, then its name, or its type as a person reads
+ * it (`Text Annotation`) where it has none. The type, in words and as the file spells it, shows on hover. The name
+ * keeps to that line: a header that grew as the field let go of a name would move what the pointer was about to press.
  */
 function Header({ element, model, review }: {
   element: Element;
@@ -33,16 +34,14 @@ function Header({ element, model, review }: {
   review?: { change: ReviewChange | undefined };
 }) {
   const name = resolveDisplayName(model, element);
-  const named = isNamed(model, element);
-  // The type is said in words, with its qualified name (`studyflow:Study`) on hover; an element with no name of its own
-  // is called by its type, so the line under it stays empty rather than say it twice.
-  const type = getTypeName(model, element);
+  // The study itself is drawn by no symbol on the canvas, so its header is its name alone.
+  const drawn = !model.isA(element, BPMN.Process) && !model.isA(element, BPMN.Collaboration);
   return (
     <>
-      <h1 className={s.headerTitle} title={named ? name : type}>
+      <h1 className={s.headerTitle} title={`${typeLabelOf(model, element)} (${getTypeName(model, element)})`}>
+        {drawn && <i className={`${elementGlyph(model.metamodel.catalog, element)} ${s.headerGlyph}`} aria-hidden="true" />}
         <span className={s.headerName}>{name}</span>
       </h1>
-      <h2 className={s.headerSubtitle} title={named ? type : undefined}>{named ? typeLabelOf(model, element) : ''}</h2>
       {review && reviewNote(review.change) && <p className={s.headerReview} data-testid="inspector-review">{reviewNote(review.change)}</p>}
     </>
   );
@@ -113,7 +112,7 @@ export function Panel({ isVisible }: { isVisible: boolean }) {
                 review={review && { change: review.changes.find((change) => change.id === element.id) }}
               />
               <div className={s.panelBody}>
-                <CategoryTabs
+                <SectionList
                   element={element}
                   categories={Object.entries(getAttributesByCategory(model, element))}
                   readOnly={!!review}

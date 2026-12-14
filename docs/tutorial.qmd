@@ -22,11 +22,11 @@ Choose **New Study** from the menu on the logo, and pick **Empty Study** or a te
 | select a step | its actions, and its main fields to fill in |
 | double-click a step | its name, to edit |
 
-![](assets/img/modeler/window.png){fig-alt="The modeler window. A study of seven steps runs left to right across the canvas. One task is selected: under it a small panel shows a row of action icons and four fields, ID, Duration, Instrument and Timeline. The app menu and file name are top left, the tools down the left edge, and a command bar at the bottom."}
+![](assets/img/modeler/window.png){fig-alt="The modeler window. A study of seven steps runs left to right across the canvas. One task is selected: under it a small panel shows a row of action icons in four groups and four fields, Name, Duration, Instrument and Timeline. The app menu and file name are top left, the tools down the left edge, and a command bar at the bottom."}
 
 ## 4. Check it
 
-The bar at the bottom shows a check when the study can run, or a count of what is wrong. From a terminal:
+The bar at the bottom shows a count of what is wrong with the plan, and nothing while it is sound. From a terminal:
 
 ```bash
 studyflow validate study.studyflow.yaml
@@ -36,15 +36,15 @@ studyflow validate study.studyflow.yaml
 
 | Press or type | Runs |
 |:--|:--|
-| **Simulate** | a simulation on the canvas |
-| **Run** | the study in the browser, a screen per step |
+| **Run** | a simulation on the canvas, until you pick another way to run |
+| **Run in the Browser**, in the menu beside **Run** | the study in the browser, a screen per step; **Run** then repeats it |
 | `studyflow run study.studyflow.yaml` | the study on your machine, recording each step |
 
 ## 6. Read what ran
 
-The views button in the bar opens the views dialog, a tab each for the **Schedule**, the **Checklist**, the **Provenance** of each run, the **Manuscript** figure, and the **Reporting** documents a guideline asks for.
+The views button in the bar opens the views dialog, a tab each for the **Schedule**, the **Checklist**, the **Provenance** of each run, the **Manuscript** figure, and each document a reporting guideline asks for (**CONSORT**, **SPIRIT**).
 
-![](assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, Provenance, Manuscript and Reporting. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
+![](assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, Provenance, Manuscript, CONSORT and SPIRIT. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
 
 ## 7. Save it
 

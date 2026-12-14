@@ -31,7 +31,7 @@ Demo0_FromScratch:
 
 ## Schemas
 
-- `studyflow.moddle.yaml` declares the app-wide powers that no other plugin copies: the inspector tab set, the
+- `studyflow.moddle.yaml` declares the app-wide powers that no other plugin copies: the inspector's sections, the
   `bpmn:*` redefines, and the expression traits. The schema authoring reference is [../SCHEMAS.md](../SCHEMAS.md).
 - `prov.moddle.yaml` is the vocabulary a run writes back into the diagram: the records it stamps on what it ran
   (`prov:Activity`). The `prov:` prefix is Studyflow's own, not W3C PROV.

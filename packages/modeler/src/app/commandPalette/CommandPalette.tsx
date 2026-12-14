@@ -16,7 +16,7 @@ import { isKeyTaken } from '@modeler/app/composer/keys';
 import { buildElementEntries, buildPaletteCommands } from '@modeler/app/commandPalette/menu';
 import { useCommandContext, useCommandKeys } from '@modeler/app/commands/useCommands';
 import { contributions } from '@modeler/app/features';
-import { groupCommands, searchCommands, type PaletteCommand } from '@modeler/app/commandPalette/types';
+import { groupRows, paletteRows, searchCommands, targetsOf, type PaletteCommand, type PaletteRow } from '@modeler/app/commandPalette/types';
 import { t } from '@modeler/app/i18n';
 
 // Structural, so both React's synthetic events and raw window KeyboardEvents fit.
@@ -37,7 +37,8 @@ type Props = {
 export function CommandPalette({ ref }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
+  // The row the arrow keys stand on, and which of what it runs: its own command, or one of a family's choices.
+  const [active, setActive] = useState({ row: 0, target: 0 });
   const modeler = useModeler();
   const mode = useMode(modeler);
   const { dialog } = useDialogs();
@@ -49,7 +50,7 @@ export function CommandPalette({ ref }: Props) {
   // It opens out of the composer: from its prompt, by `/` as the prompt says, or by ⌘K.
   const open = () => {
     setQuery('');
-    setActiveIndex(0);
+    setActive({ row: 0, target: 0 });
     setIsOpen(true);
   };
   const close = useCallback(() => setIsOpen(false), []);
@@ -69,18 +70,16 @@ export function CommandPalette({ ref }: Props) {
     [isOpen, modeler, mode],
   );
 
-  // Unsearched, it lists what is at hand (the selection's, the study's); the app menu's own and the study's elements
-  // join once something is typed.
-  const filtered = useMemo(() => {
-    const searching = query.trim() !== '';
-    return [
-      ...searchCommands(selection, query),
-      ...searchCommands(searching ? commands : commands.filter((command) => !command.searchOnly), query),
-      ...(searching ? searchCommands(elements, query) : []),
-    ];
-  }, [query, selection, commands, elements]);
+  // Unsearched, it lists what is at hand (the selection's, the study's), a family of commands on one row; the app
+  // menu's own and the study's elements join once something is typed, and every command then has its own row.
+  const searching = query.trim() !== '';
+  const rows = useMemo(() => paletteRows([
+    ...searchCommands(selection, query),
+    ...searchCommands(searching ? commands : commands.filter((command) => !command.searchOnly), query),
+    ...(searching ? searchCommands(elements, query) : []),
+  ], !searching), [query, searching, selection, commands, elements]);
 
-  const grouped = useMemo(() => groupCommands(filtered), [filtered]);
+  const grouped = useMemo(() => groupRows(rows), [rows]);
 
   useEffect(() => {
     if (isOpen) {
@@ -110,9 +109,9 @@ export function CommandPalette({ ref }: Props) {
 
   useEffect(() => {
     if (!listRef.current) return;
-    const el = listRef.current.querySelector<HTMLElement>(`[data-cmd-index="${activeIndex}"]`);
+    const el = listRef.current.querySelector<HTMLElement>(`[data-row-index="${active.row}"]`);
     el?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex]);
+  }, [active.row]);
 
   const runCommand = (c: PaletteCommand) => {
     close();
@@ -128,33 +127,39 @@ export function CommandPalette({ ref }: Props) {
         return;
       }
     }
-    if (filtered.length === 0) return;
+    if (rows.length === 0) return;
+    const targets = targetsOf(rows[active.row]);
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveIndex((i) => (i + 1) % filtered.length);
+      setActive(({ row }) => ({ row: (row + 1) % rows.length, target: 0 }));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveIndex((i) => (i - 1 + filtered.length) % filtered.length);
+      setActive(({ row }) => ({ row: (row - 1 + rows.length) % rows.length, target: 0 }));
+    } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && targets.length > 1) {
+      // Along a family's row, from one choice to the next. Such a row is listed only while nothing is typed, so the
+      // keys are not the caret's.
+      e.preventDefault();
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      setActive(({ row, target }) => ({ row, target: Math.min(targets.length - 1, Math.max(0, target + step)) }));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      runCommand(filtered[activeIndex]);
+      runCommand(targets[active.target]);
     }
   };
 
-  const renderItem = (c: PaletteCommand) => {
+  /** A command's row: its glyph, its name, and its keys or what kind of thing it shows. */
+  const renderCommand = (c: PaletteCommand, index: number) => {
     const st = cp.row;
-    const flatIndex = filtered.indexOf(c);
-    const active = flatIndex === activeIndex;
     // The bare key the open palette takes, else the keys that run it from anywhere.
     const keys = c.shortcut ? [c.shortcut.toUpperCase()] : c.keys;
     return (
       <button
         key={c.id}
         type="button"
-        data-cmd-index={flatIndex}
+        data-row-index={index}
         data-command={c.id}
-        className={`${st.item} ${active ? cp.itemActive : ''}`}
-        onMouseEnter={() => setActiveIndex(flatIndex)}
+        className={`${st.item} ${index === active.row ? cp.itemActive : ''}`}
+        onMouseEnter={() => setActive({ row: index, target: 0 })}
         onClick={() => runCommand(c)}
       >
         <i className={`${c.icon} ${st.icon}`}></i>
@@ -164,6 +169,57 @@ export function CommandPalette({ ref }: Props) {
           : c.hint && <span className={cp.itemHint}>{c.hint}</span>}
       </button>
     );
+  };
+
+  /** A family's row: its name, which runs its own command where it has one, then a chip for each of its choices. */
+  const renderFamily = (row: PaletteRow, index: number) => {
+    const { own } = row;
+    const name = (
+      <>
+        <i className={`${row.icon} ${cp.row.icon}`}></i>
+        <span>{row.label}</span>
+      </>
+    );
+    return (
+      <div key={row.key} data-row-index={index} data-family={row.key} className={`${cp.family} ${index === active.row ? cp.itemActive : ''}`}>
+        {own ? (
+          <button
+            type="button"
+            data-command={own.id}
+            className={`${cp.familyName} ${cp.familyOwn}`}
+            onMouseEnter={() => setActive({ row: index, target: 0 })}
+            onClick={() => runCommand(own)}
+          >
+            {name}
+          </button>
+        ) : <span className={cp.familyName}>{name}</span>}
+        <span className={cp.chips}>
+          {row.choices.map((choice, at) => {
+            const target = own ? at + 1 : at;
+            return (
+              <button
+                key={choice.id}
+                type="button"
+                data-command={choice.id}
+                aria-label={choice.label}
+                title={choice.label}
+                className={`${cp.chip} ${choice.shortcut ? cp.chipKeyed : ''} ${index === active.row && target === active.target ? cp.chipActive : ''}`}
+                onMouseEnter={() => setActive({ row: index, target })}
+                onClick={() => runCommand(choice)}
+              >
+                {choice.choice}
+                {choice.shortcut && <kbd className={cp.key}>{choice.shortcut.toUpperCase()}</kbd>}
+              </button>
+            );
+          })}
+        </span>
+      </div>
+    );
+  };
+
+  const renderRow = (row: PaletteRow) => {
+    const index = rows.indexOf(row);
+    return row.choices.length === 0 && row.own ? renderCommand(row.own, index) : renderFamily(row, index);
   };
 
   return (
@@ -179,7 +235,7 @@ export function CommandPalette({ ref }: Props) {
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                setActiveIndex(0);
+                setActive({ row: 0, target: 0 });
               }}
               onKeyDown={handleKeyDown}
               placeholder={t('Search commands and elements')}
@@ -189,13 +245,13 @@ export function CommandPalette({ ref }: Props) {
             />
           </div>
           <div ref={listRef} className={cp.list}>
-            {filtered.length === 0 ? (
+            {rows.length === 0 ? (
               <div className={cp.empty}>{t('No matching commands.')}</div>
             ) : (
               grouped.map(([group, items]) => (
                 <div key={group}>
                   <div className={cp.groupLabel}>{group}</div>
-                  {items.map(renderItem)}
+                  {items.map(renderRow)}
                 </div>
               ))
             )}

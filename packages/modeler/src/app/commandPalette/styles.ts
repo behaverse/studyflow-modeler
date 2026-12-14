@@ -1,4 +1,4 @@
-import { divider, item, keycap, material, sectionLabel, space } from '@modeler/app/ui/styles';
+import { divider, item, keycap, material, radius, sectionLabel, space } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 
 export const commandPalette = {
@@ -25,6 +25,18 @@ export const commandPalette = {
     icon: 'text-base text-ink-faint shrink-0 w-5 text-center',
     label: 'flex-1 truncate',
   },
+  /** A family's row (`Show`, and a chip for each view): as tall as a command's, and no button itself; its name is one
+   *  where the family has a command of its own, and each chip is. */
+  family: `flex items-center gap-2.5 w-full px-2.5 py-1 ${radius.button} text-sm text-ink-secondary transition-colors`,
+  familyName: 'flex items-center gap-2.5 shrink-0 text-left',
+  familyOwn: 'cursor-pointer hover:text-ink-strong',
+  chips: 'flex flex-wrap items-center gap-1 min-w-0',
+  chip: `inline-flex items-center gap-1.5 h-6 px-2 ${radius.button} bg-sunken text-xs font-medium text-ink-secondary
+         hover:text-ink-strong cursor-pointer transition-colors`,
+  /** The chip the arrow keys or the pointer stand on, raised off the highlighted row. */
+  chipActive: 'bg-field text-ink-strong ring-1 ring-line-control',
+  /** A choice's bare key, a cap in its chip (`keycap`), which the chip makes room for at its end. */
+  chipKeyed: 'pr-1',
   /** The highlighted row; a cap in it is the row's colour with a light edge, since a raised cap would be white on white. */
   itemActive: item.active,
   /** Words at a row's end: an element's type. */

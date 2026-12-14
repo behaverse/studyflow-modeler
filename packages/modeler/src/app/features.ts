@@ -5,7 +5,7 @@
  */
 
 import { cell } from '@modeler/app/cell';
-import type { Feature, FeatureModule } from '@modeler/app/feature';
+import type { Feature, FeatureModule, View } from '@modeler/app/feature';
 
 /** Why a feature is off: switched off in the Settings, or one it needs is off. */
 export type FeatureOff = { switchedOff: true } | { needs: string };
@@ -54,4 +54,9 @@ type Point = { [K in keyof Feature]-?: NonNullable<Feature[K]> extends readonly 
 /** One point, over the features that are on, in the list's order. */
 export function contributions<K extends Point>(point: K): NonNullable<Feature[K]>[number][] {
   return activeFeatures().flatMap(({ feature }) => (feature[point] ?? []) as NonNullable<Feature[K]>[number][]);
+}
+
+/** The views the features that are on give, in the list's order: a feature's list of several is read as this is called. */
+export function featureViews(): View[] {
+  return contributions('views').flatMap((view) => (typeof view === 'function' ? view() : [view]));
 }

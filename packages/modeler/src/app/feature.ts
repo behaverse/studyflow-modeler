@@ -29,8 +29,9 @@ export type Feature = {
   commands?: Command[];
   /** What the command palette lists first while something is selected: commands on the selection. */
   selectionCommands?: ((editor: Editor) => PaletteCommand[])[];
-  /** Its tabs of the views dialog, each with the Show command that opens it. */
-  views?: View[];
+  /** Its tabs of the views dialog, each with the Show command that opens it: a view, or what lists several as they are
+   *  read, where it gives one for each of something (a tab a reporting document). */
+  views?: (View | (() => View[]))[];
   /** Its dialogs, each opened by its id (`openDialog`); the core's New opens `new` while a feature gives it. */
   dialogs?: { id: string; Dialog: ComponentType<DialogProps> }[];
   /** Its components, each where the app places its slot. */
@@ -43,7 +44,7 @@ export type Feature = {
   exports?: ExportFormat[];
   /** The foreign formats it opens. */
   opens?: Opener[];
-  /** What the inspector shows below an element's fields, under a tab. */
+  /** What the inspector shows below an element's fields, in one of its sections. */
   sections?: InspectorSection[];
   /** Its pages of Settings. */
   settings?: SettingsSection[];
@@ -97,7 +98,8 @@ export type View = {
   when?: (context: CommandContext) => boolean;
   /** A bare key that opens it while the command palette is open on an empty search. */
   paletteKey?: string;
-  View: ComponentType;
+  /** What the tab shows; it is told which view it is, for a feature that draws several with one. */
+  View: ComponentType<{ id: string }>;
 };
 
 /** The default export of a plugin's `modeler.ts`: what it adds, which `pluginModules.ts` names after the plugin. */
@@ -124,7 +126,7 @@ export type Opener = {
 
 /**
  * A document a reporting guideline asks for, such as a participant flow or a schedule of visits. A plugin draws it
- * from the diagram, and the Reporting Diagram view lists it and shows the drawing. The study stores none of it.
+ * from the diagram, and the views dialog shows the drawing, a tab a document. The study stores none of it.
  */
 export type ReportingDocument = {
   /** Unique among the plugins: it names the file a download writes (`consort-2025-flow`). */
@@ -151,11 +153,11 @@ export type CanvasView = {
   View: ComponentType;
 };
 
-/** What a tab of the inspector shows below its attribute fields, for the element it applies to. */
+/** What a section of the inspector shows below its attribute fields, for the element it applies to. */
 export type InspectorSection = {
-  /** Unique among the sections. */
+  /** Unique among them. */
   name: string;
-  /** The category, as the schemas name it, whose tab shows the section. */
-  tab: string;
+  /** The category, as the schemas name it, whose section shows it. */
+  category: string;
   Section: ComponentType<{ element: any }>;
 };

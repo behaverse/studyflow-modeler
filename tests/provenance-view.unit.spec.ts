@@ -7,7 +7,7 @@ import { studyText } from '@core/model/yaml';
 import { ICONS } from '@modeler/app/icons';
 import { runInvalidateProvenanceRecord } from '@modeler/features/provenance/commands';
 import {
-  applyStatuses, assignLanes, collectProvenance, displayOrder, recordDetails, voids,
+  applyStatuses, assignLanes, collectProvenance, displayOrder, markOf, recordDetails, voids,
 } from '@modeler/features/provenance/records';
 import { appendTrailEntry } from '@modeler/app/provenance/trail';
 import { freshMetamodel } from './schemas';
@@ -335,6 +335,17 @@ test.describe('replay', () => {
 test.describe('display order', () => {
   const record = (fields: Partial<any>): any => ({
     action: 'executed', scopeId: 'Activity_1', scopeLabel: 'A step', isDocument: false, entry: {}, ...fields,
+  });
+
+  test('a record\'s mark says what became of it, by shape: it ran, a run kept it, or it was invalidated', () => {
+    const MARKED: Array<[string, any, string]> = [
+      ['a step a run executed', record({}), 'ran'],
+      ['an edit of the study', record({ action: 'modified', isDocument: true }), 'ran'],
+      ['a step a run reused', record({ action: 'reused' }), 'kept'],
+      ['a record a marker voided', record({ invalidated: true }), 'invalidated'],
+      ['the marker itself, standing or consumed', record({ action: 'invalidated', consumed: true }), 'invalidated'],
+    ];
+    for (const [label, marked, mark] of MARKED) expect(markOf(marked), label).toBe(mark);
   });
 
   test('a precise marker is shown below the record it voids; one naming nothing keeps its place in time', () => {

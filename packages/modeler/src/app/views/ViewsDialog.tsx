@@ -1,7 +1,7 @@
 /**
  * The views dialog: the app's one dialog frame (`app/ui/Modal.tsx`), centred, with a tab for each view the features
- * give (the schedule, the checklists, the provenance, the manuscript's figure, and the reporting documents while a
- * plugin in use draws one), and the frame's own control to fill the window. A press on a row of a view shows its element
+ * give (the schedule, the checklists, the provenance, the manuscript's figure, and each reporting document a plugin in
+ * use draws), and the frame's own control to fill the window. A press on a row of a view shows its element
  * on the canvas, which closes the dialog (`app/views/hooks.ts`).
  */
 
@@ -42,7 +42,7 @@ export function ViewsDialog() {
       )}
     >
       <div className={s.body} role="tabpanel">
-        {shown && <shown.View />}
+        {shown && <shown.View id={shown.id} />}
       </div>
     </Modal>
   );

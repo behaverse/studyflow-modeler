@@ -32,6 +32,17 @@ export type ContextPadIcon =
   | 'collapse'
   | 'open';
 
+/** What an entry does to the selection. The pad lists its entries a group after another, in this order. */
+export type ContextPadGroup = 'add' | 'connect' | 'change' | 'delete';
+
+/** A group's name, for a reader that cannot see where the pad parts its entries. */
+export const PAD_GROUP_TITLES: Record<ContextPadGroup, string> = {
+  add: t('Add'),
+  connect: t('Connect'),
+  change: t('Change'),
+  delete: t('Delete'),
+};
+
 export type ContextPadAppend = {
   bpmnType: string;
   extensionType?: string;
@@ -39,6 +50,7 @@ export type ContextPadAppend = {
 
 export type ContextPadEntry = {
   action: ContextPadAction;
+  group: ContextPadGroup;
   /** Tooltip, as an English translation key. */
   title: string;
   icon: ContextPadIcon;
@@ -67,40 +79,54 @@ export type ContextPadContext = {
 export const END_EVENT_APPEND: ContextPadAppend = { bpmnType: BPMN.EndEvent, extensionType: STUDYFLOW.EndEvent };
 export const TEXT_ANNOTATION_APPEND: ContextPadAppend = { bpmnType: BPMN.TextAnnotation };
 
+/** The entries a selection gets, a group after another: what adds to it, what connects it, what changes it, and Delete, last. */
 export function contextPadEntries(context: ContextPadContext): ContextPadEntry[] {
   const entries: ContextPadEntry[] = [];
   const single = context.count === 1;
   const shape = single && context.isShape && !context.isLabel;
 
   if (shape && context.canAppend) {
-    entries.push({ action: 'append.end-event', title: t('Append End Event'), icon: 'end-event', append: END_EVENT_APPEND });
+    entries.push({ action: 'append.end-event', group: 'add', title: t('Append End Event'), icon: 'end-event', append: END_EVENT_APPEND });
   }
   if (single && (shape || context.isConnection) && context.canAnnotate) {
-    entries.push({ action: 'append.text-annotation', title: t('Add Text Annotation'), icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
+    entries.push({ action: 'append.text-annotation', group: 'add', title: t('Add Text Annotation'), icon: 'annotation', append: TEXT_ANNOTATION_APPEND });
   }
-  if (shape && context.canAppend) entries.push({ action: 'append', title: t('Append Element'), icon: 'append' });
-  if (shape && context.canReplace) entries.push({ action: 'replace', title: t('Change Element'), icon: 'wrench' });
+  if (shape && context.canAppend) entries.push({ action: 'append', group: 'add', title: t('Append Element'), icon: 'append' });
 
-  entries.push({ action: 'delete', title: t('Delete'), icon: 'trash' });
-  entries.push({ action: 'set-color', title: t('Style'), icon: 'palette' });
+  if (shape && context.canConnect) entries.push({ action: 'connect', group: 'connect', title: t('Connect to Other Element'), icon: 'connect' });
 
+  if (shape && context.canReplace) entries.push({ action: 'replace', group: 'change', title: t('Change Element'), icon: 'wrench' });
+  entries.push({ action: 'set-color', group: 'change', title: t('Style'), icon: 'palette' });
   if (single && context.isConnection && context.canToggleDefault) {
     entries.push({
       action: 'flow.toggle-default',
+      group: 'change',
       title: context.isDefault ? t('Unset Default Flow') : t('Set as Default Flow'),
       icon: 'default-flow',
     });
   }
-  if (single && context.isConnection) entries.push({ action: 'flow.reroute', title: t('Re-route'), icon: 'reroute' });
-  if (shape && context.canConnect) entries.push({ action: 'connect', title: t('Connect to Other Element'), icon: 'connect' });
+  if (single && context.isConnection) entries.push({ action: 'flow.reroute', group: 'change', title: t('Re-route'), icon: 'reroute' });
   if (single && context.isChoreographyTask) {
-    entries.push({ action: 'choreography.swap-initiator', title: t('Switch Initiator'), icon: 'swap' });
+    entries.push({ action: 'choreography.swap-initiator', group: 'change', title: t('Switch Initiator'), icon: 'swap' });
   }
   if (shape && context.isExpandable) {
-    entries.push({ action: 'expand.toggle', ...(context.isExpanded
+    entries.push({ action: 'expand.toggle', group: 'change', ...(context.isExpanded
       ? { title: t('Collapse'), icon: 'collapse' as const }
       : { title: t('Expand'), icon: 'expand' as const }) });
-    if (context.hasPlane) entries.push({ action: 'drilldown', title: t('Open Contents'), icon: 'open' });
+    if (context.hasPlane) entries.push({ action: 'drilldown', group: 'change', title: t('Open Contents'), icon: 'open' });
   }
+
+  entries.push({ action: 'delete', group: 'delete', title: t('Delete'), icon: 'trash' });
   return entries;
+}
+
+/** `entries` as the pad parts them: each run of one group, in the entries' order. */
+export function padGroups(entries: readonly ContextPadEntry[]): { group: ContextPadGroup; entries: ContextPadEntry[] }[] {
+  const groups: { group: ContextPadGroup; entries: ContextPadEntry[] }[] = [];
+  for (const entry of entries) {
+    const last = groups[groups.length - 1];
+    if (last?.group === entry.group) last.entries.push(entry);
+    else groups.push({ group: entry.group, entries: [entry] });
+  }
+  return groups;
 }

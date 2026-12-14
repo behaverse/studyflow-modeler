@@ -33,6 +33,9 @@ test.describe('Studyflow modeler smoke', () => {
     }
 
     await expect(page.getByTestId('palette-root')).toBeVisible();
+    // A tool's flyout stays in the page while it is closed, and is inert there.
+    await expect(page.getByTestId('palette-flyout').first()).toBeAttached();
+    await expect(page.locator('[data-testid="palette-flyout"]:not([inert])')).toHaveCount(0);
     await expect(page.getByTestId('inspector-shell')).toBeAttached();
     await expect(page.getByTestId('inspector-root')).toBeVisible();
     await expect(page.getByTestId('modeler-loading')).toHaveCount(0);
@@ -58,9 +61,24 @@ test.describe('Studyflow modeler smoke', () => {
     // With nothing selected the inspector shows the study, called by its type while it has no name.
     await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 1 })).toHaveText('Study');
 
-    // The schedule opens in the views dialog, a tab of it; Esc closes it, and the composer's toggle opens the last view.
-    await runAppCommand(page, 'view-schedule');
+    // Unsearched, the palette lists the views as the choices of one row, Show: the arrow keys walk down to the row and
+    // along it, and Enter shows the choice they stand on.
+    await openCommandPalette(page);
+    const show = dialog.locator('[data-family="family-show"]');
+    const second = (await show.getByRole('button').nth(1).getAttribute('aria-label'))!.replace(/^Show /, '');
+    await expect(dialog.getByRole('textbox', { name: /search/i })).toBeFocused();
+    for (let row = Number(await show.getAttribute('data-row-index')); row > 0; row -= 1) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
     const views = page.getByTestId('views-dialog');
+    await expect(views.getByRole('tab', { name: second })).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Escape');
+    await expect(views).toBeHidden();
+
+    // A press on a choice shows it: the schedule opens in the views dialog, a tab of it; Esc closes it, and the
+    // composer's toggle opens the last view.
+    await openCommandPalette(page);
+    await show.getByRole('button', { name: 'Show Schedule' }).click();
     await expect(views.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Escape');
     await expect(views).toBeHidden();

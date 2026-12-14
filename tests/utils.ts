@@ -190,6 +190,18 @@ export async function addPluginElement(
   await page.getByTestId('modeler-canvas').click({ position });
 }
 
+/** A section of the inspector, by the category it shows as the schemas name it: its title, which folds it. */
+export function inspectorSection(page: Page, category: string): Locator {
+  return page.getByTestId('inspector-root').locator(`[data-testid="inspector-section"][data-section="${category}"]`);
+}
+
+/** Unfolds a section of the inspector, which stays as it was left: a press on one already open would fold it. */
+export async function openInspectorSection(page: Page, category: string): Promise<void> {
+  const title = inspectorSection(page, category);
+  if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
+  await expect(title).toHaveAttribute('aria-expanded', 'true');
+}
+
 export async function setSelectedElementName(page: Page, value: string): Promise<void> {
   const nameInput = page.locator('[name="bpmn:name"]');
   await expect(nameInput).toBeVisible();

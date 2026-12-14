@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { expect, test } from '@tests/e2e';
 
 import { diagramHandoffKey } from '@core/storage';
-import { addPaletteElement, fileTitle, gotoModeler, runBy, runStudyflow } from '@tests/utils';
+import { addPaletteElement, fileTitle, gotoModeler, openInspectorSection, runBy, runStudyflow } from '@tests/utils';
 
 const CONSENT_DECLINE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-stages-consent" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -359,7 +359,7 @@ test.describe('Studyflow runtime nodes', () => {
     // composer lets the new task go.
     await page.getByRole('button', { name: 'Clear the selection' }).click();
     const inspector = page.getByTestId('inspector-root');
-    await inspector.getByRole('tab', { name: /execution/i }).click();
+    await openInspectorSection(page, 'Execution');
     await inspector.getByLabel(/^seed$/i).fill('7');
     await inspector.getByLabel(/^seed$/i).press('Tab');
 

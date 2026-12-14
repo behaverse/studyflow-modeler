@@ -1,6 +1,6 @@
 import { expect, test } from './e2e';
 
-import { addPaletteElement, exportDiagram, gotoModeler, pressOnCanvas, readDownloadText } from './utils';
+import { addPaletteElement, exportDiagram, gotoModeler, openInspectorSection, pressOnCanvas, readDownloadText } from './utils';
 
 /**
  * The inspector's Execution tab: run state as `bpmn:Property` declarations and the data associations
@@ -21,7 +21,7 @@ const propertyName = (page: import('@playwright/test').Page, id: string) => page
 test('the study declares typed properties, a step binds one from the picker, and a container declares its own', async ({ page }) => {
   await gotoModeler(page);
   const inspector = page.getByTestId('inspector-root');
-  const openExecutionTab = () => inspector.getByRole('tab', { name: /execution/i }).click();
+  const openExecutionTab = () => openInspectorSection(page, 'Execution');
 
   // With nothing selected the inspector shows the study, which opens a scope, so it declares.
   await openExecutionTab();
@@ -69,15 +69,14 @@ test('the study declares typed properties, a step binds one from the picker, and
 
 test('the study keeps a value in a data store, which a data store reference on the canvas shows by its name', async ({ page }) => {
   await gotoModeler(page);
-  const inspector = page.getByTestId('inspector-root');
 
-  await inspector.getByRole('tab', { name: /execution/i }).click();
+  await openInspectorSection(page, 'Execution');
   await page.getByTestId('add-data-store').click();
   await page.getByRole('textbox', { name: /\bDataStore_1\b/ }).fill('excluded');
 
   // A reference picks its store; with no name of its own, it is drawn with the store's.
   await addPaletteElement(page, 'Data', 'Data Store', { x: 460, y: 420 });
-  await inspector.getByRole('tab', { name: /^data$/i }).click();
+  await openInspectorSection(page, 'Data');
   await page.getByTestId('data-store-name').click();
   await page.getByRole('option', { name: 'excluded', exact: true }).click();
   await expect(page.getByTestId('modeler-canvas').getByText('excluded', { exact: true })).toBeVisible();
@@ -92,7 +91,7 @@ test('a step repeats: its kind sets the canvas marker, its condition is FEEL and
   const canvas = page.getByTestId('modeler-canvas');
 
   await addPaletteElement(page, 'Activities', 'Task', { x: 340, y: 180 });
-  await page.getByTestId('inspector-root').getByRole('tab', { name: /execution/i }).click();
+  await openInspectorSection(page, 'Execution');
   const kind = page.getByTestId('loop-kind');
   await expect(kind).toContainText(/none/i);
   await expect(canvas.locator(LOOP_MARKER)).toHaveCount(0);
@@ -189,7 +188,7 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   });
   await page.locator('g[data-element-id="Play"]').click();
   const inspector = page.getByTestId('inspector-root');
-  await inspector.getByRole('tab', { name: /execution/i }).click();
+  await openInspectorSection(page, 'Execution');
 
   const instrument = inspector.locator('[name$="instrument"]');
   await expect(instrument).toHaveValue('WO');
@@ -203,11 +202,12 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   await expect(inspector.locator('[name$="timeline"]')).toBeDisabled();
 
   await overridden.click();
-  await expect(inspector.getByRole('heading', { level: 2 })).toHaveText('Parameters');
+  // The inspector goes to the object, whose header says its type on hover.
+  await expect(inspector.getByRole('heading', { level: 1 })).toHaveAttribute('title', /^Parameters \(/);
 
   // Wired into a sub-process, they are its properties, read-only beside the ones it declares.
   await page.locator('g[data-element-id="Block"]').click();
-  await inspector.getByRole('tab', { name: /execution/i }).click();
+  await openInspectorSection(page, 'Execution');
   const wired = inspector.getByTestId('wired-property-speed');
   await expect(wired).toContainText('speed');
   await expect(wired).toContainText('20');

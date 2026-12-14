@@ -1,7 +1,7 @@
 /**
- * The inspector's sections: what a tab shows below its attribute fields. Each files under a tab, a category the
- * schemas declare, and draws for the inspected element when it applies to it, nothing otherwise. The modeler's own
- * are listed here; a plugin adds more in its `modeler.ts` (`sections`).
+ * What a section of the inspector shows below its attribute fields. Each files under a category the schemas declare,
+ * and draws for the inspected element when it applies to it, nothing otherwise. The modeler's own are listed here; a
+ * plugin adds more in its `modeler.ts` (`sections`).
  */
 import type { InspectorSection } from '@modeler/app/feature';
 import { DataFlowSection } from '@modeler/features/inspector/dataFlow';
@@ -13,19 +13,19 @@ import { WireTransformationSection } from '@modeler/features/inspector/transform
 import { contributions } from '@modeler/app/features';
 
 const OWN: InspectorSection[] = [
-  { name: 'state', tab: 'Execution', Section: StateSection },
-  { name: 'dataStores', tab: 'Execution', Section: DataStoresSection },
-  { name: 'dataStore', tab: 'Data', Section: DataStoreReferenceSection },
-  { name: 'inputs', tab: 'Execution', Section: () => <DataFlowSection direction="input" /> },
-  { name: 'outputs', tab: 'Execution', Section: () => <DataFlowSection direction="output" /> },
-  { name: 'loop', tab: 'Execution', Section: LoopSection },
-  { name: 'participants', tab: 'General', Section: ChoreographyParticipantsSection },
-  { name: 'actorKind', tab: 'General', Section: ActorKindSection },
-  { name: 'transformation', tab: 'General', Section: WireTransformationSection },
-  { name: 'message', tab: 'General', Section: MessageSection },
+  { name: 'state', category: 'Execution', Section: StateSection },
+  { name: 'dataStores', category: 'Execution', Section: DataStoresSection },
+  { name: 'dataStore', category: 'Data', Section: DataStoreReferenceSection },
+  { name: 'inputs', category: 'Execution', Section: () => <DataFlowSection direction="input" /> },
+  { name: 'outputs', category: 'Execution', Section: () => <DataFlowSection direction="output" /> },
+  { name: 'loop', category: 'Execution', Section: LoopSection },
+  { name: 'participants', category: 'General', Section: ChoreographyParticipantsSection },
+  { name: 'actorKind', category: 'General', Section: ActorKindSection },
+  { name: 'transformation', category: 'General', Section: WireTransformationSection },
+  { name: 'message', category: 'General', Section: MessageSection },
 ];
 
-/** Every section, in the order a tab shows them: the inspector's own, then those the features that are on give. */
+/** All of them, in the order a section shows them: the inspector's own, then those the features that are on give. */
 export function inspectorSections(): InspectorSection[] {
   return [...OWN, ...contributions('sections')];
 }

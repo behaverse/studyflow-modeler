@@ -1,5 +1,5 @@
-/** The reporting-guidelines plugin's contribution to the modeler: each document of each guideline it knows, for the Reporting
- * Diagram view to draw. */
+/** The reporting-guidelines plugin's contribution to the modeler: each document of each guideline it knows, which the
+ * views dialog shows in a tab of its own. */
 import type { PluginModule } from '@modeler/app/feature';
 import { GUIDELINES } from '@plugins/reporting-guidelines/modeler/guidelines';
 
