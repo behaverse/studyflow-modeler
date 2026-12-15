@@ -13,7 +13,7 @@ order: 2
 required: true
 xml:
   tagAlias: lowerCase
-version: '26.12.2'
+version: '26.12.3'
 
 enumerations: []
 

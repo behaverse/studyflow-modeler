@@ -2,30 +2,30 @@
 class Studyflow < Formula
   desc "Command-line tool and desktop app for studyflow diagrams"
   homepage "https://github.com/behaverse/studyflow-modeler"
-  # No `version`: Homebrew scans 26.12.2 out of the release url, and audit calls a second copy redundant.
+  # No `version`: Homebrew scans 26.12.3 out of the release url, and audit calls a second copy redundant.
   license "MIT"
   # `studyflow run --runtime local` drives the plugins in libexec with uv.
   depends_on "uv"
 
   on_macos do
     on_arm do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-darwin-arm64.tar.gz"
-      sha256 "395660645819cf9d489d39a26bfd93aa2d42a7dee8ca8aa7a8818374a8eddbea"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.3/studyflow-26.12.3-darwin-arm64.tar.gz"
+      sha256 "1aa00a2915deaf520c2a4178e7ebbf53531a43d4903cd7407ddbd202671efeac"
     end
     on_intel do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-darwin-x64.tar.gz"
-      sha256 "98d81e7ed51531338cd1e8105693d9dfddc7232c738a312eaf9e5ed78956486e"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.3/studyflow-26.12.3-darwin-x64.tar.gz"
+      sha256 "6dcc4592e73d154f8fdb1f817c11a645a8fd95eaa2e47495866e7948cf4d6da1"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-linux-arm64.tar.gz"
-      sha256 "e033071f368cf687f65605b3f244a8066df56dd3196c1f889a31caaacab0e6f5"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.3/studyflow-26.12.3-linux-arm64.tar.gz"
+      sha256 "d7e34634510acb1d63cb735ba9bb4d42afedf4743f801fb8255e8e8f537b9b6d"
     end
     on_intel do
-      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.2/studyflow-26.12.2-linux-x64.tar.gz"
-      sha256 "ddcbbe2055b260401883afae563a9eb08932f70432a1199d62f47ae6d4374a5c"
+      url "https://github.com/behaverse/studyflow-modeler/releases/download/v26.12.3/studyflow-26.12.3-linux-x64.tar.gz"
+      sha256 "c324752ba3a57fc805ac8c32baaa4c65459f2802d33578271eebbe988f73a4d5"
     end
   end
 
