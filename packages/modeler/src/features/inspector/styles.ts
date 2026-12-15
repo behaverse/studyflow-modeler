@@ -101,9 +101,10 @@ export const field = {
   expressionOver: `relative z-10 min-h-6 px-1.5 py-px rounded border border-transparent bg-sunken font-mono text-xs/5
                    text-ink-strong whitespace-pre-wrap break-words pointer-events-none`,
   /** A name a binding or a formula reads, drawn as the reference it is: a pill, one click from what it names. */
-  reference: `inline-flex items-center gap-0.5 h-4.5 px-1.5 rounded-full bg-pressed enabled:hover:bg-track text-ink-strong
+  reference: `inline-flex items-center gap-0.5 min-w-0 h-4.5 px-1.5 rounded-full bg-pressed enabled:hover:bg-track text-ink-strong
               font-mono text-xs/4 not-italic whitespace-nowrap align-baseline cursor-pointer pointer-events-auto disabled:cursor-default`,
   referenceIcon: 'text-[0.6875rem]',
+  referenceName: 'truncate',
 
   selectWrapper: 'relative',
   comboInput: `appearance-none h-6 pl-1.5 pr-7 w-full font-sans text-[0.8125rem]/5 text-ink-strong ${quiet}`,
@@ -136,11 +137,11 @@ export const field = {
   dataFlowRow: 'flex items-center gap-1.5',
   /** A binding: the name it binds, a `reference`, and the part to edit, a field of code; nothing round the two. */
   bindRow: 'flex items-start gap-1',
-  /** A flex box, so the pill sits at its 3px and not on a line of text. */
-  bindReference: 'flex mt-[3px] shrink-0',
-  dataFlowBindInput: `flex-1 min-w-0 px-1.5 py-px font-mono text-xs/5 text-ink-strong resize-none [field-sizing:content] break-words ${quiet}`,
+  /** A flex box, so the pill sits at its 3px and not on a line of text; a long name is cut, which leaves the field room. */
+  bindReference: 'flex mt-[3px] min-w-0 max-w-[55%] shrink-0',
+  dataFlowBindInput: `flex-1 min-w-0 px-1.5 py-px font-mono text-xs/5 text-ink-strong resize-none [field-sizing:content] break-words placeholder:truncate ${quiet}`,
   dataFlowEquals: 'shrink-0 self-start py-0.5 px-0.5 font-mono text-xs/5 text-ink-faint select-none',
-  /** Data a step reads or writes with no binding of its own here: dashed, as what is not edited here. */
+  /** Data a step reads or writes along an association the file gives no id, which no edit can name: dashed, as what is not edited here. */
   dataFlowValue: `flex-1 min-w-0 flex flex-wrap items-center gap-1 px-1.5 py-px rounded border border-dashed border-line-field font-mono italic text-xs/5 text-ink-muted break-words`,
   dataFlowText: 'min-w-0',
 

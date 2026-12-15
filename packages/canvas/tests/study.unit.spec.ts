@@ -381,6 +381,9 @@ test('creation takes plain data: the caller\'s id, a container by its id, a free
   expect(study.add({ type: 'bpmn:Task', into: 'Task_1' })).toMatchObject({ ok: false, reason: "a bpmn:Task cannot go into 'Task_1'" });
   expect(study.connect({ from: 'Consent', to: 'Nope' })).toMatchObject({ ok: false, reason: "no shape 'Nope'" });
   expect(study.revision, 'what was refused wrote nothing').toBe(2);
+
+  study.remove({ ids: ['Consent'] });
+  expect(study.add({ type: 'bpmn:Task', id: 'Consent' }), 'an id is free again once nothing holds it').toMatchObject({ ok: true, id: 'Consent' });
 });
 
 test('insert puts a step on a flow, between its ends, as one edit: the flow ends at it, a new one leaves it, and what lies past moves to make room', () => {

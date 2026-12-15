@@ -1027,7 +1027,7 @@ export class Study {
 
   /** Whether `id` names an element the document already holds. */
   private taken(id: string | undefined): boolean {
-    return id !== undefined && own(this).mutator.ids.assigned(id);
+    return id !== undefined && (this.element(id) !== undefined || own(this).scene.elementsById.has(id));
   }
 
   /** Mint `what`, whose prototype is `prototype`, centred on `at` in `place`: a template lays its elements out inside. */

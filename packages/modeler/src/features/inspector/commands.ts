@@ -214,7 +214,8 @@ export type UpdateDataBindingCommand = {
   type: 'UpdateDataBinding';
   element: Element;
 } & (
-  | { action: 'bind'; direction: 'input' | 'output'; propertyId: string }
+  /** `dataId`: a property in scope, data drawn on the canvas, or a data store the study declares. */
+  | { action: 'bind'; direction: 'input' | 'output'; dataId: string }
   | { action: 'unbind'; direction: 'input' | 'output'; associationId: string }
   | { action: 'set-binding'; direction: 'input' | 'output'; associationId: string; value: string }
 );
@@ -232,18 +233,56 @@ function findPropertyInScope(model: StudyModel, element: Element, propertyId: st
   return undefined;
 }
 
+/** The two ends of a step's association, as `study.connect` takes them: an input runs from its data, an output to it. */
+const ends = (direction: 'input' | 'output', step: string, data: string) => (direction === 'input' ? { from: data, to: step } : { from: step, to: data });
+
+/** Draws a reference to the data store `storeId` and joins it to `step`, as one edit: a step reaches a store only through one. */
+function bindStore({ study }: Editor, step: string, direction: 'input' | 'output', storeId: string): void {
+  const reference = { type: BPMN.DataStoreReference, attributes: { dataStoreRef: storeId } };
+  if (direction === 'output') {
+    study.append({ from: step, ...reference });
+    return;
+  }
+  const id = nextPropertyId((candidate) => study.element(candidate) !== undefined, 'DataStoreReference');
+  study.batch({
+    steps: [
+      { tool: 'add', args: { id, into: study.get(step)?.parent ?? study.root.id, ...reference } },
+      { tool: 'connect', args: ends(direction, step, id) },
+    ],
+  });
+}
+
 export function runUpdateDataBinding(modeler: Editor, command: UpdateDataBindingCommand): void {
+  const { study } = modeler;
   const { direction } = command;
   const listName = LIST[direction];
+  const step = String(command.element.id);
 
-  modeler.study.revise(String(command.element.id), (element, model, ids) => {
+  if (command.action === 'bind') {
+    const { dataId } = command;
+    const data = study.element(dataId);
+    if (!data) return;
+    const type = study.model.host(data);
+    if (type === BPMN.DataStore) return bindStore(modeler, step, direction, dataId);
+    if (type !== BPMN.Property) {
+      study.connect(ends(direction, step, dataId));
+      return;
+    }
+  }
+  // A drawn association goes as it does from the canvas, its line with it.
+  if (command.action === 'unbind' && study.get(command.associationId)?.kind === 'edge') {
+    study.remove({ ids: [command.associationId] });
+    return;
+  }
+
+  study.revise(step, (element, model, ids) => {
     const existing = (Array.isArray(element[listName]) ? element[listName] as Value[] : []).filter(isElement);
     if (command.action === 'bind') {
-      const property = findPropertyInScope(model, element, command.propertyId);
+      const property = findPropertyInScope(model, element, command.dataId);
       if (!property) return;
       const association: Element = {
         type: ASSOCIATION[direction],
-        id: ids.free(`${direction === 'input' ? 'DataInput' : 'DataOutput'}_${command.propertyId}`),
+        id: ids.free(`${direction === 'input' ? 'DataInput' : 'DataOutput'}_${command.dataId}`),
         ...(direction === 'input' ? { sourceRef: [property.id!] } : { targetRef: property.id! }),
       };
       element[listName] = [...existing, association];
@@ -262,4 +301,3 @@ export function runUpdateDataBinding(modeler: Editor, command: UpdateDataBinding
     writeTransformation(target, command.value);
   }, command.action === 'set-binding' ? `binding:${command.associationId}` : undefined);
 }
-

@@ -126,7 +126,7 @@ export function Reference({ name, id, title, icon = true, focusable = true }: {
   return (
     <button type="button" className={s.reference} title={title} tabIndex={focusable ? undefined : -1} onClick={goTo}>
       {icon && <i className={`${ICONS.wired} ${s.referenceIcon}`} aria-hidden="true" />}
-      {name}
+      <span className={s.referenceName}>{name}</span>
     </button>
   );
 }

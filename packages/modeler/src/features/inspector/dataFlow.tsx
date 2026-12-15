@@ -7,8 +7,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { useRevision } from '@modeler/app/editor/hooks';
 import { useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
 import { HelpTooltip, Reference } from '@modeler/features/inspector/widgets';
-import { getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/features/inspector/dataNeighbors';
-import { getPropertiesInScope } from '@modeler/features/inspector/stateProperties';
+import { getBindableData, getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/features/inspector/dataNeighbors';
 import { field as s } from '@modeler/features/inspector/styles';
 import { t } from '@modeler/app/i18n';
 
@@ -27,28 +26,16 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   useRevision(modeler);
 
   if (!element) return null;
-  const inScope = getPropertiesInScope(model, element);
-  const neighbors: Record<Direction, DataNeighbor[]> = {
-    input: getInferredDataNeighbors(model, element, 'inputs'),
-    output: getInferredDataNeighbors(model, element, 'outputs'),
-  };
-  const supported: Record<Direction, boolean> = {
-    input: supportsDataAssociations(model, element, 'inputs'),
-    output: supportsDataAssociations(model, element, 'outputs'),
-  };
-
-  if (!supported[direction]) return null;
-  if (neighbors[direction].length === 0 && inScope.length === 0) return null;
+  const list = direction === 'input' ? 'inputs' : 'outputs';
+  if (!supportsDataAssociations(model, element, list)) return null;
+  const neighbors = getInferredDataNeighbors(model, element, list);
+  const available = getBindableData(modeler.study, element, list);
+  if (neighbors.length === 0 && available.length === 0) return null;
 
   const dispatch = (command: any) =>
-    executeCommand(modeler, { type: 'UpdateDataBinding', element, ...command });
+    executeCommand(modeler, { type: 'UpdateDataBinding', element, direction, ...command });
 
-  const unbound = (direction: Direction) => {
-    const associated = new Set(neighbors[direction].filter((n) => n.declared).map((n) => n.name));
-    return inScope.filter((property) => !associated.has(property.name));
-  };
-
-  const row = (direction: Direction, neighbor: DataNeighbor) => {
+  const row = (neighbor: DataNeighbor) => {
     // The name a binding binds is fixed: the reference it is, one click from where it is shown.
     const reference = (
       <Reference
@@ -59,10 +46,10 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
           : t('Go to {name}', { name: neighbor.name })}
       />
     );
-    if (!neighbor.declared || !neighbor.associationId) {
+    if (!neighbor.associationId) {
       const bound = neighbor.binding && <span className={s.dataFlowText}>{direction === 'output' ? `= ${neighbor.binding}` : `${neighbor.binding} =`}</span>;
       return (
-        <div key={`${direction}-${neighbor.name}`} className={s.dataFlowRow}>
+        <div key={neighbor.name} className={s.dataFlowRow}>
           <span className={s.dataFlowValue} title={neighbor.kind}>
             {direction === 'output' ? <>{reference}{bound}</> : <>{bound}{reference}</>}
           </span>
@@ -85,7 +72,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
         onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
         onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
           dispatch({
-            action: 'set-binding', direction, associationId,
+            action: 'set-binding', associationId,
             value: e.target.value.replace(/\s*\n\s*/g, ' '),
           })}
         className={s.dataFlowBindInput}
@@ -97,7 +84,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
         <button
           type="button"
           aria-label={t('Unbind {name}', { name: neighbor.name })}
-          onClick={() => dispatch({ action: 'unbind', direction, associationId })}
+          onClick={() => dispatch({ action: 'unbind', associationId })}
           className={s.stateRemoveBtn}
         >
           <i className={`${ICONS.close} text-sm`} />
@@ -107,7 +94,6 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   };
 
   const group = (label: string, description: string) => {
-    const available = unbound(direction);
     return (
       <div className={s.field}>
         <div className={s.wideLabel}>
@@ -121,7 +107,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
             {available.length > 0 && (
               <Listbox
                 value=""
-                onChange={(propertyId: string) => dispatch({ action: 'bind', direction, propertyId })}
+                onChange={(dataId: string) => dispatch({ action: 'bind', dataId })}
               >
                 <ListboxButton
                   data-testid={`bind-${direction}`}
@@ -131,20 +117,16 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
                   <i className={`${ICONS.plus} text-base`} />
                 </ListboxButton>
                 <ListboxOptions anchor="bottom end" className={s.labelMenuOptions}>
-                  {available.map((property) => (
-                    <ListboxOption key={property.id} value={property.id} className={s.comboOption}>
-                      {property.own || property.ownerIsRoot
-                        ? property.name
-                        : `${property.name} — ${property.ownerLabel}`}
-                    </ListboxOption>
+                  {available.map(({ id, label }) => (
+                    <ListboxOption key={id} value={id} className={s.comboOption}>{label}</ListboxOption>
                   ))}
                 </ListboxOptions>
               </Listbox>
             )}
           </span>
         </div>
-        {neighbors[direction].length > 0 && (
-          <div className={s.boxList}>{neighbors[direction].map((n) => row(direction, n))}</div>
+        {neighbors.length > 0 && (
+          <div className={s.boxList}>{neighbors.map(row)}</div>
         )}
       </div>
     );

@@ -67,7 +67,7 @@ test('the study declares typed properties, a step binds one from the picker, and
   expect(studyflowText).toContain('transformation: lower case(arm)');
 });
 
-test('the study keeps a value in a data store, which a data store reference on the canvas shows by its name', async ({ page }) => {
+test('the study keeps a value in a data store, which a data store reference on the canvas shows by its name and a step reads', async ({ page }) => {
   await gotoModeler(page);
 
   await openInspectorSection(page, 'Execution');
@@ -81,9 +81,20 @@ test('the study keeps a value in a data store, which a data store reference on t
   await page.getByRole('option', { name: 'excluded', exact: true }).click();
   await expect(page.getByTestId('modeler-canvas').getByText('excluded', { exact: true })).toBeVisible();
 
+  // A step with no connection picks it as an input, and lets it go, from the inspector.
+  await addPaletteElement(page, 'Activities', 'Service', { x: 340, y: 180 });
+  await openInspectorSection(page, 'Execution');
+  await page.getByTestId('bind-input').click();
+  await page.getByRole('option', { name: 'excluded', exact: true }).click();
+  await page.getByLabel(/transformation.*\bexcluded\b/i).fill('count(excluded)');
+  await page.getByRole('button', { name: /unbind.*\bexcluded\b/i }).click();
+  await page.getByTestId('bind-output').click();
+  await page.getByRole('option', { name: 'excluded', exact: true }).click();
+
   const studyflowText = await readDownloadText(await exportDiagram(page, 'studyflow'));
   expect(studyflowText).toMatch(/\nDataStore_1:\n  type: DataStore\n  name: excluded\n/);
   expect(studyflowText).toMatch(/type: DataStoreReference\n\s+dataStore: \$DataStore_1\n/);
+  expect(studyflowText).toMatch(/type: ServiceTask\n\s+outputs:\n\s+\S+:\n\s+target: \$DataStoreReference_\w+\n/);
 });
 
 test('a step repeats: its kind sets the canvas marker, its condition is FEEL and flagged when not, and edits undo', async ({ page }) => {
