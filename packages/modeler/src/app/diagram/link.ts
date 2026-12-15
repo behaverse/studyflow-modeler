@@ -1,14 +1,4 @@
-/**
- * The link between the open study and one file on disk: which file, how the file stands to the canvas, and what the
- * study took from the file it was opened from. An editor has one (`Editor.link`).
- *
- * Whether the file is behind the canvas is read off the study's revision (the file holds `savedRevision`), so nothing
- * counts edits beside the study. The link's one write is `set`, which tells who listens.
- *
- * What the page keeps of the link for its next load says how the file stands to one copy of the study, the one this
- * browser keeps (`app/diagram/draft.ts`). So it is kept with that copy (`keep`, which auto-save calls), and picked back up
- * with that copy and no other (`restore`).
- */
+/** Whether the file is behind is read off the study's revision (`savedRevision`), so nothing counts edits beside the study. */
 import type { Study } from '@canvas/index.ts';
 import type { ExportFormat, ExportFormatId } from '@modeler/app/diagram/formats';
 import type { PrintSize } from '@modeler/app/export/printSize';
@@ -28,49 +18,41 @@ export type LinkState =
 export type LinkedFile = {
   handle: FileSystemFileHandle;
   name: string;
-  /** How to encode the diagram when writing back, taken from the extension it was opened as. */
+  /** Taken from the extension it was opened as. */
   format: ExportFormat;
-  /** The file's `lastModified` as of our last read or write; `0` until the first write lands. */
+  /** The file's `lastModified` at the last read or write; `0` until the first write lands. */
   seenModified: number;
 };
 
-/**
- * The file the canvas came from when the browser handed over no handle to write it with (Firefox's and Safari's file
- * input, a drop without one): its name and format, so a save still writes that file's name in that file's format,
- * as a download or the picker's suggestion. A link supersedes it, and the next open or New forgets it.
- */
+/** A file opened without a handle (Firefox's or Safari's input, a drop): a save still uses its name and format. */
 export type OpenedFile = { name: string; format: ExportFormat };
 
-/** The link as a view reads it. */
 export type LinkSnapshot = {
   file: LinkedFile | null;
   state: LinkState;
   /** Set alongside `error` and `conflict`, for the file card in the nav bar. */
   message?: string;
-  /** The file the canvas came from when no handle came with it; never set alongside `file`. */
+  /** Never set alongside `file`. */
   opened?: OpenedFile;
 };
 
-/** What stands between the canvas and its file beyond an edit not written yet: a write under way, or why none goes through. */
+/** What stands between canvas and file beyond an unwritten edit. */
 type Standing = { state: 'saving' | 'conflict' | 'blocked' | 'error'; message?: string };
 
-/** What the link holds. Every field is written through {@link FileLink.set}. */
+/** Written only through {@link FileLink.set}. */
 export type Held = {
   file: LinkedFile | null;
   opened?: OpenedFile;
   standing?: Standing;
-  /**
-   * The study's revision the file holds: the one last written into it, or read from it. None while the canvas is
-   * ahead of the file by edits no revision of this page counts (a draft the page restored after a reload).
-   */
+  /** The revision the file holds; none when the canvas is ahead by edits this page never counted (a restored draft). */
   savedRevision?: number;
-  /** The study's revision at its last trail stamp (`app/provenance/trail.ts`): an edit since is what the next save stamps. */
+  /** At the last trail stamp (`app/provenance/trail.ts`); an edit since is what the next save stamps. */
   stampedRevision: number;
-  /** The size on paper of the TIFF the study was opened from, so a save writes it back at that size. */
+  /** The TIFF's size on paper, so a save writes it back at that size. */
   printSize?: PrintSize;
 };
 
-/** The link as the page keeps it for its next load: how the file stood to the copy of the study kept with it. */
+/** How the file stood to the browser's copy of the study kept with it. */
 export type StoredLink = {
   handle: FileSystemFileHandle;
   formatId: ExportFormatId;
@@ -81,7 +63,7 @@ export type StoredLink = {
   copy: string;
 };
 
-/** Where a link is kept across loads of the page: IndexedDB in a browser (`handleStore.ts`). */
+/** IndexedDB in a browser (`handleStore.ts`). */
 export interface LinkStore {
   read(): Promise<StoredLink | undefined>;
   /** False when it could not be kept: a handle nothing can store (the file `studyflow ui` serves). */
@@ -89,7 +71,6 @@ export interface LinkStore {
   forget(): Promise<void>;
 }
 
-/** How a write into the linked file went. */
 export type WriteOutcome =
   | { kind: 'saved' }
   /** The link was let go before the write's turn came. */
@@ -116,10 +97,7 @@ export async function ensureWritePermission(
   return (await handle.requestPermission?.(descriptor)) ?? 'denied';
 }
 
-/**
- * Whether the file moved under us since we last read or wrote it. The one rule that decides whether auto-save stands
- * down, and whether a version written elsewhere comes in for review.
- */
+/** The one rule for whether auto-save stands down and a version written elsewhere comes in for review. */
 export function changedOnDisk(file: Pick<LinkedFile, 'seenModified'>, onDisk?: File): boolean {
   // Before the first write there is no known timestamp to compare against; nothing is a conflict.
   if (file.seenModified === 0 || !onDisk) return false;
@@ -130,7 +108,6 @@ export function changedOnDisk(file: Pick<LinkedFile, 'seenModified'>, onDisk?: F
 export const readFile = (handle: FileSystemFileHandle): Promise<File | undefined> =>
   handle.getFile().catch(() => undefined);
 
-/** Overwrite the file with `payload`, and report its new `lastModified`. */
 export async function writeToFile(handle: FileSystemFileHandle, payload: BlobPart): Promise<number> {
   const writable = await handle.createWritable();
   try {
@@ -152,9 +129,9 @@ export class FileLink {
   private readonly listeners = new Set<() => void>();
   /** What the store holds, as far as this link wrote it. */
   private kept?: StoredLink;
-  /** The store's writes, one after another, so the last one made is the one that stands. */
+  /** Store writes run in order, so the last one made stands. */
   private keeping: Promise<unknown> = Promise.resolve();
-  /** One write into the file at a time: two writables open on one handle throw, and a write reads the link as the one before it left it. */
+  /** One write at a time: two writables on one handle throw, and each write reads the link as the last left it. */
   private writing: Promise<unknown> = Promise.resolve();
   private readonly stopHearing: () => void;
 
@@ -162,11 +139,10 @@ export class FileLink {
     this.study = study;
     this.store = store;
     this.held = { file: null, stampedRevision: study.revision };
-    // An edit is what makes the file fall behind: the state is read again whenever the study changes.
     this.stopHearing = study.on('change', () => this.refresh());
   }
 
-  /** The link as views read it. Its identity changes only when what it says changes, which `useSyncExternalStore` requires. */
+  /** Its identity changes only when what it says changes, as `useSyncExternalStore` requires. */
   readonly get = (): LinkSnapshot => this.snapshot;
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -174,7 +150,6 @@ export class FileLink {
     return () => { this.listeners.delete(listener); };
   };
 
-  /** Whether the canvas is ahead of the file: the study changed since the revision the file holds. */
   get dirty(): boolean {
     return this.study.revision !== this.held.savedRevision;
   }
@@ -187,28 +162,19 @@ export class FileLink {
     return this.held.printSize;
   }
 
-  /** The link's one write: what `patch` names changes, and who listens is told. */
   set(patch: Partial<Held>): void {
     this.held = { ...this.held, ...patch };
     this.refresh();
   }
 
-  /** Let the file go: the study is in no file, and none is picked back up after a reload. */
+  /** Also forgets what an earlier load kept: that link is not this study's file. */
   unlink(): void {
     this.set({ file: null, opened: undefined, standing: undefined });
-    // Said to the store whatever this link kept there: a link an earlier load of the page left is not this study's file.
     this.kept = undefined;
     this.keeping = this.keeping.then(() => this.store.forget()).catch(() => {});
   }
 
-  /**
-   * Keep the link for the next load of the page, as the file stands to the copy of the study this browser is about to
-   * keep with it: `digest` names that copy, taken of the study at `revision`. Resolves once it is kept, so the copy
-   * can be written after it.
-   *
-   * A study in no file keeps no link. Nor does a copy older than the file, taken before a write that carried a later
-   * revision: the copy after it says how the file stands.
-   */
+  /** Resolves once kept, so the copy (`digest`, at `revision`) is written after; a copy older than the file's revision keeps no link. */
   keep({ digest, revision }: { digest: string; revision: number }): Promise<void> {
     const { file, savedRevision } = this.held;
     const behind = savedRevision !== undefined && revision < savedRevision;
@@ -227,10 +193,7 @@ export class FileLink {
     return this.keeping.then(() => undefined);
   }
 
-  /**
-   * The study was read again in place, which moved its revision on from `before` with no edit (a plugin turned on):
-   * what the link holds of the revision before moves with it.
-   */
+  /** The study was read again in place (a plugin turned on), moving its revision with no edit; the link's revisions follow. */
   carry(before: number): void {
     const now = this.study.revision;
     this.set({
@@ -239,21 +202,14 @@ export class FileLink {
     });
   }
 
-  /**
-   * The file now holds the version written at `seenModified` by something else (`app/review/`): the canvas holds it too
-   * once taken (`inSync`), else the canvas is ahead of the file and the next save writes it back.
-   */
+  /** The file holds a version written elsewhere (`app/review/`); unless the canvas took it (`inSync`), the next save writes the canvas's back. */
   diskVersion(seenModified: number, { inSync }: { inSync: boolean }): void {
     const { file } = this.held;
     if (!file) return;
     this.set({ file: { ...file, seenModified }, savedRevision: inSync ? this.study.revision : undefined, standing: undefined });
   }
 
-  /**
-   * Write the study into the linked file, one write at a time. `auto` is auto-save's write-through: it never asks for
-   * permission, and stands down when the file changed underneath. `prepare` runs once the write may go ahead, before
-   * the bytes are taken (a save's stamp on the study); `encode` gives the study's bytes as it stands then.
-   */
+  /** `auto` never asks for permission and stands down on a conflict; `prepare` runs once the write may go ahead, before `encode`. */
   write(how: { auto: boolean; prepare?: (file: LinkedFile) => void; encode: (file: LinkedFile) => Promise<BlobPart> | BlobPart }): Promise<WriteOutcome> {
     const run = this.writing.then(() => this.writeNow(how));
     this.writing = run.catch(() => {});
@@ -275,12 +231,11 @@ export class FileLink {
       if (still()) this.set({ standing: { state: 'conflict', message: changedElsewhere(file.name) } });
       return { kind: 'conflict', news };
     }
-    // Let go, or linked to another file, while this write waited or asked: nothing of that file's is this write's to say.
+    // Let go or relinked while this write waited: nothing of that file's is this write's to say.
     if (!still()) return { kind: 'unlinked' };
     try {
       prepare?.(file);
-      // The revision these bytes are of, held by this write alone: an edit that lands while the write is under way
-      // is one it did not take, however many writes wait behind it.
+      // Taken before the write: an edit landing during it is one these bytes do not hold.
       const revision = this.study.revision;
       this.set({ standing: { state: 'saving' } });
       const seenModified = await writeToFile(file.handle, await encode(file));
@@ -294,21 +249,9 @@ export class FileLink {
     }
   }
 
-  /**
-   * Pick the link back up after a reload, without touching the study on the canvas, which the page restored from the
-   * copy in this browser: `copy` is that copy's digest. `formatOf` gives the format a stored id names. Answers the
-   * file it linked.
-   *
-   * The link kept says how the file stood to one copy. With another copy on the canvas (the page was loaded again
-   * between the two being kept, or another page wrote one) how the file stands to it is not known, and the link is
-   * let go: picked up, it would call an older study saved, for its next edit to write over the file.
-   *
-   * Permission resets to `prompt` on every fresh load unless the app is installed, so the usual outcome is a
-   * `blocked` link the user reconnects with one click. A file that changed underneath is a conflict. Else the file
-   * stands to the canvas as it did when the copy was kept: in step, or behind it.
-   */
+  /** Only with the copy `copy` names, or it would call an older study saved; permission resets per load, so it is usually `blocked`. */
   async restore(formatOf: (id: ExportFormatId) => ExportFormat | undefined, copy: string | undefined): Promise<LinkedFile | undefined> {
-    // The study as the page restored it: an edit made while the link is read is one the file does not hold.
+    // An edit made while the link is read is one the file does not hold.
     const restored = this.study.revision;
     const stored = await this.store.read();
     if (!stored?.handle) return undefined;
@@ -331,7 +274,7 @@ export class FileLink {
     return file;
   }
 
-  /** Ask again for permission to write a link restored without it; false when it is not given. Must run inside a click, or the browser says no. */
+  /** Must run inside a click, or the browser says no; false when permission is not given. */
   async reconnect(): Promise<boolean> {
     const { file } = this.held;
     if (!file) return false;
@@ -341,13 +284,11 @@ export class FileLink {
     return true;
   }
 
-  /** Stop following the study. */
   dispose(): void {
     this.stopHearing();
     this.listeners.clear();
   }
 
-  /** Read the snapshot again from what is held and the study's revision, and tell who listens when it changed. */
   private refresh(): void {
     const { file, opened, standing } = this.held;
     // In no file there is nothing to be behind.

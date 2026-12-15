@@ -16,7 +16,6 @@ import { t } from '@modeler/app/i18n';
 const keepsBrowserCopy = () => getSettings().diagramAutoSave === 'local';
 const writesToFile = () => getSettings().autoSaveToFile;
 
-/** The status: where the edits go, as an icon, and how far they got, in a word or two. */
 function StatusWords({ status }: { status: Status }) {
   return (
     <>
@@ -26,11 +25,7 @@ function StatusWords({ status }: { status: Status }) {
   );
 }
 
-/**
- * The nav bar's title, two lines in every state: the file the study saves into, or Untitled, over where its edits go
- * and how far they got (`app/navbar/fileState.ts` decides which), in its tone when it asks something (a save, a
- * permission, a look at what changed). A click opens the card that holds what to do about it.
- */
+/** The state comes from `fileState.ts`; a click opens the card of what to do about it. */
 export function FileStatus() {
   const modeler = useModeler();
   const link = useSyncExternalStore(modeler.link.subscribe, modeler.link.get);

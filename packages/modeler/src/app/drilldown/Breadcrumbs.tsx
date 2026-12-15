@@ -1,14 +1,4 @@
-/**
- * The sub-process breadcrumb trail: drilling into a collapsed sub-process shows only its
- * contents (the canvas's scope), and this is the way back out. It is app chrome, the middle
- * of the nav bar's row, so a zoom never shrinks it.
- *
- * It reads `canvas.scopePath` and moves with `canvas.setScope()` (app/drilldown/commands.ts),
- * and renders nothing at the document root, where the trail is one crumb long. Navigation
- * writes nothing: no command, no undo step. The canvas says when its scope moved, which it
- * also does after a load, so a load collapses the bar by itself; a change of the study re-reads
- * the names, so a rename shows at once.
- */
+/** Chrome, not canvas, so a zoom never shrinks it. Moving writes nothing (no undo step); the canvas's `scope` event also fires after a load. */
 
 import { useCallback, useEffect, useState, Fragment } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
@@ -16,7 +6,6 @@ import { goToCrumb, planeCrumbs, type Crumb } from '@modeler/app/drilldown/comma
 import { breadcrumbs as s } from '@modeler/app/drilldown/styles';
 import { t } from '@modeler/app/i18n';
 
-/** `className` places it in the nav bar's row. */
 export function Breadcrumbs({ className = '' }: { className?: string }) {
   const modeler = useModeler();
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);

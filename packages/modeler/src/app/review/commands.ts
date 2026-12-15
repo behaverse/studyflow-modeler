@@ -1,8 +1,3 @@
-/**
- * Review: a version something else wrote into the linked file comes onto the canvas as one edit, read-only and marked
- * (what it added, what it changed), until the user accepts it, which keeps that edit as one undo step, or discards it,
- * which takes it back and lets the next save write the canvas's version over it.
- */
 import { Study, type ChangedIds } from '@canvas/index.ts';
 import { isTyping } from '@modeler/app/keys';
 import { notify } from '@modeler/app/noticeStore';
@@ -22,7 +17,7 @@ function mark(modeler: Editor, review: Review, on: boolean): void {
   }
 }
 
-/** The review is over, however it ended: the marks go, the canvas edits again, and auto-save writes what stands. */
+/** However it ended: the marks go, the canvas edits again, and auto-save writes what stands. */
 function end(modeler: Editor, review: Review, link: { inSync: boolean } | undefined): void {
   mark(modeler, review, false);
   modeler.canvas.setEditable(true);
@@ -30,10 +25,7 @@ function end(modeler: Editor, review: Review, link: { inSync: boolean } | undefi
   modeler.review.clear();
 }
 
-/**
- * Bring the version in `onDisk`, the linked file `file` as something else wrote it, onto the canvas for review. A
- * version that differs in nothing from the canvas's is taken quietly; one that cannot be read is said, and passed by.
- */
+/** A version no different from the canvas's is taken quietly; one that cannot be read is said, and passed by. */
 export async function startReview(modeler: Editor, onDisk: File, file: LinkedFile): Promise<void> {
   if (modeler.review.busy) return;
   const { study } = modeler;
@@ -41,8 +33,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
   let before: Study;
   // Auto-save stands down from here: the version is not the canvas's to write until it is taken.
   modeler.review.take();
-  // A field being typed in commits when it loses the focus: let it commit now, under the version, rather than on top of
-  // it once the review hides the inspector.
+  // A field commits on blur: let it commit now, under the version, not on top of it once the review hides the inspector.
   const field = document.activeElement as HTMLElement | null;
   if (field && isTyping(field)) {
     field.blur();
@@ -76,25 +67,21 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
   modeler.canvas.select([]);
   modeler.canvas.setEditable(false);
   mark(modeler, review, true);
-  // While it stands: an undo takes the version back, as Discard does; an edit (a command from the palette, say) builds on
-  // it, so takes it, and the file is then behind; another study opened ends it.
+  // While it stands: an undo takes the version back, as Discard does; an edit builds on it, so takes it; another study
+  // opened ends it.
   modeler.review.stand(review, study.on('change', ({ cause }) => {
     end(modeler, review, cause === 'load' ? undefined : { inSync: false });
   }));
 }
 
-export type AcceptReviewCommand = { type: 'AcceptReview' };
-
 /** Keep the version under review: the edit that brought it stays, one undo step, and the canvas matches the file. */
-export function runAcceptReview(modeler: Editor, _command: AcceptReviewCommand): void {
+export function acceptReview(modeler: Editor): void {
   const review = modeler.review.get();
   if (review) end(modeler, review, { inSync: true });
 }
 
-export type DiscardReviewCommand = { type: 'DiscardReview' };
-
 /** Turn the version under review down: the canvas goes back to its own, which the next save writes into the file. */
-export function runDiscardReview(modeler: Editor, _command: DiscardReviewCommand): void {
+export function discardReview(modeler: Editor): void {
   const review = modeler.review.get();
   if (!review) return;
   // The review stops hearing the study first: the undo that takes its edit back is its own, not the user's.

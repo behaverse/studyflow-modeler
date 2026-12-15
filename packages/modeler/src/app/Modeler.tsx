@@ -15,7 +15,7 @@ const s = {
   bootErrorText: `max-w-prose text-sm text-ink`,
 } as const;
 
-/** The canvas, where the app's layout puts it: the editor drew it in an element of its own (`app/boot.ts`), placed here. */
+/** The editor draws the canvas in an element of its own (`app/boot.ts`); this places it in the layout. */
 export function Modeler() {
   const modeler = useModeler();
   const place = useRef<HTMLDivElement>(null);
@@ -29,7 +29,6 @@ export function Modeler() {
   return <div className={s.root} ref={place} />;
 }
 
-/** What the page shows while the modeler starts (`boot`). */
 export function Starting() {
   return (
     <div className={s.starting} data-testid="modeler-app">
@@ -43,7 +42,6 @@ export function Starting() {
   );
 }
 
-/** What the page shows when the modeler could not start. */
 export function StartFailed({ error }: { error: unknown }) {
   return (
     <div className={s.starting} data-testid="modeler-app">

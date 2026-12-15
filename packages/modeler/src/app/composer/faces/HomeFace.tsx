@@ -4,8 +4,7 @@ import { Prompt } from '@modeler/app/composer/Prompt';
 import { Slot } from '@modeler/app/Slot';
 import { composer as s } from '@modeler/app/composer/styles';
 
-/** The composer's face on a blank study, a first step: the commands, a file to open, under the name the app menu gives
- * that command, or what the features place here (a template to start from). */
+/** The Open button takes the app menu's name for the command. */
 export function HomeFace() {
   const context = useCommandContext();
   const open = shownCommand(commandById('open'), context);

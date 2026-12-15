@@ -15,7 +15,8 @@ import { APP_NAME, URLS } from '@modeler/app/constants';
 import { ICONS } from '@modeler/app/icons';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { getSettings, resetApp, setSettings, subscribeSettings, type Settings } from '@modeler/app/settings/store';
-import { Row, SectionHeader, SelectControl, ToggleControl } from '@modeler/app/settings/controls';
+import { Row, SectionHeader, ToggleControl } from '@modeler/app/settings/controls';
+import { Select } from '@modeler/app/ui/Select';
 import { pluginLines, type PluginLine, type ShippedPlugin } from '@modeler/app/settings/pluginList';
 import type { SettingsSection } from '@modeler/app/settings/sections';
 import { settingsView as s } from '@modeler/app/settings/styles';
@@ -26,7 +27,6 @@ function useSettings(): { settings: Settings; update: (partial: Partial<Settings
   return { settings, update: setSettings };
 }
 
-/** What the app is, at the sidebar's foot: its version, and its source code and documentation a glyph each. */
 function About() {
   const link = (href: string, icon: string, says: string) => (
     <a href={href} target="_blank" rel="noreferrer" className={s.aboutLink} title={says} aria-label={says}>
@@ -66,15 +66,14 @@ function EditorSection() {
       <Row
         label={t('Auto-save')}
         control={
-          <SelectControl
-            label={t('Auto-save')}
+          <Select
+            aria-label={t('Auto-save')}
             value={settings.diagramAutoSave}
-            onChange={(diagramAutoSave) => update({ diagramAutoSave })}
-            options={[
-              { value: 'off', label: t('Off') },
-              { value: 'local', label: t('On (this browser)') },
-            ]}
-          />
+            onChange={(e) => update({ diagramAutoSave: e.target.value as Settings['diagramAutoSave'] })}
+          >
+            <option value="off">{t('Off')}</option>
+            <option value="local">{t('On (this browser)')}</option>
+          </Select>
         }
       />
 
@@ -94,7 +93,6 @@ function EditorSection() {
   );
 }
 
-/** A change that waits for the next load, and the way to load now. */
 function ReloadBanner() {
   return (
     <div className={`${s.pending} sticky top-0 z-10`}>
@@ -110,11 +108,8 @@ function ReloadBanner() {
   );
 }
 
-/** Where a shipped plugin stands on the Plugins list: by the first schema it brings, in the schemas' order; one that
- * brings none, after them. */
 const placeOf = ({ schemas }: ShippedPlugin) => (schemas.length > 0 ? SCHEMAS.indexOf(schemas[0]) : SCHEMAS.length);
 
-/** The shipped plugins as the Plugins list reads them. */
 const SHIPPED: ShippedPlugin[] = PLUGINS
   .map(({ name, description }) => {
     const prefixes = schemasOfPlugin(name).map((model) => model.prefix);
@@ -126,11 +121,7 @@ function loadFailed(err: unknown) {
   notify('error', t('Could not load it: {reason}', { reason: err instanceof Error ? err.message : String(err) }));
 }
 
-/**
- * Every plugin on one list (`pluginList.ts`): those that ship with the app, those installed beside the CLI, and the
- * app's own features. A line is the plugin's id, the ids of the features it needs, what it gives, and its switch. A
- * vocabulary switched on loads now; everything else waits for the next load, which the line over the list offers.
- */
+/** A vocabulary switched on loads now; everything else waits for the next load (`pluginList.ts`). */
 function PluginsSection() {
   const { settings, update } = useSettings();
   const modeler = useModeler();
@@ -152,8 +143,8 @@ function PluginsSection() {
     order: shippedSchemas().order,
   });
 
-  // A vocabulary turned off stays loaded until a reload, since reading the study without it would drop its elements;
-  // boot alone reads the features, so one switched either way waits for it too.
+  // A vocabulary turned off stays loaded until a reload, or reading the study again would drop its elements; boot
+  // alone reads the features.
   const offNext = new Set(next.filter(({ off }) => off).map(({ module }) => module.feature.id));
   const waiting = catalog.schemas.some((schema) => settings.disabledSchemas.includes(schema.prefix))
     || states.some(({ module, off }) => !!off !== offNext.has(module.feature.id));
@@ -224,25 +215,20 @@ function PluginsSection() {
   );
 }
 
-/** A source's name, as the plugin registry shows it. */
 const SOURCE_NAMES: Record<SchemaSourceId, string> = {
   local: t('Local'),
   remote: t('Remote'),
   packaged: t('Packaged'),
 };
 
-/** `order` with `id` moved to `index` among the sources `shown`; one not shown keeps its place. */
+/** A source not `shown` keeps its place. */
 function moved(order: readonly SchemaSourceId[], shown: readonly SchemaSourceId[], id: SchemaSourceId, index: number): SchemaSourceId[] {
   const rest = shown.filter((other) => other !== id);
   const next = [...rest.slice(0, index), id, ...rest.slice(index)];
   return order.map((slot) => (shown.includes(slot) ? next.shift()! : slot));
 }
 
-/**
- * The plugin registry: where the shipped plugins' schemas are read from. Every source is read, and one higher up
- * overrides the same schema lower down. A row is dragged into place, or moved by its handle's arrow keys; a change
- * waits for the next load.
- */
+/** Every source is read, one higher up overriding the same schema lower down; a change waits for the next load. */
 function RegistrySection() {
   const { settings, update } = useSettings();
   const booted = shippedSchemas();
@@ -258,7 +244,6 @@ function RegistrySection() {
     setDragged(undefined);
     setOver(undefined);
   };
-  /** The dragged row takes the place of the one it is dropped on. */
   const drop = (target: SchemaSourceId) => {
     if (dragged && dragged !== target) move(dragged, shown.indexOf(target));
     end();
@@ -312,8 +297,7 @@ function RegistrySection() {
                 value={settings.schemasUrl}
                 placeholder={DEFAULT_SCHEMAS_URL}
                 spellCheck={false}
-                // Its end is what tells one folder from another (`studyflow/`, `versions/v26.1210/`), so it shows
-                // there while the field is not being edited.
+                // Its end tells one folder from another (`studyflow/`, `versions/v26.12.3/`), so it shows while not being edited.
                 ref={(field) => { if (field && document.activeElement !== field) field.scrollLeft = field.scrollWidth; }}
                 onBlur={(event) => { event.currentTarget.scrollLeft = event.currentTarget.scrollWidth; }}
                 draggable
@@ -329,7 +313,6 @@ function RegistrySection() {
   );
 }
 
-/** The one way back to the app as it first opened in this browser. The open study stays on the canvas. */
 function ResetSection() {
   const modeler = useModeler();
 
@@ -354,7 +337,6 @@ function ResetSection() {
   );
 }
 
-/** The Advanced page: a section each, more to come. */
 function AdvancedSection() {
   return (
     <div className={s.sections}>
@@ -365,8 +347,8 @@ function AdvancedSection() {
   );
 }
 
-// A feature's pages (a plugin's account it signs in to) follow the app's own, a plugin's while its vocabulary is loaded
-// (`offered`); Advanced stands at the sidebar's foot, over what the app is.
+// A plugin's pages show while its vocabulary is loaded (`offered`), after the app's own; Advanced stands at the
+// sidebar's foot.
 const OWN: SettingsSection[] = [
   { id: 'editor', label: t('Editor'), Component: EditorSection },
 ];

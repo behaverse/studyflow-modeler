@@ -53,33 +53,3 @@ export function ToggleControl({
     </Switch>
   );
 }
-
-export function SelectControl<T extends string>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (next: T) => void;
-  label: string;
-}) {
-  return (
-    <div className={s.selectWrapper}>
-      <select
-        value={value}
-        aria-label={label}
-        onChange={(e) => onChange(e.target.value as T)}
-        className={s.select}
-      >
-        {options.map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-      <i className={s.selectChevron} aria-hidden="true" />
-    </div>
-  );
-}

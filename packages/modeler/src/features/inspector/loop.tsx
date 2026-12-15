@@ -1,13 +1,14 @@
-/** The loop section: an activity's `loopCharacteristics`. Pure helpers in `loopCharacteristics.ts`. */
-import { Checkbox, Field, Input, Label, Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react';
+/** An activity's `loopCharacteristics`. */
+import { Checkbox, Field, Input, Label } from '@headlessui/react';
 import type { ChangeEvent } from 'react';
 import { attributeLabel, t } from '@modeler/app/i18n';
 import { getAttributeSpec } from '@core/element';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { setLoop } from '@modeler/features/inspector/edits';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
 import { CheckIcon, HelpTooltip } from '@modeler/features/inspector/widgets';
 import { ExpressionRow } from '@modeler/features/inspector/inputs';
+import { ListPicker } from '@modeler/features/inspector/pickers';
 import {
   getLoopCharacteristics,
   LOOP_STATE_BY_KIND,
@@ -43,21 +44,11 @@ export function LoopSection() {
   const setKind = (next: LoopKind) => {
     if (next === kind) return;
     const state = next === 'none' ? null : LOOP_STATE_BY_KIND[next];
-    executeCommand(modeler, {
-      type: 'UpdateLoopCharacteristics',
-      element,
-      loopType: state?.loopType ?? null,
-      properties: state?.properties,
-    });
+    setLoop(modeler.study, element, state?.loopType ?? null, state?.properties);
   };
 
   const setField = (name: string, value: any) => {
-    executeCommand(modeler, {
-      type: 'UpdateLoopCharacteristics',
-      element,
-      loopType: loopCharacteristics!.type,
-      properties: { [name]: value },
-    });
+    setLoop(modeler.study, element, loopCharacteristics!.type, { [name]: value });
   };
 
   const commitLoopMaximum = (raw: string) => {
@@ -76,27 +67,13 @@ export function LoopSection() {
         <Label className={s.label}>
           <HelpTooltip name="loopCharacteristics" description={KIND_DESCRIPTION}>{attributeLabel('loopKind')}</HelpTooltip>
         </Label>
-        <div className={s.selectWrapper}>
-          <Listbox value={kind} onChange={setKind}>
-            <ListboxButton
-              data-testid="loop-kind"
-              aria-label={attributeLabel('loopKind')}
-              className={s.listboxBtn}
-            >
-              {attributeLabel(`loopKind-${kind}`)}
-            </ListboxButton>
-            <span className={s.comboChevronIndicator} aria-hidden="true">
-              <i className={s.comboChevronIcon}></i>
-            </span>
-            <ListboxOptions anchor="bottom start" className={s.listboxOptions}>
-              {KIND_OPTIONS.map((option) => (
-                <ListboxOption key={option} value={option} className={s.comboOption}>
-                  {attributeLabel(`loopKind-${option}`)}
-                </ListboxOption>
-              ))}
-            </ListboxOptions>
-          </Listbox>
-        </div>
+        <ListPicker
+          testId="loop-kind"
+          label={attributeLabel('loopKind')}
+          value={kind}
+          options={KIND_OPTIONS.map((option) => ({ name: attributeLabel(`loopKind-${option}`), value: option }))}
+          onPick={(next) => setKind(next as LoopKind)}
+        />
       </Field>
 
       {kind === 'loop' && (

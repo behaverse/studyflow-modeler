@@ -17,13 +17,11 @@ const s = {
 
 type Props = {
   files: RecentFile[];
-  /** The file being opened, while it is; nothing else opens meanwhile. */
   opening?: RecentFile;
   disabled: boolean;
   onOpen: (file: RecentFile) => void;
 };
 
-/** The New Study dialog's recent files (`app/diagram/recentFiles.ts`), newest first: a press opens one again. */
 export function Recents({ files, opening, disabled, onOpen }: Props) {
   return (
     <section aria-label={t('Recent')} data-testid="recent-files">

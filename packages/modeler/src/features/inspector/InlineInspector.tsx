@@ -1,9 +1,4 @@
-/**
- * The inline inspector: what a person sets on most steps, where the step is. While the inspector is closed it sits
- * under the context pad's actions (and in a plugin's view of a selected step): the step's name and the fields its
- * type's schema marks `showInline` (plugins/SCHEMAS.md), edited with the inspector's own inputs; All Properties opens
- * the inspector.
- */
+/** Under the context pad while the inspector is closed: a step's name and the fields its schema marks `showInline`. */
 
 import { useEffect, useReducer } from 'react';
 import { Field } from '@headlessui/react';
@@ -16,7 +11,6 @@ import { field as fld, inline as s } from '@modeler/features/inspector/styles';
 import { showInspector } from '@modeler/features/inspector/visibility';
 import { t } from '@modeler/app/i18n';
 
-/** The fields under the pad's actions, read again after every edit, and the way to the rest. */
 export function InlineInspector({ id }: { id: string }) {
   const modeler = useModeler();
   const [, refresh] = useReducer((version: number) => version + 1, 0);

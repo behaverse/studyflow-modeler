@@ -1,7 +1,4 @@
-/**
- * Whether the inspector is open, kept with the Settings so it stays as the person left it. Closed (the default), a
- * selected step shows the inline inspector on the canvas (`InlineInspector.tsx`), whose All Properties opens this one.
- */
+/** Whether the inspector is open, kept in Settings so it stays as the person left it; closed by default. */
 
 import { useSyncExternalStore } from 'react';
 import { cell, useCell } from '@modeler/app/cell';
@@ -19,8 +16,7 @@ export function showInspector(show: boolean): void {
 
 const open = (): readonly string[] => getSettings().inspectorOpen;
 
-/** The inspector's sections that are unfolded, by their category's name: kept with the Settings, so a section stays
- *  as it was left whatever element the inspector goes on to show. */
+/** Unfolded sections by category name, kept in Settings so each stays as left whichever element is shown. */
 export function useOpenSections(): readonly string[] {
   return useSyncExternalStore(subscribeSettings, open, open);
 }
@@ -30,7 +26,7 @@ export function foldSection(name: string, unfolded: boolean): void {
   setSettings({ inspectorOpen: unfolded ? [...others, name] : others });
 }
 
-/** How wide the inspector stands over the canvas, 0 while it is closed: what a panel beside it (a plugin's view) keeps clear of. */
+/** The inspector's width over the canvas, 0 while closed, which a plugin's view beside it keeps clear of. */
 const width = cell(0);
 
 export function publishInspectorWidth(next: number): void {

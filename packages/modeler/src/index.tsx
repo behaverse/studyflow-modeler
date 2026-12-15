@@ -8,10 +8,10 @@ import { StartFailed, Starting } from '@modeler/app/Modeler';
 import { FEATURES } from '@modeler/features/index.ts';
 import { PLUGIN_FEATURES } from '@modeler/pluginModules';
 
-// The desktop app (`studyflow ui`, packages/desktop) is a window of its own: assets/css/desktop.css styles it as the system's.
+// `studyflow ui` opens a standalone window, which assets/css/desktop.css styles as the system's.
 document.documentElement.classList.toggle('desktop', matchMedia('(display-mode: standalone)').matches);
 
-// The app is rendered once there is an editor for it: until then, and if there never is one, the page says so.
+// Until there is an editor, and if there never is one, the page says so.
 const root = createRoot(document.getElementById('root')!);
 root.render(<Starting />);
 // The app's own features, then the plugins', which may need them.

@@ -4,7 +4,7 @@ import { Checkbox, Label, Textarea } from '@headlessui/react';
 import { WIDGET_NAMES, type AttributeSpec, type WidgetName } from '@core/notation';
 import { attributeLabel } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { goToElement } from '@modeler/app/shape/goToElement';
 import { ArrayInput, ChecklistInput, EnumInput, EnumListInput, ExpressionInput } from '@modeler/features/inspector/inputs';
 import { CodeEditor, SchemaEditor } from '@modeler/features/inspector/editors';
 import { CheckIcon, GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';
@@ -30,8 +30,7 @@ function StringInput({ attrDef, isMarkdown }: { attrDef: AttributeSpec; isMarkdo
   const fixed = attrDef.isId === true || name === 'bpmn:id';
   const element = useInspectedElement();
   const model = useInspectedModel();
-  // `{count}` shows its run-state value under the input; the input itself keeps the placeholder.
-  // `raw || ''` passes numbers through (an Integer attribute like `seed`), so guard the type.
+  // A placeholder's run-state value shows under the input. `raw || ''` passes numbers through (`seed`), so the type is guarded.
   const resolved = typeof value === 'string' && value.includes('{')
     ? resolvePlaceholdersIn(model, value, element?.id ?? '')
     : value;
@@ -77,11 +76,7 @@ function BooleanInput({ attrDef }: { attrDef: AttributeSpec }) {
   );
 }
 
-/**
- * A text the study may go without: a plain field that reads None while it holds nothing, and a button at its end
- * that empties it in one press while it holds something. The study keeps no empty value, so an empty field is an absent
- * one.
- */
+/** The study keeps no empty value, so an empty field is an absent one; the button at its end clears it. */
 function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
   const { value, commit, flush } = useAttributeState<string | undefined>(
     attrDef,
@@ -124,10 +119,7 @@ function OptionalStringInput({ attrDef }: { attrDef: AttributeSpec }) {
   );
 }
 
-/**
- * An attribute a Parameters object sets: its value dashed, never edited here, and the link before its label to the
- * object that sets it. Two objects that set it are a conflict a run refuses, said under the value.
- */
+/** An attribute a Parameters object sets, read-only here; two objects setting it are a conflict a run refuses. */
 export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec; override: AttributeOverride }) {
   const { element, modeler } = useAttributeState<unknown>(attrDef, (raw) => raw);
   const model = useInspectedModel();
@@ -140,7 +132,7 @@ export function OverriddenInput({ attrDef, override }: { attrDef: AttributeSpec;
       key={String(from.id)}
       type="button"
       className={s.overriddenSource}
-      onClick={() => executeCommand(modeler, { type: 'GoToElement', id: String(from.id) })}
+      onClick={() => goToElement(modeler, String(from.id))}
     >
       {nameOf(from)}
     </button>
@@ -188,13 +180,7 @@ function namedInput(name: string | undefined) {
     : undefined;
 }
 
-/**
- * The editor for one attribute, chosen by {@link pickInput}.
- *
- * The picker itself stays private: a `.tsx` module that exports anything but
- * components loses React Fast Refresh for the whole file, and this one is nothing but
- * editors.
- */
+/** `pickInput` stays private: a `.tsx` module that exports anything but components loses React Fast Refresh. */
 export function AttributeInput({ attrDef }: { attrDef: AttributeSpec }) {
   // `createElement` rather than a capitalized local: react-hooks would read the latter
   // as a component defined during render.

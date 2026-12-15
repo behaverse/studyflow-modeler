@@ -6,10 +6,7 @@ import { ICONS } from '@modeler/app/icons';
 import { appMenu as s } from '@modeler/app/navbar/styles';
 import { t } from '@modeler/app/i18n';
 
-/**
- * The app's menu: its logo, and its name where the row has room. It holds the app's own commands and nothing else: the
- * study's are the composer's, and the selection's the context pad's. ⌘K finds all of them by name.
- */
+/** The app's own commands only: the study's are the composer's, the selection's the context pad's. */
 export function AppMenu() {
   const context = useCommandContext();
   const groups = APP_MENU.map((ids) => ids.map((id) => shownCommand(commandById(id), context)));

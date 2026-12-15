@@ -43,9 +43,8 @@ const PAST_AN_INDEX = ['@modeler/features/*/**', '!@modeler/features/*/index', '
 // The lists of features are the entry's to hand boot: what a feature gives, the rest reads through the core's points.
 const ENTRYS = 'The list of features and the plugins\' features are the entry\'s to hand boot: read what a feature gives through the core\'s points.';
 const THE_ENTRYS = ['@modeler/features/index.ts', '@modeler/pluginModules'].map((name) => ({ name, message: ENTRYS }));
-// The core reads from the list only the type of the bus's commands.
 const CORE_PATHS = [
-  { name: '@modeler/features/index.ts', allowTypeImports: true, message: CORE_IMPORTS_NO_FEATURE },
+  { name: '@modeler/features/index.ts', message: CORE_IMPORTS_NO_FEATURE },
   { name: '@modeler/pluginModules', message: ENTRYS },
 ];
 

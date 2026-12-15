@@ -1,25 +1,10 @@
-/**
- * The per-shape context pad: the floating box beside the selection, with what adds to it, connects it, changes it and
- * deletes it, a group after another; with the inline inspector under it, a rule parts the groups.
- *
- * `features/contextPad/entries.ts` decides what is offered (pure, unit-tested), and `features/contextPad/actions.ts` runs it, for the pad
- * and for the command palette's Selection group alike. This file positions the box, previews, and keeps the pad's own
- * `connect`, dragged out of it.
- *
- * An entry that appends one known element previews it on hover: a ghost of the shape at its auto-place position,
- * with the connection that would reach it (`canvas.previewAppend`). Nothing is committed. The ghost and the click
- * place the shape the same way, so the click lands where the hover showed it.
- *
- * The canvas places the pad (`canvas.anchor`): beside the selection's outline as the camera and the edits move it,
- * out of the way of a gesture.
- */
+/** An append's hover ghost and its click place the shape the same way, so the click lands where the hover showed it. */
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/app/editor/bus';
 import { contextPadEntries, padGroups, PAD_GROUP_TITLES, type ContextPadAppend, type ContextPadEntry } from '@modeler/features/contextPad/entries';
-import { PAD_ICONS, actionableSelection, padContext, applyPadEntry } from '@modeler/features/contextPad/actions';
-import { newShape } from '@modeler/app/shape/newShape';
+import { actionableSelection, padContext, applyPadEntry } from '@modeler/features/contextPad/actions';
+import { newShape } from '@modeler/app/shape/add';
 import { contextPad as s } from '@modeler/features/contextPad/styles';
 import { useIsSimulating } from '@modeler/app/simulation/useIsSimulating';
 import { InlineInspector, useInspectorShown } from '@modeler/features/inspector/index.ts';
@@ -28,18 +13,13 @@ import { useMode } from '@modeler/app/mode';
 import type { ElementRecord } from '@canvas/index.ts';
 import { t } from '@modeler/app/i18n';
 
-/** Where a tooltip sits relative to the pointer: the offsets a native `title` bubble uses. */
+/** The offsets from the pointer a native `title` bubble uses. */
 const TOOLTIP_GAP = 4;
 const TOOLTIP_DROP = 18;
 
-/**
- * How long the pointer must rest on an entry before its tooltip appears: a native `title`
- * bubble's beat, which also keeps the caption off the hover ghost that goes up in the same
- * instant (see `armTooltip`).
- */
+/** A native `title` bubble's beat, which also lets the hover ghost show before the caption would cover it. */
 const TOOLTIP_DELAY = 700;
 
-/** The pad where the document is editable and the flow shows: it stands down in a replay, a review and a plugin's view. */
 export function ContextPadPanel() {
   const mode = useMode(useModeler());
   const canvasView = useShownCanvasView();
@@ -63,25 +43,18 @@ export function ContextPad() {
     return () => stops.forEach((stop) => stop());
   }, [modeler]);
 
-  /** The selection as the study holds it, read afresh on every sync. */
   const records = useMemo<ElementRecord[]>(() => actionableSelection(modeler, ids), [modeler, ids]);
   const element = records.length === 1 ? records[0] : undefined;
   const visible = !isSimulating && records.length > 0;
   // With the inspector closed, one shape's pad holds the inline inspector, under the shape rather than beside the next step.
   const inline = !useInspectorShown() && element?.kind === 'node';
 
-  /** Drop the ghost and the tooltip whenever the pad goes away or the selection moves. */
   const clearPreview = useCallback(() => {
     modeler.canvas.clearAppendPreview();
     clearTimeout(tooltipTimer.current);
     setTooltip(null);
   }, [modeler]);
 
-  /**
-   * Arms the tooltip for the entry the pointer just entered. It appears after a delay, at the pointer, as a native
-   * `title` bubble does. The same hover puts up an append ghost right of the pad, where an immediate caption would
-   * cover it, so the ghost shows first and the caption only if the pointer stays.
-   */
   const armTooltip = useCallback((text: string, x: number, y: number) => {
     clearTimeout(tooltipTimer.current);
     tooltipTimer.current = setTimeout(() => setTooltip({ text, x, y }), TOOLTIP_DELAY);
@@ -97,8 +70,7 @@ export function ContextPad() {
     [modeler, visible, records],
   );
 
-  /* The canvas keeps the pad beside the selection (with the inline inspector, under it) and out of the way of a gesture; anchored afresh
-     whenever its size changes, so a pad or a card of another size is kept inside the view. */
+  /* Anchored afresh whenever its size changes, so a pad or a card of another size stays inside the view. */
   useEffect(() => {
     const node = ref.current;
     if (!visible || !node) return;
@@ -112,15 +84,13 @@ export function ContextPad() {
     };
   }, [modeler, visible, ids, entries, inline]);
 
-  /** Show the transient ghost of what this entry would append. */
   const preview = useCallback((append: ContextPadAppend | undefined) => {
-    // An entry that appends nothing still ends the previous ghost. `mouseleave` normally does that before the
-    // neighbour's `mouseenter`; this covers a pointer that jumps between entries without crossing the gap between them.
+    // An entry that appends nothing still ends the last ghost, for a pointer that jumps entries without crossing the gap.
     if (!append || !element || element.kind === 'label') {
       modeler.canvas.clearAppendPreview();
       return;
     }
-    modeler.canvas.previewAppend(element.id, newShape(append.bpmnType, append.extensionType));
+    modeler.canvas.previewAppend(element.id, newShape(append));
   }, [modeler, element]);
 
   const run = useCallback((entry: ContextPadEntry) => {
@@ -136,7 +106,7 @@ export function ContextPad() {
     if (!element) return;
     const native = (event as unknown as { nativeEvent?: MouseEvent }).nativeEvent
       ?? (event as unknown as MouseEvent);
-    void executeCommand(modeler, { type: 'StartConnect', from: element.id, event: native });
+    modeler.canvas.startConnect(element.id, native);
   }, [modeler, element, clearPreview]);
 
   if (!visible || entries.length === 0) return null;
@@ -167,8 +137,7 @@ export function ContextPad() {
               data-action={entry.action}
               data-testid={`context-pad-${entry.action}`}
               onMouseEnter={(event) => {
-                /* Down-and-right of the pointer, as a native `title` bubble sits. Anchored to
-                   the entry instead, the label would land in the band the hover ghost occupies. */
+                /* Down-and-right of the pointer, as a native `title` bubble sits; anchored to the entry, it would cover the hover ghost. */
                 armTooltip(
                   title,
                   Math.round(event.clientX + TOOLTIP_GAP),
@@ -181,7 +150,7 @@ export function ContextPad() {
                 ? { onPointerDown: startConnect }
                 : { onClick: () => run(entry) })}
             >
-              <span className={`${PAD_ICONS[entry.icon]} ${s.entryIcon}`} aria-hidden="true" />
+              <span className={`${entry.icon} ${s.entryIcon}`} aria-hidden="true" />
             </button>
           );
           })}

@@ -5,7 +5,6 @@ import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** The plan's problems, while it has some: how many, which opens the checklist. A plan with none shows nothing here. */
 export function Problems({ issues }: { issues: Issue[] }) {
   if (issues.length === 0) return null;
   return (

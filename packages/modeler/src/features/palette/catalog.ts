@@ -1,48 +1,37 @@
-/**
- * Everything the modeler can add, as one list: BPMN's own elements (`groups.ts`), the types the enabled plugins declare,
- * and their templates. The tools' kind flyouts, the Add panel, the pinned tools and the Change menu all read it, so an
- * element has one name, one icon and one kind wherever it shows.
- */
+/** Everything the modeler can add, as one list, so an element has one name, icon and kind in every flyout and menu. */
 
 import { bpmnSelfAndAncestors, humanizeLabel, type TypeCatalog, type TypeEntry } from '@core/notation';
 import { toLocalName } from '@core/naming';
 import { PALETTE_BPMN_ICONS, PALETTE_GROUPS, getPaletteIconForBpmnType } from '@modeler/features/palette/groups';
 
-/** The kinds, in the order the tools list them. */
 export const KINDS: readonly string[] = PALETTE_GROUPS.map((group) => group.label);
 
-/** What templates are filed under: after every kind. */
+/** Filed after every kind. */
 export const TEMPLATES = 'Templates';
 
 export type AddEntry = {
-  /**
-   * Stable across sessions, so a pin can name it: `create-<Label>` for BPMN's own (`create-Timer-Start`), `create-<type>`
-   * for a plugin's type (`create-reachy:LookAt`), `template-<id>` for a template.
-   */
+  /** Stable across sessions, so a pin can name it: `create-Timer-Start`, `create-reachy:LookAt`, `template-<id>`. */
   id: string;
   label: string;
-  /** What it is filed under: one of {@link KINDS}, a plugin's type's own category, or {@link TEMPLATES}. */
+  /** One of {@link KINDS}, a plugin's type's own category, or {@link TEMPLATES}. */
   kind: string;
-  /** The plugin that adds it, and whether that plugin always loads (`required`, as Core does); none for BPMN's own. */
+  /** None for BPMN's own; `required` when the plugin always loads. */
   plugin?: { prefix: string; name: string; required: boolean };
-  /** Iconify class or image URL, drawn by `PaletteIcon`. */
+  /** Iconify class or image URL. */
   icon?: string;
-  /** A template's description, said on hover. */
+  /** A template's own, said on hover. */
   description?: string;
-  /** Lower-cased words a search matches the start of: the label's, the type's, the plugin's, the kind's. */
+  /** Lower-cased words a search matches the start of. */
   keywords: string;
   bpmnType: string;
   extensionType?: string;
   /** Properties the variant needs (`eventDefinitions` for a timer start). */
   attributes?: Record<string, unknown>;
-  /** A template's id: the entry adds the template's elements. */
+  /** A template's id: the entry adds its elements. */
   template?: string;
 };
 
-/**
- * Whether a plugin's type is offered: one a person makes (not abstract, a trait, a value, or one BPMN's own entry
- * stands for, such as `studyflow:StartEvent`), with a BPMN type to mint.
- */
+/** `hiddenFromPalette` covers abstract types, traits, values and those a BPMN entry stands for (`studyflow:StartEvent`). */
 export function isAddable(type: TypeEntry): boolean {
   return !type.hiddenFromPalette && type.bpmnType !== null;
 }
@@ -63,10 +52,7 @@ function iconFor(bpmnType: string): string | undefined {
     ?? bpmnSelfAndAncestors(bpmnType).map((type) => PALETTE_BPMN_ICONS[type]).find(Boolean);
 }
 
-/**
- * Every entry: BPMN's own, kind by kind, then the types and templates of each plugin in `catalog`, the open study's, in
- * the order the plugins load.
- */
+/** BPMN's own, kind by kind, then each plugin's types and templates in the order the plugins load. */
 export function addEntries(catalog: TypeCatalog): AddEntry[] {
   const own = PALETTE_GROUPS.flatMap((group) => group.items.map((item): AddEntry => ({
     id: `create-${item.label.replace(/\s+/g, '-')}`,
@@ -112,7 +98,7 @@ export function addEntries(catalog: TypeCatalog): AddEntry[] {
   })];
 }
 
-/** `entries` filed for a list: the kinds in the tools' order, any other category after them, the templates last. */
+/** The kinds in the tools' order, any other category after them, the templates last. */
 export function byKind(entries: readonly AddEntry[]): { kind: string; entries: AddEntry[] }[] {
   const order = [...KINDS];
   for (const entry of entries) if (!order.includes(entry.kind) && entry.kind !== TEMPLATES) order.push(entry.kind);

@@ -11,8 +11,6 @@ export const RUN_COMMANDS: Command[] = [
     // It opens elsewhere, in a tab of its own.
     icon: ICONS.openOut,
     keywords: 'runner participant tab start',
-    // The composer's own press: it says why while the runner would turn the study away, asks first when the plan has
-    // problems or the study expects values, and claims the runner's tab in this gesture.
     run: (context) => pressRun(context.modeler),
   },
 ];

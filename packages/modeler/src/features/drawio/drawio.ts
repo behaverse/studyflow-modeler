@@ -1,9 +1,4 @@
-/**
- * The draw.io projections the Manuscript view offers: `.drawio`, and an editable `.svg` carrying that same draw.io file
- * in its `content` attribute (and the BPMN in its metadata), the figure a manuscript takes. Both are the shapes and
- * flows on screen, styled from draw.io's BPMN palette (`mxgraph.bpmn.*`). Drilled into a container, the export is that
- * container's contents; a collapsed container's contents stay out. Nothing reads a `.drawio` back.
- */
+/** One-way projections in draw.io's BPMN palette (`mxgraph.bpmn.*`): nothing reads a `.drawio` back. */
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { embedBpmnIntoSvg } from '@modeler/app/export/svgEmbedding';
 import { exportDiagramName } from '@modeler/app/diagram/name';
@@ -106,7 +101,7 @@ function paintRank(element: any): number {
   return isFrame ? 0 : 2;
 }
 
-/** The input a shape's style reads: its element as the study model holds it, and the model, to resolve the ids it refers to. */
+/** The model resolves the ids the element refers to. */
 type Read = { bo: any; model: { get(id: string): any } };
 
 function labelOf({ bo, model }: Read, type: string): string {
@@ -304,7 +299,6 @@ export function exportToDrawio(modeler: Editor): string {
     if (!canvas.draws(record.id)) continue;
     // A pasted image stays out of every file but a `.studyflow.png`, and so does what links to it.
     if ([record.id, record.source, record.target].some((id) => isPastedImage(study.element(id ?? '')))) continue;
-    // A record, its box spread flat, and the elements the styles read.
     const element = { ...record, ...record.bounds, bo: study.element(record.id), model: study.model };
     if (record.kind === 'edge') connections.push({ ...element, sourceObject: record.source && study.element(record.source) });
     else shapes.push(element);
@@ -344,10 +338,7 @@ export const format: ExportFormat = {
   encode: ({ modeler }) => exportToDrawio(modeler),
 };
 
-/**
- * The figure a manuscript takes: the picture as drawn, carrying the draw.io file that redraws it and the
- * BPMN it came from, so the figure can be edited in draw.io and still opens as the study it is a picture of.
- */
+/** Carries the draw.io file and the BPMN, so the figure edits in draw.io and still opens as its study. */
 export const editableSvg: ExportFormat = {
   id: 'editable-svg', group: 'Manuscript', label: 'Editable SVG', extension: '.svg',
   mimeType: 'image/svg+xml;charset=utf-8', embeddable: true,

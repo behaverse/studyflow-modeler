@@ -4,8 +4,7 @@ import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** The selection as the commands' context: the element's name (a caption's is its element's) with its id on hover,
- * or how many, and a way to let it go. */
+/** A selected caption shows as its element. */
 export function SelectionChip({ ids }: { ids: readonly string[] }) {
   const modeler = useModeler();
   const picked = modeler.study.get(ids[0]);

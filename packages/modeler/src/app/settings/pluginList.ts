@@ -1,9 +1,4 @@
-/**
- * Settings' Plugins list (the Advanced page): a line a plugin, whether it ships with the app, was installed beside the
- * CLI (`studyflow plugin add`) or is one of the app's own features, which the page calls plugins too. A shipped
- * plugin's switch is its vocabulary's (`disabledSchemas`: on, it loads at once; off, at the next load), a feature's is
- * its own, for the next load (`disabledFeatures`); a line with no switch says why it has none.
- */
+/** The app's own features are listed as plugins too; a line with no switch says why it has none. */
 
 import { firstSentence } from '@core/naming';
 import type { SchemaInfo } from '@core/notation/manifest';
@@ -11,10 +6,9 @@ import type { PluginFailure } from '@core/notation/plugin';
 import type { FeatureState } from '@modeler/app/features';
 import type { SchemaSourceId } from '@modeler/app/schemaSources';
 
-/** A shipped plugin as the list reads it: its manifest's name and description, and the schemas it brings. */
 export type ShippedPlugin = { name: string; description: string; schemas: readonly SchemaInfo[] };
 
-/** A schema installed beside the CLI: its prefix and its blurb, the plugin it is of, and what that plugin says of itself. */
+/** `description` is what the plugin says of itself; `blurb` is the schema's. */
 export type InstalledPlugin = { plugin: string; description: string; prefix: string; blurb: string };
 
 export type PluginLine = {
@@ -22,23 +16,17 @@ export type PluginLine = {
   id: string;
   /** Where it comes from, which with its name tells it from every other line. */
   from: 'shipped' | 'installed' | 'app';
-  /** What it gives, in a few words: the blurb of the first schema it brings, else what it adds to the app says of itself,
-   *  else the first sentence of what it says of itself. */
+  /** The first schema's blurb, else the feature's own description, else the first sentence of the manifest's. */
   description: string;
   /** The features it needs, and whether each is off at the next load. */
   needs: readonly { id: string; off: boolean }[];
   /** The prefixes of the schemas it brings: what a shipped plugin's switch loads or leaves out. */
   schemas: readonly string[];
-  /** Where it came from, in the registry's order, each once: the sources a shipped plugin's schemas came from; the
-   *  packaged app, for one that brings no schema and for the app's own features; this machine, for an installed one. */
+  /** In the registry's order, each once; `packaged` for the app's features and a plugin with no schema, `local` for an installed one. */
   sources: readonly SchemaSourceId[];
   /** On at the next load. */
   on: boolean;
-  /**
-   * Its switch: the person's (`free`); held where it stands (`held`), because a feature it needs is off, or because it
-   * is what a plugin adds to the app, on while what it needs is; or none, because the app requires it (`required`), it
-   * is installed beside the CLI, which alone removes it (`installed`), or it could not be read (`unread`).
-   */
+  /** `held`: a needed feature is off, or it is a plugin's addition; `installed`: only the CLI removes it; `unread`: not read. */
   control: 'free' | 'held' | 'required' | 'installed' | 'unread';
   /** What is wrong with it, said in its description's place: why it was not read, or what compiling its schemas found. */
   problem?: string;
@@ -47,21 +35,16 @@ export type PluginLine = {
 const PACKAGED: readonly SchemaSourceId[] = ['packaged'];
 const LOCAL: readonly SchemaSourceId[] = ['local'];
 
-/** Those of `diagnostics`, what compiling the loaded schemas found wrong, that are about the schema `prefix`. */
 function diagnosticsFor(diagnostics: readonly string[], prefix: string): string[] {
   return diagnostics.filter((diagnostic) => diagnostic.startsWith(`[${prefix} `) || diagnostic.startsWith(`[${prefix}]`));
 }
 
-/**
- * The list's lines: what was not read, the shipped plugins in the order given, the installed ones, then the app's own
- * in the features' order. A shipped plugin with no schema has nothing to switch and is left out, unless what it adds to
- * the app needs a feature: it is listed then, held, and its need marked while it is off.
- */
+/** A shipped plugin with no schema is left out unless what it adds needs a feature; then it is listed, held. */
 export function pluginLines({ shipped, failures, installed, features, disabledSchemas, diagnostics, sources = {}, order = [] }: {
   shipped: readonly ShippedPlugin[];
   failures: readonly PluginFailure[];
   installed: readonly InstalledPlugin[];
-  /** Every feature the page was handed, the plugins' among them, as the next load will have it. */
+  /** The plugins' among them, as the next load will have it. */
   features: readonly FeatureState[];
   disabledSchemas: readonly string[];
   /** What compiling the loaded schemas found wrong. */

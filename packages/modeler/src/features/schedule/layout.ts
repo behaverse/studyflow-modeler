@@ -1,14 +1,9 @@
-/**
- * How the Schedule view draws the rows the study gives (`app/schedule/rows.ts`): the time axis and its ticks, each row's
- * height, the bars and the arrows between them, and which rows a folded group hides.
- */
-
 import type { Row } from '@modeler/app/schedule/rows';
-import { DEFAULT_STROKE } from '@modeler/app/shape/colors';
+import { INK } from '@canvas/index.ts';
 
 const TICK_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360, 720, 1440, 2880, 10080];
 
-/** Tick positions (minutes) for a time axis from `min` to `max`: the smallest step giving at most `maxTicks` ticks. */
+/** Ticks in minutes, at the smallest step giving at most `maxTicks`. */
 export function axisTicks(min: number, max: number, maxTicks = 8): number[] {
   const range = Math.max(1, max - min);
   let step = TICK_STEPS_MIN.find((s) => range / s <= maxTicks) ?? TICK_STEPS_MIN[TICK_STEPS_MIN.length - 1];
@@ -22,7 +17,7 @@ export function axisTicks(min: number, max: number, maxTicks = 8): number[] {
 export const ROW_H = 20;
 export const ROW_PAD = 12;
 export const PITCH = ROW_H + ROW_PAD;
-/** An open group's bar is slimmer: its ears drop to the row's full height over the rows it spans. */
+/** Slimmer, so an open group's ears drop to the full row height. */
 export const OPEN_H = ROW_H - 6;
 const AXIS_H = 22;
 /** How far an arrow steps out of the bar it leaves before it can turn back. */
@@ -30,7 +25,7 @@ const STUB = 8;
 
 export type Bar = { x: number; y: number; w: number; stroke: string };
 
-/** An orthogonal polyline through `pts`, each corner a quarter-curve shrunk to fit a short leg. */
+/** Each corner a quarter-curve, shrunk to fit a short leg. */
 function roundedPolyline(pts: [number, number][]): string {
   let d = `M ${pts[0][0]} ${pts[0][1]}`;
   for (let i = 1; i < pts.length - 1; i++) {
@@ -47,12 +42,7 @@ function roundedPolyline(pts: [number, number][]): string {
   return `${d} L ${pts[pts.length - 1][0]} ${pts[pts.length - 1][1]}`;
 }
 
-/**
- * From the end of the bar waited on, across, then down into the top of the waiting bar (up into its bottom
- * when it sits above): near its left end, or further right where the leaving bar ends over it. Only when
- * the waiting bar ends before that does the arrow turn back, and never over its bar: it steps out, drops to
- * the gap just before the waiting row, comes back there, and turns in.
- */
+/** Across, then into the waiting bar; one that ends first is reached back through the gap before its row, never over a bar. */
 export function dependencyPath(from: Bar, to: Bar): string {
   const x0 = from.x + from.w;
   const y0 = from.y + ROW_H / 2;
@@ -75,26 +65,22 @@ export function ancestorsOf(rows: readonly Row[]): Map<string, string[]> {
 }
 
 export type ScheduleLayout = {
-  /** The rows drawn: none under a folded group. */
+  /** None under a folded group. */
   visible: Row[];
-  /** The earliest onset and the latest end, in minutes; none when no row has an onset, and bars then start at the axis. */
+  /** In minutes; none when no row has an onset, and bars then start at the axis. */
   scale?: { min: number; max: number };
-  /** Where a minute on the scale falls, from the axis's start. */
+  /** A minute's x from the axis's start. */
   at: (min: number) => number;
   bars: Map<string, Bar>;
   axisY: number;
   height: number;
   /** An open group's column: its bar's span, drawn faintly down over the rows inside it. */
   bands: { id: string; x: number; y: number; w: number; h: number; stroke: string }[];
-  /** One arrow per pair of drawn bars: a row under a folded group hands its arrows to the outermost folded group above it. */
+  /** One per pair of drawn bars; a row under a folded group hands its arrows to the outermost folded group. */
   edges: { key: string; from: string; to: string; a: Bar; b: Bar }[];
 };
 
-/**
- * The chart, one SVG for every pool and lane so a dependency can run from a bar in one to a bar in another, and one
- * axis under them all: the rows `collapsed` leaves drawn, a bar each on one scale after a label column `labelW` wide,
- * across an axis `chartW` wide.
- */
+/** One chart for every pool and lane, so an arrow can run between them, over one axis. */
 export function layoutSchedule(rows: readonly Row[], ancestors: ReadonlyMap<string, string[]>, collapsed: ReadonlySet<string>, labelW: number, chartW: number): ScheduleLayout {
   const visible = rows.filter((r) => !ancestors.get(r.id)!.some((id) => collapsed.has(id)));
   const onsets = rows.map((r) => r.onsetMin).filter((v): v is number => v !== undefined);
@@ -110,7 +96,7 @@ export function layoutSchedule(rows: readonly Row[], ancestors: ReadonlyMap<stri
     const w = scale && r.onsetMin !== undefined && r.durationMin !== undefined
       ? Math.max(2, at(r.onsetMin + r.durationMin) - at(r.onsetMin))
       : (r.durationMin !== undefined ? 24 : 6);
-    bars.set(r.id, { x, y, w, stroke: r.stroke ?? DEFAULT_STROKE });
+    bars.set(r.id, { x, y, w, stroke: r.stroke ?? INK.stroke });
     y += PITCH;
   }
   const axisY = y + 2;

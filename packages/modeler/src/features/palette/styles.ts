@@ -1,14 +1,8 @@
 import { divider, material, radius, sectionLabel, space } from '@modeler/app/ui/styles';
 
 export const palette = {
-  /* Centred in the band below the top row, not in the whole viewport: centred on the
-     viewport, the palette sits under the brand on any window shorter than ~500px
-     (a laptop with the dock showing, a half-height split). `top`/`bottom` +
-     `h-fit` + `my-auto` centres it in what is left.
-     ponytail: no scroll cap on the band. The flyouts and tooltips are absolutely
-     positioned children, so `overflow-y-auto` here clips them. Under ~440px of
-     window height the tools spill past the band; portal the flyouts out
-     first if that ever needs fixing. */
+  /* Centred below the top row, so a short window keeps it clear of the brand.
+     ponytail: no scroll cap, which would clip the flyouts; under ~440px the tools spill past. */
   wrapper: `fixed left-2 top-14 bottom-2 my-auto h-fit z-[210] flex flex-col
             ${material.panel} ${space.barInset} gap-1`,
 
@@ -31,7 +25,7 @@ export const palette = {
               bg-action text-on-action hover:bg-action-hover aria-expanded:bg-action-hover
               cursor-pointer transition-colors`,
 
-  /** A kind's flyout, marked as a tool group is: a small triangle in the tool's corner, clear of its glyph. */
+  /** A tool group's mark: a small triangle in the corner, clear of the glyph. */
   groupMark: `pointer-events-none absolute right-[2px] bottom-[2px] size-1 bg-ink-faint group-hover/palgroup:bg-ink
               [clip-path:polygon(100%_0,100%_100%,0_100%)]`,
 
@@ -48,7 +42,6 @@ export const paletteFlyout = {
   /** Without this the flyout closes as the cursor crosses the gap from its button. */
   gapBridge: 'absolute left-[-0.75rem] top-0 w-[0.75rem] h-full',
 
-  /** A popup menu's header: 40 tall, edge to edge over the panel's padding, its letters 16 in. */
   header: `${sectionLabel} flex items-center gap-1.5 h-10 -mx-1.5 -mt-1.5 mb-1.5 px-4 border-b ${divider.edge}`,
 
   /** The tiles, and the plugins' under a rule: one scroll for both. */

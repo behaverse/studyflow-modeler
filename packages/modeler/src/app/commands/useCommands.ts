@@ -1,22 +1,17 @@
-/**
- * The command table (`app/commands/table.ts`) wired to the app: the context its commands read and reach, and the one
- * listener that runs their keys.
- */
 import { useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { SettingsViewContext } from '@modeler/app/contexts';
 import { useDialogs } from '@modeler/app/Dialogs';
 import { isTyping } from '@modeler/app/keys';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/app/editor/bus';
 import { allCommands, commandForKey, performCommand, type CommandContext } from '@modeler/app/commands/table';
 import { isKeyTaken } from '@modeler/app/composer/keys';
 import { saveLinkedFile } from '@modeler/app/diagram/save';
+import { newStudy } from '@modeler/app/open/newStudy';
 import type { Editor } from '@modeler/app/editor/port';
 import { useIsSimulating, useIsSimulationPaused } from '@modeler/app/simulation/useIsSimulating';
 import { offered } from '@modeler/app/offered';
 import { openView } from '@modeler/app/views/store';
 
-/** The context the commands run in, as it stands now. */
 export function useCommandContext(): CommandContext {
   const modeler = useModeler();
   const { openDialog } = useDialogs();
@@ -35,19 +30,16 @@ export function useCommandContext(): CommandContext {
     isPaused,
     fileName,
     documents: offered('documents', catalog),
-    // A dialog opened by a command is unscoped; only `p` on a selection scopes a provenance.
-    openDialog: (id) => openDialog(id),
+    openDialog,
     openSettings,
     openView: (id) => openView(id),
     openUrl: (url) => { window.open(url, '_blank', 'noopener'); },
-    send: (command) => executeCommand(modeler, command),
+    newStudy: () => newStudy(modeler),
     saveLinkedFile: () => saveLinkedFile(modeler),
   }), [modeler, isSimulating, isPaused, fileName, catalog, openDialog, openSettings]);
 }
 
-/** A field commits its text when it loses the focus. A command run by key therefore blurs the field and focuses it
- * again, or a save would lack that text. The blur also closes a name editor on the canvas, which leaves the focus on
- * the canvas. */
+/** A field commits its text on blur, so a save run by key blurs and refocuses it; a canvas name editor closes instead. */
 function commitTyping(modeler: Editor): void {
   const field = document.activeElement as HTMLElement | null;
   if (!field || !isTyping(field)) return;
@@ -56,10 +48,7 @@ function commitTyping(modeler: Editor): void {
   else modeler.canvas.focus();
 }
 
-/**
- * Runs the commands' keys. A key with ⌘ (Ctrl) works anywhere, a field being typed in committing its text first; a
- * bare one only where nothing else takes it (a field, a dialog, a menu). `beforeRun` lets the palette close first.
- */
+/** A ⌘ key works anywhere, a bare one only where nothing else takes it (a field, a dialog, a menu). */
 export function useCommandKeys(context: CommandContext, beforeRun: () => void): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

@@ -1,9 +1,4 @@
-/**
- * Which view the views dialog shows, if any (`app/views/ViewsDialog.tsx`): the features give the views (`views`), the
- * schedule, the checklists, the provenance, the manuscript's figure and each reporting document among them. One at a
- * time, a tab each; closing it remembers the last, which the composer's toggle opens again. A provenance opened on an
- * element (the `p` key) shows only its records until the filter is cleared.
- */
+/** Closing remembers the last view, which the composer's toggle opens again. */
 
 import { cell, useCell } from '@modeler/app/cell';
 import type { CommandContext } from '@modeler/app/commands/table';
@@ -14,7 +9,6 @@ type State = { open: string | null; last?: string; scope?: string };
 
 const state = cell<State>({ open: null });
 
-/** The views the features that are on give, as they stand now: a view whose `when` does not hold is left out. */
 export function viewsOffered(context: CommandContext): View[] {
   return featureViews().filter((view) => view.when?.(context) ?? true);
 }
@@ -38,7 +32,6 @@ export function toggleViews(offered: readonly View[]): void {
   }
 }
 
-/** The provenance filter let go: every record shows again. */
 export function clearViewScope(): void {
   state.set({ ...state.get(), scope: undefined });
 }

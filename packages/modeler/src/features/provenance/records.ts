@@ -6,7 +6,6 @@ import { t } from '@modeler/app/i18n';
 import { readTrail } from '@modeler/app/provenance/trail';
 import { ICONS } from '@modeler/app/icons';
 
-/** Icons standing in for the `recordDetails` labels, in the dialog and the replay alike. */
 export const DETAIL_ICONS: Record<string, string> = {
   who: ICONS.person,
   with: ICONS.tool,
@@ -15,9 +14,7 @@ export const DETAIL_ICONS: Record<string, string> = {
   what: ICONS.script,
 };
 
-/** One colour per branch lane: the dialog's Tailwind classes (a record's mark is drawn in `ink`, the lane's line in
- *  `stroke`), and the same colour in hex for the replay's SVG token. A colour says which branch, never what became of
- *  a record: that is its mark's shape (`markOf`). */
+/** A colour per branch lane, as classes for the dialog and hex for the replay's SVG; never a record's fate. */
 const LANES = [
   { ink: 'text-stone-400', stroke: 'stroke-stone-300/70', hex: '#a8a29e' },
   { ink: 'text-violet-500', stroke: 'stroke-violet-400/70', hex: '#8b5cf6' },
@@ -28,25 +25,23 @@ const LANES = [
 
 export const laneOf = (lane: number) => LANES[lane % LANES.length];
 
-/** What became of a record, which its mark's shape says: it ran (or was made), a run kept it from an earlier one, or
- *  it was invalidated. */
+/** `ran` covers an edit too; `kept` is a step a run reused from an earlier one. */
 export type RecordMark = 'ran' | 'kept' | 'invalidated';
 
-/** The marks, in the order the trail's legend lists them, each with its words. */
+/** In the legend's order. */
 export const MARKS: readonly { mark: RecordMark; label: string }[] = [
   { mark: 'ran', label: t('ran') },
   { mark: 'kept', label: t('kept from an earlier run') },
   { mark: 'invalidated', label: t('invalidated') },
 ];
 
-/** A record's mark: a record that was invalidated and the marker that did it share one, and a step a run reused is
- *  kept. */
+/** A voided record and the marker that voided it share the `invalidated` mark. */
 export function markOf(record: ProvenanceRecord): RecordMark {
   if (record.invalidated || record.action === 'invalidated') return 'invalidated';
   return record.action === 'reused' ? 'kept' : 'ran';
 }
 
-/** Icons only where the shape says something at a glance: gateways, events, containers; the rest stay bare. */
+/** An icon only where the shape says something at a glance; the rest stay bare. */
 function shapeIconOf(model: StudyModel, el: Element): string | undefined {
   if (model.isA(el, BPMN.Gateway)) return ICONS.diamond;
   if (model.isA(el, BPMN.Event)) return ICONS.circle;
@@ -71,7 +66,7 @@ export type ProvenanceRecord = {
   named: boolean;
   isDocument: boolean;
   icon?: string;
-  /** The `prov:Activity` entry as the study model holds it, on its element or, for a document row, on the study's root. */
+  /** The `prov:Activity` as the study model holds it, on its element or, for a document row, on the study's root. */
   entry: any;
   invalidated?: boolean;
   /** An `invalidated` marker whose named record no longer stands: inert history, never voids or branches again. */
@@ -82,7 +77,7 @@ export type ProvenanceRecord = {
   standing?: boolean;
 };
 
-/** Whether `marker` voids `record`. A marker with `what` voids the record stamped at that time; one without voids its run's records, or every record when it names no run. */
+/** A marker with `what` voids the record stamped then; one without, its run's records, or all when it names no run. */
 export function voids(
   marker: { what?: string; run?: string },
   record: { when?: string; run?: string },
@@ -132,9 +127,7 @@ function walkFlowElements(container: Element, visit: (el: Element) => void): voi
   }
 }
 
-/** Longest-path rank of every flow element, over sequence flows plus data reads and writes.
- * The runner's stamps have second precision, so same-second ties are constant, and the diagram
- * itself says what must have come first. Children rank inside their subprocess's own slot. */
+/** Ranks steps along sequence flows and data associations, to order what the runner stamped in the same second. */
 function flowRanks(model: StudyModel): Map<string, number> {
   const ranks = new Map<string, number>();
   const rankContainer = (container: Element, base: number, span: number): void => {
@@ -173,12 +166,10 @@ function flowRanks(model: StudyModel): Map<string, number> {
   return ranks;
 }
 
-/** What a record's element is called (`elementLabel`), or `otherwise` where the study has none to name. */
 const nameOf = (model: StudyModel, el: Element | undefined, otherwise: string): string =>
   (el ? elementLabel(el.name, model.extensionType(el) || model.host(el) || otherwise) : otherwise);
 
-/** What a record is of, as a row says it: its element by name, a run's stamp by the study's name, and the study's own
- * history as the study. */
+/** A run stamp shows the study's name; the study's other history reads as "study". */
 export const scopeName = (record: ProvenanceRecord): string =>
   (record.isDocument && record.action !== 'executed' ? t('study') : record.scopeLabel);
 
@@ -227,10 +218,9 @@ export function collectProvenance(model: StudyModel): ProvenanceRecord[] {
   });
 }
 
-/** Re-derives every status flag from the records given: the full trail, or any oldest-first prefix
- * of it (the replay slider hands in clones, so the live records keep their final flags). */
+/** Re-derives the flags in place, of the full trail or any oldest-first prefix; the replay hands in clones. */
 export function applyStatuses(records: ProvenanceRecord[]): ProvenanceRecord[] {
-  // One pass per element: its executed chain (in document = chronological order) and its markers.
+  // Each element's executed records, oldest first, and the markers.
   const chains = new Map<string, ProvenanceRecord[]>();
   const markers: ProvenanceRecord[] = [];
   for (const record of records) {
@@ -258,7 +248,7 @@ export function applyStatuses(records: ProvenanceRecord[]): ProvenanceRecord[] {
   return records;
 }
 
-/** Display only; `collectProvenance` stays strictly oldest-first. */
+/** For display, each precise marker moves to just after the record it names; `collectProvenance` stays oldest-first. */
 export function displayOrder(records: ProvenanceRecord[]): ProvenanceRecord[] {
   for (const marker of [...records]) {
     if (marker.isDocument || marker.action !== 'invalidated' || !marker.what) continue;
@@ -290,8 +280,8 @@ export function assignLanes(records: ProvenanceRecord[]): Map<ProvenanceRecord, 
   for (const marker of records) {
     if (marker.isDocument || marker.action !== 'invalidated') continue;
     if (!marker.consumed) {
-      // An armed precise marker with a run stamp after it: that run branched at its very start,
-      // even while its re-run of the step is still on the way (mid-replay, or a run that died).
+      // An armed precise marker with a run stamp after it: that run branched at its start, though its re-run may not
+      // have come yet.
       if (!marker.what) continue;
       const stamp = stamps.find((s) => instant(s) > instant(marker));
       if (stamp && !branchMarker.has(stamp)) branchMarker.set(stamp, marker);

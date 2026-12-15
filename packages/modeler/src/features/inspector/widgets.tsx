@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { goToElement } from '@modeler/app/shape/goToElement';
 import { ICONS } from '@modeler/app/icons';
 import { field as s } from '@modeler/features/inspector/styles';
 
@@ -12,10 +12,7 @@ const ANCHOR_GAP = 4;
 const SHOW_DELAY_MS = 400;
 const HIDE_DELAY_MS = 150;
 
-/**
- * A label's text, which shows its attribute's name and description while the pointer rests on it: a field's help is
- * on its label, so nothing takes room between the label and its value.
- */
+/** A field's help lives on its label, so nothing takes room between the label and its value. */
 export function HelpTooltip({
   name,
   description,
@@ -97,11 +94,31 @@ export function HelpTooltip({
   );
 }
 
-/**
- * A link to the element a field refers to (the Parameters that set its value, the pool that takes the step, the data
- * it reads), before the field's label or at the start of its row: one click shows that element, on its own plane.
- * What it refers to is its tooltip, so the field needs no sentence under it.
- */
+export function AddButton({ label, onClick, title, testId }: { label: string; onClick: () => void; title?: string; testId?: string }) {
+  return (
+    <button type="button" data-testid={testId} aria-label={label} title={title} onClick={onClick} className={s.labelAddBtn}>
+      <i className={`${ICONS.plus} text-base`} />
+    </button>
+  );
+}
+
+export function ListRow({ remove, onRemove, className = s.listRow, children }: {
+  remove: string;
+  onRemove: () => void;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      {children}
+      <button type="button" aria-label={remove} onClick={onRemove} className={s.stateRemoveBtn}>
+        <i className={`${ICONS.close} text-sm`} />
+      </button>
+    </div>
+  );
+}
+
+/** Shows the element a field refers to, on its own plane; its tooltip names it, so the field needs no sentence under it. */
 export function GoTo({ id, title, testId }: { id: string; title: string; testId?: string }) {
   const goTo = useGoTo(id);
   return (
@@ -111,10 +128,7 @@ export function GoTo({ id, title, testId }: { id: string; title: string; testId?
   );
 }
 
-/**
- * A name a binding or a formula reads, drawn as the reference it is: a pill with its name, one click from what it
- * names, which its tooltip says. Over a formula's text it takes no focus, the text under it being the field.
- */
+/** A pill for a name a binding or formula reads; over a formula's text it takes no focus, the text being the field. */
 export function Reference({ name, id, title, icon = true, focusable = true }: {
   name: string;
   id: string;
@@ -131,14 +145,13 @@ export function Reference({ name, id, title, icon = true, focusable = true }: {
   );
 }
 
-/** A click that shows the element `id`, on its own plane. */
 function useGoTo(id: string) {
   const modeler = useModeler();
   return (event: MouseEvent) => {
     // Inside a label, the click would focus the label's field as well; over a formula, the formula.
     event.preventDefault();
     event.stopPropagation();
-    void executeCommand(modeler, { type: 'GoToElement', id });
+    goToElement(modeler, id);
   };
 }
 

@@ -27,7 +27,6 @@ function isBareKey(e: KeyPress, key: string): boolean {
   return e.key.toLowerCase() === key.toLowerCase();
 }
 
-/** What the chrome may ask of the palette: open it, out of the composer, or close it. */
 export type CommandPaletteHandle = { open: () => void; close: () => void };
 
 type Props = {
@@ -37,7 +36,7 @@ type Props = {
 export function CommandPalette({ ref }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  // The row the arrow keys stand on, and which of what it runs: its own command, or one of a family's choices.
+  // `target`: the row's own command, or one of a family's choices.
   const [active, setActive] = useState({ row: 0, target: 0 });
   const modeler = useModeler();
   const mode = useMode(modeler);
@@ -47,7 +46,6 @@ export function CommandPalette({ ref }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // It opens out of the composer: from its prompt, by `/` as the prompt says, or by ⌘K.
   const open = () => {
     setQuery('');
     setActive({ row: 0, target: 0 });
@@ -61,17 +59,14 @@ export function CommandPalette({ ref }: Props) {
   // The commands' keys run wherever the palette is: one closes it first.
   useCommandKeys(context, close);
 
-  // The study's elements, read as the palette opens; they join the list once something is typed.
   const elements = useMemo(() => (isOpen && modeler ? buildElementEntries(modeler) : []), [isOpen, modeler]);
-  // The selection's commands, the context pad's, first: the palette opened with something selected is about it. Only
-  // while editing: a replay and a review leave the document read-only.
+  // A replay and a review leave the document read-only, so no selection commands then.
   const selection = useMemo(
     () => (isOpen && modeler && mode !== 'replay' && mode !== 'review' ? contributions('selectionCommands').flatMap((commands) => commands(modeler)) : []),
     [isOpen, modeler, mode],
   );
 
-  // Unsearched, it lists what is at hand (the selection's, the study's), a family of commands on one row; the app
-  // menu's own and the study's elements join once something is typed, and every command then has its own row.
+  // Unsearched, a family shares one row; typing adds the search-only commands and the elements, a row each.
   const searching = query.trim() !== '';
   const rows = useMemo(() => paletteRows([
     ...searchCommands(selection, query),
@@ -96,8 +91,7 @@ export function CommandPalette({ ref }: Props) {
         else open();
         return;
       }
-      // `/` opens it where nothing else takes the key: not in a field being typed in, nor from inside a dialog or a
-      // menu. Shift may be down, since some keyboards type the slash with it.
+      // Shift may be down: some keyboards type `/` with it.
       if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.defaultPrevented && !isOpen && !dialog && !isKeyTaken(e.target)) {
         e.preventDefault();
         open();
@@ -136,8 +130,7 @@ export function CommandPalette({ ref }: Props) {
       e.preventDefault();
       setActive(({ row }) => ({ row: (row - 1 + rows.length) % rows.length, target: 0 }));
     } else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && targets.length > 1) {
-      // Along a family's row, from one choice to the next. Such a row is listed only while nothing is typed, so the
-      // keys are not the caret's.
+      // Family rows show only while nothing is typed, so the arrows are not the caret's.
       e.preventDefault();
       const step = e.key === 'ArrowRight' ? 1 : -1;
       setActive(({ row, target }) => ({ row, target: Math.min(targets.length - 1, Math.max(0, target + step)) }));
@@ -147,10 +140,9 @@ export function CommandPalette({ ref }: Props) {
     }
   };
 
-  /** A command's row: its glyph, its name, and its keys or what kind of thing it shows. */
   const renderCommand = (c: PaletteCommand, index: number) => {
     const st = cp.row;
-    // The bare key the open palette takes, else the keys that run it from anywhere.
+    // The open palette's bare key, else the keys that run it from anywhere.
     const keys = c.shortcut ? [c.shortcut.toUpperCase()] : c.keys;
     return (
       <button
@@ -171,7 +163,6 @@ export function CommandPalette({ ref }: Props) {
     );
   };
 
-  /** A family's row: its name, which runs its own command where it has one, then a chip for each of its choices. */
   const renderFamily = (row: PaletteRow, index: number) => {
     const { own } = row;
     const name = (

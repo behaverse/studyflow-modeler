@@ -3,27 +3,23 @@ export type PaletteCommand = {
   group: string;
   label: string;
   icon: string;
-  /** Words at the row's end: what kind of thing the row shows (an element's type). */
+  /** What kind of thing the row shows (an element's type). */
   hint?: string;
-  /** The keys that run it from anywhere, each drawn as a cap at the row's end. */
+  /** Keys that run it from anywhere. */
   keys?: readonly string[];
   /** Extra search terms, for a command whose label lacks the word people look for. */
   keywords?: string;
-  /** A bare key that fires only while the search box is empty (see `CommandPalette`'s key handler), drawn as a cap too. */
+  /** A bare key that fires only while the search box is empty. */
   shortcut?: string;
-  /** Listed only once something is typed: a command with a home of its own elsewhere (the app menu's), found by name. */
+  /** Listed only once something is typed: its home is elsewhere (the app menu). */
   searchOnly?: boolean;
-  /** The family it is a choice of (`app/commands/table.ts`), and its name among the choices; with a family and no such
-   *  name, it is the family's own row. */
+  /** With a `family` and no `choice`, it is the family's own command. */
   family?: { id: string; label: string; icon: string };
   choice?: string;
   action: () => void | Promise<unknown>;
 };
 
-/**
- * A row of the palette: one command, or a family's, with a chip for each of its choices (`Show`, and the views). A
- * family's row runs the family's own command where it has one (`Auto Layout`); one with none is its choices alone.
- */
+/** One command, or a family with a chip per choice and its own command where it has one (`Auto Layout`). */
 export type PaletteRow = {
   key: string;
   group: string;
@@ -33,10 +29,7 @@ export type PaletteRow = {
   choices: PaletteCommand[];
 };
 
-/**
- * `commands` as rows, in their order. Folded, the commands of a family share the row of the first of them listed;
- * else every command has a row of its own, under its full name, as a search finds it.
- */
+/** Folded, a family shares the row of its first command listed; else each command has its own row. */
 export function paletteRows(commands: readonly PaletteCommand[], folded: boolean): PaletteRow[] {
   const rows: PaletteRow[] = [];
   const families = new Map<string, PaletteRow>();
@@ -58,7 +51,7 @@ export function paletteRows(commands: readonly PaletteCommand[], folded: boolean
   return rows;
 }
 
-/** What a press can run in a row, in the order the arrow keys walk them: its own command, then its choices. */
+/** In the order the arrow keys walk them. */
 export function targetsOf(row: PaletteRow): PaletteCommand[] {
   return row.own ? [row.own, ...row.choices] : row.choices;
 }
@@ -72,7 +65,6 @@ export function searchCommands(commands: PaletteCommand[], query: string): Palet
     || !!c.keywords?.toLowerCase().includes(q));
 }
 
-/** Rows under their groups, each group where its first row stands. */
 export function groupRows(rows: readonly PaletteRow[]): Array<[string, PaletteRow[]]> {
   const map = new Map<string, PaletteRow[]>();
   for (const row of rows) {

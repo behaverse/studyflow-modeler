@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { openReplay } from '@modeler/app/mode';
 import { useModeler } from '@modeler/app/useModeler';
 import { TOOL } from '@modeler/app/version';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { invalidateRecord } from '@modeler/features/provenance/invalidate';
 import { elementLabel } from '@modeler/app/elementLabel';
 import { getStoredUserEmail } from '@modeler/app/provenance/user';
 import {
@@ -33,11 +33,8 @@ const laneX = (lane: number) => lane * LANE_W + 4.5;
 // The element-shape icons sit in their own left column, outside the tree, so they align.
 const ICON_GUTTER = 22;
 
-/**
- * A record's mark on its lane, 13 across. Its colour is the lane's (the class it is given), which says which branch;
- * its shape says what became of the record: a disc ran, a ring was kept from an earlier run, a cross was invalidated.
- * The paper under it keeps the lane's line from showing through.
- */
+/** Its shape says what became of the record: a disc ran, a ring was kept, a cross was invalidated. Paper underneath
+ *  hides the lane's line. */
 function Mark({ mark, className, style }: { mark: RecordMark; className: string; style?: React.CSSProperties }) {
   return (
     <svg viewBox="-6.5 -6.5 13 13" className={`size-[0.8125rem] ${className}`} style={style} data-mark={mark} aria-hidden="true">
@@ -49,15 +46,7 @@ function Mark({ mark, className, style }: { mark: RecordMark; className: string;
   );
 }
 
-/**
- * The provenance, a tab of the views dialog: who changed the study and who ran it, oldest first, as the
- * modeler and the runner stamped it into the file. Invalidating a run record appends a marker, so the next run
- * re-executes that step and what depends on it; the replay plays the timeline on the canvas. The selection's records
- * are marked, a press on a record shows its element on the canvas, and `p` shows one element's records alone. A row
- * names its element as a person reads it; its id, the file's word for it, is the row's tooltip, and stands in the row
- * where the element has no name of its own. A record's mark is in its branch's colour, and the legend under the trail
- * says what its shape means.
- */
+/** Who changed the study and who ran it, oldest first, as the modeler and the runner stamped it into the file. */
 export function ProvenanceView() {
   const modeler = useModeler();
   const selection = useSelection(modeler);
@@ -79,19 +68,10 @@ export function ProvenanceView() {
   const gutter = (laneCount + 1) * LANE_W;
 
   const { canUndo, canRedo } = modeler.study;
-  // The one element whose records show alone, by its name.
   const scoped = scope ? modeler.study.get(scope) : undefined;
   const scopedName = scope ? elementLabel(scoped?.name, scoped?.extension ?? scoped?.type ?? scope) : '';
 
-  const invalidate = async (r: ProvenanceRecord) => {
-    await executeCommand(modeler, {
-      type: 'InvalidateProvenanceRecord',
-      elementId: r.scopeId,
-      entry: r.entry,
-      who: getStoredUserEmail(),
-      with: TOOL,
-    });
-  };
+  const invalidate = (r: ProvenanceRecord) => invalidateRecord(modeler.study, r.scopeId, r.entry, { who: getStoredUserEmail(), with: TOOL });
 
   // A `run` names a run repository.
   const repos = new Set(visible.filter((r) => r.run).map((r) => r.run));
@@ -153,10 +133,10 @@ export function ProvenanceView() {
         <span className="ml-auto flex items-center gap-0.5">
           <button type="button" onClick={() => { closeView(); openReplay(); }} className={`${v.action} mr-1`} title={t('Replay on the canvas')} aria-label={t('Replay on the canvas')} disabled={allRecords.length === 0}>
             {t('Replay')}</button>
-          <button type="button" onClick={() => executeCommand(modeler, { type: 'Undo' })} disabled={!canUndo} className={d.headerButton} title={t('Undo')} aria-label={t('Undo')}>
+          <button type="button" onClick={() => modeler.study.undo()} disabled={!canUndo} className={d.headerButton} title={t('Undo')} aria-label={t('Undo')}>
             <i className={`${ICONS.undo} size-4 block`}></i>
           </button>
-          <button type="button" onClick={() => executeCommand(modeler, { type: 'Redo' })} disabled={!canRedo} className={d.headerButton} title={t('Redo')} aria-label={t('Redo')}>
+          <button type="button" onClick={() => modeler.study.redo()} disabled={!canRedo} className={d.headerButton} title={t('Redo')} aria-label={t('Redo')}>
             <i className={`${ICONS.redo} size-4 block`}></i>
           </button>
         </span>
@@ -171,7 +151,7 @@ export function ProvenanceView() {
               <ol className="relative overflow-x-clip" data-testid="provenance-log">
                 {visible.map((r, idx) => {
                   const voided = !!r.invalidated;
-                  // A consumed marker is inert history, a `reused` line is a skip; both grey and dimmed.
+                  // A consumed marker is inert history and a `reused` row a skip: both are dimmed.
                   const red = voided || (r.action === 'invalidated' && !r.consumed);
                   const muted = !!r.consumed || r.action === 'reused';
                   const g = graph.get(r) ?? { lane: 0, laneCount: 1, lines: [] };
@@ -279,7 +259,7 @@ export function ProvenanceView() {
                           {r.standing && (
                             <button
                               type="button"
-                              onClick={(event) => { event.stopPropagation(); void invalidate(r); }}
+                              onClick={(event) => { event.stopPropagation(); invalidate(r); }}
                               className="text-ink-faint hover:text-danger-600 transition-colors cursor-pointer"
                               title={t('Invalidate: the next run re-runs this step and what depends on it')}
                               aria-label={t('Invalidate {action} record of {name}', { action: r.action, name: r.scopeLabel })}

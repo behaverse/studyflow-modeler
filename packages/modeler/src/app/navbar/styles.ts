@@ -1,10 +1,6 @@
 import { button, divider, item as listItem, material, radius, space } from '@modeler/app/ui/styles';
 
-/**
- * The top row, over the palette on the left and the inspector on the right: the study's bar, where you are in the
- * study, and the inspector's toggle. What you can do lives in the composer at the bottom. On a phone, where you are
- * drops to a second row. The row itself takes no clicks, so the canvas between its bars stays reachable.
- */
+/** On a phone the trail drops to a second row; the row takes no clicks, so the canvas between its bars stays reachable. */
 export const row = {
   band: `fixed top-2 inset-x-2 z-50 grid items-start gap-2 pointer-events-none
          grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]`,
@@ -19,12 +15,11 @@ export const row = {
   fileSlot: 'flex items-center min-w-0',
 } as const;
 
-/** The logo is the app's menu: the app's own commands (new, open, save, settings, help), and the way to all of them. */
 export const appMenu = {
   button: `inline-flex items-center gap-1.5 h-7 pl-0.5 pr-1.5 shrink-0 ${radius.button}
            hover:bg-hovered active:bg-pressed transition-colors cursor-pointer`,
   logo: 'h-6 w-6',
-  /* The app's name beside its logo, where the row has room for it: two lines, as tall as the logo. */
+  /* Where the row has room: two lines, as tall as the logo. */
   name: 'hidden lg:block text-xs leading-none text-left whitespace-nowrap text-wordmark',
   nameLight: 'font-light',
   nameBold: 'font-semibold',

@@ -8,13 +8,13 @@ import { documentViewId } from '@modeler/features/reporting/documents';
 /** A guideline's name without its year: `CONSORT`, of `CONSORT 2025`. */
 const short = (guideline: string): string => guideline.replace(/\s+\d{4}$/, '');
 
-/** A document's tab: its guideline's short name, and the document's own after it where the guideline asks for several. */
+/** The guideline's short name, with the document's after it where the guideline asks for several. */
 function tabLabel(document: ReportingDocument, all: readonly ReportingDocument[]): string {
   const alone = all.filter((other) => short(other.guideline) === short(document.guideline)).length === 1;
   return alone ? short(document.guideline) : `${short(document.guideline)} ${document.label}`;
 }
 
-/** A view for each document the plugins draw, offered while the study's plugins in use draw it. */
+/** Each offered while a plugin the study uses draws its document. */
 function documentViews(): View[] {
   const documents = contributions('documents');
   return documents.map((document) => ({
@@ -27,10 +27,7 @@ function documentViews(): View[] {
   }));
 }
 
-/**
- * The reporting documents a guideline asks for, drawn from the study by the plugins in use: each is a view of its own,
- * a tab of the views dialog under its guideline's name, found by the guideline's and the document's names.
- */
+/** Each document a guideline asks for, drawn by the plugin that knows the guideline, is a view of its own. */
 export const feature: Feature = {
   id: 'reporting',
   description: t('Reporting documents'),

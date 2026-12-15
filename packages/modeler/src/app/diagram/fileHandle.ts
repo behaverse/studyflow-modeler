@@ -1,13 +1,4 @@
-/**
- * The browser's file pickers, which hand over the files a study is linked to (`app/diagram/link.ts`).
- *
- * `showOpenFilePicker({ mode: 'readwrite' })` makes the pick itself the write grant: every later write through the
- * handle it returns lands in that same file, silently, for as long as the page lives. Nothing here can reach a path
- * the user did not hand over.
- *
- * Chromium only. Firefox, Safari, and every mobile browser ship no picker, so each entry point reports its absence
- * and the caller falls back to `<input type=file>` and a download.
- */
+/** Chromium only: elsewhere each entry point reports no picker, and the caller falls back to `<input type=file>` and a download. */
 import { formatAccept, openableAccept, type ExportFormat } from '@modeler/app/diagram/formats';
 import { t } from '@modeler/app/i18n';
 
@@ -67,7 +58,6 @@ export async function pickSaveTarget(
   }
 }
 
-/** The file types the open picker offers, read from the format catalog so a new format cannot drift from it. */
 export function diagramOpenAccept(): PickAccept {
   return { accept: openableAccept(), description: t('Studyflow diagram'), id: 'studyflow-diagram' };
 }

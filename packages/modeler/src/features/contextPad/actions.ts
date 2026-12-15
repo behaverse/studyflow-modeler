@@ -1,72 +1,48 @@
-/**
- * The commands on the selection, for the two places that offer them: the context pad beside it, and the command
- * palette's Selection group. Both take their entries from `contextPadEntries` and run them here, so the two never
- * offer different things under one name.
- */
+/** The pad and the command palette's Selection group both run their entries here, so they never differ under one name. */
 
-import { executeCommand } from '@modeler/app/editor/bus';
-import { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/index.ts';
-import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry, type ContextPadIcon } from '@modeler/features/contextPad/entries';
-import { ICONS } from '@modeler/app/icons';
+import { newShape } from '@modeler/app/shape/add';
+import { swapChoreographyInitiator } from '@core/model/choreography';
+import { APPEND_MENU, STYLE_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/index.ts';
+import { contextPadEntries, type ContextPadAction, type ContextPadContext, type ContextPadEntry } from '@modeler/features/contextPad/entries';
 import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import type { ElementRecord } from '@canvas/index.ts';
 import type { PaletteCommand } from '@modeler/app/commandPalette/types';
 import type { Editor } from '@modeler/app/editor/port';
-import { t } from '@modeler/app/i18n';
 
-/**
- * The entry table (`entries.ts`) names its icons symbolically, so it stays a pure table the unit spec pins; this maps
- * each key to an Iconify class at render time, the way the titles go through `t()`.
- */
-export const PAD_ICONS: Record<ContextPadIcon, string> = {
-  'end-event': ICONS.bpmnEndEvent,
-  annotation: ICONS.annotation,
-  connect: ICONS.connect,
-  append: ICONS.append,
-  wrench: ICONS.replace,
-  trash: ICONS.trash,
-  palette: ICONS.paintBrush,
-  'default-flow': ICONS.slash,
-  reroute: ICONS.reroute,
-  swap: ICONS.switchInitiator,
-  expand: ICONS.expand,
-  collapse: ICONS.collapse,
-  open: ICONS.drilldown,
+/** Marks a sequence flow as its source's default, or unmarks it; marking another moves the slash, one per source. */
+function toggleDefaultFlow({ study }: Editor, id: string): void {
+  const flow = study.get(id);
+  if (flow?.kind !== 'edge' || flow.source === undefined) return;
+  study.revise(flow.source, (source) => {
+    if (source.default === flow.id) delete source.default;
+    else source.default = flow.id;
+  });
+}
+
+const MENUS: Partial<Record<ContextPadAction, PopupMenuId>> = {
+  append: APPEND_MENU,
+  replace: REPLACE_MENU,
+  'set-color': STYLE_MENU,
 };
 
-/** The three entries that open a menu, and the menu's heading. */
-const MENUS: Partial<Record<ContextPadAction, { id: PopupMenuId; title: string }>> = {
-  append: { id: APPEND_MENU, title: t('Append Element') },
-  replace: { id: REPLACE_MENU, title: t('Change Element') },
-  'set-color': { id: COLOR_MENU, title: t('Style') },
-};
-
-/**
- * The selection the commands act on, as the study holds it now. A caption gets commands only when it is the whole
- * selection: mixed with real elements, "delete" has no single meaning.
- */
+/** A caption gets commands only as the whole selection: mixed with elements, "delete" has no single meaning. */
 export function actionableSelection(modeler: Editor, ids: readonly string[]): ElementRecord[] {
   const records = ids.flatMap((id) => modeler.study.get(id) ?? []);
   const captions = records.filter((record) => record.kind === 'label').length;
   return captions === 0 || records.length === 1 ? records : [];
 }
 
-/** What the study's rules let the selection do, asked by id (`study.can`): the context `contextPadEntries` reads. */
 export function padContext(modeler: Editor, records: readonly ElementRecord[]): ContextPadContext {
   const { study } = modeler;
   const single = records.length === 1 ? records[0] : undefined;
-  // A container that can be expanded: both container entries are gated on the one
-  // answer, so no subclass can get the toggle without the drill-down or the other way round.
-  // A pool is drawn open or closed too (closed, BPMN's black box, when it holds no flow), but has no plane to open.
+  // An expandable type gets the toggle and the drill-down together; a pool toggles only while closed or empty, with no plane.
   const expandable = single?.kind === 'node' && isExpandable(single.type) ? single : undefined;
   const pool = single?.kind === 'node' && single.type === BPMN.Participant && (single.expanded === false || study.list({ within: single.id }).length === 0) ? single : undefined;
-  // A sequence flow gets the toggle-default entry when BPMN gives its source a `default` (an exclusive, inclusive or
-  // complex gateway, an activity). The metamodel says which sources those are.
+  // BPMN gives a `default` to exclusive, inclusive and complex gateways and activities; only their records carry one.
   const flow = single?.kind === 'edge' && single.type === BPMN.SequenceFlow ? single : undefined;
   const flowSource = flow?.source === undefined ? undefined : study.get(flow.source);
   const canToggleDefault = flowSource?.default !== undefined;
-  // Asks the study's rules whether the one selected element can take part in `tool`.
   const can = (tool: 'append' | 'connect' | 'replace', args: Record<string, unknown>): boolean => !!single && study.can(tool, args).ok;
   return {
     count: records.length,
@@ -86,75 +62,49 @@ export function padContext(modeler: Editor, records: readonly ElementRecord[]): 
   };
 }
 
-/**
- * Runs `entry` on the selection `records`. An entry that opens a menu opens it at `menuAt`, in client coordinates:
- * beside the pad, or beside the selection when the palette runs it. `connect`, a drag out of the pad, is the pad's.
- */
+/** `menuAt` is in client coordinates; `connect`, a drag out of the pad, is the pad's own. */
 export function applyPadEntry(modeler: Editor, entry: ContextPadEntry, records: readonly ElementRecord[], menuAt?: { x: number; y: number }): void {
   const menu = MENUS[entry.action];
   if (menu) {
-    if (menuAt) openPopupMenu(modeler, menu.id, { ...menuAt, cursor: { ...menuAt } }, { title: menu.title, width: 260 });
+    if (menuAt) openPopupMenu(modeler, menu, { ...menuAt, cursor: { ...menuAt } });
     return;
   }
   const element = records.length === 1 ? records[0] : undefined;
   switch (entry.action) {
     case 'append.end-event':
     case 'append.text-annotation':
-      if (element && entry.append) {
-        void executeCommand(modeler, {
-          type: 'AppendElement',
-          from: element.id,
-          bpmnType: entry.append.bpmnType,
-          extensionType: entry.append.extensionType,
-        });
-      }
+      if (element && entry.append) modeler.canvas.append(element.id, newShape(entry.append));
       return;
     case 'delete':
-      // A caption is not an element of the document, so there is nothing to
-      // remove: the trash beside a selected label means "take this text away", and
-      // the text is the owner's `name`. Clearing it is one undo step and round-trips as the
-      // absence of the attribute, where deleting the label element would either be
-      // a silent no-op or take the whole shape with it.
-      if (element?.kind === 'label') {
-        void executeCommand(modeler, {
-          type: 'UpdateAttribute',
-          element: { id: element.owner },
-          attributeName: 'name',
-          value: '',
-        });
-        return;
-      }
-      void executeCommand(modeler, { type: 'DeleteElements', ids: records.map((record) => record.id) });
+      // A caption is its owner's name, not an element: its trash clears the name, one undo step, as the file spells it.
+      if (element?.kind === 'label') modeler.study.set({ id: element.owner!, attribute: 'name', value: '' });
+      else modeler.study.remove({ ids: records.map((record) => record.id) });
       return;
     case 'flow.toggle-default':
-      if (element) void executeCommand(modeler, { type: 'ToggleDefaultFlow', id: element.id });
+      if (element) toggleDefaultFlow(modeler, element.id);
       return;
     case 'flow.reroute':
-      if (element) void executeCommand(modeler, { type: 'RerouteFlow', id: element.id });
+      if (element) modeler.study.reroute({ id: element.id });
       return;
     case 'choreography.swap-initiator':
-      if (element) void executeCommand(modeler, { type: 'SwapChoreographyInitiator', id: element.id });
+      if (element) modeler.study.revise(element.id, (task, model, ids) => swapChoreographyInitiator(model, task, ids));
       return;
     case 'expand.toggle':
-      if (element) void executeCommand(modeler, { type: 'ToggleExpanded', id: element.id });
+      if (element) modeler.study[modeler.study.get(element.id)?.expanded === false ? 'expand' : 'collapse']({ id: element.id });
       return;
     case 'drilldown':
-      if (element) void executeCommand(modeler, { type: 'DrillDown', id: element.id });
+      if (element) modeler.canvas.setScope(element.id);
       return;
     default:
       return;
   }
 }
 
-/** A pad title as a palette row: with "..." on one that opens a menu. */
 function commandLabel(entry: ContextPadEntry): string {
   return `${entry.title}${MENUS[entry.action] ? '...' : ''}`;
 }
 
-/**
- * The selection's commands as rows of the palette's Selection group, found by name: the pad's entries, but its drag
- * (`connect`). None while the simulation plays, as the pad then stands down.
- */
+/** The pad's entries but its drag; none while a simulation plays, as the pad then stands down. */
 export function selectionCommands(modeler: Editor): PaletteCommand[] {
   const records = modeler.simulation.isActive() ? [] : actionableSelection(modeler, modeler.canvas.selection);
   if (records.length === 0) return [];
@@ -166,7 +116,7 @@ export function selectionCommands(modeler: Editor): PaletteCommand[] {
       id: `selection-${entry.action}`,
       group: 'Selection',
       label: commandLabel(entry),
-      icon: PAD_ICONS[entry.icon],
+      icon: entry.icon,
       action: () => applyPadEntry(modeler, entry, records, menuAt),
     }));
 }

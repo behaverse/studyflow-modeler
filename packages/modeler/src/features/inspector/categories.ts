@@ -22,7 +22,6 @@ export function isAttributeVisible(model: StudyModel, attrDef: AttributeSpec | u
   return Object.entries(conditions).every(([key, expected]) => matches(readAttribute(model, element, key), expected));
 }
 
-/** The sections an attribute files under: the ones it names, else its schema's default (`TypeCatalog.defaultCategoryOf`). */
 export function categoriesOf(catalog: TypeCatalog, attrDef: AttributeSpec): string[] {
   return attrDef.meta?.categories ?? [catalog.defaultCategoryOf(attrDef.ns?.prefix)];
 }
@@ -114,11 +113,7 @@ export function getAttributesByCategory(model: StudyModel, element: Element): Re
   );
 }
 
-/**
- * What a section is called, and what it says of itself on hover. A schema's own section, on an element of one of that
- * schema's types, is named for what it holds: the type's fields, so the type (`Cognitive Task`). Any other goes by its
- * category's name.
- */
+/** A schema's own section, on an element of its type, is titled by the type (`Cognitive Task`); any other by its category. */
 export function sectionHead(model: StudyModel, element: Element, category: string): { title: string; description?: string } {
   const { catalog } = model.metamodel;
   const type = model.extensionType(element);
@@ -129,8 +124,7 @@ export function sectionHead(model: StudyModel, element: Element, category: strin
   };
 }
 
-/** The inline inspector's fields (`InlineInspector.tsx`): the name, then the ones the type's schema marks
- * `showInline`, in the inspector's order, each once. The id, which a person changes least, is left to the inspector. */
+/** The name, then the `showInline` fields; the id, which a person changes least, is left to the full inspector. */
 export function inlineFields(model: StudyModel, element: Element): AttributeSpec[] {
   const all = Object.values(getAttributesByCategory(model, element)).flat();
   const keyOf = (attrDef: AttributeSpec): string => attrDef.ns?.name ?? attrDef.name;

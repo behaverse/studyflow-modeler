@@ -4,7 +4,7 @@ import type { Opener } from '@modeler/app/feature';
 import { contributions } from '@modeler/app/features';
 import { t } from '@modeler/app/i18n';
 
-/** The formats that carry the diagram itself, encoded by `app/export/commands.ts`. */
+/** Encoded by `app/export/commands.ts`. */
 export type DiagramFormatId = 'studyflow' | 'bpmn' | 'svg' | 'png' | 'tif';
 
 /** A projection names its own id. */
@@ -13,17 +13,17 @@ export type ExportFormatId = DiagramFormatId | (string & {});
 export type EncodeContext = {
   modeler: Editor;
   renderSvg: () => Promise<{ svg: string; studyflow: string }>;
-  /** The diagram as an image that carries it: the study, and the bytes of the images pasted on it. */
+  /** Carries the study and the pasted images' bytes. */
   png: () => Promise<Uint8Array>;
-  /** The same as a TIFF, at the print size asked for, which it declares. */
+  /** At the print size asked for, which it declares. */
   tiff: () => Promise<Uint8Array>;
-  /** The diagram as standard BPMN XML, for a projection that carries its source. */
+  /** Standard BPMN XML, for a projection that carries its source. */
   bpmn: () => Promise<string>;
-  /** The semantic view of the diagram, built on demand; only projections read it. */
+  /** Built on demand; only projections read it. */
   exportModel: () => ExportModel;
 };
 
-/** `Manuscript` is the figure view's own shelf, not the Save dialog's: see `MANUSCRIPT_FORMATS`. */
+/** `Manuscript` is the figure view's own shelf (`manuscriptFormats`), not the Save dialog's. */
 export type ExportFormatGroup = 'Diagram' | 'Image' | 'Interchange' | 'Manuscript';
 
 export type ExportFormat = {
@@ -36,7 +36,7 @@ export type ExportFormat = {
   embeddable?: boolean;
   importable?: boolean;
   alsoReads?: string[];
-  /** A projection writes itself: a document derived for another tool, one file per format. */
+  /** A projection writes itself: a document derived for another tool. */
   encode?: (ctx: EncodeContext) => BlobPart | Promise<BlobPart>;
 };
 
@@ -98,7 +98,7 @@ const CORE_FORMATS: ExportFormat[] = [
     extension: '.png',
     mimeType: 'image/png',
     embeddable: true,
-    // The figure carries its study, as the `.studyflow.png` in Save does: a reader holding the figure can reopen it.
+    // Carries its study, as the `.studyflow.png` does, so a reader holding the figure can reopen it.
     encode: async ({ png }) => await png() as BlobPart,
   },
   {
@@ -108,39 +108,32 @@ const CORE_FORMATS: ExportFormat[] = [
     extension: '.tif',
     mimeType: 'image/tiff',
     embeddable: true,
-    // The figure as a journal takes it, at the size on paper the view asks, the study inside as in a `.studyflow.tif`.
+    // At the size on paper the view asks, the study inside as in a `.studyflow.tif`.
     encode: async ({ tiff }) => await tiff() as BlobPart,
   },
 ];
 
-/**
- * Every format: the core's, then each projection (a document derived for another tool, which carries its descriptor
- * and its encoder) a feature that is on gives, draw.io's, LinkML's and a plugin's among them.
- */
 export function exportFormats(): ExportFormat[] {
   return [...CORE_FORMATS, ...contributions('exports')];
 }
 
-/** The foreign formats the features that are on open (a jsPsych timeline): converted to a studyflow on the way in, so the open picker offers them too. */
 export function openers(): Opener[] {
   return contributions('opens');
 }
 
-/** The formats "Open" round-trips, for telling the user what this app will take. */
 export function importableFormats(): ExportFormat[] {
   return exportFormats().filter((format) => format.importable);
 }
 
-/** Every spelling of one format, longest first, as the open dialog lists them. */
+/** Its own extension first, as the open dialog lists them. */
 export const extensionsOf = (format: ExportFormat): string[] =>
   [format.extension, ...(format.alsoReads ?? [])];
 
-/** Everything "Open" accepts, which is every importable format plus the foreign ones it converts. */
 export function openableExtensions(): string[] {
   return [...importableFormats().flatMap(extensionsOf), ...openers().map((opener) => opener.extension)];
 }
 
-/** Every compound extension the catalog declares, longest first so the longest match wins. */
+/** Longest first, so the longest match wins. */
 export function compoundExtensions(): string[] {
   return exportFormats()
     .flatMap(extensionsOf)
@@ -151,7 +144,6 @@ export function compoundExtensions(): string[] {
 /** MIME essence: the file pickers reject a type that carries parameters such as `;charset=utf-8`. */
 const mimeEssence = (format: { mimeType: string }): string => format.mimeType.split(';')[0];
 
-/** Every extension the open picker should offer, grouped the way `FilePickerAcceptType` wants it. */
 export function openableAccept(): Record<string, string[]> {
   return importableFormats().reduce<Record<string, string[]>>((accept, format) => {
     const mime = mimeEssence(format);
@@ -164,28 +156,22 @@ export function openableAccept(): Record<string, string[]> {
   }, {}));
 }
 
-/** The plugin that opens `filename`, if a foreign format claims its extension. */
 export function openerFor(filename: string): Opener | undefined {
   const lower = filename.toLowerCase();
   return openers().find((opener) => lower.endsWith(opener.extension.toLowerCase()));
 }
 
-/** Whether the file keeps the images pasted on the canvas: a PNG or a TIFF, in a chunk or a tag of their own. */
+/** PNG and TIFF keep pasted images in a chunk or a tag of their own. */
 export const keepsPastedImages = (format: ExportFormat): boolean => format.mimeType === 'image/png' || format.mimeType === 'image/tiff';
 
-/** Whether the file carries the diagram itself, rather than being a document derived from it. */
 export const carriesDiagram = (format: ExportFormat): boolean =>
   !!format.importable || !!format.embeddable;
 
-/**
- * Whether a file in this format is cheap enough to rewrite on every edit. Producing an image means rendering the
- * whole diagram (rasterizing, resolving icons, re-encoding), which takes seconds, so an image is only written by a
- * save the user asked for.
- */
+/** An image takes seconds to render, so only a save the user asks for writes one. */
 export const autoSavable = (format: ExportFormat): boolean =>
   format.group !== 'Image' && format.group !== 'Manuscript';
 
-/** The save picker offers one format: the one the file is being written back as. */
+/** One format: the one the file is being written back as. */
 export function formatAccept(format: ExportFormat): Record<string, string[]> {
   return { [mimeEssence(format)]: [format.extension] };
 }
@@ -198,13 +184,12 @@ export function importableFormatFor(filename: string): ExportFormat | undefined 
     .sort((a, b) => b.ext.length - a.ext.length)[0]?.format;
 }
 
-/** The shelves the Save dialog offers: a manuscript figure is made in its own view, not saved from here. */
+/** A manuscript figure is made in its own view, not saved from here. */
 export function exportFormatGroups(): Array<[ExportFormatGroup, ExportFormat[]]> {
   const formats = exportFormats();
   return (['Diagram', 'Image', 'Interchange'] as ExportFormatGroup[]).map((group) => [group, formats.filter((format) => format.group === group)]);
 }
 
-/** The figures the Manuscript view writes: the picture as a paper wants it, carrying the study it shows. */
 export function manuscriptFormats(): ExportFormat[] {
   return exportFormats().filter((format) => format.group === 'Manuscript');
 }

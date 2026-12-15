@@ -20,10 +20,9 @@ export type Settings = {
   autoSaveToFile: boolean;
   /** Whether a drag lands on the 10-unit grid; alignment snapping wins inside its own threshold either way. */
   snapToGrid: boolean;
-  /** Where the boot reads the shipped schemas from, tried in this order (`schemaSources.ts`). */
+  /** The order the boot ranks the shipped schemas' sources in (`schemaSources.ts`). */
   schemaSources: SchemaSourceId[];
-  /** The remote source: the folder of schemas it reads, `studyflow/` in the schemas repository or a `versions/` one
-   *  (`schemasFolder`). */
+  /** The remote source's folder: `studyflow/` in the schemas repository, or a `versions/` one (`schemasFolder`). */
   schemasUrl: string;
   /** Moddle prefixes of the shipped schemas the user turned off; a required one is never among them. */
   disabledSchemas: string[];
@@ -33,8 +32,7 @@ export type Settings = {
   pinnedTools: string[];
   /** The inspector, open beside the canvas. Closed, a selected step shows the inline inspector on the canvas instead. */
   showInspector: boolean;
-  /** The way to run the study pressed last, by its command's id, which the composer's Run repeats; none, and it is the
-   *  first the features give. */
+  /** The way to run pressed last, by command id; empty means the first the features give. */
   runWay: string;
   /** The inspector's sections left open, by their category's name, whatever element it shows. */
   inspectorOpen: string[];
@@ -54,8 +52,7 @@ const DEFAULT_SETTINGS: Settings = {
   inspectorOpen: ['General'],
 };
 
-/** The settings the user changed: one left at its default is not stored, so a later default reaches whoever never
- * changed it. */
+/** A setting at its default is not stored, so a later default reaches whoever never changed it. */
 function changedSettings(settings: Settings): Partial<Settings> {
   return Object.fromEntries(Object.entries(DEFAULT_SETTINGS)
     .filter(([key, fallback]) => JSON.stringify(settings[key as keyof Settings]) !== JSON.stringify(fallback))
@@ -72,7 +69,7 @@ function loadSettings(): Settings {
   return { ...DEFAULT_SETTINGS, ...settingsStore.load() };
 }
 
-/** The settings the page goes by: what the browser stores, or for this session alone where it stores none. */
+/** What the browser stores, or for this session alone where it stores none. */
 const settings = cell<Settings>(loadSettings());
 /** The last write was not stored. Said once, until one is stored again. */
 const unstored = cell(false);
@@ -105,10 +102,7 @@ export function subscribeSettings(listener: () => void): () => void {
   return settings.subscribe(listener);
 }
 
-/**
- * Reset the App: everything it keeps in this browser is cleared (its settings, the study it saved, the file it is linked
- * to and those it opened lately, what its plugins stored), and the page goes by the default settings.
- */
+/** Clears everything the app keeps in this browser, its plugins' stores included. */
 export function resetApp(): void {
   clearOwnedKeys();
   // The handles of the linked file and of the recent ones live in IndexedDB, which `clearOwnedKeys` cannot reach.

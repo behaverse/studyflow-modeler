@@ -1,9 +1,6 @@
 import type { Raster } from '@core/document';
 
-/**
- * `svg` carrying the diagram's BPMN XML, its `<definitions>` nested in `<metadata>` as elements:
- * YAML there would be text whose indentation an editor reformatting the SVG could break.
- */
+/** BPMN XML nested as elements in `<metadata>`: YAML there would be text whose indentation an SVG editor could break. */
 export function embedBpmnIntoSvg(svg: string, bpmn: string): string {
   const parser = new DOMParser();
   const svgDoc = parser.parseFromString(svg, 'image/svg+xml');
@@ -16,12 +13,7 @@ export function embedBpmnIntoSvg(svg: string, bpmn: string): string {
   return new XMLSerializer().serializeToString(svgDoc);
 }
 
-/**
- * An icon class the stylesheet does not know is a `<foreignObject>` CSS placeholder on the canvas
- * (`canvas/render/icons.ts` inlines the glyph for every class the stylesheet carries). It means
- * nothing outside the app, and rasterizing an SVG that holds one taints the canvas so no PNG can
- * be read back: the export leaves such icons out.
- */
+/** An unknown icon class is a `<foreignObject>` placeholder, which taints a rasterized canvas so no PNG can be read back. */
 export function dropUnresolvedIcons(svg: string): string {
   const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
   const placeholders = [...doc.querySelectorAll('[class~="icon-container"]')]
@@ -72,7 +64,6 @@ function svgSize(svg: string): { width: number; height: number } | undefined {
   return undefined;
 }
 
-/** Load an SVG string as an `<img>` through a blob URL, revoking it either way. */
 function loadSvgImage(svg: string): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
   const image = new Image();
@@ -83,17 +74,11 @@ function loadSvgImage(svg: string): Promise<HTMLImageElement> {
   }).finally(() => URL.revokeObjectURL(url));
 }
 
-/**
- * Rasterizes the diagram SVG onto a 2d canvas, `scale` pixels a unit. The browser draws an SVG image natively, so
- * the document goes through a blob URL into an `<img>` and onto the canvas with `drawImage`. That covers the whole
- * document because the renderer draws icons as real glyphs.
- */
 async function rasterize(svg: string, scale: number): Promise<HTMLCanvasElement> {
   const padded = padSvg(svg);
   const image = await loadSvgImage(padded);
 
-  // An SVG image's intrinsic size is only reliable when the document declares one;
-  // the padded root always does, and the viewBox is the fallback for anything else.
+  // An SVG image's intrinsic size is reliable only when declared; the padded root always declares one.
   const size = svgSize(padded)
     ?? (image.naturalWidth > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : undefined);
 
@@ -117,7 +102,7 @@ export async function exportToPng(svg: string): Promise<string> {
   return (await rasterize(svg, 1)).toDataURL('image/png');
 }
 
-/** The size the exported figure has in the diagram's units, its padding included: what a width on paper is set against. */
+/** In the diagram's units, padding included. */
 export function exportSize(svg: string): { width: number; height: number } | undefined {
   return svgSize(padSvg(svg));
 }

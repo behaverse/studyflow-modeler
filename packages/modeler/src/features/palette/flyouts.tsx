@@ -62,16 +62,12 @@ function PaletteTile({ draggable, icon, title, label, handlers }: TileProps) {
 
 type PopupProps = {
   group: PaletteGroup;
-  /** The kind's entries: BPMN's own, then the plugins' (`catalog.ts`). */
   entries: AddEntry[];
   isOpen: boolean;
   handlers: PaletteDragHandlers;
 };
 
-/**
- * A kind's flyout: what is always there (BPMN's own, then the types of the plugins that always load, as Core), then,
- * under a rule, what the plugins a person turned on add of that kind.
- */
+/** A kind's flyout: what always loads (BPMN's own, required plugins') first, then under a rule what turned-on plugins add. */
 export function Popup({ group, entries, isOpen, handlers }: PopupProps) {
   const { ref } = useFlyoutPosition(isOpen);
   const tiles = (shown: AddEntry[]) => (

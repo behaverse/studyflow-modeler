@@ -1,5 +1,6 @@
 import type { AttributeSpec } from '@core/notation';
-import { Button, Select } from '@headlessui/react';
+import { Button } from '@headlessui/react';
+import { Select } from '@modeler/app/ui/Select';
 import { useMemo, useState } from 'react';
 import Editor from 'react-simple-code-editor';
 import Prism from 'prismjs';
@@ -10,7 +11,7 @@ import { attributeLabel, t } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { readAttribute } from '@core/model/index';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { setAttributes } from '@modeler/features/inspector/edits';
 import { useAttributeState } from '@modeler/features/inspector/hooks';
 import { parseSchemaBody, type SchemaColumn, type SchemaFormat } from '@core/document';
 import { DATATYPES, editedFormat, serialize } from '@modeler/features/inspector/schemaFormats';
@@ -56,7 +57,7 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
 
   function saveModal() {
     // The code and its language are one save, so one undo takes back both.
-    if (languageAttr) executeCommand(modeler, { type: 'UpdateAttributes', element, values: { [attributeName]: modalValue, [languageAttr]: modalLanguage } });
+    if (languageAttr) setAttributes(modeler.study, String(element.id), { [attributeName]: modalValue, [languageAttr]: modalLanguage });
     else commit(modalValue);
     setModalOpen(false);
   }
@@ -83,20 +84,17 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
       >
         <div className={s.body}>
           <label className={s.label}>{t('Language')}</label>
-          <div className={s.selectWrapper}>
-            {languageAttr ? (
-              <Select value={modalLanguage} onChange={(e) => setModalLanguage(e.target.value)} className={s.select}>
-                {SCRIPT_LANGUAGES.map((lang) => (
-                  <option key={lang.value} value={lang.value}>{lang.label}</option>
-                ))}
-              </Select>
-            ) : (
-              <Select value="YAML" disabled className={s.select}>
-                <option value="YAML">{t('YAML')}</option>
-              </Select>
-            )}
-            <i className={s.selectChevron} aria-hidden="true" />
-          </div>
+          {languageAttr ? (
+            <Select className="w-full" value={modalLanguage} onChange={(e) => setModalLanguage(e.target.value)}>
+              {SCRIPT_LANGUAGES.map((lang) => (
+                <option key={lang.value} value={lang.value}>{lang.label}</option>
+              ))}
+            </Select>
+          ) : (
+            <Select className="w-full" value="YAML" disabled>
+              <option value="YAML">{t('YAML')}</option>
+            </Select>
+          )}
           <label className={`${s.label} mt-4`}>{t('Body')}</label>
           <div className={s.editorFrame}>
             <Editor
@@ -115,7 +113,6 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
 }
 
 
-/** A schema's body: its columns in a table, in the format its `format` attribute names, or text when the table cannot hold it. */
 export function SchemaEditor({ attrDef }: { attrDef: AttributeSpec }) {
   const { value, element } = useAttributeState<string>(attrDef, (raw) => raw || '');
   const model = useInspectedModel();
@@ -144,7 +141,7 @@ function ColumnEditor({ attrDef, edited }: { attrDef: AttributeSpec; edited: Sch
   }
   function close() { setModalOpen(false); }
   function save() {
-    executeCommand(modeler, { type: 'UpdateAttributes', element, values: { format, body: serialize(columns, format) } });
+    setAttributes(modeler.study, String(element.id), { format, body: serialize(columns, format) });
     setModalOpen(false);
   }
 

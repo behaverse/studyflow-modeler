@@ -1,28 +1,14 @@
-/** The choreography-task section: who takes each band; and the pool's section: what kind of actor it is. The edits are core's (`@core/model/choreography`), through the study's `bands` and `revise`. */
-import {
-  Combobox,
-  ComboboxButton,
-  ComboboxInput,
-  ComboboxOption,
-  ComboboxOptions,
-  Field,
-  Label,
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-} from '@headlessui/react';
-import { useState } from 'react';
+/** Who takes each band of a choreography task, and what kind of actor a pool is. */
+import { Field, Label } from '@headlessui/react';
 import { attributeLabel, t } from '@modeler/app/i18n';
 import { BPMN } from '@core/constants';
 import { actorIn, bandsOf, isTypedChoreography } from '@core/model/choreography';
 import { idOf, type Value } from '@core/model/index';
-import { listParticipants, participantKind, participantKinds, type ParticipantKind } from '@core/model/choreography';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { listParticipants, participantKind, participantKinds, setParticipantKind, type ParticipantKind } from '@core/model/choreography';
 import { useModeler } from '@modeler/app/useModeler';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { GoTo, HelpTooltip } from '@modeler/features/inspector/widgets';
-import { PlainEnumSelect } from '@modeler/features/inspector/inputs';
+import { Combo, ListPicker } from '@modeler/features/inspector/pickers';
 import { field as s } from '@modeler/features/inspector/styles';
 
 const TOP_HELP = t('Who is on the top band: a pool, or a new name.');
@@ -37,38 +23,33 @@ export function ChoreographyParticipantsSection({ element }: { element: any }) {
   return <ParticipantFields key={element.id} element={element} />;
 }
 
-/** The label of an actor's kind, which is its pool's kind. */
+/** An actor's kind is its pool's. */
 function kindLabel(kind: ParticipantKind | undefined): string {
   return kind?.label ?? attributeLabel('kindUntyped');
 }
 
-/**
- * One band of a choreography-shaped task, the same for a plain choreography task and a typed one (a cognitive
- * task). It is an editable select over every actor the file declares: typed text names an actor or renames the
- * band's own, and "None" clears it. A typed task has one such band, for the actor who takes it; when it is empty,
- * the pool the task sits in takes it. The link before the label goes to the actor's pool, where its kind is set,
- * and names that kind.
- */
+/** Typed text picks the actor of that name, else renames the band's own; a typed task's empty band falls to its pool. */
 function ParticipantField({ element, field, participant, label, help, declared, typed, fallback = '' }: {
   element: any; field: 'top' | 'bottom'; participant: any; label: string; help: string; declared: any[]; typed: boolean; fallback?: string;
 }) {
   const modeler = useModeler();
   const model = useInspectedModel();
-  const [query, setQuery] = useState('');
   const name = participant?.name ?? fallback; // a plain task's band reads its placeholder until someone is named
   const kind = participantKind(model, participant);
-  // Typing narrows the list to matching participants, so Enter on a name no one has commits the text itself.
-  const q = query.trim().toLowerCase();
-  const options = q ? declared.filter((p: any) => String(p.name ?? p.id).toLowerCase().includes(q)) : declared;
   const pick = (chosen: any | null) =>
-    executeCommand(modeler, { type: 'UpdateChoreographyParticipants', element, field, select: chosen });
+    modeler.study.bands({ id: String(element.id), [field]: chosen ? { participant: String(chosen.id) } : null });
+  // Typing narrows the list to matching participants, so Enter on a name no one has commits the text itself.
   const commitText = (text: string) => {
     const typedText = text.trim();
     if (!typedText || typedText === name) return;
     const match = declared.find((p: any) => String(p.name ?? '').toLowerCase() === typedText.toLowerCase());
     if (match) pick(match);
-    else executeCommand(modeler, { type: 'UpdateChoreographyParticipants', element, field, value: typedText });
+    else modeler.study.bands({ id: String(element.id), [field]: { name: typedText } });
   };
+  const options = declared.map((p: any) => {
+    const its = participantKind(model, p);
+    return { name: String(p.name || p.id), value: String(p.id), aside: its ? `(${kindLabel(its)})` : undefined };
+  });
   return (
     <Field className={s.field}>
       <Label className={s.label}>
@@ -81,46 +62,24 @@ function ParticipantField({ element, field, participant, label, help, declared, 
         )}
         <HelpTooltip name="participantRef" description={help}>{label}</HelpTooltip>
       </Label>
-      <div className={s.selectWrapper}>
-        <Combobox
-          value={participant?.id ?? ''}
-          onChange={(id: string | null) => {
-            if (id === '') pick(null);
-            else if (id) pick(declared.find((p: any) => p.id === id) ?? null);
-          }}
-        >
-          <ComboboxInput
-            name={`choreography:${field}`}
-            aria-label={`${field} band`}
-            className={s.comboInput}
-            placeholder={typed ? attributeLabel('participantFromPool') : undefined}
-            displayValue={() => name}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { setQuery(''); commitText(e.currentTarget.value); } }}
-            onBlur={(e) => { setQuery(''); commitText(e.currentTarget.value); }}
-          />
-          <ComboboxButton className={s.comboChevronBtn} aria-label={t('{field} band choices', { field })}>
-            <i className={s.comboChevronIcon} aria-hidden="true"></i>
-          </ComboboxButton>
-          <ComboboxOptions anchor="bottom start" className={s.comboOptions}>
-            {!q && <ComboboxOption value="" className={s.comboOption}>{attributeLabel('participantNone')}</ComboboxOption>}
-            {options.map((p: any) => (
-              <ComboboxOption key={p.id} value={p.id} className={s.comboOption}>
-                {p.name || p.id}{participantKind(model, p) ? ` (${kindLabel(participantKind(model, p))})` : ''}
-              </ComboboxOption>
-            ))}
-          </ComboboxOptions>
-        </Combobox>
-      </div>
+      <Combo
+        name={`choreography:${field}`}
+        label={field === 'top' ? t('top band') : t('bottom band')}
+        chevron={field === 'top' ? t('top band choices') : t('bottom band choices')}
+        placeholder={typed ? attributeLabel('participantFromPool') : undefined}
+        none={attributeLabel('participantNone')}
+        enter
+        value={participant?.id ?? ''}
+        text={name}
+        options={options}
+        onPick={(id) => pick(id === '' ? null : declared.find((p: any) => p.id === id) ?? null)}
+        onType={commitText}
+      />
     </Field>
   );
 }
 
-/**
- * A pool's kind, set on the pool: a person, a program, a device or a model, among the kinds the loaded extensions
- * declare. This section is for a pool no schema types yet. Once typed, the pool's kind is the type's own attribute
- * (`actorType`), listed in the tab with the settings of that kind.
- */
+/** For a pool no schema types yet; a typed pool's kind is its type's own attribute (`actorType`). */
 export function ActorKindSection({ element }: { element: any }) {
   const modeler = useModeler();
   const model = useInspectedModel();
@@ -132,12 +91,12 @@ export function ActorKindSection({ element }: { element: any }) {
         <HelpTooltip name="participantKind" description={KIND_HELP}>{attributeLabel('participantKind')}</HelpTooltip>
       </Label>
       <div data-testid="participant-kind">
-        <PlainEnumSelect
+        <ListPicker
           name="participant:kind"
-          ariaLabel={t('Actor kind')}
+          label={t('Actor kind')}
           value={participantKind(model, element)?.id ?? ''}
-          literalValues={kinds}
-          onCommit={(next) => executeCommand(modeler, { type: 'UpdateParticipantKind', element, kind: next })}
+          options={kinds}
+          onPick={(next) => modeler.study.revise(String(element.id), (pool, model) => setParticipantKind(model, pool, next))}
         />
       </div>
     </Field>
@@ -152,10 +111,10 @@ function ParticipantFields({ element }: { element: any }) {
   const declared = listParticipants(model);
   const typed = isTypedChoreography(model, element);
   const commitInitiator = (value: 'top' | 'bottom') =>
-    executeCommand(modeler, { type: 'UpdateChoreographyParticipants', element, field: 'initiator', value });
+    modeler.study.bands({ id: String(element.id), initiator: value });
 
   if (typed) {
-    // A cognitive task presents itself (its upper band reads from the task); its one participant takes it.
+    // A typed task presents itself (its upper band reads from the task); its one participant takes it.
     return <ParticipantField element={element} field="bottom" participant={actorIn(model, element)} label={attributeLabel('participant')} help={TAKER_HELP} declared={declared} typed />;
   }
 
@@ -167,20 +126,12 @@ function ParticipantFields({ element }: { element: any }) {
         <Label className={s.label}>
           <HelpTooltip name="initiatingParticipantRef" description={INITIATOR_HELP}>{attributeLabel('initiatingParticipant')}</HelpTooltip>
         </Label>
-        <div className={s.selectWrapper}>
-          <Listbox value={bands.initiator} onChange={commitInitiator}>
-            <ListboxButton aria-label={t('Initiator')} className={s.listboxBtn}>
-              {bands.initiator === 'top' ? bands.top : bands.bottom}
-            </ListboxButton>
-            <span className={s.comboChevronIndicator} aria-hidden="true">
-              <i className={s.comboChevronIcon}></i>
-            </span>
-            <ListboxOptions anchor="bottom start" className={s.listboxOptions}>
-              <ListboxOption value="top" className={s.comboOption}>{bands.top}</ListboxOption>
-              <ListboxOption value="bottom" className={s.comboOption}>{bands.bottom}</ListboxOption>
-            </ListboxOptions>
-          </Listbox>
-        </div>
+        <ListPicker
+          label={t('Initiator')}
+          value={bands.initiator}
+          options={[{ name: bands.top, value: 'top' }, { name: bands.bottom, value: 'bottom' }]}
+          onPick={(value) => commitInitiator(value as 'top' | 'bottom')}
+        />
       </Field>
     </>
   );

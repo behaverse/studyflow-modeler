@@ -21,7 +21,7 @@ function isDataElement(model: StudyModel, element: Element): boolean {
 
 const ownName = (element: Element | undefined): string | undefined => (typeof element?.name === 'string' && element.name) || undefined;
 
-/** A data element's name, a data store reference with none its store's, as the canvas draws it; else its id. */
+/** Its name, else its store's for a data store reference, as the canvas draws it; else its id. */
 const nameOf = (model: StudyModel, element: Element): string | undefined => ownName(element) ?? ownName(storeOf(model, element)) ?? element.id;
 
 /** BPMN's own name for each data element kind, most specific first. */
@@ -41,7 +41,7 @@ function kindOf(model: StudyModel, element: Element): string {
 }
 
 export type DataNeighbor = {
-  /** The id of what shows the data element, which a link to it goes to: itself, or for a property the scope that declares it. */
+  /** Where a link to it goes: the element itself, or for a property the scope that declares it. */
   at: string;
   name: string;
   /** The association's transformation body (`slot = selection`, each half optional); unset means the whole value flows. */
@@ -75,7 +75,7 @@ const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? va
 const associationsOf = (element: Element, direction: Direction): Element[] =>
   listIn(element[direction === 'inputs' ? 'dataInputAssociations' : 'dataOutputAssociations']).filter(isElement);
 
-/** The data an association joins to its step. BPMN gives an input association many sources and an output one target. */
+/** BPMN gives an input association many sources, and an output one a single target. */
 const endsOf = (model: StudyModel, association: Element, direction: Direction): Element[] =>
   listIn(direction === 'inputs' ? association.sourceRef : association.targetRef)
     .map((ref) => model.get(idOf(ref) ?? undefined))
@@ -99,13 +99,10 @@ export function getInferredDataNeighbors(model: StudyModel, element: Element, di
   });
 }
 
-/** A data element a step may read or write, as the picker lists it. */
 export type BindableData = { id: string; label: string };
 
-/**
- * What `element` may read or write and does not yet: the properties in scope, the data drawn in the containers around it
- * that the canvas lets it connect to, and the data stores the study declares that none of those shows.
- */
+/** What `element` does not yet read or write: properties in scope, connectable data around it, then the data stores
+ *  none of those shows. */
 export function getBindableData(study: Study, element: Element, direction: Direction): BindableData[] {
   const { model } = study;
   const stepId = String(element.id);

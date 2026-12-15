@@ -1,15 +1,12 @@
-/** What a file holds of a study: its text, the images pasted on it, and the size on paper a TIFF declares. */
-import { looksLikeXml } from '@core/document';
+import { extractPastedImagesFromTiff, extractStudyflowFromTiff, looksLikeXml, tiffResolution, tiffSize } from '@core/document';
 import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/document/png';
 import { extractStudyflowFromSvg } from '@core/document/svg';
-import { extractPastedImagesFromTiff, extractStudyflowFromTiff, tiffResolution, tiffSize } from '@core/document/tiff';
 import type { Metamodel } from '@core/model/metamodel';
 import { notify } from '@modeler/app/noticeStore';
 import { filenameStem } from '@modeler/app/diagram/file';
 import { importableFormatFor, openerFor } from '@modeler/app/diagram/formats';
 import type { PrintSize } from '@modeler/app/export/printSize';
 
-/** The file as text: what an image carries, else the file itself. */
 function fileText(filename: string, content: string | ArrayBuffer): string {
   const format = importableFormatFor(filename);
 
@@ -22,11 +19,10 @@ function fileText(filename: string, content: string | ArrayBuffer): string {
   return format?.id === 'svg' ? extractStudyflowFromSvg(text) : text;
 }
 
-/** The study the file holds, as `.studyflow.yaml` or BPMN XML text, to be read with `metamodel`. */
 export function studyText(metamodel: Metamodel, filename: string, content: string | ArrayBuffer): string {
   const text = fileText(filename, content);
   if (looksLikeXml(text)) return text;
-  // A foreign format a plugin opens (a jsPsych timeline): converted to a studyflow on the way in, same "Open".
+  // A foreign format a plugin opens (a jsPsych timeline) is converted on the way in.
   const opener = openerFor(filename);
   if (!opener) return text;
   return opener.toStudyflow(text, {
@@ -36,7 +32,6 @@ export function studyText(metamodel: Metamodel, filename: string, content: strin
   });
 }
 
-/** The images pasted on the study, which a PNG or a TIFF keeps beside it. */
 export function pastedImagesIn(filename: string, content: string | ArrayBuffer): ReadonlyMap<string, Uint8Array> | undefined {
   const format = importableFormatFor(filename);
   if (typeof content === 'string') return undefined;
@@ -45,7 +40,7 @@ export function pastedImagesIn(filename: string, content: string | ArrayBuffer):
   return undefined;
 }
 
-/** The size on paper a TIFF declares, its width in pixels over its dots per inch, so a save writes it back at that size. */
+/** So a save writes the TIFF back at that size. */
 export function printSizeOf(filename: string, content: string | ArrayBuffer): PrintSize | undefined {
   if (importableFormatFor(filename)?.id !== 'tif' || typeof content === 'string') return undefined;
   const resolution = tiffResolution(content);

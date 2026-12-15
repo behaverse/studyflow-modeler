@@ -1,10 +1,4 @@
-/**
- * Starting the modeler, in the order it happens: the features it is handed, on or off by the Settings; the schemas the
- * Settings leave on, read from the schemas repository or the packaged ones (`plugins.ts`), and the installed plugins'; the study (the copy this browser kept, else a new one); the editor on a
- * canvas of its own, the core's commands and those of the features that are on, and auto-save; the file the last
- * session was linked to, and the file `?open=` names; then the watch on the linked file, and what each feature runs on
- * the editor. The page renders the app once this has an editor to hand it (`index.tsx`), so no view waits for one.
- */
+/** The page renders the app once `boot` has an editor to hand it (`index.tsx`), so no view waits for one. */
 import new_diagram from '#assets/new_diagram.studyflow.yaml?raw';
 import { Study } from '@canvas/index.ts';
 import type { Metamodel } from '@core/model/metamodel';
@@ -12,7 +6,6 @@ import { loadSchemas } from '@core/notation/loader';
 import { fetchInstalledSchemas } from '@modeler/app/installedSchemas';
 import { notify } from '@modeler/app/noticeStore';
 import { enabledSchemas, fetchShippedSchemas } from '@modeler/app/plugins';
-import { CORE_BUS, connectBus } from '@modeler/app/bus';
 import type { FeatureModule } from '@modeler/app/feature';
 import { activeFeatures, keepFeatures, resolveFeatures } from '@modeler/app/features';
 import { modeOf } from '@modeler/app/mode';
@@ -40,12 +33,11 @@ export async function boot(doc: Document, features: readonly FeatureModule[]): P
   const draft = getSettings().diagramAutoSave === 'local' ? loadAutosavedDiagram() : undefined;
   const { study, copy } = await firstStudy(draft, metamodel);
 
-  // The canvas is drawn in an element of its own, which the app places in its layout (`Modeler.tsx`).
+  // `Modeler.tsx` places this element in its layout.
   const container = doc.createElement('div');
   container.className = `grow ${surface.canvas}`;
   container.dataset.testid = 'modeler-canvas';
   const editor = mountEditor({ container, study, linkStore: browserLinkStore });
-  connectBus(editor, [...CORE_BUS, ...activeFeatures().flatMap(({ bus }) => (bus ? [bus] : []))]);
   attachAutosave(editor);
   attachPastedImageNotice(editor);
 
@@ -53,7 +45,7 @@ export async function boot(doc: Document, features: readonly FeatureModule[]): P
   await pickLinkBackUp(editor, open === null ? copy : undefined)
     .catch((err) => console.warn('Could not restore the linked file.', err));
   if (open !== null) await openFromUrl(editor, open, doc.location.href);
-  // The linked file is watched for a version written into it elsewhere, which comes in for review while editing.
+  // A version written into the linked file elsewhere comes in for review.
   attachReviewWatch(editor, () => modeOf(editor) !== 'edit');
   for (const { feature } of activeFeatures()) feature.attach?.(editor);
   return editor;
@@ -61,7 +53,6 @@ export async function boot(doc: Document, features: readonly FeatureModule[]): P
 
 const onWarning = (warning: string) => console.warn('Canvas import warning:', warning);
 
-/** The study the editor starts on: the autosaved one if it opens, with the copy it came back from, else a new one. */
 async function firstStudy(autosaved: string | undefined, metamodel: Metamodel): Promise<{ study: Study; copy?: string }> {
   if (autosaved) {
     try {
@@ -74,7 +65,7 @@ async function firstStudy(autosaved: string | undefined, metamodel: Metamodel): 
   return { study: await Study.open(new_diagram, { metamodel, onWarning }) };
 }
 
-/** The format a stored link names, or nothing for one this build no longer writes. */
+/** Undefined for a format this build no longer writes. */
 function formatOf(id: ExportFormatId): ExportFormat | undefined {
   try {
     return getExportFormat(id);
@@ -83,13 +74,7 @@ function formatOf(id: ExportFormatId): ExportFormat | undefined {
   }
 }
 
-/**
- * Pick the previous session's file back up, but only with the copy of the study the canvas was restored from (`copy`),
- * which is the one the link kept speaks of. Without a restored study this is a fresh blank canvas, and a link would
- * point saving at a file this study never came from: the link an earlier load left is let go. So it is where `?open=`
- * replaces the canvas and links its own file. Permission has reset to `prompt` unless the app is installed, so a
- * restored link usually waits for a click to write.
- */
+/** Only a restored study keeps its link: on a blank canvas it would point Save at a file this study never came from. */
 async function pickLinkBackUp(editor: Editor, copy: string | undefined): Promise<void> {
   if (copy === undefined || !supportsFileSystemAccess()) {
     editor.link.unlink();
@@ -100,10 +85,7 @@ async function pickLinkBackUp(editor: Editor, copy: string | undefined): Promise
   if (file) void rememberRecentFile(file.handle);
 }
 
-/**
- * `?open=<url>` (what `studyflow ui <file>` passes) fetches that diagram onto the canvas, over any restored draft.
- * A file the server writes back is linked, so Save goes into it, in its own format.
- */
+/** `?open=<url>` is what `studyflow ui <file>` passes; a file the server writes back is linked, so Save goes into it. */
 async function openFromUrl(editor: Editor, url: string, page: string): Promise<void> {
   try {
     const response = await fetch(url, { cache: 'no-store' });

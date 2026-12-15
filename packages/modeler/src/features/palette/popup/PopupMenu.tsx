@@ -1,24 +1,4 @@
-/**
- * The app's popup menu: one component for every menu id.
- *
- * A caller names a menu through `features/palette/popupMenus.ts` and hands over anchor geometry, and this renders it. See
- * `PopupMenus.tsx` for the four registrations.
- *
- * It has two variants:
- *
- * - `list`: grouped icon and label rows, searchable once the list is long enough, narrowed by a row of filters
- *   when it has them, navigable with the arrow keys, and press-draggable (a row can start a create drag as a palette
- *   tile does). A row may end in a tag (where it comes from) and a pin (the Add panel's, to the tools column). A
- *   section may lay its items out as cards instead, each a picture with its label under it, and a menu may switch
- *   between views of its sections (the Add panel's Elements and Templates);
- * - `swatches`: rows of small square buttons, one row per section: a colour chip where the item carries a
- *   `swatch`, a glyph where it carries one. The style menu has all three kinds of row (element colours, the text
- *   toggles, the text inks).
- *
- * Anchoring: `position` is in client coordinates (what `canvas.screenBox` returns, and what the palette computes
- * from a button rect), so the panel is `position: fixed` and clamped into the viewport after measuring. It is placed
- * once, as it opens: a search that narrows the list shortens it from the bottom, and the field stays where it was.
- */
+/** Placed once as it opens, so a search that narrows the list shortens it from the bottom and the field stays put. */
 
 import {
   useEffect,
@@ -34,7 +14,7 @@ import { PaletteIcon } from '@modeler/features/palette/PaletteIcon';
 import { ICONS } from '@modeler/app/icons';
 import { popupMenu as s } from '@modeler/features/palette/popup/styles';
 import { matchesTerms, wordsOf } from '@modeler/features/palette/popup/search';
-import { choice } from '@modeler/app/ui/styles';
+import { Choices } from '@modeler/app/ui/Choices';
 import { uiScale } from '@modeler/app/ui/scale';
 import type { PopupPosition } from '@modeler/features/palette/popupMenus';
 import { t } from '@modeler/app/i18n';
@@ -53,10 +33,7 @@ export type PopupMenuItem = {
   glyph?: string;
   /** A toggle's state, drawn as the pressed style and reported as `aria-pressed`. */
   pressed?: boolean;
-  /**
-   * Leaves the menu open after this item runs. Every entry of the style menu sets it, because styling takes
-   * several clicks (bold, then italic, then an ink) and the pressed state is only shown while the menu is up.
-   */
+  /** Styling takes several clicks (bold, italic, an ink), and the pressed state shows only while the menu is up. */
   keepOpen?: boolean;
   /** Extra text the search box matches on top of `label`. */
   keywords?: string;
@@ -64,7 +41,7 @@ export type PopupMenuItem = {
   tag?: string;
   /** The filter (`PopupMenuModel.filters`) the row answers to. */
   filter?: string;
-  /** A pin at the row's end: whether the row is pinned (to the tools column), and the toggle. */
+  /** Pins the row to the tools column. */
   pin?: { pinned: boolean; toggle: () => void };
   /** A card's picture of what the item adds, as an image URL; asked for when the card is first drawn. */
   picture?: () => string | undefined;
@@ -86,34 +63,26 @@ export type PopupMenuSection = {
 
 export type PopupMenuModel = {
   title?: string;
-  /** Panel width in px, as the opener asked for it. */
+  /** In px at the base scale. */
   width?: number;
   variant?: 'list' | 'swatches';
-  /**
-   * Forces the search field on. Left unset, a list still gets one once it passes {@link SEARCH_THRESHOLD} rows,
-   * because the caller cannot know how long the catalog made the menu.
-   */
+  /** Forces the search field on; unset, a list past {@link SEARCH_THRESHOLD} rows gets one, as the caller cannot know its length. */
   search?: boolean;
   /** The search field's prompt, "Search..." without one. */
   placeholder?: string;
   /** Choices under the search, after "All", each narrowing the list to the rows that name it (`PopupMenuItem.filter`). */
   filters?: { id: string; label: string }[];
-  /**
-   * A switch under the search between views of the sections (`PopupMenuSection.view`), the first shown first, each
-   * with its own search prompt. A view with nothing in it is left out, and the switch with it when one is left.
-   */
+  /** Views of the sections, switched under the search. An empty view is left out, and the switch too when one is left. */
   views?: { id: string; label: string; placeholder?: string }[];
   emptyText?: string;
   sections: PopupMenuSection[];
 };
 
-/** Rows above which a list gets a search field whether or not one was requested. */
 const SEARCH_THRESHOLD = 8;
 
 const MARGIN = 8;
 
-/* Base-scale sizes (16.25rem / 26.25rem). The menu's contents are rem-sized, so
-   the box has to be too, or a 4K screen gets 20px labels in a 260px column. */
+/* Base-scale px: the contents are rem-sized, so the box scales too, or a 4K screen gets 20px labels in a 260px column. */
 const DEFAULT_WIDTH = 260;
 const MAX_HEIGHT = 420;
 
@@ -127,10 +96,7 @@ function matches(item: PopupMenuItem, terms: readonly string[]): boolean {
   return matchesTerms(`${item.label} ${item.keywords ?? ''}`, terms);
 }
 
-/**
- * The lowest a panel spanning [left, right] may reach: 8 above the window's bottom, or 8 above a bar there that covers
- * the bottom edge (`data-covers="bottom"`: the composer), as the canvas keeps clear of the chrome.
- */
+/** The lowest the panel may reach: clear of the window's bottom and of any bar covering it (`data-covers="bottom"`, the composer). */
 function floorFor(left: number, right: number): number {
   let floor = window.innerHeight - MARGIN;
   for (const bar of document.querySelectorAll<HTMLElement>('[data-covers="bottom"]')) {
@@ -141,7 +107,6 @@ function floorFor(left: number, right: number): number {
   return floor;
 }
 
-/** Clamp the panel into the room it has once it has a measured size: the viewport, clear of the bottom bar. */
 function usePanelPosition(anchor: PopupPosition, deps: unknown[]) {
   const ref = useRef<HTMLDivElement | null>(null);
 
@@ -205,8 +170,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
       .filter((section) => section.items.length > 0);
   }, [shown, query, filter]);
 
-  // Flat order is what the arrow keys walk; the sections are only a heading. Rows
-  // carry their flat index so rendering does not go looking for it.
+  // The arrow keys walk the flat order; each row carries its flat index for rendering.
   const { flat, indexed } = useMemo(() => {
     const list: PopupMenuItem[] = [];
     const rows = sections.map((section) => ({
@@ -225,8 +189,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
 
   useEffect(() => {
     const onPointerDown = (event: globalThis.PointerEvent) => {
-      // A press on the button that opened the menu is left to its click, which closes it: closed here first, the
-      // click would open it again.
+      // A press on the menu's own toggle is left to its click, which closes it; closed here first, the click would reopen it.
       if ((event.target as Element).closest?.('[data-popup-toggle]')) return;
       if (!ref.current?.contains(event.target as Node)) onClose();
     };
@@ -257,8 +220,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
     };
   }, [ref, onClose, flat, active]);
 
-  /* Press-drag vs click, mirroring `features/palette/usePaletteDrag`: the first move with
-     the button down starts the drag, and the click that follows is swallowed. */
+  /* As `usePaletteDrag`: the first move past the threshold starts a drag, and the click that follows is swallowed. */
   const itemHandlers = (item: PopupMenuItem) => ({
     onPointerDown: (event: ReactPointerEvent) => {
       pressed.current = true;
@@ -330,46 +292,34 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
       {variant === 'list' && (views.length > 1 || filters.length > 0) && (
         <div className={s.controls}>
           {views.length > 1 && (
-            <div className={choice.track} role="group" aria-label={t('View')}>
-              {views.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`${choice.base} ${s.view} ${option.id === view?.id ? choice.selected : choice.idle}`}
-                  aria-pressed={option.id === view?.id}
-                  data-testid={`popup-menu-view-${option.id}`}
-                  onClick={() => {
-                    setChosenView(option.id);
-                    setFilter('');
-                    setActiveIndex(0);
-                    searchRef.current?.focus();
-                  }}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <Choices
+              role="toggles"
+              label={t('View')}
+              itemClassName={s.view}
+              options={views.map(({ id, label }) => ({ id, label, testId: `popup-menu-view-${id}` }))}
+              value={view?.id ?? null}
+              onPick={(id) => {
+                setChosenView(id);
+                setFilter('');
+                setActiveIndex(0);
+                searchRef.current?.focus();
+              }}
+            />
           )}
           {filters.length > 0 && (
-            <div className={s.filters} role="group" aria-label={t('Show')}>
-              {[{ id: '', label: t('All') }, ...filters].map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={`${choice.base} ${option.id === filter ? choice.selected : choice.idle}`}
-                  aria-pressed={option.id === filter}
-                  data-testid={`popup-menu-filter-${option.id || 'all'}`}
-                  onClick={() => {
-                    setFilter(option.id);
-                    setActiveIndex(0);
-                    // The keys stay with the list: the search field keeps them.
-                    searchRef.current?.focus();
-                  }}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <Choices
+              role="toggles"
+              label={t('Show')}
+              className={s.filters}
+              options={[{ id: '', label: t('All') }, ...filters].map(({ id, label }) => ({ id, label, testId: `popup-menu-filter-${id || 'all'}` }))}
+              value={filter}
+              onPick={(id) => {
+                setFilter(id);
+                setActiveIndex(0);
+                // The keys stay with the list: the search field keeps them.
+                searchRef.current?.focus();
+              }}
+            />
           )}
         </div>
       )}
@@ -455,7 +405,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
                             type="button"
                             className={item.pin.pinned ? s.cardPinOn : s.cardPin}
                             title={item.pin.pinned ? t('Unpin from the tools') : t('Pin to the tools')}
-                            aria-label={`${item.pin.pinned ? 'Unpin' : 'Pin'} ${item.label}`}
+                            aria-label={t(item.pin.pinned ? 'Unpin {label}' : 'Pin {label}', { label: item.label })}
                             aria-pressed={item.pin.pinned}
                             data-testid={`popup-menu-pin-${item.id}`}
                             onClick={item.pin.toggle}
@@ -493,7 +443,7 @@ export function PopupMenu({ anchor, menu, onClose }: Props) {
                       type="button"
                       className={item.pin.pinned ? s.pinOn : s.pin}
                       title={item.pin.pinned ? t('Unpin from the tools') : t('Pin to the tools')}
-                      aria-label={`${item.pin.pinned ? 'Unpin' : 'Pin'} ${item.label}`}
+                      aria-label={t(item.pin.pinned ? 'Unpin {label}' : 'Pin {label}', { label: item.label })}
                       aria-pressed={item.pin.pinned}
                       data-testid={`popup-menu-pin-${item.id}`}
                       onClick={item.pin.toggle}

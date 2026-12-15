@@ -31,13 +31,12 @@ export function itemTypeOptions(model: StudyModel): string[] {
   return [...builtins, ...declared];
 }
 
-/** The `structureRef` of the item definition `ref` names, '' when it names none. */
 function structureOf(model: StudyModel, ref: unknown): string {
   const item = model.get(idOf(ref as never) ?? undefined);
   return typeof item?.structureRef === 'string' ? item.structureRef : '';
 }
 
-/** The structure a message flow carries: the `structureRef` of its message's item definition, '' when it names none. */
+/** The `structureRef` of its message's item definition, '' when it names none. */
 export function messageStructureOf(model: StudyModel, flow: Element): string {
   return structureOf(model, model.get(idOf(flow.messageRef) ?? undefined)?.itemRef);
 }
@@ -47,7 +46,7 @@ function supportsStateProperties(model: StudyModel, element: Element): boolean {
   return model.isA(element, BPMN.Process) || model.isA(element, BPMN.Activity) || model.isA(element, BPMN.Event);
 }
 
-/** The element whose `properties` an element declares: a pool stands for the process it references. */
+/** A pool stands for the process it references. */
 export function scopeOf(model: StudyModel, element: Element): Element {
   return model.host(element) === BPMN.Participant ? model.get(idOf(element.processRef) ?? undefined) ?? element : element;
 }
@@ -57,7 +56,6 @@ export function isScopeContainer(model: StudyModel, element: Element): boolean {
   return model.isA(scope, BPMN.Process) || model.isA(scope, BPMN.SubProcess);
 }
 
-/** The `bpmn:Property` elements an element declares. */
 export function declaredProperties(model: StudyModel, element: Element): Element[] {
   const { properties } = scopeOf(model, element);
   return (Array.isArray(properties) ? properties : []).filter((p): p is Element => isElement(p) && model.host(p) === BPMN.Property);
@@ -79,7 +77,7 @@ export type ScopedProperty = StateProperty & {
   ownerIsRoot: boolean;
 };
 
-/** Every property an element may read or write, resolved outward through its containers (BPMN 2.0 §10.4.7); an inner declaration shadows an outer one of the same name. */
+/** Resolved outward through the containers (BPMN 2.0 §10.4.7); an inner declaration shadows an outer one of the same name. */
 export function getPropertiesInScope(model: StudyModel, element: Element): ScopedProperty[] {
   const out: ScopedProperty[] = [];
   const seenNames = new Set<string>();
@@ -106,7 +104,7 @@ export function getPropertiesInScope(model: StudyModel, element: Element): Scope
   return out;
 }
 
-/** The first `<prefix>_N` no element holds: ids are document-wide, so `taken` answers for the whole document. */
+/** Ids are document-wide, so `taken` answers for the whole document. */
 export function nextPropertyId(taken: (id: string) => boolean, prefix = 'Property'): string {
   for (let i = 1; ; i += 1) {
     const candidate = `${prefix}_${i}`;
@@ -114,7 +112,7 @@ export function nextPropertyId(taken: (id: string) => boolean, prefix = 'Propert
   }
 }
 
-/** The data stores the study declares: root elements, each one value it keeps for all its participants. */
+/** Root elements, each a value kept for all the study's participants. */
 export function dataStoresOf(model: StudyModel): Element[] {
   return model.study.roots.filter((root) => model.host(root) === BPMN.DataStore);
 }
@@ -127,26 +125,21 @@ export function getDataStores(model: StudyModel): StateProperty[] {
   }));
 }
 
-/** The data store a reference shows, if it names one. */
 export function storeOf(model: StudyModel, reference: Element): Element | undefined {
   const store = model.get(idOf(reference.dataStoreRef) ?? undefined);
   return store && model.host(store) === BPMN.DataStore ? store : undefined;
 }
 
-/** The element that shows `node` on the canvas: itself, or for a process the pool that stands for it, if one does. */
+/** A process is shown on the canvas by the pool that stands for it, if one does; anything else by itself. */
 export function shownBy(model: StudyModel, node: Element): Element {
   if (!model.isA(node, BPMN.Process)) return node;
   return listParticipants(model).find((pool) => idOf(pool.processRef) === String(node.id)) ?? node;
 }
 
-/** Where a name a formula reads is shown: the id a link to it goes to, and that element's name. */
+/** Where a link to a name a formula reads goes, and that element's name. */
 export type NameShown = { id: string; label: string };
 
-/**
- * What each name a formula on `element` may read stands for, by the element that shows it: a property, by the scope
- * that declares it (a process by the pool that stands for it), and a value the Parameters wired into a sub-process
- * set, by those Parameters. An inner scope's name shadows an outer one's.
- */
+/** A property is shown by its scope, a value wired into a sub-process by its Parameters; an inner name shadows an outer one. */
 export function namesInScope(model: StudyModel, element: Element): Map<string, NameShown> {
   const names = new Map<string, NameShown>();
   const labelOf = (node: Element) => (typeof node.name === 'string' && node.name) || String(node.id);

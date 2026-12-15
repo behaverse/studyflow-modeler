@@ -1,7 +1,4 @@
-/**
- * A LinkML schema for the diagram's data elements: each becomes a class whose `class_uri` is its studyflow type and
- * whose attributes are the type's declared properties, ranged by their schema types. Nothing reads it back.
- */
+/** Each data element becomes a class whose `class_uri` is its Studyflow type; nothing reads the schema back. */
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import * as yaml from 'js-yaml';
 import { toLocalName } from '@core/naming';
@@ -23,7 +20,7 @@ const BUILTIN_RANGES: Record<string, string> = {
   Double: 'double',
 };
 
-/** The LinkML range of `spec`: its scalar type, or `dataType`, the data element type it ranges over (`ExportedElement.dataTypes`). */
+/** `dataType` is the data element type the attribute ranges over (`ExportedElement.dataTypes`). */
 function rangeOf(spec: AttributeSpec, dataType: string | undefined): string {
   if (spec.isEnum) return 'string';
   const builtin = BUILTIN_RANGES[spec.type];

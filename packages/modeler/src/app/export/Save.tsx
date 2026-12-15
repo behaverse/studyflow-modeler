@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Button } from '@headlessui/react';
+import { Choices } from '@modeler/app/ui/Choices';
 import { Modal } from '@modeler/app/ui/Modal';
+import { Select } from '@modeler/app/ui/Select';
 import { useModeler } from '@modeler/app/useModeler';
 import { useDiagramName } from '@modeler/app/diagram/useDiagramName';
-import { executeCommand } from '@modeler/app/editor/bus';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
-import { defaultSaveFormat, saveFilename } from '@modeler/app/diagram/save';
+import { defaultSaveFormat, saveDiagram, saveFilename } from '@modeler/app/diagram/save';
 import {
   exportFormatGroups,
   getExportFormat,
@@ -17,10 +18,7 @@ import { useMetamodel } from '@modeler/app/editor/hooks';
 import { offered } from '@modeler/app/offered';
 import { t } from '@modeler/app/i18n';
 
-/**
- * Where the diagram goes: this machine, or a place a plugin sends it (a server it publishes to). Whether it lands
- * locally as a file the user places or as a download depends on the browser, so the dialog does not ask.
- */
+/** A placed file or a download, as the browser allows, so the dialog does not ask which. */
 const LOCAL = { id: 'local', label: t('Local'), hint: '' };
 
 type Props = {
@@ -31,14 +29,12 @@ type Props = {
 export function SaveDialog({ isOpen, onClose }: Props) {
   const modeler = useModeler();
   const diagramName = useDiagramName(modeler);
-  // No picker means no choosing where the file lands, so a download is the only local destination.
   const canSaveToFile = supportsFileSystemAccess();
   const [destination, setDestination] = useState('local');
   const [formatId, setFormatId] = useState<ExportFormatId>(() => defaultSaveFormat(modeler).id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Same destination, two mechanisms: the browser either lets the user place the file or it does not.
   const localAction = canSaveToFile ? t('Save') : t('Download');
   const localHint = canSaveToFile
     ? t('Choose where it goes; edits keep saving there')
@@ -47,7 +43,6 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   const format = getExportFormat(formatId);
   const filename = saveFilename(modeler, diagramName ?? 'diagram', format);
 
-  // A TIFF needs its size on paper.
   const size = usePrintSize(modeler, isOpen && formatId === 'tif');
   // A plugin's destination asks what it needs and sends the study itself.
   const { catalog } = useMetamodel(modeler);
@@ -58,9 +53,8 @@ export function SaveDialog({ isOpen, onClose }: Props) {
     setBusy(true);
     setError(null);
     try {
-      // `SaveDiagram` picks the mechanism: a file the user places where the browser has a picker,
-      // and a download where it does not. A diagram format also links, so later saves go back to it.
-      const outcome = await executeCommand(modeler, { type: 'SaveDiagram', saveAs: true, format: formatId, print: formatId === 'tif' ? size.print : undefined });
+      // A diagram format also links the file, so later saves go back to it.
+      const outcome = await saveDiagram(modeler, { saveAs: true, format: formatId, print: formatId === 'tif' ? size.print : undefined });
       // A closed picker leaves the dialog up, so the user is not sent back through the menu.
       if (outcome !== 'skipped') onClose();
     } catch (err: any) {
@@ -75,47 +69,44 @@ export function SaveDialog({ isOpen, onClose }: Props) {
     <Modal isOpen={isOpen} onClose={onClose} title={t('Save')} size="sm" testId="save-dialog">
       <div className={s.row}>
         <span className={s.rowLabel}>{t('To')}</span>
-        <div className={s.segmented} role="group" aria-label={t('Destination')}>
-          {[LOCAL, ...destinations].map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              data-testid={`save-to-${option.id}`}
-              aria-pressed={destination === option.id}
-              title={option.id === 'local' ? localHint : option.hint}
-              onClick={() => { setDestination(option.id); setError(null); }}
-              className={`${s.segment} ${destination === option.id ? s.segmentActive : s.segmentIdle}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <Choices
+          role="toggles"
+          label={t('Destination')}
+          className={s.segmented}
+          itemClassName="flex-1"
+          options={[LOCAL, ...destinations].map((option) => ({
+            id: option.id,
+            label: option.label,
+            title: option.id === 'local' ? localHint : option.hint,
+            testId: `save-to-${option.id}`,
+          }))}
+          value={destination}
+          onPick={(id) => { setDestination(id); setError(null); }}
+        />
       </div>
 
       {Panel ? <Panel onClose={onClose} /> : (
         <>
           <div className={`${s.row} mt-3`}>
             <label htmlFor="export-format-select" className={s.rowLabel}>{t('Format')}</label>
-            <div className={s.selectWrapper}>
-              <select
-                id="export-format-select"
-                data-testid="export-format"
-                value={formatId}
-                onChange={(e) => setFormatId(e.target.value as ExportFormatId)}
-                className={s.select}
-              >
-                {exportFormatGroups().map(([group, formats]) => (
-                  <optgroup key={group} label={group}>
-                    {formats.map((candidate) => (
-                      <option key={candidate.id} value={candidate.id}>
-                        {candidate.label} ({candidate.extension})
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <i className={s.selectChevron} aria-hidden="true" />
-            </div>
+            <Select
+              box={s.selectBox}
+              className="w-full"
+              id="export-format-select"
+              data-testid="export-format"
+              value={formatId}
+              onChange={(e) => setFormatId(e.target.value as ExportFormatId)}
+            >
+              {exportFormatGroups().map(([group, formats]) => (
+                <optgroup key={group} label={group}>
+                  {formats.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.label} ({candidate.extension})
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
           </div>
 
           {formatId === 'tif' && size.fields && (

@@ -1,11 +1,6 @@
-import { button, choice } from '@modeler/app/ui/styles';
+import { button } from '@modeler/app/ui/styles';
 
-/** The views dialog (`app/views/ViewsDialog.tsx`) and the views it holds. */
 export const view = {
-  tabs: choice.track,
-  tab: choice.base,
-  tabIdle: choice.idle,
-  tabSelected: choice.selected,
   /** A view's room: the same height whichever tab shows, filling the window with the dialog. */
   body: 'flex-1 flex flex-col min-h-[min(36rem,calc(100vh-10rem))] overflow-auto',
   /** A view that fills its room, a picture above its buttons (the manuscript's, the reporting documents'). */

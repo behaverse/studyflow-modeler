@@ -1,12 +1,12 @@
-/** The inputs and outputs sections: an activity's data associations and their bindings. Pure helpers in `dataNeighbors.ts`. */
+/** An activity's data associations and their bindings. */
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions, Textarea } from '@headlessui/react';
 import type { ChangeEvent } from 'react';
 import { ICONS } from '@modeler/app/icons';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { editDataBinding, type BindingEdit } from '@modeler/features/inspector/edits';
 import { useModeler } from '@modeler/app/useModeler';
 import { useRevision } from '@modeler/app/editor/hooks';
 import { useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
-import { HelpTooltip, Reference } from '@modeler/features/inspector/widgets';
+import { HelpTooltip, ListRow, Reference } from '@modeler/features/inspector/widgets';
 import { getBindableData, getInferredDataNeighbors, supportsDataAssociations, type DataNeighbor } from '@modeler/features/inspector/dataNeighbors';
 import { field as s } from '@modeler/features/inspector/styles';
 import { t } from '@modeler/app/i18n';
@@ -22,7 +22,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   const model = useInspectedModel();
   const modeler = useModeler();
 
-  // What an activity reads and writes is drawn on the canvas: read again when the study changes.
+  // Associations are drawn on the canvas, so they are read again as the study changes.
   useRevision(modeler);
 
   if (!element) return null;
@@ -32,11 +32,10 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   const available = getBindableData(modeler.study, element, list);
   if (neighbors.length === 0 && available.length === 0) return null;
 
-  const dispatch = (command: any) =>
-    executeCommand(modeler, { type: 'UpdateDataBinding', element, direction, ...command });
+  const dispatch = (edit: BindingEdit) => editDataBinding(modeler.study, String(element.id), direction, edit);
 
   const row = (neighbor: DataNeighbor) => {
-    // The name a binding binds is fixed: the reference it is, one click from where it is shown.
+    // The bound name is fixed: a reference, one click from where it is shown.
     const reference = (
       <Reference
         name={neighbor.name}
@@ -79,17 +78,9 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
       />
     );
     return (
-      <div key={associationId} className={s.bindRow}>
+      <ListRow key={associationId} className={s.bindRow} remove={t('Unbind {name}', { name: neighbor.name })} onRemove={() => dispatch({ action: 'unbind', associationId })}>
         {direction === 'output' ? <>{name}{equals}{binding}</> : <>{binding}{equals}{name}</>}
-        <button
-          type="button"
-          aria-label={t('Unbind {name}', { name: neighbor.name })}
-          onClick={() => dispatch({ action: 'unbind', associationId })}
-          className={s.stateRemoveBtn}
-        >
-          <i className={`${ICONS.close} text-sm`} />
-        </button>
-      </div>
+      </ListRow>
     );
   };
 
@@ -111,7 +102,7 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
               >
                 <ListboxButton
                   data-testid={`bind-${direction}`}
-                  aria-label={t('Add {direction} association', { direction })}
+                  aria-label={direction === 'input' ? t('Add input association') : t('Add output association')}
                   className={s.labelAddBtn}
                 >
                   <i className={`${ICONS.plus} text-base`} />
@@ -135,8 +126,8 @@ export function DataFlowSection({ direction }: { direction: Direction }) {
   return (
     <div data-testid={`data-flow-${direction}s`} className={s.section}>
       {direction === 'input'
-        ? group('Inputs', INPUT_DESCRIPTION)
-        : group('Outputs', OUTPUT_DESCRIPTION)}
+        ? group(t('Inputs'), INPUT_DESCRIPTION)
+        : group(t('Outputs'), OUTPUT_DESCRIPTION)}
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { toLocalName } from '@core/naming';
 import type { TypeCatalog } from '@core/notation';
 import { ICONS } from '@modeler/app/icons';
 
-/** The glyph a BPMN type draws when neither a template nor its extension type names one (`resolveIcon`); markers belong in MARKER_ICONS. */
+/** Used when neither a template nor the extension type names a glyph; markers belong in MARKER_ICONS. */
 export const BPMN_ICON_OVERRIDES: Record<string, string> = {
   [BPMN.ManualTask]:          `${ICONS.hand} rotate-90`,
   [BPMN.UserTask]:            ICONS.person,
@@ -21,8 +21,7 @@ export const BPMN_ICON_OVERRIDES: Record<string, string> = {
   [BPMN.EventBasedGateway]:   ICONS.pentagon,
   [BPMN.DataObjectReference]: ICONS.document,
 
-  // Event-definition symbols, drawn centred on the event circle; the canvas asks
-  // the resolver per definition $type (`render/renderer.ts drawEventIcons`).
+  // Event-definition symbols; the canvas asks per definition type (`render/glyphs.ts`'s `drawEventIcons`).
   [BPMN.MessageEventDefinition]:     ICONS.envelope,
   [BPMN.TimerEventDefinition]:       'iconify tabler--clock',
   [BPMN.ErrorEventDefinition]:       'iconify tabler--bolt',
@@ -47,18 +46,10 @@ export const MARKER_ICONS: Record<string, string> = {
   'function':     ICONS.function,
 };
 
-/**
- * A `data:` image draws as itself (a URL to fetch does not: nothing fetches an icon); anything
- * else is a class the app's stylesheet paints, whose glyph the canvas inlines from the CSS.
- */
+/** Only a `data:` image draws as itself, since nothing fetches an icon; anything else is a stylesheet class the canvas inlines. */
 const iconFor = (icon: string): IconDef => (/^data:image\//i.test(icon) ? { href: icon } : { cssClass: icon });
 
-/**
- * The app's glyph pipeline as the canvas's icon resolver: a marker name or a BPMN
- * local name in, a resolved glyph out. `null` means "this type has no glyph". The live canvas, its pictures (Save As,
- * the Manuscript), the New Study dialog's cards and the Add panel's template pictures all draw with it, each with the
- * `catalog` of the study it draws, which says what icon a schema type has.
- */
+/** The canvas's icon resolver: `null` means the type has no glyph, `undefined` leaves it to the canvas's own. */
 export function resolveIcon(catalog: TypeCatalog, iconKey: string, element?: Element): IconDef | null | undefined {
   const marker = MARKER_ICONS[iconKey];
   if (marker) return iconFor(marker);
@@ -75,7 +66,7 @@ export function resolveIcon(catalog: TypeCatalog, iconKey: string, element?: Ele
   return undefined;
 }
 
-/** BPMN's own shape round a symbol, as chrome draws it round one (`assets/css/app.css`): an event's ring, a gateway's diamond. */
+/** BPMN's ring or diamond, as chrome draws it round a symbol (`assets/css/app.css`). */
 const SHAPE_CLASSES: Record<string, string> = {
   [BPMN.StartEvent]: 'bpmn-start',
   [BPMN.IntermediateCatchEvent]: 'bpmn-intermediate',
@@ -112,12 +103,7 @@ const PLAIN_GLYPHS: Record<string, string> = {
   [BPMN.ChoreographyTask]: ICONS.choreography,
 };
 
-/**
- * An element's glyph in chrome, as a row of the command palette and the inspector's header show the element they
- * name: the symbol the canvas draws on it (its event definition's, else what `resolveIcon` gives: its template's or
- * its schema type's icon, its task kind's or its gateway's), inside BPMN's shape where BPMN draws one; else its type's
- * plain shape (a flow's arrow, a note's bracket).
- */
+/** The symbol the canvas draws on the element, inside BPMN's shape where BPMN draws one; else its type's plain shape. */
 export function elementGlyph(catalog: TypeCatalog, element: Element): string {
   // A schema type that wraps a BPMN one (a plugin's gateway) wears that type's shape.
   const type = element.type.startsWith('bpmn:') ? element.type : catalog.getType(element.type)?.bpmnType ?? element.type;

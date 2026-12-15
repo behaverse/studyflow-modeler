@@ -1,11 +1,4 @@
-/**
- * Token simulation: dry runs of the study (core's walk, the engine every runtime hosts, executing nothing), each
- * shown as tokens gliding along the flows it takes. A token is one pool's walk, so a simulation shows what a run
- * does: it waits where a run waits for a message, and it stops where a run would stop.
- *
- * It plays like a transport: paused, the clock stands still (no token moves, no run starts); a step plays on until
- * the next token reaches an element, and pauses again.
- */
+/** Dry runs of core's walk, executing nothing; a token is one pool's walk, so it waits and stops where a run would. */
 
 import { BPMN } from '@core/constants';
 import { MACHINE, Walk, dryHost, planOf, type Plan } from '@core/engine';
@@ -15,9 +8,8 @@ import type { Point, Study } from '@canvas/index.ts';
 import { computeSegLengths, dedupePoints, samplePolyline, smootherstep, tokenAnchor } from '@modeler/app/simulation/polyline';
 
 export interface SimulationHost {
-  /** The study the tokens walk. */
   study: Pick<Study, 'get' | 'model' | 'on'>;
-  /** The canvas they are drawn on, which also says whether the view shows them. */
+  /** Also says whether the view shows them. */
   canvas: Pick<Canvas, 'layer' | 'draws' | 'scope' | 'on'>;
 }
 
@@ -34,7 +26,6 @@ type Shape = (x: number, y: number) => string;
 
 const at2 = (value: number): number => Math.round(value * 100) / 100;
 
-/** A polygon, its corners given as offsets from the token's centre. */
 const polygon = (corners: [number, number][]): Shape => (x, y) =>
   `M${corners.map(([dx, dy]) => `${at2(x + dx)} ${at2(y + dy)}`).join('L')}Z`;
 
@@ -50,8 +41,7 @@ const star = polygon(Array.from({ length: 10 }, (_, i): [number, number] => {
   return [at2(r * Math.cos(angle)), at2(0.9 + r * Math.sin(angle))];
 }));
 
-/** What a run's tokens wear: a colour and a shape together, so two runs on screen differ in both, and one who cannot
- * tell the colours apart still tells the shapes. */
+/** Colour and shape together, so one who cannot tell the colours apart still tells the runs apart. */
 const TOKEN_LOOKS: { color: string; shape: Shape }[] = [
   { color: '#e040fb', shape: circle },
   { color: '#00bcd4', shape: square },
@@ -69,13 +59,12 @@ interface Token {
   shape: Shape;
   cx: number;
   cy: number;
-  /** The path it is gliding along, and how far it has come. */
   path: Point[];
   segLengths: number[];
   totalDist: number;
   travelled: number;
   pauseRemaining: number;
-  /** The node or flow it is on: decides whether it is on screen in the current drill-down scope. */
+  /** Decides whether it shows in the current drill-down scope. */
   at: string;
   hidden: boolean;
   standing: boolean;
@@ -85,7 +74,6 @@ interface Token {
   stop?: (reason: Error) => void;
 }
 
-/** One dry run: a walk, and a token for each pool it walks. */
 interface Run {
   look: (typeof TOKEN_LOOKS)[number];
   tokens: Map<string, Token>;
@@ -111,7 +99,6 @@ export default class TokenSimulator {
   private stepPlayed = 0;
   private arrived = false;
 
-  /** Who hears the simulation start, stop, pause and resume. */
   private readonly listeners = new Set<() => void>();
   private readonly stopHearing: (() => void)[];
 
@@ -130,19 +117,15 @@ export default class TokenSimulator {
     this.listeners.clear();
   }
 
-  /** Hear the simulation start, stop, pause and resume; answers what stops the hearing. */
-  subscribe(listener: () => void): () => void {
+  // These three are fields, bound, so a view hands them to `useSyncExternalStore` as they are.
+  readonly subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
-  }
+  };
 
-  isActive(): boolean {
-    return this.active;
-  }
+  readonly isActive = (): boolean => this.active;
 
-  isPaused(): boolean {
-    return this.active && this.paused;
-  }
+  readonly isPaused = (): boolean => this.active && this.paused;
 
   toggle(): void {
     if (this.active) this.stop();
@@ -230,8 +213,7 @@ export default class TokenSimulator {
     this.spawnRun();
   };
 
-  /** A drill-down: tokens keep walking (the coordinate space is shared) and only their visibility changes; the next
-   * runs start where the view is. */
+  /** Tokens keep walking (the coordinate space is shared) and only their visibility changes; new runs start where the view is. */
   private handleScope = (): void => {
     if (!this.active) return;
     for (const token of this.tokens()) this.syncVisibility(token);
@@ -414,8 +396,7 @@ export default class TokenSimulator {
     setTimeout(() => token.svg.remove(), 450);
   }
 
-  /** Where a walk stopped short of an end event, its token stays, side by side with the others there. Only so many
-   * stand on one element: past that, the oldest fades and the newcomer takes its place, so the row stays on it. */
+  /** A token stopped short of an end stays, beside the others there; past the limit the oldest fades, so the row stays on the element. */
   private stand(token: Token): void {
     const here = this.tokens().filter((other) => other.standing && !other.done && other.at === token.at);
     const element = this.host.study.get(token.at);

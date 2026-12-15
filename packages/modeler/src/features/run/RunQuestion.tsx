@@ -7,13 +7,7 @@ import { composer as s } from '@modeler/app/composer/styles';
 import { run as r } from '@modeler/features/run/styles';
 import { t } from '@modeler/app/i18n';
 
-/**
- * Run's card, over the composer's right end, whichever face it shows. While the runner would turn the study away it
- * lists what stops it, and offers no way on. Else it is Run's question: a field for each value the study expects of
- * the link that opens it, the plan's problems and what the runner warns of, then Cancel or Run. A fix reads the checks
- * again, so a plan fixed in the card can run from it. It goes on a press outside it or on Esc, which it takes, so the
- * selection stays.
- */
+/** Run's card: what stops the run, or the values and problems to see first. It takes Esc, so the selection stays. */
 export function RunQuestion() {
   const modeler = useModeler();
   const asked = useRunQuestion();
@@ -40,7 +34,7 @@ export function RunQuestion() {
 
   if (!asked) return null;
   const names = waitsFor(said);
-  // A study that waits for values is read once it has them: by what the runner said of it with the card's.
+  // A study that waits for values is judged by the runner's answer with the card's values.
   const judged = names.length > 0 ? asked.said : said;
   const refused = refusalsOf(judged);
   if (names.length === 0 && refused.length > 0) {

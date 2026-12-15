@@ -2,18 +2,13 @@ import type { Feature } from '@modeler/app/feature';
 import { t } from '@modeler/app/i18n';
 import { InspectorShell, InspectorToggle } from '@modeler/features/inspector/InspectorPanels';
 
-/**
- * The inspector: the panel at the right edge that shows the selected element's attributes, and the inline inspector a
- * selected step shows on the canvas while the panel is closed. A plugin adds sections under its tabs (`sections`).
- */
+/** The panel of attributes at the right edge, and the inline inspector a step shows while that panel is closed. */
 export const feature: Feature = {
   id: 'inspector',
   description: t('Element attributes'),
   panels: [{ slot: 'right', Panel: InspectorShell }, { slot: 'navbar-end', Panel: InspectorToggle }],
 };
 
-export * as bus from '@modeler/features/inspector/commands';
-
-// What the context pad and the storyboard plugin show of it.
+// For the context pad and a plugin's view of a step.
 export { InlineInspector } from '@modeler/features/inspector/InlineInspector';
 export { useInspectorShown, useInspectorWidth } from '@modeler/features/inspector/visibility';

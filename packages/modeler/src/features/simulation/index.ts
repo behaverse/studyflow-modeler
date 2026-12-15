@@ -1,19 +1,13 @@
 import type { Feature } from '@modeler/app/feature';
 import { t } from '@modeler/app/i18n';
-import { PlaybackFace } from '@modeler/features/simulation/PlaybackFace';
+import { SimulationFace } from '@modeler/features/simulation/SimulationFace';
 import { SIMULATION_COMMANDS } from '@modeler/features/simulation/table';
 
-/**
- * The simulation: a dry run on the canvas, the tokens walking the study as a run would, held or stepped at will. The
- * token engine is the editor's (`editor.simulation`); this is the way to run it: its commands, one of them a way of
- * the composer's Run, and the composer's transport while it plays.
- */
+/** A dry run on the canvas, tokens walking the study as a run would. The token engine is the editor's; this gives its controls. */
 export const feature: Feature = {
   id: 'simulation',
   description: t('Token simulation'),
   commands: SIMULATION_COMMANDS,
   runs: [{ command: 'simulate' }],
-  faces: [{ mode: 'simulation', Face: PlaybackFace, width: 'w-[19rem]' }],
+  faces: [{ mode: 'simulation', Face: SimulationFace, width: 'w-[19rem]' }],
 };
-
-export * as bus from '@modeler/features/simulation/commands';

@@ -3,7 +3,6 @@ import { radius, shadow, surface } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** A notice is a panel: plain for information, tinted for a warning or an error. */
 const KIND_STYLES: Record<NoticeKind, string> = {
   error: 'border-danger-200 bg-danger-50 text-danger-900',
   warning: 'border-warning-200 bg-warning-50 text-warning-900',

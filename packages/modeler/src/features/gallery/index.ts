@@ -3,10 +3,7 @@ import { t } from '@modeler/app/i18n';
 import { GalleryDialog } from '@modeler/features/gallery/Gallery';
 import { TemplatesButton } from '@modeler/features/gallery/TemplatesButton';
 
-/**
- * The New Study dialog: a start page with the empty study, the examples the plugins feature, the files opened lately, and
- * every example on its plugin's shelf. With it off, New Study starts a blank study at once.
- */
+/** The New Study dialog; with this feature off, New Study starts a blank study at once. */
 export const feature: Feature = {
   id: 'gallery',
   description: t('Templates and recent files'),

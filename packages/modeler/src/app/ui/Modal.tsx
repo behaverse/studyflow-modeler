@@ -24,12 +24,7 @@ type Props = {
   children: ReactNode;
 };
 
-/**
- * The one dialog frame: a title row of the title (or the dialog's tabs), help, the feature's own actions, then the
- * shared window controls; what it holds; and, when it has buttons, a ruled footer. A `maximizable` one can fill the
- * window; Esc and the backdrop close.
- * `transition` must stay on the panel: `dialog.panel` carries the `closed:` classes it activates.
- */
+/** `transition` must stay on the panel: `dialog.panel` carries the `closed:` classes it activates. */
 export function Modal({ isOpen, onClose, title, tabs, size = 'lg', maximizable = false, help, actions, footer, testId, children }: Props) {
   const [maximized, setMaximized] = useState(false);
   const panelSize = maximizable && maximized ? SIZES.full : SIZES[size];

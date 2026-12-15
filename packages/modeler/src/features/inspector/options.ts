@@ -1,7 +1,7 @@
 import type { EnumLiteral } from '@core/notation';
 
-/** An enum's literal as a picker offers it: the label it shows, the value the file keeps, what it means. */
-export type Option = { name: string; value: string; description?: string };
+/** `name` is shown and `value` kept in the file; `aside` follows the label, and typing does not match it. */
+export type Option = { name: string; value: string; description?: string; aside?: string };
 
 export function toOptions(literals: EnumLiteral[] | undefined): Option[] {
   return (literals ?? []).map((literal) => ({
@@ -11,7 +11,6 @@ export function toOptions(literals: EnumLiteral[] | undefined): Option[] {
   }));
 }
 
-/** The options that match typed text: those whose label, value or description contains it, ignoring case. Empty text matches all. */
 export function filterOptions(options: Option[], query: string): Option[] {
   const q = query.trim().toLowerCase();
   if (!q) return options;
@@ -21,8 +20,7 @@ export function filterOptions(options: Option[], query: string): Option[] {
     || option.description?.toLowerCase().includes(q));
 }
 
-/** A many-valued enum's values with `literal` ticked or unticked: the literals ticked, in the schema's order, then the
- * values the schema does not name, kept as they were. */
+/** Toggles `literal`, keeping the schema's order, then the values the schema does not name. */
 export function toggleLiteral(options: Option[], values: string[], literal: string): string[] {
   const named = options.map((option) => option.value);
   const selected = new Set(values);
@@ -30,8 +28,7 @@ export function toggleLiteral(options: Option[], values: string[], literal: stri
   return [...named.filter((value) => selected.has(value)), ...values.filter((value) => !named.includes(value))];
 }
 
-/** The value stored for typed text. The field shows a literal's label, so text equal to a label or a value, ignoring
- * case, stores that literal's value ("N-Back (NB)" -> "NB"); other text is kept as typed. */
+/** The field shows a literal's label, so typing a label stores its value ("N-Back (NB)" -> "NB"); other text is kept. */
 export function resolveTyped(options: Option[], text: string): string {
   const typed = text.trim().toLowerCase();
   if (!typed) return '';

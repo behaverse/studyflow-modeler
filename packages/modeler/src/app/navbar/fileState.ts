@@ -1,8 +1,4 @@
-/**
- * What the nav bar says about the file the study saves into: where its edits go, how far they got, and what to do about
- * it. A function of the link and the few settings and browser traits that change the answer, with no DOM, so a unit
- * spec reads every state from a table.
- */
+/** Pure, with no DOM, so a unit spec reads every state from a table. */
 import type { LinkSnapshot } from '@modeler/app/diagram/link';
 import { MOD_LABEL } from '@modeler/app/constants';
 import { ICONS } from '@modeler/app/icons';
@@ -19,11 +15,10 @@ export type Place =
   /** No file, and auto-save is off. */
   | 'unsaved';
 
-/** The line under the file's name: an icon for where the edits go, a word or two for how far they got, and a tone
- *  when the state asks something of the person. */
+/** The line under the file's name; `tone` when the state asks something of the person. */
 export type Status = { icon: string; label: string; tone?: 'warning' | 'error' };
 
-/** A button on the file card: the explicit save (which also re-asks permission), or the Save dialog. */
+/** `save` also asks permission again; `saveAs` opens the Save dialog. */
 export type FileAction = { label: string; run: 'save' | 'saveAs'; primary?: boolean };
 
 export type FileState = {
@@ -32,8 +27,7 @@ export type FileState = {
   name?: string;
   /** The nav bar's subtitle, and the card's status line. */
   status: Status;
-  /** The card's sentence under the status: an error, or why edits wait. None where the status and the buttons already
-   *  say it. */
+  /** An error, or why edits wait; none where the status and buttons already say it. */
   detail?: string;
   actions: FileAction[];
   /** When the linked file was last written, by anyone: its `lastModified`. */
@@ -85,7 +79,7 @@ function detailOf({ link, formatAutoSaves }: FileStateInput, place: Place, write
     : t('An image waits for {key}.', { key });
 }
 
-/** The one save the state calls for, if any. Saving elsewhere is the app menu's Save As. */
+/** Saving elsewhere is the app menu's Save As. */
 function actionsOf({ link, canPickFiles }: FileStateInput, place: Place, writesEachEdit: boolean): FileAction[] {
   // With no file there is no name or format to save as, so the Save dialog asks for both.
   if (place === 'browser' || place === 'unsaved') return [{ label: t('Save...'), run: 'saveAs', primary: true }];

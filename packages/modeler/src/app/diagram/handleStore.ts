@@ -1,8 +1,4 @@
-/**
- * The IndexedDB store that keeps file handles across reloads. A handle is structured-cloneable, and nothing else in a
- * browser can hold one: the linked file is kept here (`browserLinkStore`, for `link.ts`) and `recentFiles.ts` keeps
- * the files linked lately, each under a key of its own.
- */
+/** IndexedDB, since only a structured clone can keep a file handle across reloads. */
 import type { LinkStore, StoredLink } from '@modeler/app/diagram/link';
 
 const DB_NAME = 'studyflow-modeler';
@@ -28,7 +24,7 @@ function openDb(): Promise<IDBDatabase | undefined> {
   });
 }
 
-/** One request on the store, and its result once the transaction lands; `undefined` when it could not be made. */
+/** The result once the transaction lands; `undefined` when it could not be made. */
 export async function withHandleStore<T>(
   mode: IDBTransactionMode,
   body: (store: IDBObjectStore) => IDBRequest<T>,
@@ -55,11 +51,8 @@ export async function withHandleStore<T>(
 
 const LINK_KEY = 'current-diagram';
 
-/** The linked file, kept for the next load of the page. */
 export const browserLinkStore: LinkStore = {
   read: () => withHandleStore<StoredLink>('readonly', (store) => store.get(LINK_KEY)),
-  // A handle is structured-cloneable, which is the only reason this survives a reload at all; one that is not makes
-  // the request throw, and nothing is kept.
   write: async (link) => (await withHandleStore('readwrite', (store) => store.put(link, LINK_KEY))) !== undefined,
   forget: async () => { await withHandleStore('readwrite', (store) => store.delete(LINK_KEY)); },
 };

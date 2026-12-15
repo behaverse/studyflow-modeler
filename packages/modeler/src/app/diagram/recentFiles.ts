@@ -1,9 +1,4 @@
-/**
- * The files opened lately, newest first: what the New Study dialog offers to open again. They come from two places. A file
- * of the disk's is kept by its handle, in this browser, so only one with the file pickers keeps any. A file
- * `studyflow ui` opened is kept by the desktop app's server (`packages/desktop/recent.ts`), which serves each again
- * and lists them at `recent.json`.
- */
+/** A picked file is kept by its handle in this browser; one `studyflow ui` opened is kept by its server (`packages/desktop/recent.ts`). */
 import { MAX_RECENT, RECENT_FILES_LIST, type ServedRecent } from '@core/served';
 import { cell } from '@modeler/app/cell';
 import { withHandleStore } from '@modeler/app/diagram/handleStore';
@@ -19,7 +14,7 @@ type KeptHandle = { handle: FileSystemFileHandle; openedAt: number };
 
 const RECENTS_KEY = 'recent-diagrams';
 
-/** One at a time: a change rewrites the whole list, and a read waits for the changes made before it. */
+/** A change rewrites the whole list, so changes and reads queue. */
 const last = cell<Promise<unknown>>(Promise.resolve());
 function queued<T>(work: () => Promise<T>): Promise<T> {
   const run = last.get().then(work);
@@ -42,7 +37,6 @@ async function sameFile(a: FileSystemFileHandle, b: FileSystemFileHandle): Promi
   }
 }
 
-/** The kept handles but `handle`'s. */
 async function others(handle: FileSystemFileHandle): Promise<KeptHandle[]> {
   const kept: KeptHandle[] = [];
   for (const recent of await read()) {
@@ -53,7 +47,7 @@ async function others(handle: FileSystemFileHandle): Promise<KeptHandle[]> {
 
 const servedList = (): URL => new URL(RECENT_FILES_LIST, document.baseURI);
 
-/** The server's list, read once a page and kept up from here; nothing where no server keeps one (the web app). */
+/** Read once per page and kept up here; undefined where no server keeps one (the web app). */
 const served = cell<Promise<ServedRecent[] | undefined> | undefined>(undefined);
 function servedFiles(): Promise<ServedRecent[] | undefined> {
   const read = served.get() ?? fetch(servedList(), { cache: 'no-store' })
@@ -70,7 +64,6 @@ export function recentFiles(): Promise<RecentFile[]> {
   });
 }
 
-/** Puts a linked file first among the recent ones: in this browser, or by telling the server that serves it. */
 export function rememberRecentFile(handle: FileSystemFileHandle): Promise<void> {
   const url = servedUrl(handle);
   return queued(async () => {
@@ -84,7 +77,7 @@ export function rememberRecentFile(handle: FileSystemFileHandle): Promise<void> 
   });
 }
 
-/** Drops a file that is no longer where it was. The server leaves a missing file out by itself the next time. */
+/** The server leaves a missing file out by itself next time. */
 export function forgetRecentFile(file: RecentFile): Promise<void> {
   return queued(async () => {
     if ('handle' in file) await write(await others(file.handle));

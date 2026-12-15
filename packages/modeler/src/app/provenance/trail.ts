@@ -29,7 +29,7 @@ function toRecord(source: TrailStamp): TrailRecord {
   return record as TrailRecord;
 }
 
-/** The study's own records, oldest first: the `prov:Activity` entries of its root, the runs' and the modeler's. */
+/** Oldest first: the runs' and the modeler's. */
 export function readTrail(model: StudyModel): TrailRecord[] {
   const root = model.primaryRoot();
   return (root ? model.entries(root) : []).filter((entry) => entry.type === PROV.Activity) as unknown as TrailRecord[];
@@ -48,7 +48,6 @@ export function trailTimestamp(date: Date = new Date()): string {
   );
 }
 
-/** Adds a record of the study's own to its root, after its other entries. Returns the record. */
 export function appendTrailEntry(model: StudyModel, stamp: TrailStamp): TrailRecord | undefined {
   const root = model.primaryRoot();
   if (!root) return undefined;
@@ -57,12 +56,7 @@ export function appendTrailEntry(model: StudyModel, stamp: TrailStamp): TrailRec
   return record;
 }
 
-/**
- * Stamp the study's trail for a file about to be written, once per fact: `created` on a study with no trail, `modified`
- * when it was edited since its last stamp. The revision at the last stamp is the link's (`stampedRevision`), which an
- * open re-anchors: an import moves the revision without an edit, so a reopened trail-carrying document nobody edits
- * is left untouched.
- */
+/** `created` on a study with no trail, `modified` when edited since the last stamp; an open re-anchors it, so an unedited reopen gets none. */
 export function stampTrailForExport(
   modeler: Editor,
   identity: { who?: string; tool: string },
@@ -72,8 +66,7 @@ export function stampTrailForExport(
   const edited = revision !== modeler.link.stampedRevision;
   if (trail.length > 0 && !edited) return undefined;
 
-  // The stamp amends the study's last undo step, so a save adds no step of its own: an undo takes the stamp back
-  // with the edit it follows, and a redo brings both back.
+  // Amending the last undo step means a save adds no step: undo takes the stamp back with its edit.
   let entry: TrailRecord | undefined;
   modeler.study.amend(modeler.study.root.id, (_root, model) => {
     entry = appendTrailEntry(model, {

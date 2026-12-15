@@ -15,22 +15,17 @@ import type { Element, StudyModel } from '@core/model/index';
 import type { Editor } from '@modeler/app/editor/port';
 import { t } from '@modeler/app/i18n';
 
-/** What a review says of the inspected element: what the version on disk did to it, if anything. Its fields read only, and look it. */
 function reviewNote(change: ReviewChange | undefined): string | undefined {
   if (change?.kind === 'added') return t('New in the version on disk.');
   if (change?.kind === 'changed' && change.what.length > 0) return t('Changed on disk: {what}.', { what: change.what.join(', ') });
   return undefined;
 }
 
-/**
- * The inspected element on one line: the symbol the canvas draws on it, then its name, or its type as a person reads
- * it (`Text Annotation`) where it has none. The type, in words and as the file spells it, shows on hover. The name
- * keeps to that line: a header that grew as the field let go of a name would move what the pointer was about to press.
- */
+/** The name keeps to one line: a header that grew would move what the pointer was about to press. */
 function Header({ element, model, review }: {
   element: Element;
   model: StudyModel;
-  /** Set while a version on disk is under review: what it did to this element, if anything. */
+  /** Set while a version on disk is under review. */
   review?: { change: ReviewChange | undefined };
 }) {
   const name = resolveDisplayName(model, element);
@@ -47,17 +42,13 @@ function Header({ element, model, review }: {
   );
 }
 
-/**
- * The id of the element the inspector shows: the one selected element (for a caption, the element it captions),
- * else the container the view is drilled into, or the document root.
- */
+/** A caption stands for the element it captions; with no single selection, the drilled-into container or the root. */
 function inspected(editor: Editor, selection: readonly string[]): string {
   const id = selection.length === 1 ? selection[0] : editor.canvas.scope ?? editor.study.root.id;
   const record = editor.study.get(id);
   return record?.kind === 'label' && record.owner ? record.owner : id;
 }
 
-/** The inspected element as the study holds it now, read again after every change so it is never an older one. */
 function useInspected(editor: Editor): Element | undefined {
   const selection = useSelection(editor);
   // Read again when the canvas drills in or out, and on every change of the study.
@@ -66,17 +57,15 @@ function useInspected(editor: Editor): Element | undefined {
   return editor.study.element(inspected(editor, selection));
 }
 
-/** The inspector; whether it shows is the app's, whose nav bar holds its toggle. */
 export function Panel({ isVisible }: { isVisible: boolean }) {
   const modeler = useModeler();
   const element = useInspected(modeler);
   const { model } = modeler.study;
-  // While a version on disk is under review the inspector shows it, read-only (`app/review/`).
+  // While a version on disk is under review the inspector shows it, read-only.
   const review = useReview(modeler);
   const [width, setWidth] = useState(() =>
     clampPanelWidth(fromStoredWidth(loadInspectorWidth() ?? undefined), window.innerWidth));
-  // The width the user chose, independent of the scale. A resize that crosses a
-  // `--ui-scale` step re-derives from this, so the panel grows with its contents.
+  // The chosen width at the base scale: a resize that crosses a `--ui-scale` step re-derives from it.
   const baseWidth = useRef(toStoredWidth(width));
 
   useEffect(() => {
@@ -85,7 +74,7 @@ export function Panel({ isVisible }: { isVisible: boolean }) {
     return () => window.removeEventListener('resize', onResize);
   }, []);
 
-  // What a panel beside it keeps clear of, as the inspector opens, closes and is resized.
+  // What a panel beside it keeps clear of.
   const shows = isVisible && !!element;
   useEffect(() => publishInspectorWidth(shows ? width : 0), [shows, width]);
 

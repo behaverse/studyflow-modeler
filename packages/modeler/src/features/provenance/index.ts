@@ -5,11 +5,7 @@ import { attachElementKey } from '@modeler/features/provenance/elementKey';
 import { ProvenanceView } from '@modeler/features/provenance/Provenance';
 import { ReplayFace } from '@modeler/features/provenance/ReplayFace';
 
-/**
- * The provenance: a view of the run trail's records, each run's, and their replay on the canvas. `p` opens it from the
- * palette, and on a selected element shows that element's records alone. The trail a save stamps is the core's
- * (`app/provenance/`), so a study keeps its trail with this feature off.
- */
+/** The run trail's view and replay. The core stamps the trail (`app/provenance/`), so it is kept with this off. */
 export const feature: Feature = {
   id: 'provenance',
   description: t('Run trail and replay'),
@@ -17,5 +13,3 @@ export const feature: Feature = {
   faces: [{ mode: 'replay', Face: ReplayFace, width: 'w-[50rem]' }],
   views: [{ id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record', paletteKey: 'p', View: ProvenanceView }],
 };
-
-export * as bus from '@modeler/features/provenance/commands';

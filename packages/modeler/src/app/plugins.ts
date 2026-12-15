@@ -1,7 +1,4 @@
-/**
- * The plugins the Settings leave on, the shipped schemas as the boot read them, and loading one turned on while the
- * modeler runs. Turning a plugin off waits for a reload: the study read again without it would drop its elements.
- */
+/** Turning a plugin off waits for a reload: reading the study again without it would drop its elements. */
 
 import { parseStudy } from '@core/document';
 import { loadSchemas, SCHEMA_MODELS, SCHEMA_NAMES } from '@core/notation/loader';
@@ -12,10 +9,9 @@ import { readSources, sourceOrder, type SchemaSourceId, type SourceState } from 
 import { getSettings } from '@modeler/app/settings/store';
 import type { Editor } from '@modeler/app/editor/port';
 
-/** The shipped schemas the modeler booted with, what came of each source, and the Settings that chose them. */
 type Shipped = {
   models: readonly SchemaModel[];
-  /** The source each schema came from, by prefix. */
+  /** By prefix. */
   from: Record<string, SchemaSourceId>;
   states: Record<SchemaSourceId, SourceState>;
   order: readonly SchemaSourceId[];
@@ -30,12 +26,9 @@ const shipped = cell<Shipped>({
   url: '',
 });
 
-/** The shipped schemas as the boot read them, what came of each source, and the Settings it read them by. */
 export const shippedSchemas = (): Shipped => shipped.get();
 
-/** Read the shipped schemas, once, before the editor boots and after the installed ones, which say whether `studyflow ui`
- * serves the page: each from the highest source in the Settings' order that has it (`schemaSources.ts`), the local
- * folder only there. */
+/** Call after `fetchInstalledSchemas`, which says whether `studyflow ui` serves the page, and so the local folder. */
 export async function fetchShippedSchemas(): Promise<readonly SchemaModel[]> {
   const { schemaSources, schemasUrl } = getSettings();
   const order = sourceOrder(schemaSources);
@@ -47,17 +40,12 @@ export async function fetchShippedSchemas(): Promise<readonly SchemaModel[]> {
   return models;
 }
 
-/** The shipped schemas the Settings leave on: what the boot loads. */
 export function enabledSchemas(): string[] {
   const { disabledSchemas } = getSettings();
   return SCHEMA_NAMES.filter((prefix) => !disabledSchemas.includes(prefix));
 }
 
-/**
- * Load the schemas the Settings now leave on that the open study is not read with yet: the study as it stands, the
- * images pasted on it with it, is read again on a metamodel that has them, in place, so the editor and its canvas
- * stay. Nothing happens when the study has them all.
- */
+/** Reads the study again in place on a metamodel with the newly enabled schemas, so the editor and its canvas stay. */
 export async function loadEnabledSchemas(modeler: Editor): Promise<void> {
   const { study } = modeler;
   const loaded = study.model.metamodel.catalog.schemas.map((schema) => schema.prefix);
@@ -68,6 +56,6 @@ export async function loadEnabledSchemas(modeler: Editor): Promise<void> {
   const metamodel = loadSchemas(wanted, installedSchemas().map(({ model }) => model), shipped.get().models);
   const before = study.revision;
   await study.load(await parseStudy(study.toYaml({ pastedImages: true }), metamodel), study.pastedImages());
-  // The study is the same one, read again: reading it moved its revision, and no edit did.
+  // Reading the study again moved its revision; no edit did.
   modeler.link.carry(before);
 }

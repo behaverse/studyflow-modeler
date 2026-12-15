@@ -15,7 +15,7 @@ import {
   scopeName,
   shortWhen,
 } from '@modeler/features/provenance/records';
-import { elementsOf, useReplayHighlights } from '@modeler/features/provenance/replay';
+import { elementsOf, touchedBy, useReplayHighlights } from '@modeler/features/provenance/replay';
 import { divider } from '@modeler/app/ui/styles';
 import { t } from '@modeler/app/i18n';
 
@@ -25,14 +25,9 @@ const SPEEDS = [
   { label: '2×', ms: 400 },
 ];
 
-/**
- * The replay as the composer's face: the transport that walks the run trail, what the step at the playhead did, and
- * the track to scrub it, with the minimap over the composer's right end. The composer gives it its place and tint.
- */
 export function ReplayFace() {
   const editor = useModeler();
-  // Another document on the canvas (a load, an undo, a redo) is another timeline: counted apart from the edits, which
-  // the timeline below reads again on.
+  // A load, undo or redo is another timeline, so it remounts; an edit only reads the records again.
   const [docVersion, bumpDocVersion] = useReducer((n: number) => n + 1, 0);
   useEffect(() => editor.study.on('change', ({ cause }) => { if (cause !== 'edit') bumpDocVersion(); }), [editor]);
   return <ReplayTimeline key={docVersion} />;
@@ -68,10 +63,13 @@ function ReplayTimeline() {
     return () => clearTimeout(id);
   }, [playing, at, total, speedIdx]);
 
-  // Clones per step: `applyStatuses` re-derives the as-of-this-moment flags without touching the originals.
-  const shown = applyStatuses(records.slice(0, at).map((r) => ({ ...r })));
+  // Clones, so the flags as of this step leave the originals alone; memoized, so a pause does not replay the step.
+  const { shown, touched } = useMemo(() => {
+    const upTo = applyStatuses(records.slice(0, at).map((r) => ({ ...r })));
+    return { shown: upTo, touched: touchedBy(upTo, editor.study) };
+  }, [records, at, editor]);
   const current = shown[shown.length - 1];
-  useReplayHighlights(editor, shown);
+  useReplayHighlights(editor, shown, touched);
   const focus = current ? elementsOf(current, editor.study).map((element) => element.id) : [];
 
   const jump = (to: number) => {
@@ -85,15 +83,14 @@ function ReplayTimeline() {
     setPlaying(true);
   };
 
-  // Scrubbing: a press or drag anywhere on the track lands the playhead on the nearest step.
+  // A press or drag on the track lands on the nearest step.
   const trackRef = useRef<HTMLDivElement>(null);
   const scrub = (clientX: number) => {
     const rect = trackRef.current?.getBoundingClientRect();
     if (rect) jump(Math.round(((clientX - rect.left) / rect.width) * total));
   };
 
-  // The usual keys of an animation tool: space plays, arrows step, Home/End jump to the ends. One listener lives
-  // from mount to unmount and reads this render's handlers from a ref.
+  // One listener for the component's life, reading this render's handlers from a ref.
   const keys = useRef<Record<string, () => void>>({});
   useEffect(() => {
     keys.current = {
@@ -121,8 +118,7 @@ function ReplayTimeline() {
 
   return (
     <div className="relative flex flex-col w-full min-w-0 text-ink-strong" data-testid="provenance-replay">
-      {/* Over the composer's right end, toward the inspector's place: the whole study, with the step's element ringed. */}
-      <Minimap focus={focus} className="absolute bottom-full right-0 mb-2" covers="right" />
+      <Minimap focus={focus} reached={touched} onLook={() => setPlaying(false)} className="absolute bottom-full right-0 mb-2" />
       <div>
         <div className="flex items-center gap-1 h-10 pl-1">
           <span
@@ -161,8 +157,7 @@ function ReplayTimeline() {
               </button>
               <span className={`${divider.vertical} mx-1.5`} aria-hidden="true" />
               {current ? (
-                // What the step at the playhead did, to what, and when; who, with what and the rest show on hover, and in
-                // the Provenance view, whose rows the replay walks.
+                // What, to what, and when; the rest of the record shows on hover.
                 <div
                   className="flex items-center gap-2 flex-1 min-w-0 overflow-hidden whitespace-nowrap"
                   title={[...recordDetails(current).map(([label, value]) => `${label}: ${value}`), current.note ?? ''].filter(Boolean).join('\n')}
@@ -199,7 +194,6 @@ function ReplayTimeline() {
             <div className="absolute inset-x-0 top-1/2 h-px bg-line" aria-hidden="true" />
             <div className="absolute top-1/2 h-[0.1875rem] -translate-y-1/2 rounded-full bg-ink-subtle/40" style={{ left: 0, width: frac(at) }} aria-hidden="true" />
             {trail.map(({ record: r, lane }, i) => {
-              // Run stamps read as tall section marks, invalidation markers as red, the rest by lane.
               const stamp = r.isDocument && r.action === 'executed';
               const color = r.action === 'invalidated' ? '#ef4444' : laneOf(lane).hex;
               return (

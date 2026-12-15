@@ -1,34 +1,23 @@
-/**
- * `mountEditor`: put a canvas on a study in a container and hand back the {@link Editor}.
- * Everything schema-, document- or app-shaped is assembled here and injected: the icon
- * resolver and the simulator.
- */
 
 import { Canvas, renderSvg } from '@canvas/index.ts';
 import type { CanvasOptions, Insets, Study } from '@canvas/index.ts';
 import { FileLink, type LinkStore } from '@modeler/app/diagram/link';
 import { resolveIcon } from '@modeler/app/draw/icons';
-import { CommandBus } from '@modeler/app/editor/bus';
 import TokenSimulator from '@modeler/app/simulation/TokenSimulator';
 import { getSettings, subscribeSettings } from '@modeler/app/settings/store';
-import type { Editor, EditorSimulation } from '@modeler/app/editor/port';
+import type { Editor } from '@modeler/app/editor/port';
 import { ReviewState } from '@modeler/app/review/store';
 
 export type MountEditorOptions = {
   container: HTMLElement;
-  /** The study the editor opens on. */
   study: Study;
-  /** Where the editor's link to a file is kept across loads of the page. */
   linkStore: LinkStore;
 };
 
-/** Room left between the diagram and the app's chrome, in CSS pixels. */
+/** Between the diagram and the chrome, in CSS pixels. */
 const CHROME_GAP = 8;
 
-/**
- * How far the app's floating chrome reaches into the canvas from each edge, measured now: every element marked
- * `data-covers="<edge>"` (the palette, the nav bar, the inspector), while it shows.
- */
+/** Measured on each call from every element marked `data-covers="<edge>"` that shows. */
 function coveredEdges(container: HTMLElement): Insets {
   const view = container.getBoundingClientRect();
   const insets = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -44,26 +33,12 @@ function coveredEdges(container: HTMLElement): Insets {
 
 export function mountEditor(options: MountEditorOptions): Editor {
   const { study } = options;
-  // The app's drawing options, for the canvas and for a picture of it.
   const drawing: CanvasOptions = { iconResolver: (key, element) => resolveIcon(study.model.metamodel.catalog, key, element) };
   const canvas = new Canvas(options.container, study, { ...drawing, insets: () => coveredEdges(options.container) });
 
   const link = new FileLink(study, options.linkStore);
 
-  // The app's commands. What the canvas asks of the app (a menu to open), it asks as an event, which whoever opens
-  // that menu hears (the tools, `features/palette`).
-  const commands = new CommandBus();
-
-  const simulator = new TokenSimulator({ study, canvas });
-  const simulation: EditorSimulation = {
-    toggle: () => simulator.toggle(),
-    isActive: () => simulator.isActive(),
-    pause: () => simulator.pause(),
-    resume: () => simulator.resume(),
-    step: () => simulator.step(),
-    isPaused: () => simulator.isPaused(),
-    subscribe: (listener) => simulator.subscribe(listener),
-  };
+  const simulation = new TokenSimulator({ study, canvas });
 
   const applySettings = (): void => canvas.setSnapToGrid(getSettings().snapToGrid);
   applySettings();
@@ -75,14 +50,12 @@ export function mountEditor(options: MountEditorOptions): Editor {
     canvas,
     link,
     review: new ReviewState(),
-    commands,
     simulation,
     destroy: () => {
-      simulator.dispose();
+      simulation.dispose();
       link.dispose();
       unsubscribeSettings();
       canvas.destroy();
-      commands.clear();
     },
   };
 }

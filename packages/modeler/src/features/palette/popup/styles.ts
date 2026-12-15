@@ -1,13 +1,7 @@
 import { divider, item, material, radius, sectionLabel, space } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
 
-/**
- * The popover every app menu renders into. It borrows the palette flyout's material
- * so a menu opened from the palette and one opened from a shape's context pad look
- * like one family.
- *
- * z-order: palette 210 < context pad 215 < palette flyouts 300 < popover 320.
- */
+/** z-order: palette 210 < context pad 215 < palette flyouts 300 < popover 320. */
 export const popupMenu = {
   panel: `fixed z-[320] flex flex-col overflow-hidden ${material.menu}`,
 
@@ -17,11 +11,9 @@ export const popupMenu = {
   searchIcon: `${ICONS.search} text-ink-faint text-xs shrink-0`,
   searchInput: `flex-1 min-w-0 bg-transparent text-sm text-ink placeholder-ink-faint focus:outline-none`,
 
-  /** Under the search, ruled off from the list: the switch between a menu's views, then its filters. */
   controls: `shrink-0 flex flex-col gap-1.5 ${space.list} border-b ${divider.edge}`,
   /** One half of the switch: the halves share the panel's width. */
   view: 'flex-1',
-  /** The filters, wrapped onto as many rows as they need, their words in line with the search's. */
   filters: 'flex flex-wrap gap-1',
 
   list: 'flex-1 min-h-0 overflow-y-auto overscroll-contain p-1.5',
@@ -29,7 +21,7 @@ export const popupMenu = {
 
   groupLabel: `${sectionLabel} px-2.5 pt-2 pb-1 first:pt-0.5`,
 
-  /** A row: its pick spans it, a pin (the Add panel's) sits at its end. 32 tall, as every list's rows. */
+  /** Its pick spans it and a pin sits at its end; 32 tall, as every list's rows. */
   row: `group/row flex items-center w-full ${radius.button} text-ink-secondary transition-colors`,
   rowActive: item.active,
   item: 'touch-pan-y select-none flex flex-1 min-w-0 items-center gap-2.5 h-8 px-2.5 text-left text-sm cursor-grab',
@@ -37,7 +29,6 @@ export const popupMenu = {
   itemIcon: 'shrink-0 w-[1.125rem] h-[1.125rem] flex items-center justify-center text-ink-faint',
   itemLabel: 'flex-1 truncate',
   itemTag: `shrink-0 max-w-[8rem] truncate text-[0.6875rem] text-ink-muted`,
-  /** Cards, two to a row: a picture of what each adds, its label and its tag under it. */
   cards: 'grid grid-cols-2 gap-1.5',
   card: `group/card relative ${radius.card} bg-field`,
   cardIdle: 'ring-1 ring-line',
@@ -61,10 +52,8 @@ export const popupMenu = {
   pinOn: `inline-flex items-center justify-center size-6 shrink-0 mr-1 ${radius.button} text-accent
           hover:bg-hovered cursor-pointer`,
 
-  /** The style menu's stack of rows; each row's heading names what it styles. */
   swatchSections: 'p-1.5 flex flex-col gap-0.5',
 
-  /** One row of chips; each chip's tooltip names its swatch. */
   swatchGrid: 'flex gap-1',
   swatchItem: `flex items-center justify-center p-1 ${radius.button}
                hover:bg-hovered active:bg-pressed transition-colors cursor-pointer`,

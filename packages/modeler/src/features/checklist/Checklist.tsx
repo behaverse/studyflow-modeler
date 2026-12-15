@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { withTask, withTaskChecked } from '@core/document';
 import { useModeler } from '@modeler/app/useModeler';
 import { collectChecklistGroups } from '@modeler/features/checklist/groups';
-import { executeCommand } from '@modeler/app/editor/bus';
 import { elementLabel } from '@modeler/app/elementLabel';
 import { useRevision, useSelection } from '@modeler/app/editor/hooks';
 import { dialog as d, textField } from '@modeler/app/ui/styles';
@@ -10,12 +9,7 @@ import { showElement } from '@modeler/app/views/hooks';
 import { view as v } from '@modeler/app/views/styles';
 import { t } from '@modeler/app/i18n';
 
-/**
- * The checklists, a tab of the views dialog: every element's, and how much of it is done. A tick checks an
- * item off in the study, and a new item goes on the selected element's list (the study's while nothing is selected).
- * The lists are one column, read top to bottom. The selection's list is marked, and a press on a list's name shows
- * its element on the canvas.
- */
+/** A new item goes on the selected element's list, or the study's while nothing is selected. */
 export function ChecklistView() {
   const modeler = useModeler();
   const version = useRevision(modeler);
@@ -34,8 +28,7 @@ export function ChecklistView() {
     const value = element && model.attribute(element, 'checklist');
     return typeof value === 'string' ? value : '';
   };
-  const write = (id: string, value: string) =>
-    executeCommand(modeler, { type: 'UpdateAttribute', element: { id }, attributeName: 'studyflow:checklist', value });
+  const write = (id: string, value: string) => modeler.study.set({ id, attribute: 'studyflow:checklist', value });
 
   const boxes = groups.flatMap((group) => group.items.filter((item) => item.isCheckbox));
   const done = boxes.filter((item) => item.checked).length;

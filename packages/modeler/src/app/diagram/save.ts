@@ -1,15 +1,10 @@
-/**
- * Saving: write the diagram back into the file it came from, in place, with no download.
- *
- * The first pick is the permission; everything after it is silent. Where the browser has no
- * picker at all, saving degrades to the export download and the user places the file themselves.
- */
+/** The first pick is the permission, and every write after it is silent; with no picker, saving falls back to a download. */
 import { notify } from '@modeler/app/noticeStore';
 import { pickSaveTarget, supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { changedElsewhere, writeToFile } from '@modeler/app/diagram/link';
 import { exportDiagramName } from '@modeler/app/diagram/name';
 import { rememberRecentFile } from '@modeler/app/diagram/recentFiles';
-import { encodeDiagram, runExportDiagram, sayPastedImagesLeftOut, stampProvenance } from '@modeler/app/export/commands';
+import { encodeDiagram, exportDiagram, sayPastedImagesLeftOut, stampProvenance } from '@modeler/app/export/commands';
 import type { PrintSize } from '@modeler/app/export/printSize';
 import {
   autoSavable,
@@ -22,11 +17,10 @@ import {
 import type { Editor } from '@modeler/app/editor/port';
 import { t } from '@modeler/app/i18n';
 
-export type SaveDiagramCommand = {
-  type: 'SaveDiagram';
-  /** Always opens the picker, then links whatever the user chose. The Save dialog sends it. */
+export type SaveOptions = {
+  /** Always opens the picker, then links whatever the user chose, as the Save dialog does. */
   saveAs?: boolean;
-  /** The format to write. Defaults to the linked file's own format, then the opened file's, then studyflow. */
+  /** Defaults to `defaultSaveFormat`. */
   format?: ExportFormatId;
   /** The auto-save write-through: never prompts, never opens a picker, gives up quietly. */
   auto?: boolean;
@@ -42,29 +36,27 @@ export type SaveOutcome =
   /** Nothing was written: cancelled, not permitted, or standing down from a conflict. */
   | 'skipped';
 
-/** One place to say a write failed. */
 function reportWriteFailure(name: string, err: unknown): void {
   console.error(`Could not write ${name}.`, err);
   notify('error', t('Could not write {name}: {reason}', { name, reason: err instanceof Error ? err.message : String(err) }));
 }
 
-export async function runSaveDiagram(modeler: Editor, command: SaveDiagramCommand): Promise<SaveOutcome> {
-  if (command.saveAs || !modeler.link.get().file) {
+export async function saveDiagram(modeler: Editor, { saveAs, format, auto = false, print }: SaveOptions = {}): Promise<SaveOutcome> {
+  if (saveAs || !modeler.link.get().file) {
     // Auto-save never opens a picker: a dialog nobody asked for is worse than not saving.
-    if (command.auto) return 'skipped';
-    return saveToNewFile(modeler, command.format ? getExportFormat(command.format) : defaultSaveFormat(modeler), command.print);
+    if (auto) return 'skipped';
+    return saveToNewFile(modeler, format ? getExportFormat(format) : defaultSaveFormat(modeler), print);
   }
 
-  return saveInPlace(modeler, command.auto === true, command.print);
+  return saveInPlace(modeler, auto, print);
 }
 
-/** The format a save writes when none is asked for: the linked file's, then the opened file's, then studyflow. */
 export function defaultSaveFormat(modeler: Editor): ExportFormat {
   const { file, opened } = modeler.link.get();
   return file?.format ?? opened?.format ?? getExportFormat('studyflow');
 }
 
-/** The name a new file in `format` takes: the opened file's own when it is that format, so it lands as that same file. */
+/** The opened file's own name when it is that format, so it lands as that same file. */
 export function saveFilename(modeler: Editor, diagramName: string, format: ExportFormat): string {
   const { opened } = modeler.link.get();
   return opened?.format.id === format.id ? opened.name : exportFilename(diagramName, format);
@@ -75,14 +67,14 @@ async function saveToNewFile(modeler: Editor, format: ExportFormat, print?: Prin
 
   // No picker in this browser: the downloads folder is the only place a page may put a file.
   if (!supportsFileSystemAccess()) {
-    await runExportDiagram(modeler, { type: 'ExportDiagram', format: format.id, filename, print });
+    await exportDiagram(modeler, format.id, { filename, print });
     return 'downloaded';
   }
 
   const handle = await pickSaveTarget(filename, format);
   if (!handle) return 'skipped';
 
-  // A derived document is written once and let go; only a format we can read back is worth linking.
+  // A derived document is written once and let go; only a format that reads back is worth linking.
   if (!carriesDiagram(format)) return writeOnce(modeler, handle, format, print);
 
   // The file holds nothing of the study until the write below lands.
@@ -110,21 +102,16 @@ async function writeOnce(
   }
 }
 
-/** Write the study into its linked file (`FileLink.write`), and say what a person needs to know of how it went. */
 async function saveInPlace(modeler: Editor, auto: boolean, print?: PrintSize): Promise<SaveOutcome> {
   const { link } = modeler;
   const linked = link.get().file;
   if (!linked) return 'skipped';
-  // Rendering an image costs seconds, which is no way to spend a debounce tick; those files wait
-  // for a save the user asked for, and the nav bar goes on saying there are unsaved edits until then.
+  // An image waits for a save the user asks for; the nav bar shows unsaved edits until then.
   if (auto && !autoSavable(linked.format)) return 'skipped';
 
   const outcome = await link.write({
     auto,
-    // Auto-save deliberately leaves no stamp. `stampTrailForExport` appends once per edit burst,
-    // which at this cadence would turn the provenance trail into a keystroke log; an explicit
-    // save, an export, or a publish is what records that a person changed this studyflow. The stamp is an edit, and
-    // the write that follows carries it, so it does not read as unsaved after.
+    // Auto-save leaves no stamp, or the trail would be a keystroke log; the stamp is an edit this write carries.
     prepare: auto ? undefined : (file) => {
       stampProvenance(modeler, file.format);
       sayPastedImagesLeftOut(modeler, file.format);
@@ -150,23 +137,19 @@ async function saveInPlace(modeler: Editor, auto: boolean, print?: PrintSize): P
   }
 }
 
-/**
- * The one save gesture behind ⌘S, the palette's Save, and the file card's buttons: write straight back
- * into the linked file, or, opened without a handle, as that file again. Reports `false` when the
- * canvas came from no file, so callers open the dialog instead.
- */
+/** Behind ⌘S, the palette's Save and the file card; `false` when the canvas came from no file, so the caller opens the dialog. */
 export async function saveLinkedFile(modeler: Editor): Promise<boolean> {
   const { file, state, opened } = modeler.link.get();
   if (!file) {
     if (!opened) return false;
-    await runSaveDiagram(modeler, { type: 'SaveDiagram' });
+    await saveDiagram(modeler);
     return true;
   }
-  // Permission has to be re-granted from inside the gesture; `SaveDiagram` alone cannot ask.
+  // Permission has to be re-granted from inside the gesture; `saveDiagram` alone cannot ask.
   if (state === 'blocked' && !(await modeler.link.reconnect())) {
     notify('error', t('The browser did not grant permission to write {name}. Save it somewhere new instead.', { name: file.name }));
     return true;
   }
-  await runSaveDiagram(modeler, { type: 'SaveDiagram' });
+  await saveDiagram(modeler);
   return true;
 }

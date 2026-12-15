@@ -1,15 +1,7 @@
-/**
- * The file `studyflow ui <file>` opened, as the link sees it: the few `FileSystemFileHandle` methods saving uses,
- * over the URL the desktop app serves it at (`packages/desktop/serve.ts`), which takes a PUT of the new bytes.
- *
- * So Save writes back into that file, under its own name and in its own format, as it does for a picked file.
- */
+/** A `FileSystemFileHandle` stand-in over the URL `studyflow ui` serves a file at, so Save writes back into it with a PUT. */
 import { MODIFIED_HEADER } from '@core/served';
 
-/**
- * The file a response carries, named `name`, or `undefined` when it is not one the server writes back: the server
- * sends the time a file changed only with a file it serves from disk.
- */
+/** `undefined` unless the server writes the file back: it sends the modified time only for a file it serves from disk. */
 export async function servedFile(response: Response, name: string): Promise<File | undefined> {
   const modified = response.headers.get(MODIFIED_HEADER);
   if (modified === null) return undefined;
@@ -20,10 +12,8 @@ async function failure(response: Response): Promise<Error> {
   return new Error(`${response.status} ${(await response.text()) || response.statusText}`);
 }
 
-/** The URL each handle made here reads and writes. */
 const urls = new WeakMap<FileSystemFileHandle, string>();
 
-/** The URL a served file's handle stands over; nothing for a handle on a file of the disk's. */
 export const servedUrl = (handle: FileSystemFileHandle): string | undefined => urls.get(handle);
 
 export function servedFileHandle(url: string, name: string): FileSystemFileHandle {

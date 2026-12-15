@@ -1,44 +1,24 @@
 import type { AttributeSpec } from '@core/notation';
-import {
-  Checkbox,
-  Combobox,
-  ComboboxButton,
-  ComboboxInput,
-  ComboboxOption,
-  ComboboxOptions,
-  Field,
-  Label,
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-  Textarea,
-} from '@headlessui/react';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { Checkbox, Field, Label, Textarea } from '@headlessui/react';
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { attributeLabel, t } from '@modeler/app/i18n';
-import { ICONS } from '@modeler/app/icons';
 import { URLS } from '@modeler/app/constants';
 import { PLACEHOLDER } from '@core/placeholder';
 import { feelSyntaxError, namesAt } from '@core/expression/feel';
 import { parseChecklistLines, serializeChecklistLines, type ChecklistLine } from '@core/document';
-import { executeCommand } from '@modeler/app/editor/bus';
 import { useModeler } from '@modeler/app/useModeler';
 import { useAttributeState, useInspectedElement, useInspectedModel } from '@modeler/features/inspector/hooks';
 import { readAttribute } from '@core/model/index';
-import { filterOptions, resolveTyped, toggleLiteral, toOptions, type Option } from '@modeler/features/inspector/options';
-import { CheckIcon, HelpTooltip, Reference } from '@modeler/features/inspector/widgets';
+import { resolveTyped, toggleLiteral, toOptions } from '@modeler/features/inspector/options';
+import { Combo, ListPicker } from '@modeler/features/inspector/pickers';
+import { AddButton, CheckIcon, HelpTooltip, ListRow, Reference } from '@modeler/features/inspector/widgets';
 import { namesInScope } from '@modeler/features/inspector/stateProperties';
 import { field as s } from '@modeler/features/inspector/styles';
 import { WrapInput } from '@modeler/features/inspector/WrapInput';
 
 type Props = { attrDef: AttributeSpec };
 
-/**
- * An expression field, after its label in a field's row. Every Studyflow expression is FEEL, which the word under the
- * label says and links to the docs on, red with the reason on hover when the text is not FEEL. At rest, each name it reads that stands for
- * something in scope (`namesInScope`) is drawn as a reference over the text, one click from where it is shown; the
- * text itself is the field, edited as written once it holds the focus.
- */
+/** Every Studyflow expression is FEEL; the FEEL link turns red, with the reason, when the text is not. */
 export function ExpressionRow({ name, placeholder, value, onCommit }: {
   name: string;
   placeholder?: string;
@@ -111,7 +91,7 @@ export function ExpressionInput({ attrDef }: { attrDef: AttributeSpec }) {
         name={attributeName}
         value={value}
         onCommit={(next) => {
-          executeCommand(modeler, { type: 'UpdateAttribute', element, attributeName, value: next });
+          modeler.study.set({ id: String(element.id), attribute: attributeName, value: next });
         }}
       />
     </>
@@ -124,7 +104,6 @@ function toArray(raw: any): string[] {
   return [String(raw)];
 }
 
-/** An enum list: one checkbox per literal, kept in the schema's order; values the schema does not name are kept too. */
 export function EnumListInput({ attrDef }: Props) {
   const { value: values, commit } = useAttributeState<string[]>(attrDef, toArray);
   const { catalog } = useInspectedModel().metamodel;
@@ -185,20 +164,12 @@ export function ArrayInput({ attrDef }: Props) {
     <>
       <Label className={s.wideLabel}>
         <HelpTooltip name={fullName} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
-        <button
-          type="button"
-          aria-label={t('Add another item')}
-          title={t('Add another item')}
-          onClick={handleAdd}
-          className={s.labelAddBtn}
-        >
-          <i className={`${ICONS.plus} text-base`} />
-        </button>
+        <AddButton label={t('Add another item')} title={t('Add another item')} onClick={handleAdd} />
       </Label>
 
       <div className={s.boxList}>
         {values.map((value, i) => (
-          <div key={i} className={s.listRow}>
+          <ListRow key={i} remove={t('Remove')} onRemove={() => handleRemoveAt(i)}>
             <WrapInput
               ref={(el: HTMLTextAreaElement | null) => { inputRefs.current[i] = el; }}
               name={`${fullName}[${i}]`}
@@ -207,15 +178,7 @@ export function ArrayInput({ attrDef }: Props) {
               onBlur={flush}
               className={s.stateNameInput}
             />
-            <button
-              type="button"
-              aria-label={t('Remove')}
-              onClick={() => handleRemoveAt(i)}
-              className={s.stateRemoveBtn}
-            >
-              <i className={`${ICONS.close} text-sm`} />
-            </button>
-          </div>
+          </ListRow>
         ))}
       </div>
     </>
@@ -260,26 +223,19 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
     <>
       <Label className={s.wideLabel}>
         <HelpTooltip name={name} description={attrDef?.description}>{attributeLabel(attrDef)}</HelpTooltip>
-        <button
-          type="button"
-          aria-label={t('Add Checklist Item')}
-          onClick={() => addItem()}
-          className={s.labelAddBtn}
-        >
-          <i className={`${ICONS.plus} text-base`} />
-        </button>
+        <AddButton label={t('Add Checklist Item')} onClick={() => addItem()} />
       </Label>
       {lines.length > 0 && (
         <div className={s.boxList}>
           {lines.map((line, index) => (
-            <div key={index} className={s.listRow}>
+            <ListRow key={index} remove={t('Remove checklist item {number}', { number: index + 1 })} onRemove={() => update(lines.filter((_, i) => i !== index))}>
               {line.kind === 'task' ? (
                 <input
                   type="checkbox"
                   checked={line.checked}
                   // A tick is one click, not a typing burst: it is written at once.
                   onChange={() => { patch(index, { ...line, checked: !line.checked }); flush(); }}
-                  aria-label={`${line.checked ? 'Uncheck' : 'Check'} ${line.text || 'item'}`}
+                  aria-label={t(line.checked ? 'Uncheck {item}' : 'Check {item}', { item: line.text || t('item') })}
                   className="ml-1.5 my-auto shrink-0 accent-ink-secondary"
                 />
               ) : (
@@ -295,15 +251,7 @@ export function ChecklistInput({ attrDef }: { attrDef: AttributeSpec }) {
                 onKeyDown={onKeyDown(index)}
                 className={`${s.stateNameInput} ${line.kind === 'task' && line.checked ? 'line-through text-ink-muted' : ''}`}
               />
-              <button
-                type="button"
-                aria-label={t('Remove checklist item {number}', { number: index + 1 })}
-                onClick={() => update(lines.filter((_, i) => i !== index))}
-                className={s.stateRemoveBtn}
-              >
-                <i className={`${ICONS.close} text-sm`} />
-              </button>
-            </div>
+            </ListRow>
           ))}
         </div>
       )}
@@ -315,124 +263,29 @@ export function EnumInput({ attrDef }: Props) {
   const { value, commit } = useAttributeState<string>(attrDef, (raw) => raw || '');
   const { catalog } = useInspectedModel().metamodel;
   const name = attrDef.ns.name;
-  const literalValues = toOptions(catalog.enumOf(attrDef.type)?.literals);
-  const allowsCustom = attrDef.meta?.allowCustom === true;
-  const Picker = allowsCustom ? EditableEnumCombobox : PlainEnumSelect;
+  const options = toOptions(catalog.enumOf(attrDef.type)?.literals);
+  const label = attributeLabel(attrDef);
+  const commitIfChanged = (next: string) => { if (next !== value) commit(next); };
 
   return (
     <>
       <Label className={s.label}>
-        <HelpTooltip name={name} description={attrDef?.description} wide={false}>{attributeLabel(attrDef)}</HelpTooltip>
+        <HelpTooltip name={name} description={attrDef?.description} wide={false}>{label}</HelpTooltip>
       </Label>
-      <Picker
-        name={name}
-        ariaLabel={attributeLabel(attrDef)}
-        value={value}
-        literalValues={literalValues}
-        onCommit={commit}
-      />
-    </>
-  );
-}
-
-type SubProps = {
-  name: string;
-  ariaLabel: string;
-  value: string;
-  literalValues: Option[];
-  onCommit: (next: string) => void;
-};
-
-function OptionLabel({ option }: { option: Option }) {
-  if (!option.description) return <>{option.name}</>;
-  return (
-    <>
-      {option.name}
-      <span className={s.comboOptionHint}>{option.description}</span>
-    </>
-  );
-}
-
-export function PlainEnumSelect({ name, ariaLabel, value, literalValues, onCommit }: SubProps) {
-  const currentLabel = literalValues.find((l) => l.value === value)?.name ?? value;
-  return (
-    <div className={s.selectWrapper}>
-      <Listbox value={value} onChange={onCommit}>
-        <ListboxButton name={name} aria-label={ariaLabel} className={s.listboxBtn}>
-          {currentLabel}
-        </ListboxButton>
-        <span className={s.comboChevronIndicator} aria-hidden="true">
-          <i className={s.comboChevronIcon}></i>
-        </span>
-        <ListboxOptions anchor="bottom start" className={s.listboxOptions}>
-          {literalValues.map((l) => (
-            <ListboxOption key={l.value} value={l.value} className={s.comboOption}>
-              <OptionLabel option={l} />
-            </ListboxOption>
-          ))}
-        </ListboxOptions>
-      </Listbox>
-    </div>
-  );
-}
-
-function EditableEnumCombobox({ name, ariaLabel, value, literalValues, onCommit }: SubProps) {
-  const [query, setQuery] = useState('');
-
-  const labelByValue = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const l of literalValues) m.set(l.value, l.name);
-    return m;
-  }, [literalValues]);
-
-  const filtered = useMemo(() => filterOptions(literalValues, query), [literalValues, query]);
-
-  function displayValue(v: string | null) {
-    if (v == null) return '';
-    return labelByValue.get(v) ?? v;
-  }
-
-  function commitIfChanged(next: string) {
-    if (next !== value) onCommit(next);
-  }
-
-  return (
-    <div className={s.selectWrapper}>
-      <Combobox
-        value={value}
-        onChange={(next) => {
-          if (next != null) {
-            setQuery('');
-            commitIfChanged(next);
-          }
-        }}
-        onClose={() => setQuery('')}
-      >
-        <ComboboxInput
+      {/* A schema that allows its own values takes typed text; a literal's label typed stores that literal. */}
+      {attrDef.meta?.allowCustom === true ? (
+        <Combo
           name={name}
-          aria-label={ariaLabel}
-          className={s.comboInput}
-          displayValue={displayValue}
-          onChange={(event) => setQuery(event.target.value)}
-          onBlur={(event) => {
-            setQuery('');
-            commitIfChanged(resolveTyped(literalValues, event.target.value));
-          }}
+          label={label}
+          value={value}
+          text={options.find((option) => option.value === value)?.name ?? value}
+          options={options}
+          onPick={commitIfChanged}
+          onType={(text) => commitIfChanged(resolveTyped(options, text))}
         />
-        <ComboboxButton className={s.comboChevronBtn} aria-label={t('Show Suggestions')}>
-          <i className={s.comboChevronIcon} aria-hidden="true"></i>
-        </ComboboxButton>
-        <ComboboxOptions
-          anchor="bottom start"
-          className={s.comboOptions}
-        >
-          {filtered.map((l) => (
-            <ComboboxOption key={l.value} value={l.value} className={s.comboOption}>
-              <OptionLabel option={l} />
-            </ComboboxOption>
-          ))}
-        </ComboboxOptions>
-      </Combobox>
-    </div>
+      ) : (
+        <ListPicker name={name} label={label} value={value} options={options} onPick={commit} />
+      )}
+    </>
   );
 }

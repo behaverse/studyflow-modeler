@@ -5,12 +5,12 @@ import { collectScheduleRows, tickLabel, unscheduledSteps } from '@modeler/app/s
 import { OPEN_H, PITCH, ROW_H, ROW_PAD, ancestorsOf, axisTicks, dependencyPath, layoutSchedule } from '@modeler/features/schedule/layout';
 import { dialog as d } from '@modeler/app/ui/styles';
 import { ICONS } from '@modeler/app/icons';
-import { DEFAULT_FILL, DEFAULT_STROKE } from '@modeler/app/shape/colors';
+import { INK } from '@canvas/index.ts';
 import { showElement } from '@modeler/app/views/hooks';
 import { view as v } from '@modeler/app/views/styles';
 import { t } from '@modeler/app/i18n';
 
-/** What an empty schedule offers: a length for every step, to change from there. */
+/** The length the empty schedule's button gives every step. */
 const TYPICAL = 'PT5M';
 
 const MIN_CHART_W = 320;
@@ -22,24 +22,18 @@ const LABEL_PAD = 12;
 /** How far a row inside a group sits in from its group's label. */
 const INDENT = 14;
 
-/** The attributes of a figure centred on a point. */
 function figureAt(x: number, y: number) {
   return { x, y, textAnchor: 'middle', dominantBaseline: 'central', fontSize: 10, pointerEvents: 'none' } as const;
 }
 
-/** The rendered width of `text` in `font`, read off `measurer`; a guess where the browser gave none. */
+/** A guess where the browser gives no 2D context. */
 function textWidth(measurer: CanvasRenderingContext2D | null, text: string, font: string): number {
   if (!measurer) return text.length * 6;
   measurer.font = font;
   return measurer.measureText(text).width;
 }
 
-/**
- * The schedule, a tab of the views dialog: every element carrying an onset, a duration or a progress on one
- * axis, one without an onset starting where the steps before it end, and an arrow where a flow joins two. A pool, a lane
- * or a sub-process holding scheduled elements is a group that folds to one bar. The selection's rows are marked, and a
- * press on a row shows its element on the canvas.
- */
+/** A step without an onset starts where the steps before it end; a pool, lane or sub-process holding scheduled ones folds to one bar. */
 export function ScheduleView() {
   const modeler = useModeler();
   const version = useRevision(modeler);
@@ -54,7 +48,7 @@ export function ScheduleView() {
   });
   const ancestors = useMemo(() => ancestorsOf(rows), [rows]);
 
-  // The chart fills the dialog: re-measured when the body resizes, which is what maximizing does to it.
+  // Re-measured as the body resizes, which maximizing the dialog does.
   const bodyRef = useRef<HTMLDivElement>(null);
   const [bodyW, setBodyW] = useState(776);
   const hasRows = rows.length > 0;
@@ -66,7 +60,7 @@ export function ScheduleView() {
     return () => observer.disconnect();
   }, [hasRows]);
   const fontFamily = useMemo(() => getComputedStyle(document.body).fontFamily, []);
-  // Off screen, for the widths of the labels and of the figures on the bars.
+  // Measures labels and bar figures off screen.
   const measurer = useMemo(() => document.createElement('canvas').getContext('2d'), []);
   const labelW = useMemo(() => {
     const widest = Math.max(0, ...rows.map((r) => textWidth(measurer, r.label, `12px ${fontFamily}`) + INDENT * (ancestors.get(r.id)!.length + (r.group ? 1 : 0))));
@@ -97,17 +91,17 @@ export function ScheduleView() {
                 <div className="overflow-x-auto">
                   <svg width={labelW + chartW + TICK_W / 2} height={height} role="img" aria-label={t('Schedule chart')}>
                     <defs>
-                      {/* The canvas's directed-association head, in the stroke of the path that carries it, small enough to sit in the gap between two rows. */}
+                      {/* The canvas's directed-association head, small enough for the gap between two rows. */}
                       <marker id="schedule-arrow" markerWidth={7} markerHeight={7} refX={6} refY={3.5} orient="auto" markerUnits="userSpaceOnUse">
                         <path d="M1,1 L6,3.5 L1,6" fill="none" stroke="context-stroke" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
                       </marker>
                     </defs>
                     {scale && (
                       <g transform={`translate(${labelW}, ${axisY})`}>
-                        <line x1={0} x2={chartW} y1={0} y2={0} stroke={DEFAULT_STROKE} strokeWidth={1} />
+                        <line x1={0} x2={chartW} y1={0} y2={0} stroke={INK.stroke} strokeWidth={1} />
                         {ticks.map((t) => (
                           <g key={t} transform={`translate(${at(t)}, 0)`}>
-                            <line y1={0} y2={4} stroke={DEFAULT_STROKE} strokeWidth={1} />
+                            <line y1={0} y2={4} stroke={INK.stroke} strokeWidth={1} />
                             <text y={15} textAnchor="middle" fontSize={10} style={{ fill: 'var(--sf-ink-muted)' }}>{tickLabel(t)}</text>
                           </g>
                         ))}
@@ -116,7 +110,7 @@ export function ScheduleView() {
                     {bands.map((b) => (
                       <rect key={b.id} x={b.x} y={b.y} width={b.w} height={b.h} fill={b.stroke} fillOpacity={0.08} pointerEvents="none" />
                     ))}
-                    {/* An arrow in its source's colour but lighter, so it reads as that bar's continuation without competing with it. */}
+                    {/* Lighter than its source's bar, so it reads as that bar's continuation without competing with it. */}
                     {edges.map((e) => (
                       <path key={e.key} d={dependencyPath(e.a, e.b)} fill="none" stroke={e.a.stroke} strokeWidth={1.5} opacity={0.55} markerEnd="url(#schedule-arrow)">
                         <title>{t('{step} after {before}', { step: labelOf.get(e.to) ?? '', before: labelOf.get(e.from) ?? '' })}</title>
@@ -126,11 +120,10 @@ export function ScheduleView() {
                       const { x, y, w } = bars.get(r.id)!;
                       const depth = ancestors.get(r.id)!.length;
                       const progressW = r.progressPct !== undefined ? (w * r.progressPct) / 100 : 0;
-                      // The bar wears the element's style: its fill, its stroke as the border and as the progress.
-                      const fill = r.fill ?? DEFAULT_FILL;
-                      const stroke = r.stroke ?? DEFAULT_STROKE;
-                      // An open group's bar hangs an ear off each end, over the rows it spans: one outline with a rounded top,
-                      // so the progress fills into the ears and the border alone draws the rest. Any other bar is rounded all round.
+                      // The element's stroke is both the border and the progress.
+                      const fill = r.fill ?? INK.fill;
+                      const stroke = r.stroke ?? INK.stroke;
+                      // An open group's bar is one outline with an ear off each end, so its progress, clipped to it, fills the ears too.
                       const open = r.group && !collapsed.has(r.id);
                       const h = open ? OPEN_H : ROW_H;
                       const outline = open
@@ -141,9 +134,9 @@ export function ScheduleView() {
                           {selection.includes(r.id) && (
                             <rect x={0} y={y - ROW_PAD / 2} width={labelW + chartW} height={PITCH} rx={4} className="fill-accent/10" />
                           )}
-                          {/* HTML, so a long name wraps onto a second line (the row's full pitch) and ends in an ellipsis past that. */}
+                          {/* HTML, so a long name wraps to two lines and ends in an ellipsis. */}
                           <foreignObject x={0} y={y - ROW_PAD / 2} width={labelW - 8} height={PITCH}>
-                            {/* The caption as the diagram draws it: a shape's inside caption at 12/500, an outside one at 11/400, in the element's own font. */}
+                            {/* As the canvas draws captions: inside a shape at 12/500, outside at 11/400. */}
                             <div
                               title={r.label}
                               style={{
@@ -177,7 +170,7 @@ export function ScheduleView() {
                           {progressW > 0 && (
                             <rect x={x} y={y} width={progressW} height={h + (outline ? 6 : 0)} fill={stroke} rx={outline ? 0 : 3} clipPath={outline ? `url(#schedule-bar-${r.id})` : undefined} />
                           )}
-                          {/* The figure, when the bar has room for it: in the bar's ink, and in its paper where it crosses the filled part. */}
+                          {/* Drawn twice, in the stroke and in the fill clipped to the progress, so it reads across both. */}
                           {r.progressText && w >= textWidth(measurer, r.progressText, `10px ${fontFamily}`) + 8 && (
                             <>
                               <text {...figureAt(x + w / 2, y + h / 2)} fill={stroke}>{r.progressText}</text>

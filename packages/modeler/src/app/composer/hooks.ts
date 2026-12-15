@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { planChecks, type Issue } from '@core/checks';
 import type { Editor } from '@modeler/app/editor/port';
 
-/** A study is blank while it holds no shape but the start event a new study opens with, and no flow. */
+/** A new study opens with one start event, so one shape and no flow is still blank. */
 const isBlank = (editor: Editor): boolean =>
   editor.study.list({ kind: 'node' }).length <= 1 && editor.study.list({ kind: 'edge' }).length === 0;
 
@@ -16,11 +16,10 @@ export function useIsBlank(editor: Editor): boolean {
   return blank;
 }
 
-/** How long the study has to rest before its checks run again: they read the whole plan. */
+/** The checks read the whole plan, so they wait for edits to rest. */
 const SETTLE_MS = 500;
 
-/** What `studyflow validate` would say of the plan as it stands (core's `planChecks`). A study mid-edit can be one no
- * check expected; it reads as no problems rather than as a broken app. */
+/** What `studyflow validate` would say; a study mid-edit that a check throws on reads as no problems, not a broken app. */
 export function problemsOf(editor: Editor): Issue[] {
   try {
     return planChecks(editor.study.model);
@@ -29,7 +28,6 @@ export function problemsOf(editor: Editor): Issue[] {
   }
 }
 
-/** The plan's problems, read again once an edit settles. */
 export function useProblems(editor: Editor): Issue[] {
   const [issues, setIssues] = useState<Issue[]>([]);
   useEffect(() => {

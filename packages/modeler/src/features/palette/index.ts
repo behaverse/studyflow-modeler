@@ -4,10 +4,7 @@ import { PaletteColumn } from '@modeler/features/palette/Palette';
 import { attachCanvasMenus } from '@modeler/features/palette/popup/openers';
 import { PopupMenus } from '@modeler/features/palette/popup/PopupMenus';
 
-/**
- * The tools: the column at the left edge, the Add panel it opens (and the canvas opens, after the selection, on a
- * flow, or where it is double-clicked), and the menus that change an element or its style.
- */
+/** The tools column, and the Add, Change and Style menus that it and the canvas open. */
 export const feature: Feature = {
   id: 'palette',
   description: t('Tools and the Add panel'),
@@ -15,9 +12,7 @@ export const feature: Feature = {
   panels: [{ slot: 'left', Panel: PaletteColumn }, { slot: 'canvas', Panel: PopupMenus }],
 };
 
-export * as bus from '@modeler/features/palette/commands';
-
 // What the context pad and the storyboard plugin reach of it.
 export { addEntries } from '@modeler/features/palette/catalog';
 export { openInsertMenu } from '@modeler/features/palette/popup/openers';
-export { APPEND_MENU, COLOR_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/popupMenus';
+export { APPEND_MENU, STYLE_MENU, REPLACE_MENU, openPopupMenu, type PopupMenuId } from '@modeler/features/palette/popupMenus';

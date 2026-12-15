@@ -3,7 +3,6 @@ import { t } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
 import { ManuscriptView } from '@modeler/features/manuscript/Manuscript';
 
-/** The manuscript: a view of the study as a paper's figure, in the formats a journal takes. */
 export const feature: Feature = {
   id: 'manuscript',
   description: t('The study as a paper figure'),

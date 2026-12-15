@@ -1,8 +1,4 @@
-/**
- * What the app is doing, answered from the owner of each: a version under review (`editor.review`), a replay of the run
- * trail (kept here, which the provenance alone opens and closes), a simulation (`editor.simulation`). The first of
- * these that holds is the mode; else the app is editing. The canvas's frame, the nav bar and the panels follow it.
- */
+/** The replay is kept here, and only the provenance opens and closes it; review and simulation are the editor's. */
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { cell } from '@modeler/app/cell';
@@ -28,7 +24,6 @@ export function modeOf(editor: Editor): AppMode {
   return 'edit';
 }
 
-/** The mode, as it changes. */
 export function useMode(editor: Editor): AppMode {
   const subscribe = useCallback((onChange: () => void) => {
     const stops = [editor.review.subscribe(onChange), replaying.subscribe(onChange), editor.simulation.subscribe(onChange)];

@@ -12,10 +12,9 @@ import { t } from '@modeler/app/i18n';
 const lastWay = (): string => getSettings().runWay;
 
 const NOTHING: string[] = [];
-/** A way nothing stops. */
 const useNoStops = (): string[] => NOTHING;
 
-/** The way's command as a menu shows it now, and what stops it. A way's `useStops` is a hook: one way to a component. */
+/** `useStops` is a hook, so each way gets a component of its own. */
 function useWay(way: RunWay) {
   const context = useCommandContext();
   const useStops = way.useStops ?? useNoStops;
@@ -23,8 +22,7 @@ function useWay(way: RunWay) {
   return { context, stops, command: shownCommand(commandById(way.command), context) };
 }
 
-/** Run itself: a press runs `way`, which its tooltip names. While something stops that way it reads as off and says
- *  why, and a press still reaches the command, which shows the reasons. */
+/** A stopped way reads as off, yet a press still reaches the command, which shows the reasons. */
 function Main({ way, alone }: { way: RunWay; alone: boolean }) {
   const { context, stops, command } = useWay(way);
   const off = stops.length > 0;
@@ -45,7 +43,7 @@ function Main({ way, alone }: { way: RunWay; alone: boolean }) {
   );
 }
 
-/** A way's row of the menu: a press runs it, and Run repeats it from then on. */
+/** Pressing a row makes Run repeat that way. */
 function Row({ way, last }: { way: RunWay; last: boolean }) {
   const { context, stops, command } = useWay(way);
   const off = stops.length > 0;
@@ -70,11 +68,7 @@ function Row({ way, last }: { way: RunWay; last: boolean }) {
   );
 }
 
-/**
- * The design faces' Run: one button for every way the features run the study (`runs`). It repeats the way pressed last,
- * the first one until then, and the menu beside it lists them all. With one way it is that way's button, and with none
- * it is not drawn.
- */
+/** One button for every way the features run the study, repeating the way pressed last. */
 export function RunButton() {
   const kept = useSyncExternalStore(subscribeSettings, lastWay, lastWay);
   const ways = contributions('runs');

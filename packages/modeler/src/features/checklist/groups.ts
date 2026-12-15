@@ -28,7 +28,7 @@ function buildChecklistGroup(record: ElementRecord, model: StudyModel, element: 
   };
 }
 
-/** One group per element carrying a `studyflow:checklist`, in the order the study lists them. */
+/** In the order the study lists its elements. */
 export function collectChecklistGroups(modeler: Editor): ElementGroup[] {
   const { study } = modeler;
   const { model } = study;

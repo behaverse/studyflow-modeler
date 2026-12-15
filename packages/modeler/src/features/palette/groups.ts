@@ -14,10 +14,7 @@ export type PaletteEntry = {
 
 const def = (type: string) => ({ eventDefinitions: [{ type: `bpmn:${type}EventDefinition` }] });
 
-/**
- * An event variant as BPMN draws it, its ring around the symbol the canvas draws on that event: `bpmn-start`,
- * `bpmn-intermediate` or `bpmn-end` (`assets/css/app.css`) around `BPMN_ICON_OVERRIDES`' symbol for `type`.
- */
+/** An event variant as BPMN draws it: the shape's ring (`bpmn-start`, … in `app.css`) around the canvas's symbol for `type`. */
 const ring = (type: string, shape: 'start' | 'intermediate' | 'end', thrown = false) =>
   `${BPMN_ICON_OVERRIDES[`bpmn:${type}EventDefinition${thrown ? ':end' : ''}`]} bpmn-${shape}`;
 
@@ -91,7 +88,7 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
   },
 ];
 
-/** Derived from the groups above, not restated, so the two cannot drift. Variants (a timer start) do not speak for their type. */
+/** Variants (a timer start) do not speak for their type. */
 export const PALETTE_BPMN_ICONS: Record<string, string> = Object.fromEntries(
   PALETTE_GROUPS.flatMap((group) =>
     group.items

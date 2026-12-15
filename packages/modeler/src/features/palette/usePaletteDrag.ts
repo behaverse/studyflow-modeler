@@ -3,8 +3,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
-import { executeCommand } from '@modeler/app/editor/bus';
-import type { AddWhat } from '@modeler/app/shape/add';
+import { elementOf, type AddWhat } from '@modeler/app/shape/add';
 import type { Editor } from '@modeler/app/editor/port';
 
 /** Pointer travel (px) that separates a tap from a drag. */
@@ -13,19 +12,9 @@ export const DRAG_THRESHOLD = 3;
 /** What a tool, a pin or an Add panel row makes: a shape, or a template's elements. */
 export type PaletteDraggable = AddWhat;
 
-/** Arm the canvas's create gesture with `what`: it follows the pointer from `event`, and a click (or the drag's end) drops it. */
+/** The shape follows the pointer from `event`; a click or the drag's end drops it. */
 export function startCreate(modeler: Editor, what: AddWhat, event: MouseEvent): void {
-  if (what.template) {
-    void executeCommand(modeler, { type: 'PaletteStartCreateTemplate', templateId: what.template, event });
-    return;
-  }
-  void executeCommand(modeler, {
-    type: 'PaletteStartCreate',
-    bpmnType: what.bpmnType,
-    event,
-    attributes: what.attributes ?? {},
-    extensionType: what.extensionType,
-  });
+  modeler.canvas.startCreate(event, elementOf(what));
 }
 
 export type PaletteDragHandlers = {

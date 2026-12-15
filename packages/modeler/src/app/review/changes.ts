@@ -2,12 +2,11 @@ import type { ChangedIds, ElementRecord, Study } from '@canvas/index.ts';
 import { toLocalName } from '@core/naming';
 import type { ReviewChange } from '@modeler/app/review/store';
 
-/** The record's name and type, as a row of the list says them. */
 function named(record: ElementRecord | undefined, id: string): Pick<ReviewChange, 'label' | 'type'> {
   return { label: record?.name?.trim() || id, type: toLocalName(record?.extension ?? record?.type ?? '') };
 }
 
-/** What changed of `id` between the two versions: its attributes by name, and `drawing` when it moved or was reshaped. */
+/** Attributes by name, and `drawing` when it moved or was reshaped. */
 function whatChanged(id: string, before: Study, after: Study): string[] {
   const values = (study: Study): Map<string, string> =>
     new Map((study.attributes(id) ?? []).map((attribute) => [attribute.name, JSON.stringify(attribute.value ?? null)]));
@@ -21,10 +20,7 @@ function whatChanged(id: string, before: Study, after: Study): string[] {
   return drawing(before) === drawing(after) ? what : [...what, 'drawing'];
 }
 
-/**
- * The change list of a version under review: what `ids` (the study's answer to `adopt`) names, read from the version
- * before it for what went and from the one after it for the rest.
- */
+/** `ids` is the study's answer to `adopt`; what went is read from `before`, the rest from `after`. */
 export function describeChanges(ids: ChangedIds, before: Study, after: Study): ReviewChange[] {
   return [
     ...ids.added.map((id): ReviewChange => ({ id, kind: 'added', ...named(after.get(id), id), what: [] })),

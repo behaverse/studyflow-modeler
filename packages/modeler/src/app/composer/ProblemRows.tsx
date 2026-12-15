@@ -1,7 +1,7 @@
 import type { Issue } from '@core/checks';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { goToElement } from '@modeler/app/shape/goToElement';
 import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
@@ -9,10 +9,7 @@ import { t } from '@modeler/app/i18n';
 /** A fix's button, by what it adds. */
 const FIX_LABELS: Record<string, string> = { [BPMN.EndEvent]: t('Add End') };
 
-/**
- * The checklist's rows, what the checks found, each said in full: a press on one shows its element, and Fix mends it
- * where its check knows how (an end after a step that leads nowhere). `onPick` closes the card; `onFixed` follows a fix.
- */
+/** Fix appears where the check knows how to mend it (an end after a step that leads nowhere). */
 export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPick: () => void; onFixed?: () => void }) {
   const modeler = useModeler();
   return issues.map((issue, index) => (
@@ -22,7 +19,7 @@ export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPi
         className={s.problemShow}
         onClick={() => {
           onPick();
-          if (issue.elementId) void executeCommand(modeler, { type: 'GoToElement', id: issue.elementId });
+          if (issue.elementId) goToElement(modeler, issue.elementId);
         }}
       >
         <i className={`${ICONS.warning} ${issue.severity === 'error' ? s.error : s.warning}`} aria-hidden="true" />
@@ -34,7 +31,7 @@ export function ProblemRows({ issues, onPick, onFixed }: { issues: Issue[]; onPi
           className={s.fix}
           onClick={() => {
             const { append, after } = issue.fix!;
-            void executeCommand(modeler, { type: 'AppendElement', from: after, bpmnType: append });
+            modeler.canvas.append(after, { type: append });
             onFixed?.();
           }}
         >

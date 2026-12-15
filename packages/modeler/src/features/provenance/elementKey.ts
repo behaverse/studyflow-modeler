@@ -3,10 +3,7 @@ import { isKeyTaken } from '@modeler/app/composer/keys';
 import type { Editor } from '@modeler/app/editor/port';
 import { openView } from '@modeler/app/views/store';
 
-/**
- * `p` on a selected element opens its provenance alone, in the views dialog, where nothing else takes the key (a field
- * being typed in, a dialog, a menu). The palette's own `p` opens every record. Answers what stops the listening.
- */
+/** `p` with one element selected opens its records alone; else the key falls to the palette's `p`, which opens all. */
 export function attachElementKey(editor: Editor): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || isKeyTaken(event.target) || !pressesShortcut(event, { key: 'p' })) return;

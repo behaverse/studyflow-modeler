@@ -5,8 +5,7 @@ export const settingsView = {
   // Inside the shared Modal frame; the sidebar and content share the panel's height.
   body: 'flex flex-col sm:flex-row flex-1 min-h-[60vh] -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 border-t border-line',
 
-  // On the sheet's own paper, so the sheet's round corner shows under it. Its foot (Advanced, then what the app is)
-  // stands at its bottom, or at its end while it is a row.
+  // On the sheet's own paper, so the sheet's round corner shows under it.
   sidebar: `shrink-0 flex flex-row sm:flex-col gap-0.5
             overflow-x-auto sm:overflow-y-auto
             border-b sm:border-b-0 sm:border-r border-line
@@ -20,7 +19,6 @@ export const settingsView = {
                 hover:bg-hovered hover:text-ink-strong active:bg-pressed
                 transition-colors cursor-pointer`,
   sidebarItemActive: 'bg-pressed text-ink-strong',
-  /** What the app is: its version, then a glyph a link, in the sidebar's quietest ink. */
   about: 'flex items-center gap-0.5 h-8 ps-2.5 pe-1 text-ink-faint',
   version: 'flex-1 whitespace-nowrap text-[0.6875rem] tabular-nums',
   aboutLink: `inline-flex items-center justify-center size-6 shrink-0 ${radius.button} text-base
@@ -45,10 +43,7 @@ export const settingsView = {
   /** A section that is one sentence and the button that does it, side by side. */
   split: 'flex items-start justify-between gap-6',
 
-  /**
-   * The Plugins list: a row a plugin, in columns that line up down the list: its id, what it gives (with the features
-   * it needs under it, where it needs any), where it came from, and its switch.
-   */
+  /** Columns line up down the list: id, what it gives, its source, its switch. */
   plugins: `divide-y divide-line border border-line ${radius.card}`,
   plugin: 'grid grid-cols-[9rem_minmax(0,1fr)_5rem_3.5rem] items-center gap-x-4 min-h-11 px-3 py-2 text-sm',
   /** A plugin's id, and the ids of the features it needs: ids shown on purpose (`idText`). */
@@ -73,13 +68,10 @@ export const settingsView = {
   inlineBtn: `${button.base} ${button.secondary}`,
   inlineBtnDanger: `${button.base} ${button.danger}`,
 
-  select: textField.select,
-  selectWrapper: 'relative',
-  selectChevron: `${ICONS.caretDown} ${textField.chevron}`,
 
   textInput: `w-72 max-w-full font-mono ${textField.input}`,
 
-  /** The plugin registry: a row a source, dragged by the row into its place; higher overrides lower. */
+  /** Dragged by the row into its place; higher overrides lower. */
   sources: `divide-y divide-line border border-line overflow-hidden ${radius.card}`,
   source: `relative flex items-center gap-3 h-12 ps-1.5 pe-3 bg-paper
            cursor-grab active:cursor-grabbing hover:bg-hovered transition-colors`,

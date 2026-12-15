@@ -1,8 +1,4 @@
-/**
- * The inspector's text box: one line tall, it grows a line each time its text wraps, so a long value reads whole
- * instead of scrolling out of sight. The value stays one line: Enter never breaks it (a caller's own Enter still runs),
- * and a line break pasted in becomes a space.
- */
+/** A one-line value in a box that grows as its text wraps; Enter and a pasted line break never break the line. */
 
 import type { ChangeEvent, FocusEvent, KeyboardEvent, Ref } from 'react';
 import { Textarea } from '@headlessui/react';
@@ -10,7 +6,7 @@ import { field as s } from '@modeler/features/inspector/styles';
 
 type Props = {
   value: string;
-  /** The box's look (`textInput`, `stateNameInput`, ...); the wrapping is added to it. */
+  /** The box's look; the wrapping is added to it. */
   className: string;
   name?: string;
   placeholder?: string;

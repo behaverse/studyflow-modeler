@@ -1,7 +1,3 @@
-/**
- * The chrome's icons, named for what they mean: a glyph drawn at a 2px line (Tabler, Lucide, MDI) where one says it,
- * else Phosphor at its regular weight, never a weight variant (the prefixes `assets/css/app.css` loads).
- */
 export const ICONS = {
   close: 'iconify tabler--x',
   caretDown: 'iconify tabler--chevron-down',
@@ -18,7 +14,7 @@ export const ICONS = {
   list: 'iconify tabler--menu-2',
   fullscreen: 'iconify tabler--maximize',
   fullscreenExit: 'iconify tabler--minimize',
-  /* Tabler names these the other way round from the button: its -collapse arrow points out of the right panel. */
+  /* Tabler names these the other way round: its -collapse arrow points out of the right panel. */
   inspectorShow: 'iconify tabler--layout-sidebar-right-collapse',
   inspectorHide: 'iconify tabler--layout-sidebar-right-expand',
   help: 'iconify tabler--help-circle',
@@ -85,7 +81,7 @@ export const ICONS = {
   manuscript: 'iconify tabler--file-text',
   reporting: 'iconify ph--flow-arrow',
   script: 'iconify tabler--script',
-  /** A data operation: a function, an f alone (Phosphor's: no 2px-line set draws one without its (x)). */
+  /** An f alone: no 2px-line set draws one without its (x), so Phosphor's. */
   function: 'iconify ph--function',
   checkbox: 'iconify tabler--checkbox',
   tool: 'iconify tabler--tool',

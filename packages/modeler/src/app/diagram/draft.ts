@@ -1,8 +1,4 @@
-/**
- * The copy of the study this browser keeps while auto-save's local copy is on (Settings): what a reload restores. It
- * holds the study's text alone, so `app/diagram/autosave.ts` keeps none of a study holding pasted images.
- */
-import { contentDigest } from '@core/checks/materials';
+import { digestOf } from '@core/digest';
 import { persisted, STORAGE_KEYS, stringCodec, type WriteResult } from '@core/storage';
 import { cell } from '@modeler/app/cell';
 import { notify } from '@modeler/app/noticeStore';
@@ -11,10 +7,9 @@ import { t } from '@modeler/app/i18n';
 const autosaveStore = persisted<string>(STORAGE_KEYS.autosaveDiagram, stringCodec, '');
 
 type Failure = 'quota' | 'unavailable' | 'failed';
-/** The failures the user was told of: each is said once, until the copy is cleared. */
+/** Each failure is said once, until the copy is cleared. */
 const said = cell<readonly Failure[]>([]);
 
-/** Whether `failure` has not been said yet; it then counts as said. */
 function firstTime(failure: Failure): boolean {
   if (said.get().includes(failure)) return false;
   said.set([...said.get(), failure]);
@@ -25,13 +20,10 @@ export function loadAutosavedDiagram(): string | undefined {
   return autosaveStore.peek() || undefined;
 }
 
-/**
- * What names a copy to the link kept beside it (`app/diagram/link.ts`): the digest of its text. None where the browser
- * gives no digest, an insecure page, which is given no file to link either.
- */
+/** Names a copy to its link. An insecure page has no `crypto.subtle`, and no file to link either. */
 export async function copyDigest(xml: string): Promise<string | undefined> {
   if (!globalThis.crypto?.subtle) return undefined;
-  return contentDigest(new TextEncoder().encode(xml));
+  return digestOf(xml);
 }
 
 export function saveAutosavedDiagram(xml: string): WriteResult {

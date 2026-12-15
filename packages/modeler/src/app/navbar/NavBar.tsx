@@ -7,13 +7,9 @@ import { Breadcrumbs } from '@modeler/app/drilldown/Breadcrumbs';
 import { AppMenu } from '@modeler/app/navbar/AppMenu';
 import { FileStatus } from '@modeler/app/navbar/FileStatus';
 import { row } from '@modeler/app/navbar/styles';
-import { choice } from '@modeler/app/ui/styles';
+import { Choices } from '@modeler/app/ui/Choices';
 import { t } from '@modeler/app/i18n';
 
-/**
- * The top row: the study's bar (the app's menu and the file), where you are in the study, and at its end what the
- * features place there (the inspector's toggle). This places them; each draws itself. What you can do with the study is the composer's, at the bottom.
- */
 export function NavBar() {
   const mode = useMode(useModeler());
   const canvasView = useCanvasView();
@@ -29,27 +25,18 @@ export function NavBar() {
         </div>
       </div>
 
-      {/* Where you are, and whether the study shows as its flow or as a view a plugin puts in the canvas's place
-          (`CanvasView`), when a plugin has one. A replay drives the view itself, so the trail stands down while one is
-          open; the switch is the editor's. */}
+      {/* A replay drives the view itself, so the trail stands down while one is open. */}
       <div className={`${row.trail} ${row.middle}`}>
         {mode !== 'replay' && !canvasView && <Breadcrumbs />}
         {mode === 'edit' && canvasViews.length > 0 && (
           <div className={`${row.bar} ${row.panel} flex`} data-covers="top">
-            <div className={choice.track} role="tablist" aria-label={t('Show the study as')}>
-              {[{ id: undefined, label: t('Flow') }, ...canvasViews].map(({ id, label }) => (
-                <button
-                  key={label}
-                  type="button"
-                  role="tab"
-                  aria-selected={id === canvasView}
-                  className={`${choice.base} ${id === canvasView ? choice.selected : choice.idle}`}
-                  onClick={() => showCanvasView(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Choices
+              role="tabs"
+              label={t('Show the study as')}
+              options={[{ id: undefined, label: t('Flow') }, ...canvasViews]}
+              value={canvasView}
+              onPick={showCanvasView}
+            />
           </div>
         )}
       </div>

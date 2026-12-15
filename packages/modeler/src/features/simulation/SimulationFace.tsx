@@ -4,8 +4,8 @@ import { simulation as s } from '@modeler/features/simulation/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** A simulation's transport: it plays or holds, steps on from a hold, and stops. Its keys are the commands' own. */
-export function PlaybackFace() {
+/** The composer's transport while a simulation runs; its keys are the commands', not the buttons'. */
+export function SimulationFace() {
   const context = useCommandContext();
   const paused = context.isPaused;
 

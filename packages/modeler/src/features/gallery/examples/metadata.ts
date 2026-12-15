@@ -10,10 +10,7 @@ export type ExampleMetadata = {
 /** The roots a card may read besides the drawn one: a pool diagram splits its name and blurb across its collaboration and process. */
 const ROOT_TYPES = [BPMN.Process, BPMN.Collaboration, BPMN.Choreography];
 
-/**
- * A card's title and blurb, from the example's own roots: the drawn root leads, and a field it
- * lacks is read from the next root carrying it. `fallback` titles a diagram that names nothing.
- */
+/** The drawn root leads, and a field it lacks comes from the next root carrying it; `fallback` titles one with neither name nor id. */
 export function exampleMetadata(model: StudyModel, fallback: string): ExampleMetadata {
   const primary = model.primaryRoot();
   const others = model.study.roots.filter((root) => root !== primary && ROOT_TYPES.some((type) => model.isA(root, type)));

@@ -2,7 +2,7 @@ import * as yaml from 'js-yaml';
 
 import { parseSchemaBody, type SchemaColumn, type SchemaFormat } from '@core/document';
 
-/* The schema editor's writer, the inverse of core's `parseSchemaBody`: columns back to a CSVW or a LinkML body. */
+/* The inverse of core's `parseSchemaBody`: columns back to a CSVW or a LinkML body. */
 
 export const DATATYPES = [
   'string',
@@ -15,11 +15,8 @@ export const DATATYPES = [
   'anyURI',
 ];
 
-/**
- * The format the column editor edits a schema in: the one its `format` attribute names, else the one its body is
- * written in. None when the table cannot hold the schema, a format other than CSVW and LinkML or a body it cannot read
- * as either (a path, a URL): that schema is edited as text.
- */
+/** The `format` attribute's, else the body's; none, so the schema is edited as text, for another format or an
+ *  unreadable body (a path, a URL). */
 export function editedFormat(format: unknown, body: string): SchemaFormat | undefined {
   const parsed = parseSchemaBody(body);
   if (parsed.unparseable) return undefined;

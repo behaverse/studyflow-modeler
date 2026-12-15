@@ -3,7 +3,6 @@ import { composer as s } from '@modeler/app/composer/styles';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** The palette's way in, which names the key that opens it from anywhere (`app/commandPalette/CommandPalette.tsx`). */
 export function Prompt() {
   const { openPalette } = usePalette();
   return (

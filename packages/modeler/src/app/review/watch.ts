@@ -5,15 +5,9 @@ import type { Editor } from '@modeler/app/editor/port';
 /** How often the linked file is looked at while the page is in view. */
 const LOOK_MS = 1500;
 
-/**
- * Watch the linked file for a version something else writes into it (an assistant through `studyflow mcp`'s save,
- * another editor, a sync): when its modified time moves past the one the link last saw, and holds for one more look so
- * a write still under way is not read half done, the version comes in for review. Not while `busy` (a simulation, a
- * replay) or a review stands, and never while the canvas's own write is under way.
- */
+/** A new modified time must hold for one more look, so a write still under way is not read half done. */
 export function attachReviewWatch(modeler: Editor, busy: () => boolean): () => void {
   let looking = false;
-  /** A modified time seen once, waiting for the next look to find it still the newest. */
   let settling: number | undefined;
 
   const look = async (): Promise<void> => {

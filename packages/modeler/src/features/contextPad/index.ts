@@ -3,10 +3,7 @@ import { t } from '@modeler/app/i18n';
 import { selectionCommands } from '@modeler/features/contextPad/actions';
 import { ContextPadPanel } from '@modeler/features/contextPad/ContextPad';
 
-/**
- * The context pad: the selection's own commands beside it, which the command palette also lists first. It opens the
- * palette's menus and holds the inspector's inline view, so it needs both.
- */
+/** It opens the palette's menus and holds the inspector's inline view, so it needs both. */
 export const feature: Feature = {
   id: 'contextPad',
   description: t('Commands beside the selection'),

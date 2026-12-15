@@ -8,14 +8,14 @@ import { useInspectedElement, useInspectedModel } from '@modeler/features/inspec
 import { isAttributeVisible, sectionHead } from '@modeler/features/inspector/categories';
 import { elementKey } from '@modeler/features/inspector/element';
 import { AttributeInput, OverriddenInput } from '@modeler/features/inspector/registry';
-import { inspectorSections } from '@modeler/features/inspector/sections';
+import { SECTIONS } from '@modeler/features/inspector/sections';
 import { inspector as s, field as fld } from '@modeler/features/inspector/styles';
 import { foldSection, useOpenSections } from '@modeler/features/inspector/visibility';
 
 function AttributeFields({ attrDefs }: { attrDefs: AttributeSpec[] }) {
   const element = useInspectedElement();
   const model = useInspectedModel();
-  // The attributes that the Parameters wired into the element set on it.
+  // The attributes that Parameters wired into the element set on it.
   const overrides = element ? attributeOverridesIn(model, element) : new Map<string, AttributeOverride>();
   return (
     <>
@@ -45,13 +45,11 @@ function AttributeField({ attrDef, override }: { attrDef: AttributeSpec; overrid
 
 type SectionProps = {
   element: Element;
-  /** The category the section shows, as the schemas name it. */
   category: string;
   attrDefs: AttributeSpec[];
   readOnly: boolean;
 };
 
-/** One category: its title, which folds it, then its attributes' fields and what the features draw under them. */
 function Section({ element, category, attrDefs, readOnly }: SectionProps) {
   const model = useInspectedModel();
   const unfolded = useOpenSections().includes(category);
@@ -79,7 +77,7 @@ function Section({ element, category, attrDefs, readOnly }: SectionProps) {
         <Fieldset disabled={readOnly} className={s.fields}>
           <div id={body} className={s.sectionBody}>
             <AttributeFields attrDefs={attrDefs} />
-            {inspectorSections().filter((section) => section.category === category).map(({ name, Section: Drawn }) => (
+            {SECTIONS.filter((section) => section.category === category).map(({ name, Section: Drawn }) => (
               <Drawn key={`${name}:${elementKey(element)}`} element={element} />
             ))}
           </div>
@@ -92,15 +90,11 @@ function Section({ element, category, attrDefs, readOnly }: SectionProps) {
 type Props = {
   element: Element;
   categories: [string, AttributeSpec[]][];
-  /** Every field reads only (a review): the sections still fold, so each can be looked at. */
+  /** In a review every field reads only, but the sections still fold. */
   readOnly?: boolean;
 };
 
-/**
- * The inspected element's fields as one list of sections that fold, a category of the schemas each, in the schemas'
- * order: nothing is behind a tab, and the panel scrolls. General is open until a person folds it and the others are
- * folded until one is opened; a section stays as it was left, whatever element the inspector goes on to show.
- */
+/** One folding section per schema category, in the schemas' order, never tabs; General starts open, the rest folded. */
 export function SectionList({ element, categories, readOnly = false }: Props) {
   return (
     <>

@@ -1,6 +1,6 @@
 /** The transformation of a data association, the inspector's one field for a wire: `slot = selection`. */
 import { Field, Label } from '@headlessui/react';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { setTransformation } from '@modeler/features/inspector/edits';
 import { useModeler } from '@modeler/app/useModeler';
 import { ExpressionRow } from '@modeler/features/inspector/inputs';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
@@ -34,9 +34,7 @@ export function WireTransformationSection({ element }: { element: any }) {
         name="bpmn:transformation"
         placeholder={placeholder}
         value={body}
-        onCommit={(next) => executeCommand(modeler, {
-          type: 'UpdateTransformation', element, field: 'body', value: next,
-        })}
+        onCommit={(next) => setTransformation(modeler.study, String(element.id), next)}
       />
     </Field>
   );

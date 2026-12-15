@@ -15,7 +15,7 @@ export type ExportedElement = {
   /** Declared attributes that carry a value, keyed by local name. */
   attributes: Record<string, unknown>;
   specs: AttributeSpec[];
-  /** The data element type an attribute ranges over, where it does (a table's `schema`), by the attribute's local name. */
+  /** By the attribute's local name, the data element type it ranges over (a table's `schema`). */
   dataTypes: Record<string, string>;
   /** The tags of both its BPMN type and its schema type (`meta.tags`). */
   typeTags: readonly TypeTag[];
@@ -28,7 +28,6 @@ export type ExportedElement = {
 
 export type ExportModel = {
   diagramName: string;
-  /** Every element the registry holds, in registry order. */
   elements: readonly ExportedElement[];
   dataElements: readonly ExportedElement[];
   dataElementIds: ReadonlySet<string>;

@@ -17,16 +17,16 @@ export type Row = TimingAttrs & {
   id: string;
   label: string;
   type: string;
-  /** The element's own colours, when the diagram gave it any: the bar wears them. */
+  /** The element's own colours, when the diagram gave it any. */
   fill?: string;
   stroke?: string;
-  /** The caption's own style, when the diagram gave it one: the row's label wears it. */
+  /** The caption's own style, when the diagram gave it one. */
   font?: Font;
   /** The caption sits outside the shape (an event, a gateway): the diagram sets it smaller and lighter. */
   external?: boolean;
   /** Ids of the nearest scheduled predecessors along sequence and message flows: what this row's bar waits on. */
   after: string[];
-  /** The row of the sub-process, lane or pool this element sits in: this row is indented under it and hides when it folds. */
+  /** The sub-process, lane or pool row it is indented under and hides with. */
   parent?: string;
   /** A container with rows inside it. Any of onset, duration and progress it does not state is summarized from them. */
   group?: boolean;
@@ -162,10 +162,7 @@ function checklistProgress(model: StudyModel, element: Element): { pct: number; 
   return total > 0 ? { pct: (100 * checked) / total, label: t('{checked} of {total} items', { checked, total }), text: `${checked}/${total}` } : undefined;
 }
 
-/**
- * The row for `record`, whose element `model` holds, or null when it schedules nothing; `always` gives a container
- * one for the rows inside it. `external`: its caption sits beside it.
- */
+/** Null when it schedules nothing; `always` gives a container a row for the rows inside it. */
 function buildScheduleRow(record: ElementRecord, model: StudyModel, anchor: number, external: boolean, always = false): Row | null {
   const element = model.get(record.id) ?? { type: record.type, id: record.id };
   const attrs = readTimingAttrs(model, element);
@@ -212,12 +209,7 @@ function predecessorsOf(record: ElementRecord, scheduled: Set<string>, byId: Rea
   return found;
 }
 
-/**
- * An onset for every row that states none but waits on rows that have one: the latest end among them, so steps follow
- * one another along the flow (a rest after the sessions, a return after the rest). A container's onset is summarized
- * from its children, so only rows with no rows inside them are placed here. Placed rows place the rows after them in
- * turn, in passes until nothing moves; a loop in the flow is cut off after as many passes as there are rows.
- */
+/** A leaf row with no onset starts where the rows it waits on end; passes repeat until nothing moves, at most one per row. */
 function inferOnsets(rows: ReadonlyMap<string, Row>): void {
   const containers = new Set([...rows.values()].map((row) => row.parent));
   for (let pass = 0, moved = true; moved && pass < rows.size; pass++) {
@@ -253,11 +245,6 @@ function summarize(group: Row, children: Row[]): void {
   }
 }
 
-/**
- * One row per element carrying a timing attribute, and one per container (sub-process, lane, pool) holding
- * any, in tree order: a container's rows follow it. Onsets are relative to a single shared anchor; a row that states
- * none starts where the rows it waits on end.
- */
 /** The steps a person spends time in (tasks, called processes, choreography tasks) that state no length yet. */
 export function unscheduledSteps(modeler: Pick<Editor, 'study'>): string[] {
   const { model } = modeler.study;
@@ -268,6 +255,7 @@ export function unscheduledSteps(modeler: Pick<Editor, 'study'>): string[] {
   }).map((record) => record.id);
 }
 
+/** In tree order, a container's rows after it; onsets are relative to one shared anchor. */
 export function collectScheduleRows(modeler: Pick<Editor, 'study'>): Row[] {
   const { study } = modeler;
   const records = study.list();

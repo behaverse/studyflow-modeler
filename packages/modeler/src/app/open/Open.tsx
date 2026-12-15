@@ -19,8 +19,7 @@ const s = {
   extensions: 'max-w-xs font-mono text-[0.6875rem] text-ink-muted text-balance',
 } as const;
 
-/** The extensions the dialog opens, each once, a longer one left out where a shorter one the list has ends it
- * (`.studyflow.svg` where `.svg` is). */
+/** A longer extension is left out where a shorter one in the list ends it (`.studyflow.svg` where `.svg` is). */
 function openedExtensions(): string[] {
   const all = [...new Set([...importableFormats().flatMap(extensionsOf), ...openers().map((opener) => opener.extension)])];
   return all.filter((ext) => !all.some((other) => other !== ext && ext.endsWith(other)));
@@ -29,7 +28,7 @@ function openedExtensions(): string[] {
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  /** Opens the browser's own picker; owned by the palette, which keeps the fallback `<input>`. */
+  /** Opens the browser's own picker; `DialogHost` keeps the fallback `<input>`. */
   onBrowse?: () => void;
 };
 

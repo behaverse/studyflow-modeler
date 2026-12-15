@@ -1,9 +1,4 @@
-/**
- * The tools column, on the left, where a study is made: the five kinds (events, activities, gateways, data,
- * containers), each opening its flyout; the entries a person pinned; and the +, which opens the Add panel
- * (`features/palette/popup/addMenu.ts`) with everything the enabled plugins add. However many plugins are on, the column stays this
- * short: a plugin's elements join their kind's flyout and the panel, not the column.
- */
+/** A plugin's elements join their kind's flyout and the Add panel, never the column, so it stays short however many are on. */
 
 import { useEffect, useMemo, useRef, useState, type ButtonHTMLAttributes, type MouseEvent as ReactMouseEvent } from 'react';
 import { useModeler } from '@modeler/app/useModeler';
@@ -21,10 +16,10 @@ import type { PopupPosition } from '@modeler/features/palette/popupMenus';
 import { ICONS } from '@modeler/app/icons';
 import { t } from '@modeler/app/i18n';
 
-/** The +'s key among the flyouts': its panel opens where they do, and one thing is open at a time. */
+/** The +'s key among the flyouts', so one thing is open at a time. */
 const ADD = 'add';
 
-/** A tool's glyph, as the context pad draws its own: 18 in the 28px tool, room round it for a kind's corner mark. */
+/** The context pad's glyph size, leaving room in the 28px tool for a kind's corner mark. */
 const GLYPH = 18;
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { title: string; ariaExpanded?: boolean };
@@ -37,7 +32,6 @@ function PaletteButton({ ariaExpanded, className = palette.toolButton, children,
   );
 }
 
-/** A pinned entry: a tool like the kinds' tiles, clicked to arm it or dragged out onto the canvas. */
 function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDragHandlers }) {
   return (
     <PaletteButton
@@ -55,14 +49,14 @@ function PinnedTool({ entry, handlers }: { entry: AddEntry; handlers: PaletteDra
   );
 }
 
-/** The tools column at the left edge, wearing the class the app's frame reads in each mode (`.studyflow-palette`). */
+/** `.studyflow-palette` is the class the app's frame reads in each mode. */
 export function PaletteColumn() {
   return <Palette className="md:flex studyflow-palette" />;
 }
 
 export function Palette({ className = '' }: { className?: string }) {
   const modeler = useModeler();
-  // The open study's: a plugin turned on reads the study again, on a metamodel with another catalog.
+  // The open study's: turning a plugin on reads the study again on a metamodel with another catalog.
   const { catalog } = useMetamodel(modeler);
   const entries = useMemo(() => addEntries(catalog), [catalog]);
   const pinnedIds = usePinned();
@@ -72,7 +66,6 @@ export function Palette({ className = '' }: { className?: string }) {
   );
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [pinnedGroup, setPinnedGroup] = useState<string | null>(null);
-  /** Where the Add panel opens: beside the column, level with the +. */
   const [addAnchor, setAddAnchor] = useState<PopupPosition | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -90,7 +83,7 @@ export function Palette({ className = '' }: { className?: string }) {
       if (!rootRef.current.contains(e.target as Node)) closeAll();
     };
     const onKey = (e: KeyboardEvent) => {
-      // Esc closes the innermost thing open: here the flyout, not the selection (`app/composer/Composer.tsx`).
+      // Esc closes the innermost thing open: the flyout, before the composer clears the selection.
       if (e.key === 'Escape') {
         e.preventDefault();
         closeAll();

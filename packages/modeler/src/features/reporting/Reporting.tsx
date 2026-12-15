@@ -11,7 +11,7 @@ import type { Editor } from '@modeler/app/editor/port';
 import { t } from '@modeler/app/i18n';
 import { documentViewId } from '@modeler/features/reporting/documents';
 
-/** The document's drawing of the study, or the reason it has none. A plugin's error is reported here instead of thrown at the app. */
+/** A plugin's error is reported here instead of thrown at the app. */
 function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | { unavailable: string } {
   try {
     return document.draw(modeler);
@@ -21,11 +21,7 @@ function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | 
   }
 }
 
-/**
- * A reporting document's tab of the views dialog: the document a guideline asks of a study, drawn from the diagram as
- * it stands by the plugin that knows the guideline, under its full name. One component draws every document, so it is
- * told which view it is; it reads the study and writes nothing to it.
- */
+/** One component draws every reporting document, so it is told which view it is. */
 export function ReportingView({ id }: { id: string }) {
   const modeler = useModeler();
   const { catalog } = modeler.study.model.metamodel;

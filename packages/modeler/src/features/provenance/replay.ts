@@ -1,8 +1,3 @@
-/**
- * The replay on the canvas, which the composer's replay face drives (`features/provenance/ReplayFace.tsx`): what the
- * records up to the playhead touched, lit on a dimmed canvas, and the token on the element the newest one names.
- */
-
 import { useEffect, useRef, type RefObject } from 'react';
 import { assignLanes, displayOrder, laneOf, type ProvenanceRecord } from '@modeler/features/provenance/records';
 import { computeSegLengths, dedupePoints, samplePolyline, smootherstep, tokenAnchor } from '@modeler/app/simulation/polyline';
@@ -17,7 +12,17 @@ export function elementsOf(record: ProvenanceRecord, study: Study): ElementRecor
   return [scope, mentioned].filter((element): element is ElementRecord => element !== undefined);
 }
 
-/** The element the replay fades during a plane change: the one the canvas is mounted in, which the app owns. */
+/** Everything the records touched: the elements they name with their captions, and the flows between two of those. */
+export function touchedBy(records: readonly ProvenanceRecord[], study: Study): ReadonlySet<string> {
+  const touched = new Set(records.flatMap((record) => elementsOf(record, study).map((element) => element.id)));
+  for (const { id, source, target } of study.list({ kind: 'edge' })) {
+    if (source && target && touched.has(source) && touched.has(target)) touched.add(id);
+  }
+  for (const { id, owner } of study.list({ kind: 'label' })) if (owner && touched.has(owner)) touched.add(id);
+  return touched;
+}
+
+/** Faded during a plane change: the canvas's container, which the app owns. */
 function viewOf(canvas: Canvas): HTMLElement {
   return canvas.getContainer();
 }
@@ -40,7 +45,7 @@ function stopMotion(canvas: Canvas, glideFrame: RefObject<number | null>, planeS
 }
 
 /** Dim the canvas, light up elements as their records land, and float a token on the active one. */
-export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): void {
+export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[], touched: ReadonlySet<string>): void {
   const marked = useRef<Array<[string, string]>>([]);
   const tokenRef = useRef<any>(null);
   const tokenPos = useRef<{ x: number; y: number; elId: string; rootId?: string } | null>(null);
@@ -63,22 +68,9 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
   useEffect(() => {
     const { canvas, study } = editor;
 
-    const captions = new Map(study.list({ kind: 'label' }).map((label) => [label.owner, label.id]));
-    const touched = new Set<string>();
-    const newest = new Map<string, ProvenanceRecord>();
-    for (const r of shown) {
-      for (const el of elementsOf(r, study)) {
-        touched.add(el.id);
-        const caption = captions.get(el.id);
-        if (caption) touched.add(caption);
-      }
-      if (!r.isDocument && r.action === 'executed') newest.set(r.scopeId, r);
-    }
-    // A flow between two lit elements is lit too, even when no record names it.
     const flows = study.list({ kind: 'edge' });
-    for (const flow of flows) {
-      if (flow.source && flow.target && touched.has(flow.source) && touched.has(flow.target)) touched.add(flow.id);
-    }
+    const newest = new Map<string, ProvenanceRecord>();
+    for (const r of shown) if (!r.isDocument && r.action === 'executed') newest.set(r.scopeId, r);
 
     for (const [id, m] of marked.current) canvas.mark(id, m, false);
     marked.current = [];
@@ -86,11 +78,9 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
       canvas.mark(id, m);
       marked.current.push([id, m]);
     };
-    // The canvas dims, and what the records touched lights up; what they invalidated glows red.
     for (const element of study.list()) if (!touched.has(element.id)) add(element.id, 'dimmed');
     for (const [id, r] of newest) if (r.invalidated) add(id, 'error');
 
-    // The token: a circle on the element the newest record activates or mentions.
     const current = shown[shown.length - 1];
     const target = current ? elementsOf(current, study).find((el) => el.bounds) : undefined;
     const layer = canvas.layer('provenance-replay', 1000);
@@ -101,7 +91,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
     }
     const token = tokenRef.current;
     if (token.parentNode !== layer) layer.appendChild(token);
-    // The token wears its branch's lane color; document run stamps switch it as a new branch starts.
+    // The token wears its branch's colour; a run stamp that opens a branch switches it.
     const lane = current ? assignLanes(displayOrder([...shown])).get(current)?.lane ?? 0 : 0;
     token.style.fill = laneOf(lane).hex;
 
@@ -127,7 +117,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
     const rootId = plane ?? study.root.id;
     const from = tokenPos.current;
 
-    // The follow-camera: center a point at a comfortable zoom, keeping the user's own zoom when it is already readable.
+    // Centres a point, keeping the user's own zoom while it is readable.
     const camera = (center: Point) => {
       const vb = canvas.viewbox;
       const scale = Math.min(1.3, Math.max(0.6, vb.scale));
@@ -136,9 +126,8 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
       return { x: center.x - width / 2, y: center.y - height / 2, width, height };
     };
 
-    // A glide only makes sense within one plane: the first step lands directly, and a plane
-    // change (or a target the current drill-down hides) dives, the old context zooming away
-    // while the new one settles in.
+    // A glide stays within one plane: the first step lands directly, and a plane change, or a target the drill-down
+    // hides, dives instead.
     if (!from || from.rootId !== rootId || !canvas.draws(target.id)) {
       const place = () => {
         canvas.setScope(plane);
@@ -151,8 +140,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
         place();
         return;
       }
-      // The doorway: the collapsed shape being entered (on the old plane), or the shape the old
-      // plane belongs to (on the new one); the camera flies through it, so the move is visible.
+      // The doorway the camera flies through: the collapsed shape entered, or the one the old plane belongs to.
       const oldScope = canvas.scope;
       const doorIn = plane === undefined ? undefined : study.get(plane);
       const doorOut = oldScope === undefined ? undefined : study.get(oldScope);
@@ -165,8 +153,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
         const height = vb.outer.height / scale;
         return { x: shape.x + shape.width / 2 - width / 2, y: shape.y + shape.height / 2 - height / 2, width, height };
       };
-      // The camera glides as the canvas moves it; the view fades over the same time. A step that arrives before the
-      // glide ends stops it, and the callback that was to follow does not run.
+      // A step that arrives mid-glide stops it, and `then` does not run.
       const fly = (dest: any, ms: number, fade: 'out' | 'in', then?: () => void) => {
         void view.getBoundingClientRect();
         view.style.transition = `opacity ${ms}ms ease-in-out`;
@@ -181,8 +168,8 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
           view.style.transition = 'none';
           view.style.transform = 'scale(0.92)';
           view.style.transformOrigin = '50% 50%';
-          // A forced reflow commits the pose, so the settle transitions from it; no
-          // `requestAnimationFrame` here: it starves in hidden tabs, freezing the dive midway.
+          // A forced reflow commits the pose for the settle: `requestAnimationFrame` starves in hidden tabs, freezing
+          // the dive.
           void view.getBoundingClientRect();
           view.style.transition = 'opacity 300ms ease-out, transform 300ms ease-out';
           view.style.opacity = '1';
@@ -235,7 +222,7 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
     const { segLengths, totalDist } = computeSegLengths(points);
     const duration = Math.min(450, Math.max(200, totalDist / 0.7));
     const start = performance.now();
-    // The camera follows as the canvas glides it; the token runs the flow over the same time.
+    // Camera and token move over the same time.
     void canvas.glideTo(camera(to), duration);
     const frame = (now: number) => {
       const t = Math.min((now - start) / duration, 1);
@@ -243,5 +230,5 @@ export function useReplayHighlights(editor: Editor, shown: ProvenanceRecord[]): 
       glideFrame.current = t < 1 ? requestAnimationFrame(frame) : null;
     };
     glideFrame.current = requestAnimationFrame(frame);
-  }, [editor, shown]);
+  }, [editor, shown, touched]);
 }

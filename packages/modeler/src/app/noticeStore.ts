@@ -12,10 +12,10 @@ export type Notice = {
 
 const AUTO_DISMISS_MS = 8000;
 
-/** The notices showing, oldest first, and how many were ever made: the next one's id, which no other notice has. */
+/** `made` counts every notice ever made, so an id is never reused. */
 const state = cell<{ made: number; showing: readonly Notice[] }>({ made: 0, showing: [] });
 
-/** An error, or a notice passed `keep`, stays until the user dismisses it; any other clears itself after a few seconds. */
+/** An error or a `keep` notice stays until dismissed; any other clears itself after a few seconds. */
 export function notify(kind: NoticeKind, text: string, { keep = false } = {}): void {
   const { made, showing } = state.get();
   const notice: Notice = { id: made + 1, kind, text };
@@ -29,7 +29,6 @@ export function dismissNotice(id: number): void {
   state.set({ made, showing: showing.filter((notice) => notice.id !== id) });
 }
 
-/** The notices showing, read again as one comes or goes. */
 export function useNotices(): readonly Notice[] {
   return useCell(state).showing;
 }

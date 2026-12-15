@@ -6,12 +6,11 @@ import { Panel } from '@modeler/features/inspector/Panel';
 import { toggle } from '@modeler/features/inspector/styles';
 import { showInspector, useInspectorShown } from '@modeler/features/inspector/visibility';
 
-/** The inspector at the right edge: open, or closed, when a selected step shows the inline inspector on the canvas. */
 export function InspectorShell() {
   return <Panel isVisible={useInspectorShown()} />;
 }
 
-/** The nav bar's toggle of the inspector, which a simulation or a replay hides with the inspector. */
+/** Hidden outside edit mode (a simulation, a replay), as the inspector is. */
 export function InspectorToggle() {
   const mode = useMode(useModeler());
   const isInspectorVisible = useInspectorShown();

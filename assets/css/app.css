@@ -1,9 +1,7 @@
-/* The app's style, the webapp's and the desktop app's alike; desktop.css adds what only the desktop app's window does.
- * It asks the network for nothing: every face is the system's. */
+/* desktop.css adds what only the desktop app's window does. Nothing here asks the network: every face is the system's. */
 @import './desktop.css';
 
-/* Scan from the repo root: icon classes also live outside the app packages,
- * e.g. `icon: iconify ...` entries in plugins/<name>/<name>.moddle.yaml. */
+/* Scan from the repo root: icon classes also live in plugins' `*.moddle.yaml` (`icon: iconify ...`). */
 @import "tailwindcss" source("../../");
 
 /* A glyph drawn at a 2px line (Tabler, Lucide, MDI) where one says it; Phosphor at its regular weight where none does. */
@@ -11,11 +9,8 @@
  prefixes: ph, bpmn, tabler, lucide, mdi;
 }
 
-/*
- * A BPMN element's own shape around its symbol, for chrome that shows an element type (the palette and its menus),
- * drawn at Tabler's 2px line: `iconify tabler--bolt bpmn-intermediate` is an error boundary event, a double ring
- * around the bolt. The shape is a second mask layer under the symbol's (`--svg`); `iconify bpmn-task` has no symbol.
- */
+/* BPMN's own shape round a symbol, at Tabler's 2px line: a second mask layer under the symbol's (`--svg`);
+   `iconify bpmn-task` has no symbol. */
 .iconify:is(.bpmn-start, .bpmn-intermediate, .bpmn-end, .bpmn-gateway, .bpmn-task, .bpmn-subprocess) {
   -webkit-mask-image: var(--bpmn-shape), var(--svg, none);
   mask-image: var(--bpmn-shape), var(--svg, none);
@@ -52,9 +47,7 @@
 }
 
 /*
- * The modeler's look follows macOS (`surface`, `button` and the rest in packages/modeler/src/app/ui/styles.ts, the sizes
- * in assets/css/modeler.css): greys with a trace of warmth, ink for what a person presses, and one colour, a softened
- * violet, for the state a thing is in.
+ * Warm greys, ink for what a person presses, and one softened violet for the state a thing is in:
  *
  *   desk      -> the canvas
  *   paper     -> every panel, menu and sheet (nav bar, palette, inspector, dialogs), a step lighter than the desk
@@ -62,10 +55,7 @@
  *   action    -> the default action, in ink: a dialog's default button, the composer's, the runner's, the tools' +
  *   accent    -> a state: focus, selection, a switch or a checkbox that is on
  *
- * Colour beyond these says the app is in a mode (a simulation, a replay, a review) or reports a status.
- *
- * Every colour the modeler's chrome uses is named here by what it is for (`text-ink-muted`, `bg-hovered`,
- * `text-danger-700`), so a change to one is a change to one line; lint refuses a Tailwind palette class there.
+ * Colour beyond these marks a mode or a status. Lint refuses a Tailwind palette class in the chrome: name it here.
  */
 @theme {
   --color-desk:  #ebeae7;
@@ -104,11 +94,11 @@
   --color-line-checkbox: rgb(0 0 0 / 0.45);      /* a checkbox's box */
   --color-field-hover: var(--color-white);       /* a field-coloured control under the pointer */
 
-  /* The modes the composer can be in, each a hue: its words, its panel's surface and edge and, for a replay and a
-     review, the canvas's frame. A simulation's bar says it alone: its tokens mark the canvas. */
-  --color-playback-ink: #93367f;
-  --color-playback-surface: #fbf3f9;
-  --color-playback-line: #efc2e8;
+  /* A mode's hue: its words, its panel and, for a replay and a review, the canvas's frame; a simulation's tokens
+     mark the canvas instead. */
+  --color-simulation-ink: #93367f;
+  --color-simulation-surface: #fbf3f9;
+  --color-simulation-line: #efc2e8;
   --color-replay-ink: #5b3fc0;
   --color-replay-surface: #f7f4fe;
   --color-replay-line: #dcd0fa;
@@ -118,8 +108,7 @@
   --color-review-line: #c5e3d0;
   --color-review-frame: #3f9a68;
 
-  /* Status, in Tailwind's steps: danger is an error or a destructive action, warning a problem to look at, success
-     a thing that is ready. Swap a family's hue here. */
+  /* Status, in Tailwind's steps: danger an error or a destructive action, warning a problem to look at, success ready. */
   --color-danger-50: var(--color-red-50);
   --color-danger-100: var(--color-red-100);
   --color-danger-200: var(--color-red-200);
@@ -140,9 +129,8 @@
   --color-success-700: var(--color-emerald-700);
   --color-info-700: var(--color-blue-700);
 
-  /* The browser runner's screens: a white sheet on a pale page, the default action in the app's ink (`action`), fuchsia
-     for what a participant picked, and a black stage for a task that draws its own, which a cover dims
-     (`bg-runner-stage/85`) while it loads. */
+  /* The browser runner's screens: fuchsia for what a participant picked, and a black stage for a task that draws its
+     own, which a cover dims (`bg-runner-stage/85`) while it loads. */
   --color-runner-page: var(--color-stone-50);            /* behind a step's sheet, an option under the pointer */
   --color-runner-sheet: var(--color-white);              /* a step's sheet, and jsPsych's page */
   --color-runner-sidebar: var(--color-stone-100);        /* the log's sidebar, a help example */
@@ -158,40 +146,33 @@
   --color-on-stage: var(--color-white);
   --color-runner-stimulus-ink: var(--color-black);       /* jsPsych's trials, in the ink their page is written for */
 
-  /* The app's typeface, the system's (SF on a Mac, Segoe on Windows, the desktop's own on Linux): declared here, it is
-     what `font-sans` means in the modeler's chrome and on the runner's screens. The canvas draws in it too
+  /* The system's typeface is `font-sans` in the chrome and on the runner's screens; the canvas draws in it too
      (packages/canvas/src/render/labels.ts). */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
 
-  /* The one shadow: under what floats over the page (a menu, a tooltip, a dialog, a notice). A bar, a panel or a
-     control has its hairline alone. */
+  /* The one shadow, under what floats over the page; a bar, a panel or a control has its hairline alone. */
   --shadow-float: 0 1px 3px rgb(0 0 0 / 0.04), 0 12px 36px rgb(0 0 0 / 0.10);
 }
 
-/*
- * The main canvas: the div `Modeler.tsx` mounts the canvas in. The simulation and replay rules below style it.
- * The canvas's root `<svg>` is transparent, so this rule paints its background.
- */
+/* The canvas's root `<svg>` is transparent, so this paints its background. */
 [data-testid="modeler-canvas"] {
   position: relative;
   background-color: var(--color-desk);
 }
 
-/* Browser-native <select> option list - needs explicit colors so the OS
- * dropdown matches the cream surface around it. */
+/* The OS's option list needs explicit colours to match the surface around it. */
 [data-testid="inspector-root"] select option {
   background-color: var(--color-paper);
   color: var(--color-ink-strong);
 }
 
-/* Hide palette and inspector during simulation. */
 .simulation-active .studyflow-palette,
 .simulation-active .studyflow-inspector {
   display: none;
 }
 
-/* A plugin's view stands in for the canvas (`CanvasView`): the tools step aside, and the canvas hides without giving
-   up its size, so what it does meanwhile (an insert, a selection) keeps its place for the way back. */
+/* A plugin's view stands in for the canvas, which hides without giving up its size, so an insert or a selection
+   meanwhile keeps its place for the way back. */
 .canvas-view-active .studyflow-palette {
   display: none;
 }
@@ -201,7 +182,7 @@
 
 /* --- Provenance replay: violet border; the canvas marks what the records touched (`canvas.mark`). --- */
 
-/* Hide the palette during replay; the replay's minimap stands in for the inspector. */
+/* The replay's minimap stands in for the inspector. */
 .replay-active .studyflow-palette {
   display: none;
 }
@@ -219,17 +200,14 @@
   box-shadow: inset 0 0 0 3px var(--color-review-frame);
 }
 
-/* The replay token: a circle on the element the active record touches. */
 .studyflow-replay-token {
   fill: var(--color-replay-frame);
   stroke: #fff;
   stroke-width: 2;
 }
 
-/* --- Palette flyout: force a visible (classic, non-overlay) scrollbar
-   when content overflows. Setting `scrollbar-width` or `scrollbar-color`
-   here would opt into the standard scrollbar API and suppress these
-   webkit pseudo-element rules, so we use only the pseudo-elements. */
+/* --- Palette flyout: a visible scrollbar when content overflows. Pseudo-elements only: `scrollbar-width` or
+   `scrollbar-color` would switch to the standard API and suppress them. */
 .palette-flyout-scroll::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -245,9 +223,7 @@
   background-color: rgba(0, 0, 0, 0.45);
 }
 
-/* --- Inspector resize: while the left edge is being dragged, the cursor
-   stays the resize cursor wherever the pointer wanders, and nothing under
-   it turns into a text selection. */
+/* --- Inspector resize: while the edge is dragged, the cursor holds and nothing turns into a text selection. */
 body.resizing-inspector {
   cursor: col-resize;
   user-select: none;
@@ -257,22 +233,9 @@ body.resizing-inspector * {
 }
 
 /* ---------------------------------------------------------------------------
- * UI scale.
- *
- * Every piece of app chrome is sized in rem (Tailwind's spacing, type and radius
- * scales all are), so one root font-size resizes the whole modeler, which keeps it
- * readable on a 4K screen.
- *
- * Steps, not a fluid `clamp()`: a fractional root size rounds font metrics
- * inconsistently between browsers and blurs the 1px hairlines of the panels.
- * Each step is at least 12% from its neighbour, the smallest difference that
- * looks deliberate.
- *
- * Height is in every query because the scarce axis on an ultrawide (3840x1080,
- * or any half-screen split) is vertical: growing the chrome there would push the
- * palette off the bottom of the window.
- *
- * 1.0 is the floor. A small screen gets a layout change (below), never smaller text.
+ * UI scale: the chrome is sized in rem, so one root font-size resizes it, readable on a 4K screen.
+ * Steps, not `clamp()`: a fractional root size blurs the panels' 1px hairlines. Each step is at least 12% from the next.
+ * Height is in every query: on an ultrawide the scarce axis is vertical. 1.0 is the floor; a small screen changes layout.
  */
 :root { --ui-scale: 1; }
 

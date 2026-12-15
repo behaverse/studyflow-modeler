@@ -1,4 +1,4 @@
-/** The user's email, learned from a sign-in (a plugin's account section). The provenance this app writes names them. */
+/** Learned from a sign-in (a plugin's account section); the provenance this app writes names them. */
 import { persisted, STORAGE_KEYS, stringCodec } from '@core/storage';
 
 const userEmailStore = persisted<string>(STORAGE_KEYS.userEmail, stringCodec, '');

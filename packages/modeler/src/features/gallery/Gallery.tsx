@@ -1,12 +1,8 @@
-/**
- * The New Study dialog, a start page: the empty study and the templates the plugins feature, and the files opened
- * lately. All Templates turns the page to every shipped example, in shelves by plugin.
- */
 import { useEffect, useMemo, useState } from 'react';
 import { schemasOfPlugin } from '@core/notation/loader';
 import { notify } from '@modeler/app/noticeStore';
 import { useModeler } from '@modeler/app/useModeler';
-import { executeCommand } from '@modeler/app/editor/bus';
+import { newStudy } from '@modeler/app/open/newStudy';
 import { filenameStem } from '@modeler/app/diagram/file';
 import { supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { recentFiles, type RecentFile } from '@modeler/app/diagram/recentFiles';
@@ -14,7 +10,7 @@ import { galleryCategories, leadingExamples } from '@modeler/features/gallery/ex
 import { buildInitialEntries, loadExampleEntries, type ExampleEntry } from '@modeler/features/gallery/examples/entries';
 import { Recents } from '@modeler/features/gallery/Recents';
 import { ICONS } from '@modeler/app/icons';
-import { openRecentFile } from '@modeler/app/open/openFile';
+import { openRecentFile, openStudy } from '@modeler/app/open/openFile';
 import { Modal } from '@modeler/app/ui/Modal';
 import { border, choice, dialog as d, divider, radius, sectionLabel, surface } from '@modeler/app/ui/styles';
 import { t } from '@modeler/app/i18n';
@@ -25,7 +21,6 @@ const g = {
   head: 'flex items-center justify-between h-6 mb-2',
   label: sectionLabel,
   all: `${choice.base} ${choice.idle} -me-2`,
-  /** The empty study and the templates the page leads with, in one row. */
   row: 'grid grid-cols-2 sm:grid-cols-4 gap-3',
 
   filters: 'flex flex-wrap items-center gap-1 mb-4 shrink-0',
@@ -53,30 +48,29 @@ const g = {
   blankIcon: 'text-[2rem] text-ink-ghost group-hover:text-ink-subtle transition-colors',
 } as const;
 
-/** A shelf's name as the dialog shows it: its plugin's schema's name (`Reachy Mini`), else the plugin's, capitalized. */
+/** Its plugin's schema's name (`Reachy Mini`), else the plugin's own, capitalised. */
 function shelfLabel(shelf: string): string {
   const [schema] = schemasOfPlugin(shelf);
   return schema?.name ?? shelf.replace(/-/g, ' ').replace(/^./, (first) => first.toUpperCase());
 }
 
-/** What is opening: a card by its key, or a recent file. One thing opens at a time. */
+/** A card by its key, or a recent file; one thing opens at a time. */
 type Opening = string | RecentFile | null;
 
-/** The key of the one card that opens no file. */
+/** The empty study's card, which opens no file. */
 const BLANK = '__blank';
 /** How many templates the start page shows beside the empty study. */
 const LEADING = 3;
 
 type CardsProps = {
   entries: ExampleEntry[];
-  /** Each example names its plugin under its title. Not on one plugin's shelf, where every card would say the same. */
+  /** Names each card's plugin; off on one plugin's shelf, where every card would say the same. */
   tagged: boolean;
   opening: Opening;
   onBlank: () => void;
   onExample: (entry: ExampleEntry) => void;
 };
 
-/** The empty study, then a card per example: the items of the start page's row and of a shelf's grid. */
 function Cards({ entries, tagged, opening, onBlank, onExample }: CardsProps) {
   return (
     <>
@@ -138,11 +132,10 @@ type Props = {
 export function GalleryDialog({ isOpen, onClose }: Props) {
   const modeler = useModeler();
   const [entries, setEntries] = useState<ExampleEntry[]>(() => buildInitialEntries(modeler.study.model.metamodel));
-  /** The recent files, once read. */
   const [recents, setRecents] = useState<RecentFile[]>();
   const [opening, setOpening] = useState<Opening>(null);
   const [view, setView] = useState<'start' | 'templates'>('start');
-  /** The page was turned by hand, so the button that turns it back takes the focus the pressed one gave up. */
+  /** Once the page is turned by hand, the button back takes the focus the pressed one gave up. */
   const [turned, setTurned] = useState(false);
   const [filter, setFilter] = useState('all');
 
@@ -170,7 +163,7 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
     ? entries
     : entries.filter((entry) => entry.category === filter);
 
-  /** Opens one thing and closes the dialog behind it; `what` shows it opening, and nothing else opens meanwhile. */
+  /** Closes the dialog once `opens` succeeds; nothing else opens meanwhile. */
   const open = async (what: NonNullable<Opening>, opens: () => Promise<boolean>, failure: string) => {
     if (opening) return;
     setOpening(what);
@@ -185,13 +178,13 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
   };
 
   const startBlank = () => open(BLANK, async () => {
-    await executeCommand(modeler, { type: 'NewDiagram' });
+    await newStudy(modeler);
     return true;
   }, t('Could not start an empty study. Reload the page and try again.'));
 
   const selectExample = (entry: ExampleEntry) => open(entry.filename, async () => {
     const content = await (await fetch(entry.url)).arrayBuffer();
-    await executeCommand(modeler, { type: 'OpenDiagram', filename: entry.filename, content });
+    await openStudy(modeler, { filename: entry.filename, content });
     return true;
   }, t('Could not open the template. Try another, or reload the page.'));
 
