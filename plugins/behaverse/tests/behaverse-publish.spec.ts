@@ -1,6 +1,7 @@
 import type { Page, Request } from '@playwright/test';
 import { expect, test } from '@tests/e2e';
 
+import { STORAGE_KEYS } from '@core/storage';
 import { gotoModeler, renameStudy } from '@tests/utils';
 import { runAppCommand } from '@tests/appCommands';
 
@@ -76,4 +77,24 @@ test('signed in from Settings, a study is published to the Behaverse server with
   await page.keyboard.press('Escape');
   dialog = await openCloudSave(page);
   await expect(dialog.getByLabel('Behaverse API key')).toHaveValue('');
+});
+
+test('the account\'s page and the server to save to are the plugin\'s: off with it, and back as it is switched on', async ({ page }) => {
+  await page.addInitScript((key) => {
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ disabledSchemas: ['behaverse'] }));
+  }, STORAGE_KEYS.settings);
+  await gotoModeler(page);
+  await runAppCommand(page, 'save-as');
+  await expect(page.getByTestId('save-dialog')).toBeVisible();
+  await expect(page.getByTestId('save-to-cloud')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await runAppCommand(page, 'settings');
+  const pages = page.getByTestId('settings-view').getByRole('navigation');
+  await pages.getByRole('button', { name: 'Advanced' }).click();
+  await expect(pages.getByRole('button', { name: 'Behaverse' })).toHaveCount(0);
+  await page.getByRole('switch', { name: 'behaverse', exact: true }).click();
+  await expect(pages.getByRole('button', { name: 'Behaverse' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await openCloudSave(page);
 });

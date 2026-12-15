@@ -64,7 +64,6 @@ export const ICONS = {
   hand: 'iconify tabler--hand-stop',
   envelope: 'iconify tabler--mail',
   envelopeOpen: 'iconify lucide--mail-open',
-  google: 'iconify tabler--brand-google',
   branch: 'iconify tabler--git-branch',
   filter: 'iconify tabler--filter-2',
   copy: 'iconify tabler--copy',

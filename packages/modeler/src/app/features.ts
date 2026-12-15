@@ -49,7 +49,7 @@ export function activeFeatures(): FeatureModule[] {
 }
 
 /** The points a feature fills with a list. */
-type Point = { [K in keyof Feature]-?: NonNullable<Feature[K]> extends readonly unknown[] ? (K extends 'needs' ? never : K) : never }[keyof Feature];
+export type Point = { [K in keyof Feature]-?: NonNullable<Feature[K]> extends readonly unknown[] ? (K extends 'needs' ? never : K) : never }[keyof Feature];
 
 /** One point, over the features that are on, in the list's order. */
 export function contributions<K extends Point>(point: K): NonNullable<Feature[K]>[number][] {

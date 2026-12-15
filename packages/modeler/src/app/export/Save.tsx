@@ -13,7 +13,8 @@ import {
 } from '@modeler/app/diagram/formats';
 import { PrintSizeFields, usePrintSize } from '@modeler/app/export/PrintSizeFields';
 import { saveDialog as s } from '@modeler/app/export/styles';
-import { contributions } from '@modeler/app/features';
+import { useMetamodel } from '@modeler/app/editor/hooks';
+import { offered } from '@modeler/app/offered';
 import { t } from '@modeler/app/i18n';
 
 /**
@@ -49,7 +50,8 @@ export function SaveDialog({ isOpen, onClose }: Props) {
   // A TIFF needs its size on paper.
   const size = usePrintSize(modeler, isOpen && formatId === 'tif');
   // A plugin's destination asks what it needs and sends the study itself.
-  const destinations = contributions('destinations');
+  const { catalog } = useMetamodel(modeler);
+  const destinations = offered('destinations', catalog);
   const Panel = destinations.find((option) => option.id === destination)?.Panel;
 
   async function runLocal() {

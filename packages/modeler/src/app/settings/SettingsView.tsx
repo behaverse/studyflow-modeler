@@ -7,7 +7,8 @@ import { useModeler } from '@modeler/app/useModeler';
 import { loadEnabledSchemas, shippedSchemas } from '@modeler/app/plugins';
 import { DEFAULT_SCHEMAS_URL, sourceOrder, type SchemaSourceId } from '@modeler/app/schemaSources';
 import { useMetamodel } from '@modeler/app/editor/hooks';
-import { contributions, featureStates, resolveFeatures } from '@modeler/app/features';
+import { featureStates, resolveFeatures } from '@modeler/app/features';
+import { offered } from '@modeler/app/offered';
 import { notify } from '@modeler/app/noticeStore';
 import { APP_VERSION } from '@modeler/app/version';
 import { APP_NAME, URLS } from '@modeler/app/constants';
@@ -364,8 +365,8 @@ function AdvancedSection() {
   );
 }
 
-// A feature's pages (a plugin's account it signs in to) follow the app's own; Advanced stands at the sidebar's foot,
-// over what the app is.
+// A feature's pages (a plugin's account it signs in to) follow the app's own, a plugin's while its vocabulary is loaded
+// (`offered`); Advanced stands at the sidebar's foot, over what the app is.
 const OWN: SettingsSection[] = [
   { id: 'editor', label: t('Editor'), Component: EditorSection },
 ];
@@ -374,7 +375,8 @@ const FOOT: SettingsSection[] = [
 ];
 
 export function SettingsView({ onClose }: { onClose: () => void }) {
-  const TOP = [...OWN, ...contributions('settings')];
+  const { catalog } = useMetamodel(useModeler());
+  const TOP = [...OWN, ...offered('settings', catalog)];
   const [active, setActive] = useState(TOP[0].id);
   const ActiveSection = [...TOP, ...FOOT].find((sec) => sec.id === active)!.Component;
 

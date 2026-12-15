@@ -3,7 +3,7 @@ import { useModeler } from '@modeler/app/useModeler';
 import { exportDiagramName } from '@modeler/app/diagram/name';
 import { saveBlob } from '@modeler/app/export/commands';
 import type { ReportingDocument } from '@modeler/app/feature';
-import { reportingDocuments } from '@modeler/app/documents';
+import { offered } from '@modeler/app/offered';
 import { dialog as d } from '@modeler/app/ui/styles';
 import { view as v } from '@modeler/app/views/styles';
 import { ICONS } from '@modeler/app/icons';
@@ -29,7 +29,7 @@ function drawn(modeler: Editor, document: ReportingDocument): { svg: string } | 
 export function ReportingView({ id }: { id: string }) {
   const modeler = useModeler();
   const { catalog } = modeler.study.model.metamodel;
-  const document = useMemo(() => reportingDocuments(catalog).find((candidate) => documentViewId(candidate) === id), [catalog, id]);
+  const document = useMemo(() => offered('documents', catalog).find((candidate) => documentViewId(candidate) === id), [catalog, id]);
   const figure = useMemo(() => (document ? drawn(modeler, document) : undefined), [document, modeler]);
   if (!document || !figure) return null;
   // An `<img>`, as the Manuscript view shows its figure: the picture keeps its own ids out of the page.

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ICONS } from '@modeler/app/icons';
 import { Row, SectionHeader, ToggleControl } from '@modeler/app/settings/controls';
 import { getStoredUserEmail, setStoredUserEmail } from '@modeler/app/provenance/user';
 import { settingsView as s } from '@modeler/app/settings/styles';
@@ -130,7 +129,7 @@ export function AccountSection() {
                 disabled={loginPending}
                 onClick={loginWithGoogle}
               >
-                <i className={ICONS.google} aria-hidden="true" />
+                <i className="iconify tabler--brand-google" aria-hidden="true" />
                 <span>{loginPending ? 'Waiting for Google...' : 'Login with Google'}</span>
               </button>
             ) : (
