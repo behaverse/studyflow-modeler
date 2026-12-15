@@ -1,15 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 import { defineNode } from '@runner/nodes/registry';
-import { Studyflow } from '@runner/studyflow';
+import { parseStudyflow } from '@runner/studyflow';
 import { validateUnwalked } from '@runner/unwalked';
 import type { FlowNode } from '@runner/flow';
 import { idOf, type Value } from '@core/model/index';
 import { freshMetamodel } from '@tests/schemas';
 
-// A screen of its own for an instruction, the generic step every other task falls back to, and the screen a timer
-// event's wait shows; and a questionnaire's screen that asks a model on its band itself, and plays no other program: it
-// reads its briefing, and gives its step a result.
+// The questionnaire's screen plays a model on its band, reads its briefing and gives a result.
 const NODES = [
   defineNode({ type: 'instruction', match: { extensionType: 'cognitive:Instruction' }, toJob: (node: FlowNode) => ({ type: 'instruction', node, content: '' }), Component: () => null }),
   defineNode({ type: 'task', match: { fallback: 'task' }, toJob: (node: FlowNode) => ({ type: 'task', node }), Component: () => null }),
@@ -25,7 +23,7 @@ const NODES = [
   }),
 ];
 
-/** A rest, as its type mints it: its timer is how long it lasts. */
+/** A rest's timer is how long it lasts. */
 const REST = `type: cognitive:Rest
       eventDefinitions:
         Practice_Timer: { type: TimerEventDefinition, timeDuration: PT1M }`;
@@ -40,7 +38,7 @@ const WRITES = `
         Out_Score:
           targetRef: Score`;
 
-const study = (model: string, sender: string) => Studyflow.parse(`id: unwalked
+const study = (model: string, sender: string) => parseStudyflow(`id: unwalked
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 C:
@@ -75,20 +73,19 @@ Study:
     F3: Timeout -> End
 `, freshMetamodel());
 
-/** A study a page cannot carry is refused before the first screen, not walked as another study. */
 test('a message flow the page carries runs; one to a pool no one in the page plays, or from a screen, is refused; a screen fills no data edge, and a step no screen takes is passed over', async () => {
   const CASES: [string, string, string, string[]][] = [
-    // A pool with no process and a human actor (none said is human) is the person at the page.
-    // The asking task has no screen: the walk sends for it and fills its data edges.
+    // A pool with no process and a human actor (the default) is the person at the page; the walk sends for the asking
+    // task, which has no screen.
     ['to the person at the page', '{ name: Model }', `type: Task${LOOP}${WRITES}`, []],
     ['to a model', '{ type: studyflow:Actor, name: Model, actorType: llm, implementation: "ollama://gemma4" }', `type: Task${LOOP}${WRITES}`, ['error M_Ask']],
     // A screen neither talks nor fills a data edge.
     ['from a screen', '{ name: Model }', `type: cognitive:Instruction${LOOP}${WRITES}`, ['error M_Ask', 'warning Practice']],
-    // A timer event is the walk's, as in a local run: its screen only shows the wait, and the walk sends for it.
+    // A timer event is the walk's: its screen only shows the wait.
     ['from a timer event', '{ name: Model }', `${REST}${WRITES}`, []],
     // No screen takes a rest that says no time, which waits for nothing.
     ['from a step no screen takes', '{ name: Model }', `type: cognitive:Rest${WRITES}`, ['warning Practice']],
-    // The walk decides every gateway, whatever its type: by a draw, or by its flows' conditions.
+    // The walk decides every gateway, whatever its type.
     ['from a gateway that draws', '{ name: Model }', 'type: cognitive:RandomGateway', []],
     ['from a gateway that weighs its conditions', '{ name: Model }', 'type: cognitive:EligibilityGateway', []],
   ];
@@ -96,13 +93,12 @@ test('a message flow the page carries runs; one to a pool no one in the page pla
     const found = validateUnwalked(await study(model, sender), NODES).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
     expect(found, label).toEqual(says);
   }
-  // The warning about a step no screen takes says what happens to it.
   const [passed] = validateUnwalked(await study('{ name: Model }', 'type: cognitive:Rest'), NODES);
   expect(passed.message).toBe('This runtime has no screen for a cognitive:Rest: the run passes over this step without one.');
 });
 
 /** A questionnaire whose band names `taker`, one of two programs, with no message flow drawn. */
-const banded = (taker: string) => Studyflow.parse(`id: banded
+const banded = (taker: string) => parseStudyflow(`id: banded
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 C:
@@ -138,20 +134,16 @@ test('the exchange a task\'s band stands for is carried when the task\'s screen 
   }
 });
 
-/** A step's data edges in from `sources`. */
 const READS = (...sources: string[]) => `
       dataInputAssociations:
 ${sources.map((source) => `        In_${source}: { sourceRef: [${source}] }`).join('\n')}`;
 
-/** A step's data edge out to the archive, which is kept at a `uri`. */
 const ARCHIVES = `
       dataOutputAssociations:
         Out_Archive:
           targetRef: Archive`;
 
-/** A questionnaire with `edges`: in from its Parameters, the briefing its screen reads or its notes, or out to a score
- * or to the archive. */
-const surveying = (edges: string) => Studyflow.parse(`id: surveying
+const surveying = (edges: string) => parseStudyflow(`id: surveying
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Study:
@@ -195,7 +187,6 @@ test('a screen is warned of the data edges the page leaves unfilled: not the Par
     const found = validateUnwalked(await surveying(edges), NODES).map((issue) => `${issue.severity ?? 'error'} ${issue.nodeId}`).sort();
     expect(found, label).toEqual(says);
   }
-  // The warning names the data and where it is kept.
   const [kept] = validateUnwalked(await surveying(ARCHIVES), NODES);
   expect(kept.message).toBe('\'Scores\' is kept at scores.jsonl, which this runtime neither loads nor saves. The local runtime carries it (`studyflow run --runtime local`).');
 });

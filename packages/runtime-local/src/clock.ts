@@ -1,17 +1,5 @@
-/**
- * The clock a local run's timers wait on. By default it is the machine's: a timer of three weeks (`P21D`) waits three
- * weeks. `studyflow run --clock virtual` gives the walk this one instead, so a study whose sessions are days apart runs
- * in the time its steps take.
- *
- * Virtual time starts at the run's start and passes as the clock under it does (`base`, the machine's), and whenever the walk is idle it jumps
- * ahead to the earliest timer still waiting, which then runs out. The walk is idle when no hand-off is in progress
- * and nothing it awaits can happen but by a timer: every path waits at a timer, for a message from another pool (the
- * analysis waiting for every subject), or for an answer a pool's runner left unanswered (a participant who never
- * replies). A hand-off in progress (a task its runner plays, a message to a pool a runner plays) keeps the clock from
- * jumping, so a timer at a boundary event runs out ahead of an answer only when no answer is on its way. Timers that
- * run out at one moment run out in the order they were set. Times a run records by this clock (a step's start, how
- * long a rest lasted) are virtual; what a runner measures itself (a trial's latency) stays real.
- */
+/** `studyflow run --clock virtual`: whenever the walk is idle, jumps ahead to the earliest timer still waiting (WALK.md,
+ * "Boundary events and timers"). */
 export class VirtualClock {
   /** How far virtual time is ahead of the machine's, in ms: the sum of its jumps. */
   private offset = 0;
@@ -25,8 +13,7 @@ export class VirtualClock {
   private readonly base: () => number;
   private readonly jumped: (at: string, by: number) => void;
 
-  /** `base` is the clock it runs ahead of, in ms since the epoch; `jumped` hears each jump: the timer it was for, and by
-   * how many ms the clock moved ahead. */
+  /** `jumped` hears each jump: the timer it was for, and by how many ms. */
   constructor(base: () => number, jumped: (at: string, by: number) => void = () => undefined) {
     this.base = base;
     this.jumped = jumped;
@@ -37,7 +24,7 @@ export class VirtualClock {
     return this.base() + this.offset;
   }
 
-  /** Resolves once virtual time has come `ms` from now, for the timer event `at`, unless `signal` aborts first. */
+  /** Once `signal` aborts, never resolves. */
   wait(ms: number, signal: AbortSignal, at: string): Promise<void> {
     return new Promise((resolve) => {
       if (signal.aborted || this.stopped) return;
@@ -65,7 +52,7 @@ export class VirtualClock {
     }
   }
 
-  /** The timers stop: nothing more runs out, and the process may exit. */
+  /** Nothing more runs out, and the process may exit. */
   stop(): void {
     this.stopped = true;
     this.pending.splice(0);
@@ -81,7 +68,6 @@ export class VirtualClock {
     this.alarm = setTimeout(() => this.ring(), Math.max(0, this.pending[0].due - this.now()));
   }
 
-  /** Every timer whose time has come runs out, in order. */
   private ring(): void {
     const now = this.now();
     while (this.pending.length > 0 && this.pending[0].due <= now) this.pending.shift()!.ring();
@@ -89,12 +75,8 @@ export class VirtualClock {
     this.idle();
   }
 
-  /**
-   * Whether the walk is idle, asked once what it was doing has settled: a hand-off's answer and a timer's ring reach it
-   * as a promise settles, and everything that follows from them (the next steps, the next hand-off begun) happens
-   * before the event loop's next turn. So two turns later, with no hand-off in progress, every path waits for what only
-   * a timer can bring about, and the clock jumps to the earliest.
-   */
+  /** Two event-loop turns let what a settled answer or ring sets going (the next steps, the next hand-off) happen; then,
+   * with no hand-off in progress, only a timer can move the walk. */
   private idle(): void {
     if (this.checking || this.stopped) return;
     this.checking = true;

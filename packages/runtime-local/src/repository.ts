@@ -1,50 +1,19 @@
-/**
- * The run repository and the prov timeline. The local runtime keeps every run in a git repository through
- * {@link RunRepo}, and stamps what it did on the study's elements as `prov:Activity` entries
- * (plugins/studyflow/prov.moddle.yaml), which the next run reads back as its records.
- */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { devNull } from 'node:os';
 import path from 'node:path';
 
-import { PROV } from '@core/constants';
-import { isElement, type Element } from '@core/model/index';
+import type { Author } from '@runtime-local/stamps';
 
 export type Log = (event: string, message: string, detail?: { level?: 'debug' | 'info' | 'warning' | 'error' }) => void;
 
-/** The fields of a record, in the order they are written. */
-export const TIMELINE_FIELDS = ['action', 'when', 'who', 'with', 'what', 'run', 'seed', 'allocationSeed', 'plan', 'clock', 'commit', 'note'] as const;
-
-export type Stamp = Partial<Record<(typeof TIMELINE_FIELDS)[number], string | number | undefined>>;
-
-/** A step's standing record: the run that did it, when, what it decided, and the commit holding it as it ran. */
-export type ElementRecord = { run: string; when: string; what?: string; commit?: string };
-
-/** Who ran a study, as git writes an author: `Name <email>`, the email optional (empty). */
-export type Author = { name: string; email: string };
-
-/** The author a run's commits name when it is given none: a placeholder, never this machine's user. RFC 2606's
- * reserved TLD gives an address git accepts and no mail ever leaves for. */
+/** Never this machine's user. RFC 2606's reserved `.invalid` gives an address git accepts and no mail ever leaves for. */
 const NO_AUTHOR: Author = { name: 'studyflow-runner', email: 'studyflow-runner@studyflow.invalid' };
 
-/** `--author`'s text, `Name <email>` or a name alone. */
-export function authorOf(given: string): Author {
-  const match = /^(.*?)\s*<([^<>]*)>\s*$/.exec(given);
-  const name = (match ? match[1] : given).trim();
-  if (!name || /[<>]/.test(name)) throw new Error(`--author wants 'Name <email>' or a name alone, got '${given}'`);
-  return { name, email: match ? match[2].trim() : '' };
-}
-
-/** An author as a record names them (`who`, `Prov-Who`): as git writes them, or the name alone. */
-export const signature = ({ name, email }: Author): string => (email ? `${name} <${email}>` : name);
-
-/** The file a run that keeps its data out of the history (`--data-outside-history`) commits in the data's place: the
- * SHA-256 of each file the history leaves out, in `sha256sum`'s format, so `sha256sum -c data.sha256` checks a run directory. */
+/** Committed in place of the data kept out, in `sha256sum`'s format, so `sha256sum -c data.sha256` checks a run directory. */
 export const MANIFEST = 'data.sha256';
 
-/** The first lines of such a repository's `.gitignore`, for whoever opens it. */
 const KEPT_OUT = [
   '# studyflow run --data-outside-history: this history holds the study as run and data.sha256, the SHA-256 of every',
   '# other file here, which stays in this directory alone.',
@@ -56,7 +25,7 @@ const manifestOf = (text: string): Map<string, string> => new Map(text.split('\n
   return entry ? [[entry[2], entry[1]] as [string, string]] : [];
 }));
 
-/** The digests of `uri`, a file or a folder, as one text: equal texts, the same files with the same content. */
+/** `uri` is a file or a folder: equal texts mean the same files with the same content. */
 function digestsAt(digests: Map<string, string>, uri: string): string {
   const at = path.posix.normalize(uri).replace(/\/$/, '');
   return [...digests].filter(([name]) => name === at || name.startsWith(`${at}/`)).sort().join('\n');
@@ -65,81 +34,16 @@ function digestsAt(digests: Map<string, string>, uri: string): string {
 /** A file the history keeps out that a run needs as an earlier commit left it, and which is not: the run stops. */
 export class KeptOutOfHistory extends Error {}
 
-const activitiesOf = (element: Element): Element[] =>
-  (Array.isArray(element.extensionElements) ? element.extensionElements : []).filter((value): value is Element => isElement(value) && value.type === PROV.Activity);
-
-const text = (value: unknown): string | undefined => (value === undefined || value === null ? undefined : String(value));
-
-/** An element's `executed` entries in document (chronological) order, and its `invalidated` markers. */
-function timelineOf(element: Element): { executed: ElementRecord[]; markers: { run?: string; what?: string }[] } {
-  const executed: ElementRecord[] = [];
-  const markers: { run?: string; what?: string }[] = [];
-  for (const entry of activitiesOf(element)) {
-    if (entry.action === 'executed' && entry.run) executed.push({ run: text(entry.run)!, when: text(entry.when)!, what: text(entry.what), commit: text(entry.commit) });
-    else if (entry.action === 'invalidated') markers.push({ run: text(entry.run), what: text(entry.what) });
-  }
-  return { executed, markers };
-}
-
-/**
- * Each element's standing `executed` record: the newest, unless voided. A marker voids by exact `when` (its `what`),
- * or, lacking a `what`, coarsely by run, a standing re-run pin. Older entries a branching run superseded are the first
- * branch's history and never stand.
- */
-export function elementRecords(elements: Iterable<Element>): Map<string, ElementRecord> {
-  const records = new Map<string, ElementRecord>();
-  for (const element of elements) {
-    const { executed, markers } = timelineOf(element);
-    const newest = executed.at(-1);
-    if (!newest) continue;
-    const voided = markers.some(({ run, what }) => (what ? what === newest.when : !run || run === newest.run));
-    if (!voided && element.id) records.set(element.id, newest);
-  }
-  return records;
-}
-
-/** Elements whose marker names the newest record (`what` is its `when`); only these branch. Coarse markers without a
- * `what` re-run their step in place and never branch. */
-export function invalidatedElements(elements: Iterable<Element>): string[] {
-  const marked: string[] = [];
-  for (const element of elements) {
-    const { executed, markers } = timelineOf(element);
-    const newest = executed.at(-1)?.when;
-    if (newest && element.id && markers.some(({ what }) => what && what === newest)) marked.push(element.id);
-  }
-  return marked;
-}
-
-/** Appends a record to the element's timeline. Only the same-action entries `replace` names are dropped first;
- * `invalidated` markers are history and are never deleted. */
-export function stampElement(element: Element, stamp: Stamp, replace?: string): void {
-  const values = Array.isArray(element.extensionElements) ? element.extensionElements : (element.extensionElements = []);
-  if (replace) {
-    for (let i = values.length - 1; i >= 0; i -= 1) {
-      const value = values[i];
-      if (isElement(value) && value.type === PROV.Activity && value.action === replace) values.splice(i, 1);
-    }
-  }
-  values.push({ type: PROV.Activity, ...Object.fromEntries(TIMELINE_FIELDS.flatMap((name) => (stamp[name] ? [[name, stamp[name]]] : []))) });
-}
-
-/**
- * The run directory as a git repository. Replication never fails a run: git trouble degrades to a no-op. What stops
- * one is a repository that keeps its data out of its history and cannot keep its word: asked of a history that holds
- * data already ({@link keepDataOut}), or to put back a file it holds only the digest of ({@link restore}).
- */
+/** Git trouble degrades to a no-op and never fails a run; only a history that keeps its data out and cannot keep its
+ * word does ({@link keepDataOut}, {@link restore}). */
 export class RunRepo {
   /** An inherited GIT_DIR would aim every command at the caller's repository instead of this one. */
   private static readonly SCRUBBED = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'];
   private static readonly LFS_PATTERNS = ['*.joblib', '*.parquet', '*.png', '*.svg', '*.tif', '*.tiff', '*.pdf'];
-  /** The files every run writes about itself: its record (`events.jsonl`) and its log. */
+  /** What every run writes about itself. */
   private static readonly ACCOUNTS = ['events.jsonl', 'studyflow.log'];
-  /**
-   * How a checkpoint commits. No housekeeping: git starts it in the background after a commit, and a repack beside
-   * checkpoints that come tens of milliseconds apart loses commits (`tidy` does it once, at the end). No hooks: LFS
-   * stores a file through its filter, at `add`; its post-commit hook only tends file locks, which a run repository
-   * has none of, and costs more than the commit.
-   */
+  /** No housekeeping: a background repack beside checkpoints milliseconds apart loses commits (`tidy` packs at the end).
+   * No hooks: LFS's post-commit hook only tends file locks, and costs more than the commit. */
   private static readonly CHECKPOINT = ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false', '-c', `core.hooksPath=${devNull}`];
 
   readonly dir: string;
@@ -151,8 +55,7 @@ export class RunRepo {
   private readonly env: NodeJS.ProcessEnv;
   private readonly log: Log;
 
-  /** `env` is the environment git is found and run in. `author` is whom every commit names, as author and committer;
-   * git's own identity, from its config, never fills in. */
+  /** `author` is every commit's author and committer; git's own identity, from its config, never fills in. */
   constructor(directory: string, log: Log, env: NodeJS.ProcessEnv, author: Author = NO_AUTHOR) {
     this.dir = directory;
     this.log = log;
@@ -222,12 +125,8 @@ export class RunRepo {
     if (!marks.includes('.cache/')) writeFileSync(exclude, `${marks}.cache/\n`);
   }
 
-  /**
-   * Keeps the run's data out of the history when `asked` (`--data-outside-history`), and in a repository whose history
-   * holds the manifest, asked or not. Its commits then hold `study`, the study as run, and the manifest; every other
-   * file in the run directory stays there alone, and a `.gitignore` says so, to git and to whoever opens the
-   * repository. A history that holds data already cannot give it back, so asking there is refused.
-   */
+  /** Kept out once asked, and for good: a history holding the manifest keeps it out unasked, and one holding data
+   * already cannot give it back, so asking there is refused. */
   keepDataOut(study: string, asked: boolean): void {
     if (!this.active) return;
     const kept = this.fileAt('HEAD', MANIFEST) !== undefined;
@@ -242,8 +141,7 @@ export class RunRepo {
     writeFileSync(ignore, `${[...KEPT_OUT, ...new Set([...listed, ...committed])].join('\n')}\n`);
   }
 
-  /** The SHA-256 of each file under `paths` the history keeps out, by its path in the run directory; `.cache/`, which
-   * no commit holds either way, aside. */
+  /** Of each file under `paths` the history keeps out; `.cache/`, which no commit holds either way, aside. */
   private digests(paths: string[], except: readonly string[] = []): Map<string, string> {
     const listed = this.git(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--', ...paths]);
     const found = new Map<string, string>();
@@ -256,13 +154,11 @@ export class RunRepo {
     return found;
   }
 
-  /** The digests the manifest at `commit` holds. */
   private manifestAt(commit: string): Map<string, string> {
     return manifestOf(this.fileAt(commit, MANIFEST)?.toString('utf8') ?? '');
   }
 
-  /** Writes the manifest of the files the history keeps out. Without `accounts` the record and the log keep the lines
-   * the last commit gave them, as a checkpoint commits neither. */
+  /** Without `accounts` the record and the log keep the lines the last commit gave them, as a checkpoint commits neither. */
   private writeManifest(accounts: boolean): void {
     const file = path.join(this.dir, MANIFEST);
     const digests = this.digests(['.'], accounts ? [] : RunRepo.ACCOUNTS);
@@ -276,8 +172,7 @@ export class RunRepo {
     this.commitWith(true, subject, trailers, when);
   }
 
-  /** One step's checkpoint: whatever the step wrote, without the run's record and log, which grow with every step and
-   * are committed with the run's `started` and `finished` commits. */
+  /** Without the record and the log, which grow with every step and go in with `started` and `finished`. */
   checkpoint(subject: string, trailers: Record<string, string | number | null | undefined> = {}, when?: string): void {
     this.commitWith(false, subject, trailers, when);
   }
@@ -293,8 +188,7 @@ export class RunRepo {
     this.git([...RunRepo.CHECKPOINT, 'commit', '-q', '--allow-empty', '-m', message], { when });
   }
 
-  /** Packs what the run left loose, now that nothing else writes: the housekeeping its checkpoints put off. A run of
-   * a few steps leaves too little to be worth it. */
+  /** The housekeeping the checkpoints put off; a run of a few steps leaves too little to be worth it. */
   tidy(): void {
     this.git(['-c', 'gc.auto=256', '-c', 'gc.autoDetach=false', 'gc', '--auto', '--quiet'], { tolerate: true });
   }
@@ -312,14 +206,12 @@ export class RunRepo {
     return done?.ok ? done.out.trim() || undefined : undefined;
   }
 
-  /** The commit the history is at. */
   head(): string {
     const done = this.git(['rev-parse', 'HEAD'], { tolerate: true });
     return done?.ok ? done.out.trim() : '';
   }
 
-  /** Whether any of `paths` differs from what `commit` holds, by git's own object hashes; a file the history keeps
-   * out is compared by the SHA-256 the commit's manifest holds. */
+  /** By git's own object hashes; a file kept out, by the SHA-256 the commit's manifest holds. */
   changedSince(commit: string, paths: string[]): boolean {
     const done = this.git(['diff', '--quiet', commit, '--', ...paths], { tolerate: true });
     if (!done?.ok) return true;
@@ -329,19 +221,17 @@ export class RunRepo {
     return paths.some((uri) => digestsAt(then, uri) !== digestsAt(now, uri));
   }
 
-  /** One file as `commit` holds it; undefined when that commit has no such file. */
   fileAt(commit: string, file: string): Buffer | undefined {
     const done = this.git(['show', `${commit}:${file}`], { tolerate: true, binary: true });
     return done?.ok ? done.bytes : undefined;
   }
 
-  /** Put an artifact back from the commit that made it: the history is this runtime's cache. A checkout, not `show`,
-   * so an LFS pointer comes back as its file. */
+  /** A checkout, not `show`, so an LFS pointer comes back as its file. */
   restore(uri: string, commit: string | undefined): boolean {
     if (!commit) return false;
     if (this.outside) {
-      // The history holds a digest, not the file: one still as the commit left it stands, and one that is not stops the
-      // run rather than let a step run on something else.
+      // The history holds a digest, not the file: one that differs stops the run rather than let a step run on
+      // something else.
       const then = digestsAt(this.manifestAt(commit), uri);
       if (!then) return false;
       if (then === digestsAt(this.digests([uri]), uri)) return true;
@@ -376,8 +266,8 @@ export class RunRepo {
     return !!this.git(['merge-base', '--is-ancestor', commit, other], { tolerate: true })?.ok;
   }
 
-  /** Checking a branch point out is the re-run: what was made after it leaves the worktree with it. No commit means a
-   * branch at HEAD, which checks nothing out. */
+  /** Checking out a branch point takes what was made after it out of the worktree; no commit branches at HEAD, checking
+   * nothing out. */
   branch(name: string, commit?: string): boolean {
     // --discard-changes: what stands in the checkout's way is this run's own truncated log.
     const done = this.git(commit ? ['switch', '--discard-changes', '-c', name, commit] : ['switch', '-c', name], { tolerate: true });
@@ -391,8 +281,7 @@ export class RunRepo {
     return done?.ok ? done.out.trim() : '';
   }
 
-  /** `studyflow.log` and the journal are left out: every run writes them, which is not an edit from outside. A file the
-   * history keeps out shows as the manifest, written first. */
+  /** The record and the log are left out, as every run writes them. A file kept out shows as the manifest, written first. */
   dirty(): boolean {
     if (this.outside) this.writeManifest(false);
     const done = this.git(['status', '--porcelain', '--', '.', ...RunRepo.ACCOUNTS.map((file) => `:(exclude)${file}`)]);

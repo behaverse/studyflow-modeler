@@ -20,26 +20,24 @@ import {
 import type { StudyModel } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { withoutPastedImages } from '@core/model/pastedImages';
-import { studyText } from '@core/model/yaml';
+import { studyText } from '@core/model/yaml/text';
 
 export type SourceKind = 'yaml' | 'xml';
 
 export type StudyflowSource = {
-  /** The studyflow as text: YAML (what a `.studyflow.png` or `.studyflow.tif` embeds), or BPMN XML (what a `.studyflow.svg` does). */
+  /** YAML, which a `.studyflow.png` or `.studyflow.tif` embeds, or BPMN XML, which a `.studyflow.svg` does. */
   text: string;
   kind: SourceKind;
-  /** Where the text came from; `png`, `tif` and `svg` mean it was extracted from an image. */
   container: 'text' | 'png' | 'tif' | 'svg';
-  /** The bytes of the images pasted on the study, by the id each names, which only a PNG or a TIFF holds. */
+  /** By the id each names; only a PNG or a TIFF holds them. */
   pastedImages: ReadonlyMap<string, Uint8Array>;
-  /** A raster image's size in pixels and, when it says, its print size in dots per inch. */
+  /** `resolution` is in dots per inch, when the image says. */
   image?: { width: number; height: number; resolution?: { x: number; y: number } };
 };
 
-/** This CLI's name, as a run's record gives it for what ran the run (`with`) and a TIFF for what wrote it. */
+/** What a run's record names as what ran it (`with`), and a TIFF as what wrote it. */
 export const TOOL = `studyflow-cli/${import.meta.env?.APP_VERSION ?? 'dev'}`;
 
-/** The container a file's extension says it is: an image carrying the study, or the study's own text. */
 export function containerOf(path: string): StudyflowSource['container'] {
   const extension = extname(path).toLowerCase();
   if (extension === '.png') return 'png';
@@ -52,7 +50,6 @@ export async function readSource(path: string): Promise<StudyflowSource> {
   return sourceOf(await readFile(path), containerOf(path));
 }
 
-/** A file's bytes as a source: the studyflow text, taken out of the image when the file is one. */
 export function sourceOf(bytes: Uint8Array, container: StudyflowSource['container']): StudyflowSource {
   const text = container === 'png'
     ? extractStudyflowFromPng(bytes)
@@ -68,19 +65,19 @@ export function sourceOf(bytes: Uint8Array, container: StudyflowSource['containe
   return { text, kind: looksLikeXml(text) ? 'xml' : 'yaml', container, pastedImages, image };
 }
 
-/** The facts a `.studyflow.tif` states about the study it carries, beside the text: its id and name, its protocol digest, and this CLI. */
+/** What a `.studyflow.tif` states about the study it carries, beside the text. */
 export async function tiffAbout(model: StudyModel): Promise<StudyflowTiffAbout> {
   const root = model.primaryRoot();
   return { id: root?.id, name: typeof root?.name === 'string' && root.name.trim() ? root.name : undefined, digest: await protocolDigest(model), creatorTool: TOOL };
 }
 
-/** The source as BPMN XML, whatever it arrived as. XML is passed through unread, so only YAML can warn. */
+/** XML passes through unread, so only YAML can warn. */
 export async function asXml(source: StudyflowSource, metamodel: Metamodel, onWarning?: (message: string) => void): Promise<string> {
   if (source.kind === 'xml') return source.text;
   return studyToXml(withoutPastedImages(await parseStudy(source.text, metamodel, { onWarning })));
 }
 
-/** The source as `.studyflow` YAML, whatever it arrived as, and without its pasted images unless they are kept beside it. */
+/** Without the pasted images unless the target keeps them. */
 export async function asYaml(source: StudyflowSource, metamodel: Metamodel, onWarning?: (message: string) => void, { pastedImages = false } = {}): Promise<string> {
   const model = await parseStudy(source.text, metamodel, { onWarning });
   const { study } = pastedImages ? model : withoutPastedImages(model);
@@ -92,16 +89,14 @@ export type ParseResult = {
   warnings: string[];
 };
 
-/** Read a study model, collecting non-fatal reader warnings. XML is read into the form the YAML reader builds, compact
- * data associations included, so a study checks and digests alike in either spelling; `asWritten` keeps the data
- * inputs it declares, as a run hands them on. */
+/** XML reads into the YAML reader's form, so a study checks and digests alike in either spelling. `asWritten` keeps
+ * its declared data inputs, as a run hands them on. */
 export async function parseSource(source: StudyflowSource, metamodel: Metamodel, { asWritten = false } = {}): Promise<ParseResult> {
   const warnings: string[] = [];
   const onWarning = (message: string): void => { warnings.push(message); };
   return { model: await parseStudy(source.text, metamodel, { asWritten, onWarning }), warnings };
 }
 
-/** The study as `.studyflow` YAML, or as the BPMN XML it spells. */
 export async function studySource(model: StudyModel, kind: SourceKind): Promise<string> {
   return kind === 'yaml' ? studyText(model.study, model.metamodel) : studyToXml(model);
 }

@@ -21,23 +21,14 @@ export function readImplementation(node: FlowNode): Implementation | undefined {
   return { ref, argsYaml };
 }
 
-export type ResolvedImplementation = {
-  args?: Record<string, unknown>;
-};
-
-export function resolveImplementation(implementation: Implementation): ResolvedImplementation {
-  let args: Record<string, unknown> | undefined;
-  if (implementation.argsYaml) {
-    try {
-      const loaded = yaml.load(implementation.argsYaml);
-      if (loaded && typeof loaded === 'object' && !Array.isArray(loaded)) {
-        args = loaded as Record<string, unknown>;
-      }
-    } catch {
-      args = undefined;
-    }
+/** The step's `additionalArguments` by name: none when they are no mapping, which `validateImplementations` reports. */
+export function argumentsOf({ argsYaml }: Implementation): [string, unknown][] {
+  try {
+    const loaded = argsYaml ? yaml.load(argsYaml) : undefined;
+    return loaded && typeof loaded === 'object' && !Array.isArray(loaded) ? Object.entries(loaded) : [];
+  } catch {
+    return [];
   }
-  return { args };
 }
 
 export function validateImplementations(studyflow: Studyflow): ValidationIssue[] {

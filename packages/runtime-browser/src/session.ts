@@ -6,7 +6,7 @@ import type { Job } from '@runner/jobs';
 import type { AnyNodeDefinition } from '@runner/nodes/types';
 import type { Studyflow } from '@runner/studyflow';
 
-/** The clock, the stopwatch, the chance and the timers a session's walk takes (core's `MACHINE`, in a page). */
+/** Core's `MACHINE`, in a page. */
 export type Machine = Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
 
 export type SessionContext = {
@@ -17,13 +17,11 @@ export type SessionContext = {
   agentId?: string;
   sessionId?: string;
   onDiagnostic?: (message: string) => void;
-  /** A timer ended the screen on show: a timer event's wait is over, or a timer at a boundary event ended the step on
-   * screen. The page drops the screen and asks for the next job. */
+  /** A timer (a timer event's wait, or a boundary timer) ended the screen on show; the page drops it. */
   onExpired?: (id: string) => void;
 };
 
-/** A step the page refused to finish (the participant declined consent): the run stops there, unless the step
- * carries an error boundary event to leave by. */
+/** A step the page refused (declined consent): the run stops, unless the step has an error boundary event. */
 export class Aborted extends Error {
   constructor(reason: string) {
     super(reason);
@@ -31,56 +29,42 @@ export class Aborted extends Error {
   }
 }
 
-const STUDYFLOW = 'https://w3id.org/studyflow/core';
+const STUDYFLOW_URI = 'https://w3id.org/studyflow/core';
 
-/** The pools the person at the page plays: no process of their own, and a human actor (a pool says `actorType`, and
- * is human when it says none). What the study sends one is asked on a screen, and the answer goes back. */
+/** The pools the person at the page plays: each message to one is a screen, and its answer the reply. */
 export function peopleOf(elements: Record<string, PlanElement>): Set<string> {
   return new Set(Object.values(elements).filter((element) => {
     if (element.type !== 'participant' || element.attributes.processRef) return false;
-    const actor = element.extensions.find((extension) => extension.namespace === STUDYFLOW && extension.type === 'actor');
+    const actor = element.extensions.find((extension) => extension.namespace === STUDYFLOW_URI && extension.type === 'actor');
     return (actor?.attributes.actorType ?? 'human') === 'human' && !actor?.attributes.implementation;
   }).map((element) => element.id));
 }
 
-/**
- * One participant's run in the page: this runtime's host of the walk (packages/core/src/engine), the engine the
- * local runtime hosts too. A step a node module has a screen for is a claimed element, and its hand-off is that
- * screen: `traverse` yields its job, and asking for the next job says the screen is done. A pool the person plays
- * is claimed too: each message the study sends it is a screen, and what the person answers is the reply. A step
- * that exchanges messages has no screen of its own, so the walk sends and receives for it. A timer event is never
- * claimed: the walk waits for its time, and its screen shows the wait meanwhile (`wait`). Every event of the run is
- * kept, the record a local run keeps in `events.jsonl` (`getRecord`).
- */
+/** One participant's run in the page, the host of core's walk: a claimed step's hand-off is its screen. */
 export class Session {
   studyflow: Studyflow;
   agentId?: string;
   sessionId?: string;
 
   private readonly walk: Walk;
-  /** The screens the page has. */
   private readonly nodes: readonly AnyNodeDefinition[];
   private readonly machine: Machine;
   private readonly jobs = new Map<string, Job>();
-  /** The screens of the timer events, each shown while the walk waits for its time. */
+  /** Timer events' screens, shown while the walk waits. */
   private readonly waits = new Map<string, Job>();
   private readonly undeclared = new Set<string>();
   private readonly onDiagnostic?: (message: string) => void;
   private readonly onExpired?: (id: string) => void;
-  /** The pools the person plays, and the run's record. */
   private readonly people: Set<string>;
   private readonly events: RunEvent[] = [];
-  /** The element whose screen is up: where a value it publishes is written from. */
+  /** The step on screen: the scope a value it publishes is written from. */
   private serving: string | undefined;
-  /** The person's answer to the message on screen. */
   private replied: unknown = null;
   private show: (id: string, job: Job | undefined, signal?: AbortSignal) => Promise<unknown> = () => Promise.reject(new Error('the session is not running'));
-  /** The screens asked for, one at a time: a step on another path of the walk waits for the one on screen. */
+  /** One screen at a time: a step on a parallel path waits for the one on screen. */
   private turn: Promise<unknown> = Promise.resolve();
   private refuse: (reason: string) => void = () => undefined;
 
-  /** `nodes` are the screens the page has: each step's is found among them. `machine` is the clock and the chance the
-   * walk takes, and what its timers wait on. */
   constructor(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], machine: Machine, context: SessionContext = {}) {
     this.studyflow = studyflow;
     this.nodes = nodes;
@@ -130,8 +114,7 @@ export class Session {
     for (const [name, value] of Object.entries(context.variables ?? {})) this.setVariable(name, value);
   }
 
-  /** How a node publishes what it collected: into the nearest scope around its step that declares `name`, else with
-   * the study, where it is kept and reported as undeclared. */
+  /** Writes to the nearest scope around the step that declares `name`, else to the study, reported as undeclared. */
   setVariable(name: string, value: unknown): void {
     const [root] = this.studyflow.plan.processes;
     if (this.walk.write(name, value, this.serving ?? root)) return;
@@ -140,12 +123,12 @@ export class Session {
     this.walk.set(root, name, value);
   }
 
-  /** Whether the study has a random gateway, which draws for the participant this session is. */
+  /** Whether the study has a random gateway. */
   get draws(): boolean {
-    return this.walk.allocations.size > 0;
+    return this.walk.allocator.allocations.size > 0;
   }
 
-  /** The `state` tree as the run has left it (never written back to the file by this runtime). */
+  /** Never written back to the file by this runtime. */
   getState(): StateTree {
     return this.walk.state;
   }
@@ -161,7 +144,7 @@ export class Session {
     return [...this.undeclared];
   }
 
-  /** The run's record: its events so far (packages/core/src/engine/record.ts), as a local run keeps them. */
+  /** The events so far, as a local run keeps them in `events.jsonl`. */
   getRecord(): readonly RunEvent[] {
     return this.events;
   }
@@ -171,7 +154,7 @@ export class Session {
     this.replied = reply;
   }
 
-  /** A step's result, and each of its data outputs narrowed by that edge's `transformation`, as a runner binds them. */
+  /** Each data output gets the result, narrowed by its edge's `transformation`, as a runner's is. */
   private handback(element: PlanElement, result: unknown): Handback {
     const values: Record<string, unknown> = {};
     for (const { target, transformation } of element.outputs) {
@@ -180,7 +163,7 @@ export class Session {
         values[target] = result;
         continue;
       }
-      // FEEL over `result` and the properties in scope, as the walk narrows what a step it runs itself makes.
+      // FEEL over `result` and the scope, as the walk narrows its own steps' results.
       const { value, error } = evaluateFeel(transformation, { ...this.walk.inScope(element.id), result });
       if (error) throw new Error(`${element.id}: ${error}`);
       values[target] = value;
@@ -188,9 +171,8 @@ export class Session {
     return { result, values };
   }
 
-  /** A timer's wait, `ms` by the session's clock. A timer event's screen shows it meanwhile, told when the wait ends
-   * (`until`), until the time comes or the walk stops waiting (a boundary event of an activity around it ended it):
-   * then the page is told to drop it. The screen never ends the wait. */
+  /** A timer event's screen shows the wait until its time, or an enclosing boundary event, ends it; the screen never
+   * ends the wait. */
   private wait(ms: number, signal: AbortSignal, at: string): Promise<void> {
     const waited = this.machine.wait(ms, signal, at);
     const job = this.waits.get(at);
@@ -207,17 +189,16 @@ export class Session {
     return waited;
   }
 
-  /** The screen of one message to a pool the person plays. */
   private messageJob(pool: string, message: Message): Job {
     const { model } = this.studyflow;
     const element = model.get(pool) ?? { type: BPMN.Participant, id: pool };
-    const node = { id: pool, type: BPMN.Participant, element, model, parameters: {}, outgoing: [], incoming: [] };
+    const node = { id: pool, type: BPMN.Participant, element, model, parameters: {} };
     const job = findByFlowNode(this.nodes, node)?.toJob(node) as Job | null | undefined;
     if (!job) throw new Error(`the page has no screen to answer a message to '${element.name || pool}'`);
     return { ...job, message } as unknown as Job;
   }
 
-  /** The run, one job at a time: the walk goes on when the next job is asked for. Leaving the loop ends the run. */
+  /** Asking for the next job says the screen is done; leaving the loop ends the run. */
   async *traverse(): AsyncGenerator<Job, void, void> {
     let shown: (() => void) | undefined;
     const offered: (Job | Error | null)[] = [];
@@ -252,7 +233,7 @@ export class Session {
     }
   }
 
-  /** Refuses the step on screen: its failure takes its error boundary event when it carries one, else it stops the run. */
+  /** Fails the step on screen: it leaves by its error boundary event, else the run stops. */
   abort(reason: string): void {
     this.refuse(reason);
   }

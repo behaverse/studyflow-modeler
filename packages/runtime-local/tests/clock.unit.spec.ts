@@ -3,18 +3,13 @@ import { expect, test } from '@playwright/test';
 import { MACHINE } from '@core/engine';
 import { VirtualClock } from '@runtime-local/clock';
 
-/** The virtual clock a local run's timers wait on under `--clock virtual` (src/clock.ts). How a run uses it is pinned
- * in cli-run.unit.spec.ts. */
+/** How a run uses the virtual clock is pinned in cli-run.unit.spec.ts. */
 
 const DAY = 86_400_000;
 const turn = (): Promise<void> => new Promise((resolve) => { setImmediate(resolve); });
 
-/**
- * A clock to run a virtual one ahead of, the machine's, which `atOneMoment` holds still while `set` runs: the timers it
- * sets are set at one moment, however slow the machine. A timer reads the clock for its due time, and on a slow runner
- * the millisecond ticks between two set in a row, which puts them due a millisecond apart, a jump of its own for the
- * second.
- */
+/** `atOneMoment` holds the base still while `set` runs: on a slow machine the millisecond ticks between two timers set
+ * in a row, which gives the second a jump of its own. */
 function heldClock(): { base: () => number; atOneMoment<T>(set: () => T): T } {
   let held: number | undefined;
   return {

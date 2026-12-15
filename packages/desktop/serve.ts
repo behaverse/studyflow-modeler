@@ -4,8 +4,6 @@ import path from 'node:path';
 
 import { MODIFIED_HEADER } from '@core/served';
 
-/* The static server behind `studyflow ui`. Apart for the tests: `ui.ts` reads `import.meta`, which they cannot load. */
-
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -35,14 +33,13 @@ const MIME: Record<string, string> = {
   '.xml': 'application/xml',
 };
 
-/** The file `urlPath` names under `root`, the way a static host resolves it: a file as is, `/app` as `app.html`,
- * a directory as its `index.html`. Nothing outside `root`. */
+/** As a static host resolves it: `/app` as `app.html`, a directory as its `index.html`, nothing outside `root`. */
 export function resolveFile(root: string, urlPath: string): { file: string } | { redirect: string } | undefined {
   let rel: string;
   try {
     rel = decodeURIComponent(urlPath.split('?')[0]);
   } catch {
-    return undefined; // a malformed escape, like /%E0%A4%A: not found, rather than a URIError that ends the server
+    return undefined; // a malformed escape (/%E0%A4%A): not found, rather than a URIError that ends the server
   }
   const file = path.resolve(root, `.${rel}`);
   if (file !== root && !file.startsWith(root + path.sep)) return undefined;
@@ -51,22 +48,18 @@ export function resolveFile(root: string, urlPath: string): { file: string } | {
   // Not for the root itself, whose `.html` is the file beside it.
   if (file !== root && isFile(`${file}.html`)) return { file: `${file}.html` };
   if (isFile(path.join(file, 'index.html'))) {
-    // Relative asset URLs in an index resolve against its directory, so the directory needs its trailing slash.
-    // Named by its path under root, not the request's, whose `//evil.com/%2e%2e%2frun` would send the browser to
-    // another host; re-encoded, as a newline or a char past Latin-1 in a header throws.
+    // An index's relative assets need its directory's slash. The location is the path under root, re-encoded: the
+    // request's `//evil.com/%2e%2e%2frun` would leave the origin, and a newline or non-Latin-1 char in a header throws.
     const location = file.slice(root.length).split(path.sep).map(encodeURIComponent).join('/');
     return rel.endsWith('/') ? { file: path.join(file, 'index.html') } : { redirect: `${location}/` };
   }
   return undefined;
 }
 
-/** An extra served path, beside `root`'s files: a file anywhere on disk, read afresh per request, or text, which a
- * DELETE from the page forgets where it says how. */
+/** A file anywhere on disk, read afresh per request, or text that a DELETE forgets through `forget`. */
 export type Served = string | { text: string; type: string; forget?: () => void };
 
-/** A change comes from this server's own page: its Host is the address it listens on, and its Origin (which a browser
- * always sends with a PUT, a POST or a DELETE) is that same host. A page elsewhere, or one on a rebound DNS name,
- * changes nothing. */
+/** Host refuses a rebound DNS name, Origin another site's page; a browser always sends Origin with a PUT, POST or DELETE. */
 function fromOwnPage(request: IncomingMessage, server: Server): boolean {
   const address = server.address();
   if (typeof address !== 'object' || !address) return false;
@@ -76,7 +69,7 @@ function fromOwnPage(request: IncomingMessage, server: Server): boolean {
   return own.includes(request.headers.host ?? '') && (origin === undefined || origin === `http://${request.headers.host}`);
 }
 
-/** Overwrite the served file with the request's body, in place, so it keeps its name, its format and its inode. */
+/** In place, so the file keeps its name, its format and its inode. */
 function writeServed(file: string, request: IncomingMessage, response: ServerResponse): void {
   const chunks: Buffer[] = [];
   request.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -90,10 +83,8 @@ function writeServed(file: string, request: IncomingMessage, response: ServerRes
   });
 }
 
-/** A static server over `root`, listening on `host:port` (port 0 picks a free one). `files` maps extra URL paths
- * to files anywhere on disk (the studies `studyflow ui` opens, which a PUT from the page writes back), or to text
- * (the plugins installed beside it, the list of those studies). A POST of a file's path says the page opened that file,
- * which `opened` hears. The map is read per request, so its owner may change it while the server runs. */
+/** A PUT writes a file of `files` back, a POST tells `opened`; `files` is read per request, so it may change while the
+ * server runs. */
 export function serveUi(
   root: string,
   host = '127.0.0.1',
@@ -137,8 +128,8 @@ export function serveUi(
     }
     createReadStream(hit.file)
       .on('error', () => {
-        // Gone since it was found (the study renamed in Finder, dist/ rebuilt under the app): not found, rather than
-        // an unhandled 'error' that ends the server. Once the headers are out, all that is left is to cut it short.
+        // Gone since it was found (renamed in Finder, dist/ rebuilt): 404, not an unhandled 'error' that ends the
+        // server. Once the headers are out, cut it short.
         if (response.headersSent) response.destroy();
         else response.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
       })

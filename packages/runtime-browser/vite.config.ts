@@ -5,9 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { ROOT, aliases, define } from '../../vite.shared'
 
-/** What Studyflow's plugins add to this dev server, as Vite plugins: each `plugins/<name>/browser/vite.ts`'s
- * `devPlugins()` (behaverse: its Unity build and the LLM proxy). The template-literal import is one esbuild resolves at
- * config bundling, for every match. */
+/** Each plugin's `browser/vite.ts` `devPlugins()`; esbuild resolves the template-literal import at config bundling. */
 async function devServerPlugins(): Promise<Plugin[]> {
   const plugins = readdirSync(resolve(ROOT, 'plugins')).filter((name) => existsSync(resolve(ROOT, 'plugins', name, 'browser/vite.ts')))
   const modules = await Promise.all(plugins.map((name) => import(`../../plugins/${name}/browser/vite.ts`)))
@@ -16,8 +14,7 @@ async function devServerPlugins(): Promise<Plugin[]> {
 
 // https://vite.dev/config/
 export default defineConfig(async ({ command }) => ({
-  // Deployed the app lives under <site>/run/ (the root build merges it into dist/run), so built asset URLs stay
-  // relative; in dev the same /run/ prefix is where the modeler's dev server hosts this one (its `runner` plugin).
+  // Built asset URLs stay relative, as the build lands under <site>/run/; in dev the modeler's server hosts this at /run/.
   base: command === 'serve' ? '/run/' : '',
   define,
   plugins: [
@@ -31,7 +28,7 @@ export default defineConfig(async ({ command }) => ({
   },
   build: {
     outDir: '../../dist/run',
-    emptyOutDir: true,  // its own corner of dist/, which the modeler's build leaves alone: the order of the two does not matter
+    emptyOutDir: true,  // its own corner of dist/: the two builds run in either order
     chunkSizeWarningLimit: 1000,
     rollupOptions: {
       input: {

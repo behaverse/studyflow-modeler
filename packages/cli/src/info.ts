@@ -8,7 +8,7 @@ export type StudyInfo = {
   file: {
     container: StudyflowSource['container'];
     kind: StudyflowSource['kind'];
-    /** A raster image's size in pixels and, when it declares a resolution, in millimetres on paper. */
+    /** In pixels and, when the image declares a resolution, in millimetres on paper. */
     image?: { width: number; height: number; dpi?: number; widthMm?: number; heightMm?: number };
   };
   study: { id?: string; name?: string; version?: string; documentation?: string };
@@ -16,7 +16,7 @@ export type StudyInfo = {
   protocol: string;
   /** The protocol digest without who answers each actor pool: the same for copies that differ only in their actor. */
   protocolForAnyActor: string;
-  /** Flow element counts by the BPMN element each is, subprocesses' included. */
+  /** By BPMN type, sub-processes' included. */
   elements: Record<string, number>;
   warnings: string[];
 };

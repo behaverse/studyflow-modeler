@@ -2,9 +2,7 @@ import { inflateSync } from 'node:zlib';
 
 import { isPng, type Raster } from '@core/document';
 
-/* The pixels of a PNG, for re-encoding as a TIFF: its image data inflated, its filters undone, 8 bits a channel. */
-
-/** The channels a PNG colour type has before any palette: grey, RGB, a palette index, grey and alpha, RGBA. */
+/** By PNG colour type: grey, RGB, a palette index, grey and alpha, RGBA. */
 const CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 type Chunks = { width: number; height: number; depth: number; colorType: number; interlaced: boolean; palette?: Uint8Array; alpha?: Uint8Array; data: Buffer };
@@ -31,7 +29,7 @@ function chunksOf(png: Uint8Array): Chunks {
   return { ...head, palette, alpha, data: inflateSync(Buffer.concat(image)) };
 }
 
-/** `rows` as the PNG filtered them, undone in place: each row's filter byte says how it was taken from the row above. */
+/** Each row's first byte names the PNG filter it was predicted with: none, left, up, average or Paeth. */
 function unfilter(data: Buffer, rows: Uint8Array, height: number, rowBytes: number, bytesPerPixel: number): void {
   if (data.length < height * (rowBytes + 1)) throw new Error('The PNG holds fewer pixels than its header says.');
   for (let y = 0; y < height; y++) {
@@ -65,7 +63,7 @@ function unfilter(data: Buffer, rows: Uint8Array, height: number, rowBytes: numb
   }
 }
 
-/** The pixels of `png` as a raster: grey, RGB, or RGBA where it has an alpha (a palette with a tRNS chunk too). */
+/** Grey, RGB, or RGBA where it has an alpha, a palette's tRNS chunk included. */
 export function pngRaster(png: Uint8Array): Raster {
   const { width, height, depth, colorType, interlaced, palette, alpha, data } = chunksOf(png);
   const channels = CHANNELS[colorType];

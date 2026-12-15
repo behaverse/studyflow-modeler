@@ -6,10 +6,9 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { RunRepo } from '@runtime-local/prov';
+import { RunRepo } from '@runtime-local/repository';
 
-/** The run repository (packages/runtime-local/src/prov.ts), on its own. What a whole run leaves in it is pinned by
- * packages/runtime-local/tests/cli-run.unit.spec.ts. */
+/** What a whole run leaves in the repository is pinned in cli-run.unit.spec.ts. */
 
 test.skip(spawnSync('git', ['--version']).error !== undefined, 'git is not on PATH');
 
@@ -27,8 +26,8 @@ test('a checkpoint starts no housekeeping, which is done once the run has ended'
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-repo-'));
   const repo = new RunRepo(dir, () => undefined, process.env);
   repo.open();
-  // A repository that repacks after any commit that leaves two objects in the folder it counts, and waits for it.
-  // Git's own does so in the background, at 6,700 objects, and loses commits made while it runs.
+  // Repacks in the foreground once two objects land in the folder it counts; git's own repacks in the background, at
+  // 6,700, and loses commits made meanwhile.
   for (const [key, value] of [['gc.auto', '1'], ['gc.autoDetach', 'false']]) execFileSync('git', ['-C', dir, 'config', key, value], { stdio: 'pipe' });
   const packs = (): string[] => fs.readdirSync(path.join(dir, '.git', 'objects', 'pack')).filter((name) => name.endsWith('.pack'));
   const [first, second] = countedBlobs();
@@ -37,7 +36,6 @@ test('a checkpoint starts no housekeeping, which is done once the run has ended'
     repo.commit(`executed ${step}`, { 'Prov-Action': 'executed', 'Prov-Node': step });
   }
   expect(packs()).toEqual([]);
-  // The commit that last executed each element since the run began: what its record points at.
   const began = execFileSync('git', ['-C', dir, 'rev-list', '--max-parents=0', 'HEAD'], { encoding: 'utf8' }).trim();
   expect([...repo.executedSince(began).keys()].sort()).toEqual(['b', 'c']);
   repo.tidy();
@@ -56,7 +54,7 @@ test('a repository that keeps its data out commits the study and the digests of 
   };
   const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
   const git = (...args: string[]): string => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8' }).trim();
-  // The files HEAD holds, and `.gitattributes` too where git-lfs is installed.
+  // `.gitattributes` is there only where git-lfs is installed.
   const committed = (): string[] => git('ls-tree', '-r', '--name-only', 'HEAD').split('\n').filter((name) => name !== '.gitattributes');
   write('s.studyflow.yaml', 'id: s\n');
   write('events.jsonl', 'a\n');

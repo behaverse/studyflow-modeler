@@ -20,7 +20,7 @@ type StartJob = {
   studyName?: string;
 };
 
-/** The consent form as read: its text, a PDF's address for the browser's own viewer, or why it is not there. */
+/** A PDF's address is for the browser's own viewer. */
 type Form = { text: string } | { pdf: string } | { error: string };
 
 function Start({ job, session, log, complete, abort }: NodeProps<StartJob>) {

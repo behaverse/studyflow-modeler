@@ -3,8 +3,7 @@ import path from 'node:path';
 
 import type { Level, RunEvent } from '@core/engine';
 
-/** A timestamp as the timeline writes them: ISO 8601, millisecond precision, local numeric offset, fine enough that
- * the timeline's order is the log's order. */
+/** ISO 8601 with milliseconds and the local offset, fine enough that the timeline's order is the log's. */
 export function timelineTimestamp(moment: Date): string {
   const offset = -moment.getTimezoneOffset();
   const local = new Date(moment.getTime() + offset * 60_000).toISOString().slice(0, -1);
@@ -17,14 +16,8 @@ export type LogDetail = { level?: Level };
 
 const RANK: Record<Level, number> = { debug: 0, info: 1, warning: 2, error: 3 };
 
-/**
- * Where a run's account goes. `events.jsonl` is the record: the run's events (packages/core/src/engine/record.ts), one
- * JSON object a line, appended and never rewritten, run after run; the counts and records the study keeps are read
- * off it. `studyflow.log` is text for a person, this run only (earlier ones are recovered from the repository's
- * history): the walk's progress and what the record does not hold (what runners print, warnings, a failure's stack),
- * and with `debug` the detail a debugger wants (each message sent, each condition's value). The console shows the
- * progress and the warnings unless `quiet`. Each line is stamped by `clock`, in ms since the epoch.
- */
+/** `events.jsonl` is appended, never rewritten, run after run; the study's counts and records are read off it.
+ * `studyflow.log` is for a person, this run only. */
 export class RunLog {
   private file = '';
   private events = '';
@@ -56,7 +49,6 @@ export class RunLog {
     if (!this.quiet && RANK[level] >= RANK.info) console.log(message);
   };
 
-  /** One event of the run's record. */
   record(event: RunEvent): void {
     appendFileSync(this.events, `${JSON.stringify(event)}\n`);
   }

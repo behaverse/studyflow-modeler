@@ -1,8 +1,6 @@
 """A Chromium of its own for a page a runner serves, for a plugin whose tool runs in a browser.
 
-A runner serves its page from a local port and opens it here, in a Chromium found on this machine with a throwaway
-profile, then closes it with `close`: the window or headless browser ends, the page stops being served, and the profile
-goes. Without a Chromium, the runner opens the page in a tab of the default browser instead, which it cannot close.
+Without a Chromium the page opens in a tab of the default browser, which the runner cannot close.
 """
 
 from __future__ import annotations
@@ -10,11 +8,13 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
+import webbrowser
+from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
-# The Chromiums looked for, best first: chromium.json beside this file, which the desktop app's window reads too
-# (packages/desktop/window.ts). An app of macOS by its path, a command of Linux on PATH.
+# Best first; packages/desktop/window.ts reads the same list. A macOS app by its path, a Linux command on PATH.
 _NAMED = json.loads(Path(__file__).with_name("chromium.json").read_text(encoding="utf-8"))
 APPS = (*(f"/Applications/{app}.app/Contents/MacOS/{app}" for app in _NAMED["darwin"]), *_NAMED["linux"])
 # Chrome throttles a window it takes to be unseen (occluded, on another Space) or a page in the background to 1 fps and
@@ -24,8 +24,37 @@ UNTHROTTLED = ("--disable-backgrounding-occluded-windows", "--disable-renderer-b
 
 
 def find() -> str | None:
-    """The first Chromium this machine has, by path or on PATH; None when it has none."""
+    """By path or on PATH; None without one."""
     return next((app for app in APPS if Path(app).is_file() or shutil.which(app)), None)
+
+
+def open_page(url: str, argv: Callable[[str, str], list[str]], stderr: str | None = None) -> subprocess.Popen | None:
+    """The page in the Chromium `find` gives, `argv(binary, profile)` its command line, with a throwaway profile that
+    keeps its stderr as the file `stderr` when named; without one, in a tab of the default browser."""
+    binary = find()
+    if binary is None:
+        webbrowser.open(url)
+        return None
+    profile = tempfile.mkdtemp(prefix="studyflow-stage-")
+    # noqa: S603 below: a browser found here, opening a page this runner serves.
+    if stderr is None:
+        return subprocess.Popen(argv(binary, profile), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
+    with open(Path(profile) / stderr, "wb") as err:
+        return subprocess.Popen(argv(binary, profile), stdout=subprocess.DEVNULL, stderr=err)  # noqa: S603
+
+
+class PageHandler(BaseHTTPRequestHandler):
+    """The handler of a page a runner serves: no access log, as the terminal is for the run, and `reply`."""
+
+    def log_message(self, *_: Any) -> None:
+        pass
+
+    def reply(self, status: int, body: bytes = b"", content_type: str = "text/plain") -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def profile_of(browser: subprocess.Popen) -> str:
@@ -34,7 +63,7 @@ def profile_of(browser: subprocess.Popen) -> str:
 
 
 def close(server: Any, browser: subprocess.Popen | None) -> None:
-    """Close the page's browser, stop serving the page (`server.shutdown()`), and throw the browser's profile away."""
+    """Also throws the browser's profile away."""
     if browser is not None:
         browser.terminate()
     server.shutdown()

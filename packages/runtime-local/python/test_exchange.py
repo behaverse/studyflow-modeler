@@ -17,6 +17,11 @@ STUDYFLOW = "https://w3id.org/studyflow/core"
 STRUCTURES = ("cognitive:Trial", "cognitive:Response")
 
 
+# Whose message flows a step talks along, as the walk's `messageScope` says (tests/fixtures/message-scopes.json).
+for name, elements, step, scope in json.loads((Path(__file__).parents[3] / "tests" / "fixtures" / "message-scopes.json").read_text(encoding="utf-8")):
+    assert exchange.talking_scope({**elements[step], "id": step}, elements) == scope, name
+
+
 def task(**element):
     return {"id": "Play", "type": "choreographyTask", "parent": "Subject", **element}
 
@@ -157,9 +162,8 @@ asking.ask({}, "T.3", ["Match"], None)
 assert [timeout for *_, timeout in step.sent[1:]] == [1.0, exchange.WAIT]
 assert exchange.Exchange(Asked(None), "M_Trial", "Model").ask({}, "T.4", ["Match"], 2.0) is None  # none in time
 
-# A prompt delivered `once` (the instructions) rides with the step's first message only when the actor keeps the
-# conversation; one without it (a reminder) with every message. A sub-process says what the actor remembers of its
-# steps' messages (`memory`), else the actor does; an actor that keeps nothing is sent every prompt every time.
+# A `once` prompt (the instructions) rides with the first message only when the actor keeps the conversation, as a
+# sub-process's `memory`, else the actor's, says; a reminder rides with every message.
 AGENTIC = "https://w3id.org/studyflow/agentic"
 
 

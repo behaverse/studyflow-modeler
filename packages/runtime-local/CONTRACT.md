@@ -4,8 +4,8 @@ The runtime behind `studyflow run --runtime local`. `src/run.ts` hosts the walk 
 engine every runtime hosts) inside the `studyflow` CLI. It never executes an element itself: each plugin's `runtimes.local` command is started once for the run, in that
 plugin's folder, asked which elements it takes, and then handed each as the walk reaches it (two at once when two pools, or two paths of
 one pool, reach theirs together); the contract is below. How the walk
-goes (messages, repeats, timers, what a re-run skips) is in [WALK.md](WALK.md). `src/prov.ts` keeps the run repository and records,
-in the vocabulary of the studyflow plugin's `prov.moddle.yaml`.
+goes (messages, repeats, timers, what a re-run skips) is in [WALK.md](WALK.md). `src/repository.ts` keeps the run repository, and
+`src/stamps.ts` the records on the study, in the vocabulary of the studyflow plugin's `prov.moddle.yaml`.
 
 ## Partial runners
 

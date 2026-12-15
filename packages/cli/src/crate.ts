@@ -7,19 +7,17 @@ import { info } from '@cli/info';
 import { readRecord } from '@cli/record';
 import { TRACES, crateOf, type CrateFile } from '@runtime-local/rocrate';
 
-/** The names a study file can have, as `studyflow run` takes them. */
+/** As `studyflow run` takes them. */
 const STUDY = /\.(studyflow(\.yaml|\.png|\.svg|\.tif|\.tiff)?|bpmn|xml)$/i;
 
-/** The study as run in a run directory: the one study file there that no step made or was given. */
+/** The one study file there that no step made or was given. */
 function studyIn(dir: string, data: string[]): string {
   const studies = readdirSync(dir).filter((name) => STUDY.test(name) && !data.includes(name) && statSync(path.join(dir, name)).isFile());
   if (studies.length === 1) return studies[0];
   throw new Error(`${dir} holds ${studies.length === 0 ? 'no study' : `several studies (${studies.join(', ')})`}: give the study as run, the file in it`);
 }
 
-/** A run, its run repository or the study as run in it, as a Workflow Run RO-Crate in the folder `output`: the study,
- * the record, the log, and each file the record says a step made or was given, beside `ro-crate-metadata.json`, which
- * says it was published on `published` (a date, `2026-11-20`). The study is read with `metamodel`. */
+/** `run` is a run repository or the study as run in it; `published` is a date, as `2026-11-20`. */
 export async function crate(run: string, output: string, { license, published }: { license: string; published: string }, metamodel: Metamodel): Promise<string> {
   if (!existsSync(run)) throw new Error(`${run} does not exist: give a run repository, or the study as run in it`);
   const dir = statSync(run).isDirectory() ? run : path.dirname(run);

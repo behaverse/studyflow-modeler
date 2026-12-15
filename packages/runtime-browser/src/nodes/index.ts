@@ -6,19 +6,15 @@ import type { Studyflow } from '@runner/studyflow';
 import type { AnyNodeDefinition, LogFn, ValidationIssue } from '@runner/nodes/types';
 import { findByFlowNode } from '@runner/nodes/registry';
 
-/** What a node module exports: the screens it defines, and what watches a run, if anything does. */
 type NodeModule = { nodes?: AnyNodeDefinition[]; observers?: RunObserver[] };
 
-// The built-in kinds: each `<kind>/index.tsx` here.
 const builtIn = import.meta.glob<NodeModule>('./*/index.tsx', { eager: true });
-// The plugins' modules, in their `browser/` folders: the one a `SKILL.md` names as `runtimes.browser` is the plugin's.
+// Lazy: only the module a `SKILL.md` names as `runtimes.browser` is loaded.
 const pluginModules = import.meta.glob<NodeModule>('@plugins/*/browser/**/*.tsx');
 
-/** The screens the page has and the observers of its runs. */
 export type Nodes = { nodes: readonly AnyNodeDefinition[]; observers: readonly RunObserver[] };
 
-/** Every screen and observer in reach: the built-in kinds', then each plugin's, in the plugins' order. Two screens of one
- * type are refused. */
+/** The built-in kinds first, then each plugin's in the plugins' order; two screens of one type are refused. */
 export async function loadNodes(): Promise<Nodes> {
   const modules = Object.values(builtIn);
   for (const plugin of PLUGINS) {

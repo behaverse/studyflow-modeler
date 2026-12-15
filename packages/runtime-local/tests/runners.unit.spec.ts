@@ -7,9 +7,7 @@ import { expect, test } from '@playwright/test';
 import { PROTOCOL } from '@core/engine';
 import { discoverRunners, shellWords } from '@runtime-local/runners';
 
-/** Where the local runtime finds partial runners, and how it reads the command that starts one
- * (packages/runtime-local/src/runners.ts). What a runner is handed is pinned by
- * packages/runtime-local/tests/cli-run.unit.spec.ts. */
+/** What a runner is handed is pinned in cli-run.unit.spec.ts. */
 
 test('a runner\'s command splits into words as a shell splits it', () => {
   for (const [command, words] of [
@@ -38,7 +36,7 @@ test('an executable studyflow-<name> on PATH is the <name> runner, even in a fol
 });
 
 test('the walk, the Python SDK and the contract name one version of the hand-off protocol', () => {
-  // What a run with an SDK runner would show as a refusal at `initialize`, and what no run reads at all: the document.
+  // A mismatch in the SDK shows only as a refusal at `initialize`, and one in the document nowhere at all.
   const named = (file: string, pattern: RegExp): number[] => [...fs.readFileSync(path.join(process.cwd(), 'packages/runtime-local', file), 'utf8').matchAll(pattern)].map((found) => Number(found[1]));
   expect(named('python/runner.py', /^PROTOCOL = (\d+)$/gm)).toEqual([PROTOCOL]);
   expect(named('CONTRACT.md', /this is version (\d+) of the contract/g)).toEqual([PROTOCOL]);

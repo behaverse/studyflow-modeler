@@ -9,10 +9,10 @@ import { convert } from '@cli/convert';
 import { validate } from '@cli/validate';
 import { info } from '@cli/info';
 import { mcp } from '@cli/mcp';
-import { prov } from '@cli/prov';
+import { ocel, prov } from '@cli/exports';
 import { crate } from '@cli/crate';
-import { ocel } from '@cli/ocel';
 import { homeOf } from '@cli/home';
+import { shipped } from '@cli/shipped';
 import { addPlugin, installedSchemas, installedPlugins, removePlugin } from '@cli/plugins';
 import { MACHINE } from '@core/engine/machine';
 import { loadAllSchemas } from '@core/notation/loader';
@@ -20,7 +20,7 @@ import { ui } from '@desktop/ui';
 import { chromium } from '@desktop/window';
 import type { RunOptions } from '@cli/run';
 
-/* The entry: the one place the CLI reads its environment. Each command is handed what it needs of it. */
+/* The one place the CLI reads its environment; each command is handed what it needs. */
 const home = homeOf(process.env, homedir());
 
 const program = new Command();
@@ -30,8 +30,7 @@ program
   .description('Convert, check, run, edit and export a study.')
   .version(import.meta.env?.APP_VERSION ?? 'dev');
 
-/** The metamodel a command reads studies with, over the shipped schemas and the installed plugins': built once, by the
- * command that needs it. */
+/** Built by the command that needs it, over the shipped schemas and the installed plugins'. */
 const metamodel = () => loadAllSchemas(installedPlugins(home.plugins).flatMap((plugin) => plugin.schemas));
 
 const positive = (what: string) => (value: string): number => {
@@ -57,7 +56,7 @@ program
 
 const plugin = program
   .command('plugin')
-  .description(`Plugins installed beside the CLI, in ${'$'}STUDYFLOW_HOME/plugins (~/.studyflow/plugins): a vocabulary and runners a domain brings, found by validate, convert, mcp, run and the desktop app (ui).`);
+  .description(`Plugins installed beside the CLI, in $STUDYFLOW_HOME/plugins (~/.studyflow/plugins): a vocabulary and runners a domain brings, found by validate, convert, mcp, run and the desktop app (ui).`);
 plugin
   .command('add')
   .argument('<source>', 'a git URL or a folder holding the plugin\'s SKILL.md')
@@ -178,7 +177,7 @@ program
         process.once('SIGINT', stop);
         return () => process.off('SIGINT', stop);
       },
-      // A question a runner has for the person running the study, where there is a terminal to ask at.
+      // A runner's question for the person running the study, only where there is a terminal to ask at.
       ask: !process.stdin.isTTY ? undefined : async (question) => {
         const terminal = createInterface({ input: process.stdin, output: process.stderr });
         try {
@@ -202,6 +201,7 @@ program
   .action(async (file: string | undefined, options: { port: string; host: string; open: boolean; schemas: string }) => {
     const dirs = (process.env.PATH ?? '').split(path.delimiter);
     await ui(file, {
+      root: shipped('dist', 'ui', 'app.html'),
       port: Number(options.port),
       host: options.host,
       open: options.open,

@@ -3,8 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-// The OMG's BPMN 2.0 schema, as bpmn-moddle ships it: BPMN20.xsd includes Semantic.xsd and imports the diagram
-// interchange schemas, each by its file name.
+// BPMN20.xsd includes and imports the other four by file name, so all five are written into one folder.
 import BPMN20 from 'bpmn-moddle/resources/bpmn/xsd/BPMN20.xsd?raw';
 import BPMNDI from 'bpmn-moddle/resources/bpmn/xsd/BPMNDI.xsd?raw';
 import DC from 'bpmn-moddle/resources/bpmn/xsd/DC.xsd?raw';
@@ -13,10 +12,7 @@ import Semantic from 'bpmn-moddle/resources/bpmn/xsd/Semantic.xsd?raw';
 
 const SCHEMAS: Record<string, string> = { 'BPMN20.xsd': BPMN20, 'BPMNDI.xsd': BPMNDI, 'DC.xsd': DC, 'DI.xsd': DI, 'Semantic.xsd': Semantic };
 
-/**
- * Where BPMN XML breaks the OMG's XSD, one message a violation, or undefined when this machine has no `xmllint`
- * (libxml2's, which macOS and most Linux distributions ship) to ask.
- */
+/** One message a violation; undefined when this machine has no `xmllint` (libxml2's, which macOS and most Linux ship). */
 export function xsdViolations(xml: string): string[] | undefined {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-xsd-'));
   try {

@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 import type { RunEvent } from '@core/engine';
 import { crateOf, type CrateFile } from '@runtime-local/rocrate';
 
-/** A run as a Workflow Run RO-Crate: the study the workflow, each run a CreateAction, the files it staged and made its
- * object and result, as the profile (https://w3id.org/ro/wfrun/workflow/0.6) and RO-Crate 1.3 ask. */
-
 const stamp = (run: string, plan: string) => ({ action: 'executed', who: 'Ada Lovelace <ada@example.org>', with: 'studyflow-cli/1.0', run, seed: 7, plan });
 const RUN1 = 'urn:studyflow:run:r1:2026-10-01T10:00:00.000Z';
 const RUN2 = 'urn:studyflow:run:r1:2026-10-02T10:00:00.000Z';

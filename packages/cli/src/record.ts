@@ -2,10 +2,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import type { RunEvent } from '@core/engine';
-import { MANIFEST } from '@runtime-local/prov';
+import { MANIFEST } from '@runtime-local/repository';
 
-/** A run's record, `events.jsonl` or the run repository holding it: its events, in order, which `prov`, `crate` and
- * `ocel` write in other standards. */
+/** `record` is `events.jsonl` or the run repository holding it. */
 export function readRecord(record: string): RunEvent[] {
   const file = existsSync(record) && statSync(record).isDirectory() ? path.join(record, 'events.jsonl') : record;
   if (!existsSync(file)) {

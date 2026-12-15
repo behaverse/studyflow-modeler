@@ -1,25 +1,4 @@
-/**
- * A run's record as an object-centric event log: OCEL 2.0 in its JSON format (https://www.ocel-standard.org), which
- * process-mining tools read (PM4Py's `read_ocel2_json`). The record, `events.jsonl` (packages/core/src/engine/record.ts),
- * says what happened at the study's elements; an event log says which objects each event concerns, so a tool can follow
- * one participant through the study and check that path against the protocol (flatten the log on `participant`, and
- * replay it on the study as BPMN XML):
- *
- * - each step that ran, failed or was reused, event passed and gateway decided is an event whose type is the element's
- *   name (its id when it has none), the activity a process model of the study names it by; its attributes are the
- *   element's id and the step's record entry, field by field;
- * - the run's start and end, each message sent, each answer a pool gave (a model's, with what answered and what it was
- *   asked) and each file a step made or was given are events typed as the record names them: `started`, `finished`,
- *   `sent`, `answered`, `created`, `imported`;
- * - the objects are the run, each participant (one instance of a pool of several, which the record names on the events
- *   of its steps), each task that ran, each actor that answered, and each dataset a step made or was given;
- * - every event concerns its run, and as the case may be the participant it happened for, the task that ran, the actor
- *   that answered and the datasets it made, each relationship qualified by the object's type.
- *
- * Objects are named as the PROV-O export names them (w3c.ts): a run by `runIri`, a task or an actor as an element of its
- * plan, a participant and a dataset under its run. An event's id is its line in the record, and times are UTC. The
- * counts, a pool's instances and the values written are the study's state, not events, and are left out.
- */
+/* A run's record as OCEL 2.0 JSON (https://www.ocel-standard.org); the mapping is in README.md. */
 import type { Entry, RunEvent } from '@core/engine';
 import { planIri, runIri } from '@runtime-local/w3c';
 
@@ -35,34 +14,32 @@ export type Ocel = { objectTypes: Declared[]; eventTypes: Declared[]; objects: O
 /** The time an attribute that never changes took its value, as OCEL writes it. */
 const ALWAYS = '1970-01-01T00:00:00Z';
 
-/** A value as OCEL holds one: a string, number or boolean as itself, anything else as its JSON text. */
 const valueOf = (value: unknown): Value => (typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))
   ? value : JSON.stringify(value) ?? 'null');
 
-/** Fields as attributes, those without a value left out. */
 const attributesOf = (fields: Record<string, unknown>): Attribute[] =>
   Object.entries(fields).flatMap(([name, value]) => (value === undefined || value === null ? [] : [{ name, value: valueOf(value) }]));
 
-/** A step's record entry, but the element's id and name, which the event gives otherwise. */
+/** But the element's id and name, which the event gives otherwise. */
 const fieldsOf = (entry: Entry | undefined): Record<string, unknown> =>
   Object.fromEntries(Object.entries(entry ?? {}).filter(([name]) => name !== 'node' && name !== 'name'));
 
-/** A participant as the record names it, `<pool>#<instance>`, as its attributes. */
+/** `<pool>#<instance>`, as the record names it. */
 function participantOf(named: string): Record<string, unknown> {
   const at = named.lastIndexOf('#');
   return { pool: named.slice(0, at), instance: Number(named.slice(at + 1)) };
 }
 
-/** The OCEL 2.0 log, in its JSON form, of every run in `record` (a repository's record holds each run it redid). */
+/** Of every run in `record`, which holds each run its repository redid. */
 export function ocelOf(record: readonly RunEvent[]): Ocel {
   const objects = new Map<string, OcelObject>();
   const events: OcelEvent[] = [];
-  /** An object, made the first time it is named, with the attributes it then has. */
+  /** Made the first time it is named, with the attributes it then has. */
   const object = (id: string, type: string, fields: Record<string, unknown>): string => {
     if (!objects.has(id)) objects.set(id, { id, type, attributes: attributesOf(fields).map((attribute) => ({ ...attribute, time: ALWAYS })) });
     return id;
   };
-  // The facts the record states about an element once: its name, and its type when it is a task (no event, no gateway).
+  // Stated once per element: its name, and its type when it is a task (no event, no gateway).
   const names = new Map<string, string>();
   const tasks = new Map<string, string>();
   let run = '';
@@ -74,7 +51,6 @@ export function ocelOf(record: readonly RunEvent[]): Ocel {
 
   record.forEach((happened, line) => {
     const time = new Date(happened.at).toISOString();
-    /** The event, which concerns its run, the participant it happened for, and `concerned`. */
     const add = (type: string, fields: Record<string, unknown>, concerned: [objectId: string, qualifier: string][] = []): void => {
       const participant = happened.participant && object(`${run}/participant/${happened.participant}`, 'participant', participantOf(happened.participant));
       const relationships = [[run, 'run'], ...(participant ? [[participant, 'participant']] : []), ...concerned].map(([objectId, qualifier]) => ({ objectId, qualifier }));
@@ -132,8 +108,8 @@ export function ocelOf(record: readonly RunEvent[]): Ocel {
 const kindOf = (value: Value): Kind => (typeof value === 'number' ? (Number.isInteger(value) ? 'integer' : 'float') : typeof value === 'boolean' ? 'boolean' : 'string');
 const NUMBERS = new Set<Kind>(['integer', 'float']);
 
-/** Each type `items` have, with the attributes its items carry, each typed by its values: whole numbers and others
- * make a float, and values of different kinds a string, which they are then made. */
+/** An attribute is typed by its values: whole numbers and others make a float, and mixed kinds a string, which they
+ * then become. */
 function declared(items: { type: string; attributes: Attribute[] }[]): Declared[] {
   const types = new Map<string, Map<string, Kind>>();
   for (const { type, attributes } of items) {

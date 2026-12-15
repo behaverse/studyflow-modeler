@@ -16,7 +16,7 @@ import { whereOf } from '@runner/where';
 export const layout = {
   page: 'flex flex-col h-screen',
   title: 'font-semibold text-ink-strong text-sm leading-tight',
-  /** Where the run stands, in words (`where.ts`), and what it runs with. */
+  /** Where the run stands, in words (`where.ts`). */
   where: 'text-[0.6875rem] text-ink-secondary',
   meta: 'text-[0.6875rem] text-ink-faint',
   body: 'relative flex flex-1 min-h-0',
@@ -55,7 +55,6 @@ export const logColor: Record<LogKind, string> = {
 };
 
 type NodeRendererProps = {
-  /** The screens the page has. */
   nodes: Nodes['nodes'];
   job: Job;
   session: Session;
@@ -101,7 +100,7 @@ const demoFiles = import.meta.glob(
   { query: '?url', import: 'default', eager: true },
 ) as Record<string, string>;
 
-/** `diagram=<name>` runs the shipped `<name>.studyflow`, parameterized by the rest of the query string. */
+/** `diagram=<name>` runs the shipped `<name>.studyflow`. */
 const DEMOS: Record<string, string> = Object.fromEntries(
   Object.entries(demoFiles).map(([path, url]) => [
     path.split('/').pop()!.replace(/\.studyflow$/, ''),
@@ -118,7 +117,6 @@ export function Runner() {
     return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params), debug: isDebug(search) };
   }, []);
 
-  // The screens and the run observers, the built-in ones and the plugins', loaded once for the page.
   const [loading] = useState(loadNodes);
   const [loaded, setLoaded] = useState<Nodes | null>(null);
   const [seed, setSeed] = useState<number | undefined>();
@@ -139,8 +137,8 @@ export function Runner() {
   const logListRef = useRef<HTMLOListElement>(null);
   const stickToBottom = useRef(true);
 
-  // A plain update: nodes log from their effects, where React refuses flushSync. A caller that needs its
-  // line on the page at once flushes it itself (the Behaverse node, before unity.SendMessage).
+  // A plain update, as nodes log from their effects, where React refuses flushSync; a caller that needs its line shown
+  // at once flushes it itself.
   const addLog = useCallback((kind: LogKind, message: string) => {
     setLog((prev) => [...prev, { kind, message }]);
   }, []);
@@ -153,7 +151,6 @@ export function Runner() {
     }
   }, []);
 
-  // The switches the plugins watching a run offer, once their modules have loaded.
   useEffect(() => {
     void loading.then((found) => {
       setLoaded(found);
@@ -199,7 +196,6 @@ export function Runner() {
   }, [source, addLog]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
-  // The run (play.ts), once the study's text is here: this page shows what it says, and answers each screen it puts up.
   useEffect(() => {
     if (!xml || ranOnce.current) return;
     ranOnce.current = true;
@@ -222,7 +218,7 @@ export function Runner() {
         },
         expired: () => handleResolve({ kind: 'complete' }),
       });
-      // The study handed over was this run's: it is released once the run has ended, however it did.
+      // The handed-over study is released once the run ends, however it ended.
       if (handoffId) clearDiagramHandoff(handoffId);
     })();
   }, [xml, addLog, handleResolve, handoffId, parameters, loading]);
@@ -314,7 +310,6 @@ export function Runner() {
   );
 }
 
-/** A plugin's switch beside the log, such as recording the run. */
 function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']> }) {
   const [on, setOn] = useState(toggle.get);
   return (
@@ -330,7 +325,6 @@ function ObserverToggle({ toggle }: { toggle: NonNullable<RunObserver['toggle']>
   );
 }
 
-/** The run's record, as a local run keeps it in `events.jsonl`: one event a line. */
 function downloadRecord(session: Session): void {
   const text = session.getRecord().map((event) => JSON.stringify(event)).join('\n');
   const link = document.createElement('a');

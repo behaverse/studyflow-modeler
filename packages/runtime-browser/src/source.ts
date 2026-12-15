@@ -17,7 +17,7 @@ export function resolveRunSource(value: string, demos: Record<string, string> = 
   return looksLikeUrl(diagram) ? { kind: 'url', url: diagram } : { kind: 'handoff', id: diagram };
 }
 
-/** `diagram` names what to run, so it cannot be part of it; everything else parameterizes the studyflow. */
+/** `diagram` names what to run; everything else parameterizes it. */
 export function readParameters(params: URLSearchParams): Record<string, string> {
   return Object.fromEntries([...params].filter(([name]) => name !== 'diagram'));
 }

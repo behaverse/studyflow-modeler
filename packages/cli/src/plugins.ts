@@ -1,9 +1,4 @@
-/**
- * Plugins installed beside the CLI rather than shipped in it: `studyflow plugin add <git-url | folder>` puts one in
- * `$STUDYFLOW_HOME/plugins/<name>` (`~/.studyflow/plugins`), where `validate`, `convert`, `mcp` and `run` find it: its
- * schema joins the shipped ones, and the local runtime finds its runner there as it finds a shipped plugin's. Each
- * function here takes that folder (`home`), which the entry works out (`home.ts`).
- */
+/* An installed plugin's schema joins the shipped ones, and the local runtime finds its runner as it finds a shipped one's. */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +9,6 @@ import type { ServedSchema } from '@core/served';
 
 export type InstalledPlugin = Plugin & { folder: string };
 
-/** Every plugin installed in `home`, each read from its `SKILL.md` and its schema. */
 export function installedPlugins(home: string): InstalledPlugin[] {
   if (!existsSync(home)) return [];
   return readdirSync(home, { withFileTypes: true })
@@ -23,7 +17,6 @@ export function installedPlugins(home: string): InstalledPlugin[] {
     .sort((a, b) => a.manifest.name.localeCompare(b.manifest.name));
 }
 
-/** The plugin in `folder`, read as every plugin is (`readPlugins`); one that does not read is refused, with what is wrong. */
 function readPlugin(folder: string): InstalledPlugin {
   const file = (name: string): string | undefined => (existsSync(path.join(folder, name)) ? readFileSync(path.join(folder, name), 'utf8') : undefined);
   const { plugins, failures } = readPlugins({ [path.basename(folder)]: file('SKILL.md') ?? '' }, (_folder, schema) => file(schema));
@@ -31,7 +24,7 @@ function readPlugin(folder: string): InstalledPlugin {
   return { folder, ...plugins[0] };
 }
 
-/** Install the plugin at `source`, a folder or a git URL, in `home` under the name its `SKILL.md` gives; a plugin of that name is replaced. */
+/** `source` is a folder or a git URL; it takes the name its `SKILL.md` gives, replacing a plugin of that name. */
 export function addPlugin(source: string, home: string): InstalledPlugin {
   const local = existsSync(source);
   const staging = local ? path.resolve(source) : path.join(mkdtempSync(path.join(tmpdir(), 'studyflow-plugin-')), 'plugin');
@@ -51,7 +44,7 @@ export function removePlugin(name: string, home: string): boolean {
   return true;
 }
 
-/** Each installed plugin's schema as its text, for the desktop app, which loads it beside the shipped ones. */
+/** For the desktop app, which loads them beside the shipped ones. */
 export function installedSchemas(home: string): ServedSchema[] {
   return installedPlugins(home).flatMap(({ folder, manifest }) => manifest.schemas.map((schema) => (
     { plugin: manifest.name, description: manifest.description, schema: `${manifest.name}/${schema}`, source: readFileSync(path.join(folder, schema), 'utf8') })));

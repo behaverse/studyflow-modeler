@@ -44,11 +44,7 @@ function shellQuote(word: string): string {
   return /^[\w@%+=:,./-]+$/.test(word) ? word : `'${word.replaceAll("'", `'"'"'`)}'`;
 }
 
-/**
- * Every plugin folder (one with a `SKILL.md`) under each of `roots`, in their order: the caller names the shipped plugins'
- * (the checkout's `plugins/`, or `libexec/plugins` as installed), then those installed with `studyflow plugin add`
- * (`$STUDYFLOW_HOME/plugins`), then each `STUDYFLOW_PLUGINS` directory. A name found twice is the first one's.
- */
+/** A name found under several roots is the first root's. */
 export function pluginDirs(roots: string[]): string[] {
   const found = new Map<string, string>();
   for (const root of roots) {
@@ -62,12 +58,8 @@ export function pluginDirs(roots: string[]): string[] {
 
 export type RunnerCommand = { command: string; cwd?: string };
 
-/**
- * Partial runners in reach, by name, each claiming its own elements: every plugin under `roots` whose `SKILL.md` declares
- * a `runtimes.local` command (run in the plugin's folder), a `studyflow-<name>` on `env`'s PATH, then its
- * `STUDYFLOW_<NAME>_PY` overrides. The study's `dependencies` join every uv script's environment (`uv run --with`);
- * anything else brings its own.
- */
+/** A plugin's, then a `studyflow-<name>` on the PATH, then a `STUDYFLOW_<NAME>_PY`, each overriding the last. The
+ * study's `dependencies` join every uv script (`uv run --with`). */
 export function discoverRunners(roots: string[], dependencies: string[], env: NodeJS.ProcessEnv): Map<string, RunnerCommand> {
   const withs = dependencies.map((dependency) => ` --with ${shellQuote(dependency)}`).join('');
   const found = new Map<string, RunnerCommand>();
@@ -105,23 +97,18 @@ export function discoverRunners(roots: string[], dependencies: string[], env: No
 
 export type Claims = { elements: string[]; live: boolean };
 
-/** How long a runner told to `cancel` a hand-off has to answer before its process is ended. A runner answers at once,
- * letting work that cannot stop midway finish behind the answer (CONTRACT.md), and one running work it cannot leave (a
- * study's own code) is ended either way. The second is a margin over the quarter of a second the shipped runners take,
- * for a walk busy committing a step. */
+/** Before a runner told to `cancel` is ended: a margin over the quarter second the shipped runners take, for a walk busy
+ * committing a step. */
 const CANCEL_MS = 1000;
 
-/** How long a runner asked to shut down, or ended, has to let go of what it holds (a robot to fold, a window to close)
- * before its process is ended, or killed. */
+/** To let go of what it holds (a robot to fold, a window to close) after `shutdown`, and again after SIGTERM. */
 const GRACE_MS = 2000;
 
-/** Seconds a runner has to answer `initialize` (`--start-timeout`): long, since a first `uv run` installs the runner's
- * packages before it can answer. */
+/** Long, since a first `uv run` installs the runner's packages before it can answer `initialize`. */
 const START_TIMEOUT = 600;
 
 type Process = ChildProcessByStdio<Writable, Readable, null>;
 
-/** A JSON-RPC 2.0 message, one a line. */
 type Rpc = { id?: string | number; method?: string; params?: Record<string, any>; result?: any; error?: { code?: number; message?: string; data?: unknown } };
 
 /** The error a runner answered a request with. */
@@ -134,13 +121,7 @@ class Refused extends Error {
   }
 }
 
-/**
- * A partial runner: one process for the whole run, spoken to in JSON-RPC 2.0 on its stdin and stdout, one message a
- * line (CONTRACT.md, beside this folder, is the contract). `initialize` names the plan and the run and is answered with
- * the elements it takes; `execute` hands it one, and is answered with what it hands back; `message` and `cancel` reach
- * a hand-off while it runs; `shutdown` ends it. The runner sends `message` along a flow of the element it runs, `log`
- * for the run log, and asks `prompt` of the person at the walk's terminal. Its stderr stays on the terminal.
- */
+/** One process for the whole run, spoken to in JSON-RPC 2.0 on its stdin and stdout (CONTRACT.md). */
 export class PartialRunner {
   readonly name: string;
   readonly argv: string[];
@@ -151,18 +132,16 @@ export class PartialRunner {
   private readonly timeout: number | undefined;
   /** Seconds it has to answer `initialize` (`--start-timeout`). */
   private readonly startTimeout: number;
-  /** The runner SDK's folder, put first on its `PYTHONPATH`: where a runner written in Python imports `runner` from. */
+  /** The runner SDK's folder, first on its `PYTHONPATH`, where a Python runner imports `runner` from. */
   private readonly local: string | undefined;
-  /** The environment its process starts with, and the id of the walk's own process, which it is told. */
   private readonly env: NodeJS.ProcessEnv;
   private readonly pid: number;
-  /** Asks the person running the study a question; none when there is no terminal to ask at. */
+  /** None when there is no terminal to ask at. */
   private readonly ask: ((question: string) => Promise<string>) | undefined;
   private child: Process | undefined;
   private asked = 0;
   private readonly waiting = new Map<string, { resolve(result: any): void; reject(error: Error): void }>();
-  /** The hand-offs that exchange messages while they run, by the id of their `execute` request: two instances of a
-   * pool may run one element at once. */
+  /** By the id of their `execute` request, as two instances of a pool may run one element at once. */
   private readonly talks = new Map<string, Talk>();
   private prompting: Promise<unknown> = Promise.resolve();
 
@@ -180,8 +159,7 @@ export class PartialRunner {
     this.ask = options.ask;
   }
 
-  /** Starts it, and asks which elements it will run; undefined when its command is not on this machine, so it
-   * claims none. */
+  /** Undefined when its command is not on this machine, so it claims none. */
   async claims(): Promise<Claims | undefined> {
     let answer: Record<string, any>;
     try {
@@ -200,11 +178,10 @@ export class PartialRunner {
     return { elements: answer.elements ?? [], live: answer.live ?? true };
   }
 
-  /** The process, started and told the plan and the run; one that does not answer in time is given up on. */
   private open(): Promise<Record<string, any>> {
     const cache = path.join(this.dir, '.cache');
-    // The walk's own pid, so whatever a runner leaves running for the study can follow the walk; unbuffered, so a
-    // Python runner's lines come as it writes them; and the SDK ahead of whatever else its PYTHONPATH names.
+    // The walk's pid, for what a runner leaves running to follow; unbuffered, so a Python runner's lines come as
+    // written; the SDK first on PYTHONPATH.
     const pythonPath = [this.local, this.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
     const child = this.child = spawn(this.argv[0], this.argv.slice(1), {
       cwd: this.cwd,
@@ -245,7 +222,6 @@ export class PartialRunner {
     return `w${this.asked += 1}`;
   }
 
-  /** One line from the runner: an answer, a message along a flow, a line for the log, a question for the person. */
   private heard(line: string): void {
     let message: Rpc | undefined;
     try {
@@ -275,15 +251,13 @@ export class PartialRunner {
     }
   }
 
-  /** A question for the person running the study, one at a time; the default when there is no terminal to ask at. */
+  /** The default when there is no terminal, or no answer. */
   private async prompt(text: string, fallback: string): Promise<string> {
     return (await this.ask?.(text)) || fallback;
   }
 
-  /** One hand-off. While it runs, each message the runner sends goes along the flow it names, and each message along
-   * a flow into the element is passed on as it arrives. A hand-off that is stopped (a timer at a boundary event, or
-   * `--step-timeout`) is told `cancel`; a runner that does not answer in time is ended, and started again for the
-   * next hand-off. */
+  /** A stopped hand-off is told `cancel`; a runner that does not answer within {@link CANCEL_MS} is ended, and started
+   * again for the next hand-off. */
   async element(id: string, values: Record<string, unknown>, { attributes, message, conversation, asker, talk, signal }: { attributes?: Record<string, unknown>; message?: Message; conversation?: Conversation; asker?: Asker; talk?: Talk; signal?: AbortSignal } = {}): Promise<Handback> {
     if (!this.child) await this.open();
     const child = this.child!;
@@ -328,7 +302,6 @@ export class PartialRunner {
     }
   }
 
-  /** The run is over: the runner is told, and ended if it stays. */
   async shutdown(): Promise<void> {
     const { child } = this;
     if (!child) return;
@@ -340,7 +313,7 @@ export class PartialRunner {
   }
 }
 
-/** Ends a runner's process: asked first, so a command that wraps it (`uv run`) passes the signal on. */
+/** SIGTERM first, so a command that wraps it (`uv run`) passes the signal on. */
 function end(child: Process): void {
   child.kill('SIGTERM');
   const last = setTimeout(() => child.kill('SIGKILL'), GRACE_MS);

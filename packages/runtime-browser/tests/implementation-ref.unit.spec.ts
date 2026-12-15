@@ -1,13 +1,11 @@
 import { expect, test } from '@playwright/test';
 
 import { validateImplementations } from '@runner/nodes/implementationRef';
-import { Studyflow } from '@runner/studyflow';
+import { parseStudyflow } from '@runner/studyflow';
 import { freshMetamodel } from '@tests/schemas';
 
-/** The browser runner's checks, before a run starts, of the functions a study's steps call. */
-
 test('a malformed implementation reference fails validation before the run starts; a well-formed one raises nothing, whatever its scheme', async () => {
-  const study = (implementation: string) => Studyflow.parse(`id: refs
+  const study = (implementation: string) => parseStudyflow(`id: refs
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Study:

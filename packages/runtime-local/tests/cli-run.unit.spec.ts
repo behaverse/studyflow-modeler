@@ -13,11 +13,10 @@ import type { Element } from '@core/model/index';
 import { freshMetamodel, studyModel, xmlOf } from '@tests/schemas';
 import { RUNNER_SDK } from '@tests/utils';
 
-/** The local runtime (packages/runtime-local): what a run leaves in its repository, what a re-run reuses of it, and the
- * hand-off to partial runners. How the study is walked is pinned by packages/core/tests/engine.unit.spec.ts. */
+/** How the study is walked is pinned in packages/core/tests/engine.unit.spec.ts. */
 
-/** The CLI, built once per worker: `studyflow run` hosts the local runtime. No shipped plugin is beside this copy, so
- * a test names the runners it needs (`--runner`, `STUDYFLOW_<NAME>_PY`). */
+/** Built once per worker. No shipped plugin is beside this copy, so a test names the runners it needs (`--runner`,
+ * `STUDYFLOW_<NAME>_PY`). */
 const BIN = (() => {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-cli-'));
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', out, '--logLevel', 'error'], { stdio: 'pipe' });
@@ -36,7 +35,7 @@ function hasUv(): boolean {
   }
 }
 
-/** The records on the root of the study archived as `file`: the runs' own. */
+/** The runs' own records, on the study's root. */
 async function runRecords(file: string): Promise<Element[]> {
   const model = await xmlToStudy(fs.readFileSync(file, 'utf8'), freshMetamodel());
   return model.entries(model.primaryRoot()!).filter((entry) => entry.type === 'prov:Activity');
@@ -48,11 +47,7 @@ function archivedState(file: string): any {
   return JSON.parse(body.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
 }
 
-/**
- * Flow conservation over a finished run's counts: each flow node is reached as often as its incoming sequence flows
- * were taken (a start or boundary event is entered otherwise), and left as often as its outgoing flows and boundary
- * events were (an end event is left by none). The nodes it fails for.
- */
+/** The nodes where a finished run's counts break flow conservation. */
 async function unconserved(xml: string, reached: Record<string, number>): Promise<string[]> {
   const model = await xmlToStudy(xml, freshMetamodel());
   const all: Element[] = [];
@@ -245,8 +240,8 @@ P:
 `);
     const run = (file: string, ...extra: string[]) => spawnSync(process.execPath, [BIN, 'run', file, '--repo', path.join(dir, 'run'), '--quiet', ...extra], { cwd: dir, env: ENV });
     const arms = (): string[] => [...fs.readFileSync(path.join(dir, 'run', 'studyflow.log'), 'utf8').matchAll(/→ (To_[AB])/g)].map((match) => match[1]);
-    // Without its seed the run cannot draw; with it, read from a file, it does, and the executed copy shows the seed
-    // the gateway drew from, which validate holds against the digest the file registered.
+    // Without its seed the run cannot draw; with it, read from a file, it does, and validate holds the seed the executed
+    // copy shows against the registered digest.
     const refused = run('arms.studyflow.yaml');
     expect(refused.status).not.toBe(0);
     expect(refused.stderr.toString()).toContain('conceals its allocation');
@@ -567,8 +562,7 @@ P:
     expect(git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject)))
       .toEqual(['executed Count', 'skipped Note (run run)', 'executed Make', 'executed Scale', 'executed Report']);
     expect(JSON.parse(fs.readFileSync(path.join(repo, 'r.json'), 'utf8'))).toEqual([20, 2]);
-    // A data edge's record names the commit its step's record points at, the data as read and as written; a reused
-    // step's edges keep the record of the run that did the work.
+    // A data edge's record names its step's commit; a reused step's edges keep the record of the run that did the work.
     const kept = studyModel(fs.readFileSync(archived, 'utf8'));
     const records = (id: string) => kept.entries(kept.get(id)!).filter((entry) => entry.type === 'prov:Activity');
     const commit = (step: string) => records(step).findLast((entry) => entry.action === 'executed')?.commit;
@@ -578,7 +572,7 @@ P:
   });
 });
 
-/** The contract with partial runners (packages/runtime-local/CONTRACT.md), spoken here by runners written with its SDK. */
+/** The contract with partial runners (CONTRACT.md), spoken by runners written with its SDK. */
 
 /** A runner at `file`: what it claims (Python, of `plan`), and the body of its `execute(step)`. */
 function writeRunner(file: string, claims: string, body: string[]): void {
@@ -869,10 +863,8 @@ S:
   });
 
   test('carries a runner\'s messages while it runs, and records them', async () => {
-    // A collapsed sub-process is the only place BPMN can draw a message flow to a step inside it, so the study draws
-    // the exchange on the cohort and the task inside it is what talks: out along the sub-process's flow, back in.
-    // The sub-process is divided into a lane too (BPMN allows a lane set on any FlowElementsContainer): the walk
-    // and the plan digest see through it, as they do through a pool's lanes.
+    // BPMN draws a message flow to a step inside a sub-process only to the collapsed sub-process, so the task inside
+    // talks along the cohort's flow. The walk and the digest see through its lane set, which BPMN allows there too.
     const xml = await xmlOf(`id: nested
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -1122,8 +1114,7 @@ P:
 
     expect(run('p.studyflow.yaml', '--data-outside-history').status).toBe(0);
     expect(committed()).toEqual(['.gitignore', 'data.sha256', 'p.studyflow.yaml']);
-    // The manifest the last commit holds lists every other file, the record, the log and the picture included, by
-    // the SHA-256 of the file the run directory keeps.
+    // The last commit's manifest lists every other file, the record and the log included, by the SHA-256 of the file kept.
     const manifest = git('show', 'HEAD:data.sha256').split('\n').map((line) => line.split('  ').reverse());
     expect(manifest.map(([name]) => name)).toEqual(['events.jsonl', 'frames/1.jpg', 'out.json', 'studyflow.log']);
     for (const [name, digest] of manifest) expect(digest).toBe(sha(name));
@@ -1147,8 +1138,7 @@ P:
   });
 });
 
-/** The shapes of the crate and the log are pinned by rocrate.unit.spec.ts and ocel.unit.spec.ts; this, what the two
- * commands read in a run repository and write. */
+/** The shapes of the crate and the log are pinned in rocrate.unit.spec.ts and ocel.unit.spec.ts. */
 test.describe('a run\'s record in other standards', () => {
   test.skip(!hasPython(), 'python3 is not on PATH');
 
@@ -1208,8 +1198,6 @@ P:
     expect(traces).toEqual({ 'Subjects#1': ['Start', 'Make the table', 'Done'], 'Subjects#2': ['Start', 'Make the table', 'Done'] });
   });
 });
-
-/** `studyflow run` on a YAML study keeps it as YAML in the run repository, and stages from beside the original. */
 
 test.describe('studyflow run on a converted study', () => {
   test.skip(!hasUv(), 'uv is not on PATH');

@@ -1,13 +1,5 @@
-/**
- * The local runtime: it hosts the walk (packages/core/src/engine) on this machine. It never executes an element
- * itself: each plugin's `runtimes.local` command is started once, asked for its claims and then handed one element at
- * a time (CONTRACT.md, beside this folder, is that contract). A run leaves a run directory, `--repo DIR` or else
- * `~/.studyflow/runs/<id>/` (YYMMDD plus a codename, `260821heron/`), or the one the study handed to it already
- * lives in: the artifacts the `uri`s name, a copy of the study stamped `executed` (of a `.studyflow.yaml`, the file's
- * own text with the run's state and records added), `studyflow.log` and the journal,
- * all in a git repository whose commit bodies hold the step records (packages/runtime-local/src/prov.ts); with
- * `--data-outside-history`, its commits hold the study and the SHA-256 of the rest, which stays in the directory alone.
- */
+/* It never executes an element itself: each plugin's runner does (CONTRACT.md). A run leaves a git repository: the
+ * artifacts, the study stamped `executed`, `studyflow.log` and `events.jsonl`. */
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -18,36 +10,34 @@ import { VirtualClock } from '@runtime-local/clock';
 import { RunLog, timelineTimestamp } from '@runtime-local/log';
 import { Records, humanBytes, type ReuseOptions } from '@runtime-local/reuse';
 import { PartialRunner, discoverRunners, type RunnerCommand } from '@runtime-local/runners';
-import { RunRepo, TIMELINE_FIELDS, authorOf, branchPoint, elementRecords, invalidatedElements, signature, stampElement, type ElementRecord, type Stamp } from '@runtime-local/prov';
+import { RunRepo, branchPoint } from '@runtime-local/repository';
+import { TIMELINE_FIELDS, authorOf, elementRecords, invalidatedElements, signature, stampElement, type ElementRecord, type Stamp } from '@runtime-local/stamps';
 
 export type LocalRun = {
   /** The study file as given. */
   input: string;
   model: StudyModel;
-  /** Writes the study to `target`, in the format the original is spelled in; `warn` hears what of the original it
-   * could not keep. */
+  /** In the format the original is spelled in; `warn` hears what of the original it could not keep. */
   write(model: StudyModel, target: string, warn: (message: string) => void): Promise<void>;
-  /** Reads a study back from the bytes a commit holds under the archive's name; undefined when it will not read. */
+  /** From the bytes a commit holds under the archive's name; undefined when they will not read. */
   read(bytes: Uint8Array): Promise<StudyModel | undefined>;
-  /** The folders that hold plugins, in the order a name is looked for: the shipped ones (the checkout's `plugins/`, or
-   * `libexec/plugins` as installed), those installed with `studyflow plugin add`, then each `STUDYFLOW_PLUGINS` directory. */
+  /** In the order a name is looked for: shipped, installed, then each `STUDYFLOW_PLUGINS` directory. */
   pluginRoots: string[];
-  /** The runner SDK's folder (`runner.py`, `feel.py`), which each runner is given on its `PYTHONPATH`. */
+  /** The runner SDK's folder, first on each runner's `PYTHONPATH`. */
   sdk?: string;
   /** The protocol's digest (core's `protocolDigest`), recorded as the run's `plan`. */
   digest: string;
-  /** The tool name the run record gives for what ran it. */
+  /** What the run record names as what ran it. */
   tool: string;
-  /** Who ran it, `Name <email>` or a name alone: its commits and its record name them. Without one they name no one. */
+  /** `Name <email>` or a name alone; without one, the commits and the record name no one. */
   author?: string;
-  /** The run repository to write into, its name being the run id. */
+  /** Its name is the run id. */
   repo?: string;
-  /** Keep the run's data out of the repository's history: its commits hold the study and `data.sha256`, the SHA-256 of
-   * every other file in the run directory. Asked at a repository's first commit, every later run in it keeps it. */
+  /** Commits hold the study and `data.sha256` alone. Asked at a repository's first commit, every later run in it keeps it. */
   dataOutsideHistory?: boolean;
   /** More directories to stage boundary inputs from, after the study's own and before the working directory. */
   inputs?: string[];
-  /** Re-run from this point in the repository's history (a commit-ish), branching there. */
+  /** A commit-ish to re-run from, branching there. */
   from?: string;
   /** Ignore the study's per-element run records and re-run every step. */
   fresh?: boolean;
@@ -55,58 +45,51 @@ export type LocalRun = {
   concurrency?: number;
   quiet?: boolean;
   /** `NAME=COMMAND`: override a discovered partial runner, or add one. */
-  runners?: string[];
+  runner?: string[];
   /** Keep the `.cache` folder with the run's values after each element, and write the debug lines to the log. */
   debug?: boolean;
   /** `NAME[=VALUE]` options for the runners, in plan.json `options`. */
-  options?: string[];
-  /** `GATEWAY=SEED`, or `GATEWAY=@FILE` to read it from a file: the seed of a random gateway that conceals its
-   * allocation (`seedDigest`), which the file does not hold. */
-  allocationSeeds?: string[];
+  option?: string[];
+  /** `GATEWAY=SEED` or `GATEWAY=@FILE`: the seed a concealed allocation's `seedDigest` stands for, which the file lacks. */
+  allocationSeed?: string[];
   /** Seconds a hand-off may take before it is stopped, and its step fails. */
   stepTimeout?: number;
   /** Seconds a runner has to answer `initialize` before the run stops (600 by default). */
   startTimeout?: number;
-  /** The clock the study's timers wait on: the machine's (`real`, the default), or a `virtual` one that jumps ahead to
-   * the next timer whenever the walk is idle (src/clock.ts). */
+  /** `virtual` jumps ahead to the next timer whenever the walk is idle (clock.ts); `real` is the default. */
   clock?: 'real' | 'virtual';
 
-  /* What the run takes from the process that hosts it, which that process's entry reads once (the CLI's `cli.ts`). */
+  /* From the hosting process, whose entry alone reads them. */
 
-  /** The environment: its PATH and `STUDYFLOW_<NAME>_PY` name runners, each runner's process starts with it, and git
-   * runs in it. */
+  /** Its PATH and `STUDYFLOW_<NAME>_PY` name runners; each runner and git run in it. */
   env: NodeJS.ProcessEnv;
-  /** The working directory: what a relative path is read against, and the last place a boundary input is staged from. */
+  /** What a relative path is read against, and the last place a boundary input is staged from. */
   cwd: string;
-  /** The process's id, which each runner is told (`STUDYFLOW_RUN_PID`), so what it leaves running can follow the walk. */
+  /** Told to each runner (`STUDYFLOW_RUN_PID`), so what it leaves running can follow the walk. */
   pid: number;
-  /** Where a run with no repository of its own gets one: a folder in it, named by the run's id (`~/.studyflow/runs`). */
+  /** Where a run with no repository of its own gets one, named by its id. */
   runs: string;
-  /** The clock, the stopwatch, the timers and the chance the walk takes: the machine's (core's `MACHINE`), which a
-   * virtual clock runs ahead of. */
+  /** Core's `MACHINE`, which a virtual clock runs ahead of. */
   machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
-  /** Has `stop` called when the person running the study interrupts it (Ctrl-C), and returns how to stop listening. */
+  /** Calls `stop` on Ctrl-C; returns how to stop listening. */
   interrupted(stop: () => void): () => void;
-  /** Asks the person at the terminal one question; left out when there is no terminal to ask at. */
+  /** Left out when there is no terminal to ask at. */
   ask?(question: string): Promise<string>;
 };
 
-/** Short words for a run id's codename tail, drawn from the run's exact start moment. */
 const ANIMALS = [
   'cat', 'dog', 'bee', 'crab', 'deer', 'dove', 'elk', 'finch', 'fox', 'ibis', 'lark', 'lynx', 'mole', 'moth', 'otter', 'owl', 'seal', 'sparrow',
   'swan', 'trout', 'shark', 'tiger', 'toad', 'tuna', 'viper', 'whale', 'wolf', 'zebra', 'jellyfish', 'kangaroo', 'lemur', 'monkey', 'octopus',
 ];
 
-/** Sortable, human-trackable id: YYMMDD plus a codename the start moment draws (260821otter). */
+/** YYMMDD plus a codename the start moment draws (260821otter): sortable, and easy to say. */
 function runStamp(moment: Date): string {
   return `${moment.toISOString().slice(2, 10).replaceAll('-', '')}${ANIMALS[moment.getTime() % ANIMALS.length]}`;
 }
 
-/** An explicit `--repo`, else the study's own directory when it is a run repository, else a fresh one in `runs`. A
- * relative path is read against `cwd`. */
 function resolveRepoDir(explicit: string | undefined, input: string, started: Date, { cwd, runs }: Pick<LocalRun, 'cwd' | 'runs'>): string {
   if (explicit !== undefined) {
-    // `studyflow.log` is what marks a directory as ours; without it a run would sweep a stranger's files.
+    // `studyflow.log` marks a run repository; without this check a run would sweep a stranger's files.
     const occupied = existsSync(explicit) && (!statSync(explicit).isDirectory() || readdirSync(explicit).length > 0);
     if (occupied && !existsSync(path.join(explicit, 'studyflow.log'))) {
       throw new Error(`${explicit} is not a studyflow run repository (no studyflow.log in it). `
@@ -121,10 +104,8 @@ function resolveRepoDir(explicit: string | undefined, input: string, started: Da
   return candidate;
 }
 
-/** The run state a study carries, as a tree of its own. */
 const stateIn = (model: StudyModel): Record<string, any> => structuredClone(model.study.state ?? {});
 
-/** Puts `tree` on the study as its run state; an empty one leaves it none. */
 function setState(model: StudyModel, tree: Record<string, unknown>): void {
   if (Object.keys(tree).length > 0) model.study.state = structuredClone(tree);
   else delete model.study.state;
@@ -140,14 +121,14 @@ export async function runLocal(run: LocalRun): Promise<number> {
   }
 }
 
-/** One run, from its repository to its last commit: each step below is a function of what it is handed. */
+/** The run's steps in order, each a function of what it is handed. */
 async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number> {
   const { model } = run;
   const opened = openRunRepo(run);
   const { dir, runId, log, repo, startedAt, started, stamp, who, archive } = opened;
   const { index, elements, sources, plan, concealed, commands } = await planRun(run);
-  // Root seed: read from the study, never drawn here. Partial runners read the same plan, so every process seeds
-  // identically. A study without a seed runs unseeded.
+  // Read from the study, never drawn here, so every runner, reading the same plan, seeds alike; a study without one
+  // runs unseeded.
   const { seed } = plan.study;
   const { prior, branched } = branchForRerun(run, opened, elements);
   const { state, redone } = await startingState(run, opened);
@@ -155,8 +136,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   const { claimed, cache } = await claimElements(run, opened, plan, commands, runners);
   const drawnAt = await drawingsAt(run, opened, prior);
 
-  // Under `--clock virtual` the timers wait on a clock that jumps ahead whenever the walk is idle, and what the run
-  // records is timed by it: when each step began, how long a rest lasted, when each event happened.
+  // Under `--clock virtual` the record is timed by the virtual clock too.
   const virtual = run.clock === 'virtual';
   const clock = virtual ? new VirtualClock(run.machine.clock, (at, by) => log.event('clock.advanced', `  the virtual clock moves ${humanSpan(by)} ahead, to ${timelineTimestamp(new Date(clock!.now()))}, for ${at}`, { level: 'debug' })) : undefined;
   const machine: LocalRun['machine'] = clock
@@ -166,13 +146,11 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
 
   const graph = new Graph(plan);
   const { events, keep } = recordKeeper(opened, plan, prior);
-  // What a re-run may reuse is judged against the run directory as `restoreAppended` leaves it, which needs to know
-  // what never skips, which the walk says, which needs its host. So the host is told where to ask for the records
-  // (and, under --debug, for the walk), and both are made below, before the walk runs and first asks.
+  // A cycle: the records need `restoreAppended`, which needs the walk, which needs this host; so the host reaches the
+  // records and the walk lazily.
   const host = localHost({
     machine, clock, claimed, graph, dir, log, keep, stamped,
     records: () => records,
-    // --debug: every element leaves `<id>.state.json` in `.cache/`, read off the walk as it leaves the element.
     passed: run.debug ? (id) => writeState(walk, cache, id) : undefined,
   });
   const walk: Walk = new Walk(plan, host, { seed, state, concealed, concurrency: run.concurrency });
@@ -217,26 +195,22 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   return status === 'ok' ? 0 : 1;
 }
 
-/** The run's repository, and where its account goes. */
 type Opened = {
-  /** When the run started, by the machine's clock: as a date, and as the timeline writes it. */
+  /** By the machine's clock, as a date and as the timeline writes it. */
   started: Date;
   startedAt: string;
   /** The run's sortable name: its branch's, and a fresh repository's. */
   stamp: string;
-  /** The run directory, whose name is the run id. */
   dir: string;
   runId: string;
   log: RunLog;
   repo: RunRepo;
-  /** The study as run, in the run directory under its own name. */
+  /** The study as run, under its own name. */
   archive: string;
-  /** Who runs it, as a record names them. */
   who: ReturnType<typeof signature> | undefined;
 };
 
-/** Opens the run's repository, or makes it, and starts its log. What changed in the directory outside a run is
- * committed first, as its own. */
+/** What changed in the directory outside a run is committed first, as its own. */
 function openRunRepo(run: LocalRun): Opened {
   const author = run.author === undefined ? undefined : authorOf(run.author);
   const started = new Date(run.machine.clock());
@@ -248,7 +222,7 @@ function openRunRepo(run: LocalRun): Opened {
   // A run interrupted mid-commit leaves git's lock behind; nothing else commits into a run repository.
   rmSync(path.join(dir, '.git', 'index.lock'), { force: true });
   repo.open();
-  // The study as run, under its own name: with the data kept out of the history, the one file the history holds.
+  // With the data kept out of the history, the one file the history holds.
   const archive = path.join(dir, path.basename(run.input));
   repo.keepDataOut(path.basename(archive), run.dataOutsideHistory ?? false);
   const startedAt = timelineTimestamp(started);
@@ -257,25 +231,23 @@ function openRunRepo(run: LocalRun): Opened {
   return { started, startedAt, stamp, dir, runId: path.basename(dir), log, repo, archive, who: author && signature(author) };
 }
 
-/** What the run walks: the study's plan, its elements, where its boundary inputs may be staged from, the seed of each
- * gateway that conceals its allocation, and the runners in reach, by name. */
 async function planRun(run: LocalRun): Promise<{ index: ModelIndex; elements: Element[]; sources: string[]; plan: Plan; concealed: Record<string, string>; commands: Map<string, RunnerCommand> }> {
   const index = modelIndexOf(run.model);
   const elements = [...index.walked.values()].map(({ element }) => element);
   const sources = [...new Set([path.resolve(run.cwd, path.dirname(run.input)), ...(run.inputs ?? []).map((input) => path.resolve(run.cwd, input)), run.cwd])];
-  const options = Object.fromEntries((run.options ?? []).map((option) => {
+  const options = Object.fromEntries((run.option ?? []).map((option) => {
     const at = option.indexOf('=');
     return at < 0 ? [option, true] : [option.slice(0, at), option.slice(at + 1)];
   }));
   const plan = planOf(run.model, { options, sources });
-  // A gateway that conceals its allocation draws from a seed the file shows only as its digest: the one given for it
-  // here, else the one an earlier run revealed on it. Each is held against the digest before anything runs.
+  // A concealed allocation's seed is in the file only as its digest: given here, else revealed by an earlier run, and
+  // held against the digest before anything runs.
   const given: Record<string, string> = {};
   for (const element of elements) {
     const revealed = element.id && plan.elements[element.id]?.extensions[0]?.attributes.seedDigest ? revealedSeed(element) : undefined;
     if (revealed) given[element.id!] = revealed;
   }
-  for (const spec of run.allocationSeeds ?? []) {
+  for (const spec of run.allocationSeed ?? []) {
     const at = spec.indexOf('=');
     if (at < 1 || at === spec.length - 1) throw new Error(`--allocation-seed wants GATEWAY=SEED or GATEWAY=@FILE, got '${spec.slice(0, at + 1)}…'`);
     const value = spec.slice(at + 1);
@@ -285,7 +257,7 @@ async function planRun(run: LocalRun): Promise<{ index: ModelIndex; elements: El
 
   // The runners, once the study is read: its `dependencies` go into every script runner's environment.
   const commands = discoverRunners(run.pluginRoots, plan.study.dependencies, run.env);
-  for (const spec of run.runners ?? []) {
+  for (const spec of run.runner ?? []) {
     const at = spec.indexOf('=');
     if (at < 1 || at === spec.length - 1) throw new Error(`--runner wants NAME=COMMAND, got '${spec}'`);
     commands.set(spec.slice(0, at), { command: spec.slice(at + 1) });
@@ -293,11 +265,10 @@ async function planRun(run: LocalRun): Promise<{ index: ModelIndex; elements: El
   return { index, elements, sources, plan, concealed, commands };
 }
 
-/** The records the study carries, and the branch a re-run from an earlier point takes: a run given `--from`, or whose
- * study invalidates a step, branches at that step's commit and keeps the records of what was made before it. */
+/** A run given `--from`, or whose study invalidates a step, branches at that step's commit, keeping the records of what
+ * came before. */
 function branchForRerun(run: LocalRun, { repo, log, dir, stamp }: Opened, elements: Element[]): { prior: Map<string, ElementRecord>; branched: boolean } {
-  // The records the study carries, read before this run stamps its own. The input file is never touched; the stamp
-  // lands on the archived copy.
+  // Read before this run stamps its own; the stamp lands on the archived copy, never the input file.
   const prior = run.fresh ? new Map<string, ElementRecord>() : elementRecords(elements);
   const invalidated = invalidatedElements(elements);
 
@@ -321,18 +292,12 @@ function branchForRerun(run: LocalRun, { repo, log, dir, stamp }: Opened, elemen
     log.event('git.branched', `  run/${stamp} at the detached HEAD this run started from`);
   }
   if (!branched) return { prior, branched };
-  // The checkout took out of the worktree what was made after the branch point, files or not: the records of that
-  // work go with it, so those steps re-run.
+  // The checkout took out what was made after the branch point, so its records go too, and those steps re-run.
   const history = repo.executed();
   return { prior: new Map([...prior].filter(([id, record]) => history.has(`${id} ${record.when}`))), branched };
 }
 
-/**
- * The state the run starts from, and the `started` commit of the run it redoes, if any. A run in a history redoes the
- * run before it: it walks the study from its start again, reusing what still stands. So it starts from the state that
- * run started from, as the study archived at that run's start holds it, and what it walks again counts, and draws, as
- * it did then. The runs' own records, on the study's root, are history, and keep growing.
- */
+/** The state the run this one redoes started from (WALK.md, "Re-runs"), and that run's `started` commit. */
 async function startingState(run: LocalRun, { repo, archive, log }: Opened): Promise<{ state: Record<string, any>; redone: string | undefined }> {
   const redone = repo.lastStarted();
   const then = redone ? repo.fileAt(redone, path.basename(archive)) : undefined;
@@ -342,9 +307,7 @@ async function startingState(run: LocalRun, { repo, archive, log }: Opened): Pro
   return { state: stateIn(earlier), redone };
 }
 
-/** Stamps the study with this run, gives it the state the run starts from, and archives it before the first step, so a
- * killed run still leaves a readable study behind. Returns the stamp as the record keeps it, and what hears that an
- * archive could not keep the file's own text. */
+/** Archived before the first step, so a killed run still leaves a readable study behind. */
 async function archiveStamped(run: LocalRun, { startedAt, who, runId, dir, archive, log }: Opened, seed: Plan['study']['seed'], state: Record<string, any>) {
   const numeric = seed !== null && seed.trim() !== '' && Number.isFinite(Number(seed));
   const document: Stamp = { action: 'executed', when: startedAt, who, with: run.tool, run: runId, seed: numeric ? Number(seed) : seed ?? undefined, plan: run.digest, clock: run.clock === 'virtual' ? 'virtual' : undefined };
@@ -360,12 +323,9 @@ async function archiveStamped(run: LocalRun, { startedAt, who, runId, dir, archi
   return { timeline, respelled };
 }
 
-/** The runner that runs each claimed element, and whether its claim is live. */
 type Claimed = Map<string, { runner: PartialRunner; live: boolean }>;
 
-/** Starts the runners and settles which elements each runs. Partial runners never open the study: they read
- * `.cache/plan.json`. Each is started once (and kept in `runners`, to be told when the run is over) and asked which ids
- * it will run; one with nothing to run in this study is not kept waiting for it. */
+/** Runners never open the study: they read `.cache/plan.json`. One with nothing to run in this study is shut down. */
 async function claimElements(run: LocalRun, { dir, log }: Opened, plan: Plan, commands: Map<string, RunnerCommand>, runners: PartialRunner[]): Promise<{ claimed: Claimed; cache: string }> {
   const cache = path.join(dir, '.cache');
   const claimed: Claimed = new Map();
@@ -395,11 +355,10 @@ async function claimElements(run: LocalRun, { dir, log }: Opened, plan: Plan, co
   return { claimed, cache };
 }
 
-/** One element as a study draws it: what a re-run compares to tell a step that changed. */
+/** What a re-run compares to tell a step that changed. */
 const drawn = (of: StudyModel, element: Element): string => JSON.stringify(planElement(of, element));
 
-/** How the study each standing record's commit holds drew each element, read once per commit: undefined for a commit
- * with no readable study, null for an element that study lacks. */
+/** Read once per commit: undefined for a commit with no readable study, null for an element that study lacks. */
 async function drawingsAt(run: LocalRun, { repo, archive }: Opened, prior: Map<string, ElementRecord>): Promise<ReuseOptions['drawnAt']> {
   const studies = new Map<string, Map<string, string>>();
   for (const commit of new Set([...prior.values()].flatMap((record) => record.commit ?? []))) {
@@ -413,11 +372,8 @@ async function drawingsAt(run: LocalRun, { repo, archive }: Opened, prior: Map<s
   };
 }
 
-/**
- * The run's record (packages/core/src/engine/record.ts): `keep` appends each event to `events` and to `events.jsonl`
- * as it happens. A step that settles is a checkpoint: what it wrote in the run directory, committed under trailers
- * that restate it; the record is committed with the run's `started` and `finished` commits.
- */
+/** A step that settles is a checkpoint: what it wrote, committed under trailers that restate it. The record itself is
+ * committed with `started` and `finished`. */
 function recordKeeper({ log, repo, runId }: Opened, plan: Plan, prior: Map<string, ElementRecord>): { events: RunEvent[]; keep(event: RunEvent): void } {
   const events: RunEvent[] = [];
   const keep = (event: RunEvent): void => {
@@ -436,11 +392,10 @@ function recordKeeper({ log, repo, runId }: Opened, plan: Plan, prior: Map<strin
   return { events, keep };
 }
 
-/** The walk's host on this machine: a claimed element goes to its runner, each event to the record, and what a step
- * was given or made in the run directory is noted. `records` is asked once the walk runs. */
+/** `records` is asked only once the walk runs. */
 function localHost({ machine, clock, claimed, graph, records, dir, log, keep, stamped, passed }: {
   machine: LocalRun['machine'];
-  /** The virtual clock, when the run is on one: it does not jump while a hand-off is in progress. */
+  /** Does not jump while a hand-off is in progress. */
   clock: VirtualClock | undefined;
   claimed: Claimed;
   graph: Graph;
@@ -448,7 +403,7 @@ function localHost({ machine, clock, claimed, graph, records, dir, log, keep, st
   dir: string;
   log: RunLog;
   keep: (event: RunEvent) => void;
-  /** A timestamp for a record, by the run's clock. */
+  /** By the run's clock. */
   stamped: () => string;
   passed: Host['passed'];
 }): Host {
@@ -484,8 +439,7 @@ function localHost({ machine, clock, claimed, graph, records, dir, log, keep, st
   };
 }
 
-/** `--debug`: what the walk leaves in `.cache/<id>.state.json` as it leaves an element: the run's values once it is
- * done, with its `result` and `durationMs` beside them. */
+/** `--debug`: the run's values as the walk leaves an element, with its `result` and `durationMs`. */
 function writeState(walk: Walk, cache: string, id: string): void {
   const values = walk.jsonValues();
   const entry: Entry | undefined = walk.steps.entries.findLast((candidate) => candidate.node === id);
@@ -500,9 +454,8 @@ function writeState(walk: Walk, cache: string, id: string): void {
   writeFileSync(path.join(cache, `${id}.state.json`), JSON.stringify(values));
 }
 
-/** A data store a step that never skips (`live`) writes (a trial log each subject appends to) starts as it was when the
- * run this one redoes started (`redone`, its `started` commit), or goes when it did not exist then: what the redone
- * steps appended, they append again. */
+/** A store a live step appends to (a trial log) goes back to how the redone run found it, as the redone steps append
+ * again. */
 function restoreAppended({ repo, dir, log }: Opened, plan: Plan, graph: Graph, live: Set<string>, redone: string | undefined): void {
   if (!redone) return;
   const appended = new Set([...live].flatMap((id) => (plan.elements[id]?.outputs ?? [])
@@ -513,10 +466,7 @@ function restoreAppended({ repo, dir, log }: Opened, plan: Plan, graph: Graph, l
   }
 }
 
-/**
- * The study's account of the run, read off its record: the state it leaves, and a record on each element. `commits`
- * holds the commit that last executed each element in this run, `head` where the run had reached by its end.
- */
+/** `commits` holds the commit that last executed each element in this run, `head` where the run reached by its end. */
 function stampRecords(model: StudyModel, events: RunEvent[], { plan, walked, runId, branched, concealed, commits, head }: {
   plan: Plan;
   walked: ModelIndex['walked'];
@@ -526,14 +476,11 @@ function stampRecords(model: StudyModel, events: RunEvent[], { plan, walked, run
   commits: Map<string, string>;
   head: string;
 }): void {
-  // Skipped steps keep the record of the run that did the work. A branching run supersedes work records instead of
-  // replacing them (the first branch's stay, so the trail shows both branches), and start and end events supersede
-  // too, so a replay walks every run end to end. Only containers always replace in place, and `reused` lines: the
-  // trail carries each element's latest reuse only.
+  // A branching run supersedes records rather than replace them, so the trail shows both branches and a replay walks
+  // every run end to end; containers and `reused` lines always replace.
   const replaces = (action: string, id: string): string | undefined =>
     (!branched || action === 'reused' || CONTAINER_TYPES.has(plan.elements[id]?.type) ? action : undefined);
-  // The commit a step's record points at: what it ran with, and what it made, as git holds them. An event leaves no
-  // commit of its own: its record points at where the run had reached by the end.
+  // An event leaves no commit of its own, so its record points at where the run reached by the end.
   const commitOf = (id: string): string | undefined => commits.get(id) || head;
   const { executed, decided, created, imported, reused } = recordOf(events);
   const stamps: [id: string, action: string, extra: Stamp][] = [
@@ -554,8 +501,7 @@ function stampRecords(model: StudyModel, events: RunEvent[], { plan, walked, run
     const element = walked.get(id)?.element;
     if (element) stampElement(element, { action, when: moments.get(id), run: runId, ...extra }, replaces(action, id));
   }
-  // A step's data edges say what it read and what it wrote, `what` the commit holding that data as it read and wrote
-  // it, the one its own record points at.
+  // A step's data edges say what it read and wrote, `what` the commit its own record points at.
   for (const id of [...executed.keys()].sort()) {
     const step = walked.get(id)?.element;
     for (const [edges, action] of [[step?.dataInputAssociations, 'read'], [step?.dataOutputAssociations, 'wrote']] as const) {
@@ -566,7 +512,7 @@ function stampRecords(model: StudyModel, events: RunEvent[], { plan, walked, run
   }
 }
 
-/** A span of time as a person reads it: `21d`, `3h 20m`, `45s`. */
+/** The two largest units: `21d`, `3h 20m`, `45s`. */
 function humanSpan(ms: number): string {
   const units: [string, number][] = [['d', 86_400_000], ['h', 3_600_000], ['m', 60_000], ['s', 1000]];
   const parts: string[] = [];

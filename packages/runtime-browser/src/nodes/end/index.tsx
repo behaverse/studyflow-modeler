@@ -47,7 +47,7 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
       session.setVariable('end.completionCode', code);
     }
     if (redirectUrl) log('info', `Will redirect to: ${redirectUrl}`);
-    // Signal the executor so it reaches the `done` phase; the component stays mounted for the user.
+    // Done at once, so the run ends; the screen stays up for the participant.
     complete();
     // Each is fixed for the node's mount: the runner keys a node by its job and hands it stable callbacks.
   }, [code, redirectUrl, session, log, complete]);

@@ -1,8 +1,5 @@
-/**
- * The check page (`check.html`): the modeler holds it in a hidden frame and asks, before Run, whether a run of the
- * study as it stands would reach its first screen (core's `runCheck`). It reads the study as `play` does, with the
- * screens the runner has, and answers the page that frames it, on its own origin; it shows nothing.
- */
+/** The modeler frames this page, hidden, and asks before Run whether a run would reach its first screen (core's
+ * `runCheck`). */
 import { MACHINE } from '@core/engine';
 import type { Issue } from '@core/checks';
 import { isRunCheckRequest, type RunCheckAnswer, type RunCheckReady } from '@core/runCheck';
@@ -11,10 +8,9 @@ import { check, type Examined } from '@runner/play';
 
 const asker = window.parent;
 const { origin } = window.location;
-// The screens, the built-in ones and the plugins', loaded once for the page.
 const loading = loadNodes();
 
-/** What the runner found, in the checks' own shape: a step it is about is an element, and what says no severity stops the run. */
+/** In the checks' own shape: no severity is an error. */
 const answered = ({ unbound, issues }: Examined): Pick<RunCheckAnswer, 'unbound' | 'issues'> => ({
   unbound,
   issues: issues.map(({ nodeId, severity, message }): Issue => ({ severity: severity ?? 'error', elementId: nodeId, message })),

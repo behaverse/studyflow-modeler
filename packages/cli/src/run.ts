@@ -1,7 +1,6 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { embedStudyflowIntoPng, embedStudyflowIntoTiff, protocolDigest, replaceStudyflowInSvg } from '@core/document';
 import { planChecks } from '@core/checks';
@@ -10,47 +9,27 @@ import { executedText } from '@core/model/executed';
 import type { StudyModel } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 import { materialReader } from '@cli/materials';
+import { shipped } from '@cli/shipped';
 import { parseSource, readSource, sourceOf, studySource, tiffAbout, TOOL } from '@cli/studyfile';
 import { runLocal, type LocalRun } from '@runtime-local/run';
 
-/* `studyflow run`: hand the study to the runtime it declares; this CLI hosts `local` itself (packages/runtime-local). */
-
-export type RunOptions = Pick<LocalRun, 'author' | 'repo' | 'dataOutsideHistory' | 'inputs' | 'from' | 'fresh' | 'concurrency' | 'quiet' | 'debug' | 'stepTimeout' | 'startTimeout'> & {
+/** Each field named as its flag. */
+export type RunOptions = Pick<LocalRun, 'author' | 'repo' | 'dataOutsideHistory' | 'inputs' | 'from' | 'fresh' | 'concurrency' | 'quiet' | 'debug' | 'stepTimeout' | 'startTimeout' | 'runner' | 'option' | 'allocationSeed'> & {
   runtime?: string;
   /** `real` (the default) or `virtual`. */
   clock?: string;
-  runner?: string[];
-  option?: string[];
-  allocationSeed?: string[];
 };
 
-/** Where a folder this CLI ships can be: in the checkout (`checkout`, from the repo's root) when this is the bundle in
- * one, Homebrew's `libexec/<installed>` next to `bin/studyflow`, then beside the binary (the release tarball as
- * unpacked). The first that holds `marker`. */
-function shipped(checkout: string, installed: string, marker: string): string | undefined {
-  const candidates: string[] = [];
-  if (import.meta.url.startsWith('file:')) candidates.push(fileURLToPath(new URL(`../../../${checkout}`, import.meta.url)));
-  try {
-    const binDir = path.dirname(realpathSync(process.execPath));
-    candidates.push(path.join(binDir, '..', 'libexec', installed), path.join(binDir, installed));
-  } catch { /* execPath is unreadable on some sandboxes; the other candidates still stand */ }
-  return candidates.find((candidate) => existsSync(path.join(candidate, marker)));
-}
-
-/** What `run` takes from the process, which the entry reads once: what the local runtime does (`LocalRun`), and the
- * folder the installed plugins are in. */
+/** What `run` takes from the process, which only the entry reads. */
 export type Hosting = Pick<LocalRun, 'env' | 'cwd' | 'pid' | 'runs' | 'machine' | 'interrupted' | 'ask'> & { plugins: string };
 
-/** The folders the local runtime looks for plugins in, and so for their runners: the shipped ones, the installed ones,
- * then each `STUDYFLOW_PLUGINS` directory. */
 function pluginRoots({ env, plugins }: Hosting): string[] {
   const found = shipped('plugins', 'plugins', path.join('studyflow', 'SKILL.md'));
   return [...(found ? [found] : []), plugins, ...(env.STUDYFLOW_PLUGINS ?? '').split(path.delimiter).filter(Boolean)];
 }
 
 async function runLocally(input: string, source: Awaited<ReturnType<typeof readSource>>, model: StudyModel, metamodel: Metamodel, digest: string, options: RunOptions, hosting: Hosting): Promise<number> {
-  // The run repository keeps the study as the original is named and spelled: YAML as the original's own text with the
-  // run's state and records added, XML as XML, an image with the study inside.
+  // The run repository keeps the study as the original is named and spelled: YAML as its own text, the run's records added.
   let respelled = false;
   const write = async (study: StudyModel, target: string, warn: (message: string) => void): Promise<void> => {
     if (source.container === 'text' && source.kind === 'yaml') {
@@ -70,6 +49,9 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
       : embedStudyflowIntoTiff(bytes, await studySource(study, 'yaml'), await tiffAbout(study)));
   };
   return runLocal({
+    ...options,
+    ...hosting,
+    clock: options.clock === 'virtual' ? 'virtual' : 'real',
     input,
     model,
     write,
@@ -78,32 +60,10 @@ async function runLocally(input: string, source: Awaited<ReturnType<typeof readS
     sdk: shipped('packages/runtime-local/python', 'sdk', 'runner.py'),
     digest,
     tool: TOOL,
-    author: options.author,
-    repo: options.repo,
-    dataOutsideHistory: options.dataOutsideHistory,
-    inputs: options.inputs,
-    from: options.from,
-    fresh: options.fresh,
-    concurrency: options.concurrency,
-    quiet: options.quiet,
-    debug: options.debug,
-    stepTimeout: options.stepTimeout,
-    startTimeout: options.startTimeout,
-    clock: options.clock === 'virtual' ? 'virtual' : 'real',
-    runners: options.runner,
-    options: options.option,
-    allocationSeeds: options.allocationSeed,
-    env: hosting.env,
-    cwd: hosting.cwd,
-    pid: hosting.pid,
-    runs: hosting.runs,
-    machine: hosting.machine,
-    interrupted: hosting.interrupted,
-    ask: hosting.ask,
   });
 }
 
-/** Runs the study in `input` and returns the process's exit code: 0 for a run that ended well. */
+/** Returns the process's exit code. */
 export async function run(input: string, options: RunOptions, metamodel: Metamodel, hosting: Hosting): Promise<number> {
   const source = await readSource(input);
   const { model } = await parseSource(source, metamodel);
@@ -116,8 +76,7 @@ export async function run(input: string, options: RunOptions, metamodel: Metamod
   }
 
   if (runtime === 'local') {
-    // The checks `studyflow validate` applies to the plan, and the content of what it registers (a trial list that
-    // changed); an error among them keeps the study from starting.
+    // As `studyflow validate` checks the plan and its registered materials; an error keeps the study from starting.
     const issues = [...planChecks(model), ...(await checkMaterials(model, materialReader(input))).issues];
     for (const { severity, message } of issues) (severity === 'error' ? console.error : console.warn)(`${severity}: ${message}`);
     if (issues.some((issue) => issue.severity === 'error')) return 1;

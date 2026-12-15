@@ -7,12 +7,8 @@ import type { MaterialContent } from '@core/checks/materials';
 /** How long an address may take to answer before its material is left unchecked. */
 const FETCH_TIMEOUT_MS = 10_000;
 
-/**
- * How `validate` and `run` read a material a study registers by its content (`@core/checks/materials`): a path from the
- * study file's folder, as a run stages its inputs, or an absolute one; a `file:` URL; an http(s) address, fetched. A
- * file that is not there is an error. An address that does not answer, and a scheme this reads no file by (`s3://`, a
- * DOI), leave the material unchecked, with a warning, since another machine, or the next try, may read it.
- */
+/** A path is from the study's folder, as a run stages inputs. A missing file is an error; an unread address only warns,
+ * as another machine or the next try may read it. */
 export function materialReader(study: string): (uri: string) => Promise<MaterialContent> {
   return async (uri) => {
     if (/^https?:\/\//i.test(uri)) {

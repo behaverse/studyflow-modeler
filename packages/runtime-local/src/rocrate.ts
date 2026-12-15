@@ -1,40 +1,24 @@
-/**
- * A run as a Workflow Run RO-Crate (https://w3id.org/ro/wfrun/workflow/0.6, on RO-Crate 1.3): `ro-crate-metadata.json`,
- * the metadata of a folder that holds the study as run, its record and log, and the files its steps made and were
- * given. In the profile's terms:
- *
- * - the study is the workflow, the crate's main entity: a `ComputationalWorkflow` in the Studyflow language, identified
- *   by the protocol digest its last run recorded. Each data element whose file a run made is one of its outputs, and
- *   each whose file was staged in for a run one of its inputs: a `FormalParameter`, named by the element's id;
- * - each run in the record is a `CreateAction`, named as the PROV-O export names it (w3c.ts): its instrument is the
- *   study, its agent who ran it, its object the files staged in for it and its result the files it made, each an example
- *   of its data element's parameter. A file several runs made is the result of the last, as the crate holds it as that
- *   run left it;
- * - the record, `events.jsonl`, and the log are the engine's traces, about the runs.
- *
- * The profile has no place for the engine that ran a workflow, so a run's description says which tool walked it, and
- * from which seed and protocol.
- */
+/* A run as a Workflow Run RO-Crate (https://w3id.org/ro/wfrun/workflow/0.6, on RO-Crate 1.3); the mapping is in
+ * README.md. */
 import path from 'node:path';
 
 import type { RunEvent } from '@core/engine';
+import { signed } from '@runtime-local/stamps';
 import { runIri } from '@runtime-local/w3c';
 
-/** A file the crate holds: its size in bytes and its SHA-256, or a folder. */
 export type CrateFile = { bytes: number; sha256: string } | 'folder';
 
 export type CrateParts = {
-  /** The study as run, the workflow: its path in the crate, and what it says of itself. */
+  /** The study as run, the workflow. */
   study: { path: string; name: string; description?: string; version?: string };
-  /** The files the crate holds, by path. A file the record names that is not here is left out. */
+  /** By path; a file the record names that is not here is left out. */
   files: ReadonlyMap<string, CrateFile>;
-  /** The license the crate is shared under: an SPDX license id (`CC-BY-4.0`), or a license's URL. */
+  /** An SPDX license id (`CC-BY-4.0`), or a license's URL. */
   license: string;
-  /** When the crate was made, an ISO 8601 date. */
+  /** An ISO 8601 date. */
   published: string;
 };
 
-/** The traces every run leaves in its run directory, with what each is. */
 export const TRACES = { 'events.jsonl': 'The record of the runs: what happened, one event a line.', 'studyflow.log': 'The log of the runs.' };
 
 const PROFILES: [id: string, name: string, version: string][] = [
@@ -43,10 +27,8 @@ const PROFILES: [id: string, name: string, version: string][] = [
   ['https://w3id.org/workflowhub/workflow-ro-crate/1.1', 'Workflow RO-Crate', '1.1'],
 ];
 
-/** The language the workflow is written in. */
 const STUDYFLOW = { '@id': '#studyflow', '@type': 'ComputerLanguage', name: 'Studyflow', url: { '@id': 'https://behaverse.org/studyflow-modeler/docs/' } };
 
-/** A file's IANA media type, by its extension. */
 const MEDIA_TYPES: Record<string, string> = {
   '.studyflow': 'application/yaml', '.yaml': 'application/yaml', '.yml': 'application/yaml', '.json': 'application/json',
   '.csv': 'text/csv', '.tsv': 'text/tab-separated-values', '.txt': 'text/plain', '.log': 'text/plain', '.md': 'text/markdown',
@@ -58,25 +40,22 @@ const JSON_LINES = { '@id': 'https://jsonlines.org/', '@type': 'WebSite', name: 
 
 const ref = (id: string): { '@id': string } => ({ '@id': id });
 
-/** A file's description: its format, its size and its SHA-256. A folder has none of these. */
 function described(uri: string, file: CrateFile): Record<string, unknown> {
   if (file === 'folder') return {};
   const extension = path.posix.extname(uri).toLowerCase();
   return { encodingFormat: extension === '.jsonl' ? ref(JSON_LINES['@id']) : MEDIA_TYPES[extension], contentSize: String(file.bytes), sha256: file.sha256 };
 }
 
-/** Who ran a study, as its record names them (`Name <email>`, a name, or an ORCID), as a person. */
+/** `who` is `Name <email>` or a name, and may hold an ORCID. */
 function personOf(who: string): Record<string, unknown> {
   const orcid = /\d{4}-\d{4}-\d{4}-\d{3}[\dX]/.exec(who)?.[0];
-  const signed = /^(.*?)\s*<([^<>]*)>\s*$/.exec(who);
-  const name = (signed ? signed[1] : who).trim();
-  return { '@id': orcid ? `https://orcid.org/${orcid}` : `#${encodeURIComponent(name)}`, '@type': 'Person', name, email: signed?.[2] || undefined };
+  const { name, email } = signed(who);
+  return { '@id': orcid ? `https://orcid.org/${orcid}` : `#${encodeURIComponent(name)}`, '@type': 'Person', name, email: email || undefined };
 }
 
 type Run = { started: Extract<RunEvent, { event: 'started' }>; staged: Set<string>; failure?: string; finished?: Extract<RunEvent, { event: 'finished' }> };
 
-/** The RO-Crate metadata of the folder `parts` describe, for every run in `events` (a repository's record holds each
- * run it redid). */
+/** For every run in `events`, which holds each run its repository redid. */
 export function crateOf(events: readonly RunEvent[], parts: CrateParts): Record<string, unknown> {
   const { study, files } = parts;
   const runs: Run[] = [];
@@ -94,8 +73,6 @@ export function crateOf(events: readonly RunEvent[], parts: CrateParts): Record<
     if (happened.event === 'finished') run.finished = happened;
   }
 
-  // The data elements as the workflow's parameters, outputs when a run made their file and inputs when one staged it,
-  // and the files the crate holds, each an example of its element's parameter.
   const parameters = (made: boolean): string[] => [...new Set([...elementOf].filter(([uri]) => madeBy.has(uri) === made).map(([, element]) => element))].sort();
   const held = new Map([...elementOf].filter(([uri]) => files.has(uri)).map(([uri, element]) => {
     const file = files.get(uri)!;

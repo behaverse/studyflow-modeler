@@ -1,10 +1,7 @@
 """FEEL, the expression language of Studyflow's conditions and data-edge selections, in Python.
 
-FEEL (Friendly Enough Expression Language) is the expression language of the OMG's DMN standard, BPMN's
-sibling. Every expression a study writes (a flow's condition, a loop's condition, a conditional event, a data
-edge's `transformation`) is FEEL, in both runtimes: the browser runtime and the modeler evaluate it with `feelin`
-(packages/core/src/expression/feel.ts), and this module evaluates the subset below the same way. One fixture,
-tests/fixtures/feel.json, pins the two against each other row by row.
+The browser runtime and the modeler evaluate FEEL with `feelin` (packages/core/src/expression/feel.ts);
+tests/fixtures/feel.json holds this module to the same results, row by row.
 
 The subset: literals (numbers, "strings", true, false, null, [lists], {"key": value} contexts); names and paths
 (`a.b.c`, a missing key is null; over a list, the field of each item); 1-based indexing (`list[1]`) and filtering

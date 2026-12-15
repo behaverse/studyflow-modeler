@@ -335,9 +335,8 @@ test.describe('Studyflow runtime nodes', () => {
     expect(events.at(-1)?.event).toBe('finished');
   });
 
-  // Every other case opens `run.html` directly; only this one covers the button. It has to claim
-  // its tab inside the click: serializing the diagram is async, and a `window.open` that lands
-  // after the await reads as an unprompted pop-up.
+  // Only this case covers the button, which claims its tab inside the click: a `window.open` after the async
+  // serialization reads as an unprompted pop-up.
   test('Run in the Browser opens the runner in a new tab, and passes no seed of its own; a plan with problems asks first, a study that leaves values to its link is asked for them, and one the runner would refuse opens no tab and says why', async ({ page, context }) => {
     await gotoModeler(page);
     // A blank study's composer offers a first step instead; a shape brings Run.
@@ -355,8 +354,7 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(unseeded.getByText('Study_1')).toBeVisible();
     await expect(unseeded.getByText(/^Seed /)).toHaveCount(0);
 
-    // A seed the study pins is the run's, and the link still adds none. The inspector shows the study again once the
-    // composer lets the new task go.
+    // A seed the study pins is the run's, and the link adds none; clearing the selection brings the study to the inspector.
     await page.getByRole('button', { name: 'Clear the selection' }).click();
     const inspector = page.getByTestId('inspector-root');
     await openInspectorSection(page, 'Execution');
@@ -370,8 +368,7 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(seeded).toHaveURL(/run\/\?diagram=[^&]+$/);
     await expect(seeded.getByText('Seed 7')).toBeVisible();
 
-    // A plan with problems asks first, read as Run is pressed: the card lists them, and Cancel runs nothing. A fix in it
-    // mends the plan and reads the checks again, so the card can run it.
+    // A plan with problems asks first: the card lists them, Cancel runs nothing, and a fix in it reads the checks again.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'unfinished.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(UNFINISHED) });
     await expect(page.locator('g[data-element-id="Read"]')).toBeVisible();
     const card = page.getByTestId('run-problems');
@@ -386,8 +383,7 @@ test.describe('Studyflow runtime nodes', () => {
     await card.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(await fixedTab).toHaveURL(/run\/\?diagram=[^&]+$/);
 
-    // A study that leaves a value to the link that opens it is asked for it: the card has a field for `task`, and the
-    // runner's link carries what it is given.
+    // A value the study leaves to its link is asked for on the card, and the runner's link carries it.
     const noCode = ' studyflow:completionCodeType="static"';
     await page.getByTestId('open-file-input').setInputFiles({ name: 'asks.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace(noCode, '')) });
     await expect(fileTitle(page)).toContainText('asks.bpmn');
@@ -399,8 +395,8 @@ test.describe('Studyflow runtime nodes', () => {
     await card.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(await askedTab).toHaveURL(/run\/\?task=NB&diagram=[^&]+$/);
 
-    // The runner itself says whether it would start the study, so one it would turn away opens no tab. With the value,
-    // which the card kept, it still refuses this one's end event: the card says so, and no tab stays open.
+    // The runner itself says whether it would start the study: with the kept value it still refuses this end event, and
+    // no tab stays open.
     const tabs = context.pages().length;
     await page.getByTestId('open-file-input').setInputFiles({ name: 'refused.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML) });
     await expect(fileTitle(page)).toContainText('refused.bpmn');
@@ -411,8 +407,7 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(card.getByTestId('problem')).toHaveText([/completionCodeType: static and no completionCode/]);
     await expect.poll(() => context.pages().length).toBe(tabs);
 
-    // One it would turn away as it stands leaves Run off, saying why, and a press lists the runner's reasons with no
-    // way on.
+    // One it would refuse as it stands leaves Run off, saying why; a press lists the reasons with no way on.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'off.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace('{task}', 'Read')) });
     await expect(fileTitle(page)).toContainText('off.bpmn');
     await expect(run).toHaveAttribute('aria-disabled', 'true');

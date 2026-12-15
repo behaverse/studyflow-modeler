@@ -16,8 +16,7 @@ then hands it one element at a time, as JSON-RPC 2.0 on its stdin and stdout, on
         sys.exit(serve(claims, execute))
 
 Anything the runner prints goes to the run log; what it writes to stderr, and what a command it starts prints, stays
-on the terminal. `Step` is what `execute` gets: the element, the run's values, and
-how to bind a value, write a property, exchange messages, and say what it ran with.
+on the terminal.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from typing import Any, Callable
 from feel import PLACEHOLDER, evaluate  # the local runtime's FEEL, beside this module, and a `{name}` citation as it reads one
 
 PROTOCOL = 3
-
+STUDYFLOW = "https://w3id.org/studyflow/core"
 
 
 class Cancelled(Exception):
@@ -49,6 +48,29 @@ class BpmnError(Exception):
     def __init__(self, code: str, message: str = "") -> None:
         super().__init__(message or code)
         self.code = code
+
+
+def extension(element: dict[str, Any], namespace: str, kind: str | None = None) -> dict[str, Any] | None:
+    """The element's first extension entry of `namespace`, of type `kind` when given (case aside: `simulatedActor`)."""
+    return next((ext for ext in element.get("extensions") or [] if ext.get("namespace") == namespace
+                 and (kind is None or str(ext.get("type") or "").lower() == kind.lower())), None)
+
+
+def attribute(element: dict[str, Any], name: str) -> Any:
+    """The element's own `name`, else the first of its extension entries' that has one; None when none has."""
+    held = [(element.get("attributes") or {}).get(name), *((ext.get("attributes") or {}).get(name) for ext in element.get("extensions") or [])]
+    return next((value for value in held if value), None)
+
+
+def actor_implementation(pool: dict[str, Any]) -> str:
+    """The `implementation` of a pool's `studyflow:Actor`: who plays it (`simulate://random`, `ollama://…`)."""
+    return str(((extension(pool, STUDYFLOW, "actor") or {}).get("attributes") or {}).get("implementation") or "")
+
+
+def pools_played_by(plan: dict[str, Any], plays: Callable[[dict[str, Any]], Any]) -> list[str]:
+    """The ids of the pools with no process of their own that `plays(pool)` takes: those a runner answers for."""
+    return [eid for eid, element in (plan.get("elements") or {}).items() if element.get("type") == "participant"
+            and not (element.get("attributes") or {}).get("processRef") and plays(element)]
 
 
 def dig(value: Any, fields: list[str]) -> Any:
@@ -65,11 +87,8 @@ def stores(plan: dict[str, Any]) -> dict[str, str]:
 
 
 def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> Any:
-    """The placeholder rule (docs/reference.qmd, "Placeholders"): `state` from its root; then, from the element
-    outward, what each scope holds under the name; then the data store of that name; then an element's result, by id
-    or unique name; then, for a lone `{reached}`, the element's own counter, 0 when no run reached it. `None` when
-    nothing holds the name. `held` gives an element's result by its id or name, for a runner that holds results the
-    run's `values` do not (a table it loads from its artifact); without it they are read from `values`."""
+    """The placeholder rule (docs/reference.qmd, "Placeholders"); None when nothing holds the name. `held` gives an
+    element's result by id or name, for a runner holding results `values` lacks (a table it loads from its artifact)."""
     head, *fields = path.split(".")
     tree = values.get("state") or {}
     if head == "state":
@@ -95,9 +114,8 @@ def resolve(path: str, element_id: str, values: dict[str, Any], plan: dict[str, 
 
 
 def text_of(value: Any) -> str:
-    """A value as a placeholder fills it into a text: a text as it is, anything else as its JSON, written as the walk
-    writes it (`true`, `[1,2]`, a whole number without a fraction; tests/fixtures/placeholders.json), and what has no
-    JSON (a table) as Python prints it."""
+    """As the walk fills it into a text (tests/fixtures/placeholders.json): a text as is, else compact JSON with whole
+    numbers bare, and what has no JSON (a table) as Python prints it."""
     if isinstance(value, str):
         return value
 
@@ -115,16 +133,16 @@ def text_of(value: Any) -> str:
 
 
 def fill(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> str:
-    """A text with each placeholder that resolves filled in, and one that does not left as written. YAML reads an
-    unquoted `{name}` as a one-key mapping; that is the placeholder too. `held` as for `resolve`."""
+    """A placeholder that does not resolve is left as written. YAML reads an unquoted `{name}` as a one-key mapping;
+    that is the placeholder too."""
     if isinstance(text, dict) and len(text) == 1 and None in text.values():
         text = f"{{{next(iter(text))}}}"
     return PLACEHOLDER.sub(lambda m: m.group(0) if (v := resolve(m.group(1), element_id, values, plan, held)) is None else text_of(v), str(text))
 
 
 def read(text: Any, element_id: str, values: dict[str, Any], plan: dict[str, Any], held: Callable[[str], Any] | None = None) -> Any:
-    """A text that is one placeholder alone is what it names, as it is held (a number stays a number, and nothing is
-    `None`); any other text is filled; what is no text is itself. `held` as for `resolve`."""
+    """One placeholder alone is what it names, as held (a number stays a number, nothing is None); other text is
+    filled, and what is no text is itself."""
     if not isinstance(text, str):
         return text
     whole = PLACEHOLDER.fullmatch(text.strip())
@@ -151,13 +169,11 @@ class Step:
         self.values = values
         # The message sent to the pool, when the element is a pool this runner plays.
         self.message = message
-        # When that pool remembers (its actor's `memory: conversation`): `{"id", "turn"}`, the conversation the message
-        # belongs to (one per instance of the pool asking) and how many exchanges of it came before. What was said is
-        # the runner's to keep; a `turn` it has no record of means it was started again, and lost the conversation.
+        # Under `memory: conversation`: `{"id", "turn"}`, one conversation per instance asking, and the exchanges before
+        # this one. A `turn` the runner has no record of means it was started again, and lost the conversation.
         self.conversation = conversation
-        # Who asks that pool, whatever it remembers: `{"id", "n", "step"}`, the instance of the pool asking (named as its
-        # conversation would be), how many messages it had sent the pool before, and the step whose exchange sent it. A
-        # draw keyed by it repeats on a re-run.
+        # `{"id", "n", "step"}`: the instance asking, how many messages it sent the pool before, and the step that sent
+        # this one. A draw keyed by it repeats on a re-run.
         self.asker = asker
         self.options: dict[str, Any] = plan.get("options") or {}
         self.seed = (plan.get("study") or {}).get("seed")
@@ -179,9 +195,8 @@ class Step:
         self.bound[key] = value
 
     def outputs(self, result: Any) -> None:
-        """Bind `result` into each of the element's data outputs, narrowed by that edge's `transformation` (FEEL over
-        `result` and the properties in scope: `result.trials`), as the walk binds what a step it runs itself makes. A
-        runner that binds none leaves the properties they target to the walk, which writes them the same way."""
+        """Bind `result` into each data output, narrowed by its `transformation` (FEEL over `result` and the properties
+        in scope), as the walk would; a runner that binds none leaves them to the walk."""
         for binding in self.element.get("outputs") or []:
             if binding.get("target"):
                 narrowed = evaluate(binding["transformation"], {**self.in_scope(), "result": result}) \
@@ -208,8 +223,7 @@ class Step:
         self.written.setdefault(scope, {})[name] = value
 
     def no_reply(self) -> None:
-        """Leave the message to the pool unanswered: nothing goes back, and the step that asked waits on, as for a
-        participant who never replies, until a boundary event around it ends the wait (its timer)."""
+        """As a participant who never replies: the step that asked waits until a boundary event around it ends the wait."""
         self.unanswered = True
 
     def note(self, **record: Any) -> None:
@@ -265,10 +279,9 @@ class Step:
         return self._cancelled.is_set()
 
     def unless_cancelled(self, work: Callable[[], Any]) -> Any:
-        """Runs `work()` on a thread of its own and returns or raises what it does. When the walk stops the step first, `Cancelled`
-        is raised at once, and the work, which cannot be stopped midway (a robot's move, a model's request), finishes
-        behind the answer and is dropped: for a runner whose process is costly to start again, which the walk would
-        otherwise end. Work that can stop checks `cancelled` instead."""
+        """Runs `work()` on its own thread. When the walk stops the step first, `Cancelled` is raised at once and the work
+        (a robot's move, a model's request) finishes behind the answer, so the walk does not end a runner costly to start
+        again. Work that can stop checks `cancelled` instead."""
         outcome: "queue.Queue[tuple[bool, Any]]" = queue.Queue()
 
         def run() -> None:
@@ -312,8 +325,8 @@ class Step:
 
 
 def finite(value: Any) -> Any:
-    """`value` with every NaN or infinite number in it as None. Python's `json` writes them as `NaN` and `Infinity`,
-    which are not JSON: the walk's parser refuses the line, and the hand-back it carries is lost."""
+    """Every NaN or infinity as None: Python's `json` writes `NaN` and `Infinity`, which the walk's parser refuses,
+    losing the hand-back."""
     if isinstance(value, float):
         return value if math.isfinite(value) else None
     if isinstance(value, dict):
@@ -375,15 +388,13 @@ class _Log:
 
 def serve(claims: Callable[[dict[str, Any]], Any], execute: Callable[[Step], Any], *, live: bool = True,
           name: str | None = None, close: Callable[[], None] | None = None, terminal: bool = False) -> int:
-    """Speak the contract on stdin and stdout until the walk says `shutdown`. `claims(plan)` answers with the ids of
-    the elements this runner takes (or `{"elements": [...], "live": False}` for ones a re-run may skip);
-    `execute(step)` runs one and returns its result, raising on failure: what it had bound by then is still handed
-    back. One hand-off at a time runs on the main thread; one that overlaps it (two pools, two paths of one, or two
-    instances of a pool, at once) runs on a thread of its own, so `execute` must not keep one hand-off's state where
-    another's may overwrite it. `close()` runs at shutdown.
-    `terminal` leaves what the runner prints on the terminal, for one a person sits at."""
-    # The wire keeps the two pipes to itself: a command the runner starts reads nothing from it and writes to the
-    # terminal, a `print` is a line for the run log, and `input()` finds no one (ask with `step.prompt`).
+    """Speak the contract until the walk says `shutdown`. `claims(plan)` gives the ids this runner takes (or
+    `{"elements": [...], "live": False}` for ones a re-run may skip); `execute(step)` returns the result or raises,
+    what it bound still handed back. A hand-off that overlaps another runs on a thread of its own, so `execute` must
+    keep no hand-off's state where another's may overwrite it. `close()` runs at shutdown; `terminal` leaves what the
+    runner prints on the terminal, for one a person sits at."""
+    # The wire keeps both pipes: a command the runner starts reads nothing and writes to the terminal, a `print` goes
+    # to the run log, and `input()` finds no one (ask with `step.prompt`).
     wire = _Wire(os.fdopen(os.dup(0), "r", encoding="utf-8"), os.fdopen(os.dup(1), "w", encoding="utf-8"))
     os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     os.dup2(2, 1)

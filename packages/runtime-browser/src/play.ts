@@ -5,16 +5,15 @@ import { validate, type Nodes } from '@runner/nodes';
 import type { AnyNodeDefinition, LogFn, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
 import { Aborted, Session } from '@runner/session';
-import { Studyflow } from '@runner/studyflow';
+import { parseStudyflow, type Studyflow } from '@runner/studyflow';
 import { readParticipant, readSubjectId } from '@runner/subject';
 import { t } from '@runner/i18n';
 
-/** How a screen ended: its step done, or refused for a reason. */
 export type NodeOutcome =
   | { kind: 'complete' }
   | { kind: 'abort'; reason: string };
 
-/** What the page shows of a run as it goes: the run's one way out to the screen. */
+/** The run's one way out to the screen. */
 export type RunView = {
   log: LogFn;
   /** Where the run is: `loading`, `invalid`, `running`, `job:<type>`, `done`, `aborted` or `error`. */
@@ -31,55 +30,45 @@ export type RunView = {
   expired(): void;
 };
 
-/** An issue's text for the screen and the log, prefixed with the step it is about when it has one. */
 export function named(issue: ValidationIssue): string {
   return issue.nodeId ? `${issue.nodeId}: ${issue.message}` : issue.message;
 }
 
-/** What a study is examined for before a run of it starts. */
 export type Examined = {
-  /** The names the study declares and nothing binds. They come first: the checks would read a study missing them. */
+  /** Declared and unbound. They come first: the checks would read a study missing them. */
   unbound: string[];
-  /** What the checks found, a `warning` among them, which stops no run. */
+  /** A `warning` among them stops no run. */
   issues: ValidationIssue[];
 };
 
-/** The study read with the values it was launched with, examined as a run examines it before its first screen. */
 async function examine(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], log: LogFn): Promise<Examined> {
   const { unbound } = studyflow.parameters;
   return { unbound, issues: unbound.length > 0 ? [] : await validate(studyflow, nodes, log) };
 }
 
-/**
- * Whether a run of the study `xml` spells would reach its first screen, launched with `parameters`: what `play` reads
- * and examines before it, with no screen and no observer. A study that cannot be read throws, as it stops a run. The
- * modeler asks this before Run (`check.ts`).
- */
+/** Whether a run would reach its first screen: what `play` examines first, with no screen or observer. An unreadable
+ * study throws. */
 export async function check(xml: string, { parameters, loading, machine }: {
   parameters: Record<string, string>;
   loading: Promise<Nodes>;
   machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
 }): Promise<Examined> {
-  const studyflow = await Studyflow.parse(xml, loadAllSchemas(), parameters);
+  const studyflow = await parseStudyflow(xml, loadAllSchemas(), parameters);
   const { nodes } = await loading;
-  // The session picks each step's screen as it is made: a study it cannot be made of stops here, as a run does.
+  // Making the session picks each step's screen, and throws as a run would.
   new Session(studyflow, nodes, machine, { seed: studyflow.seed, variables: studyflow.parameters.values });
   return examine(studyflow, nodes, () => undefined);
 }
 
-/**
- * One run of the study `xml` spells, for one participant, from reading it to its last screen: read the study with the
- * link's `parameters`, check it, start the plugins that watch the run, walk it one screen at a time, and tell them how
- * it ended. `loading` gives the screens and observers the page has, once its modules are in; `machine` is the clock and
- * chance the walk takes, and `newId` gives a fresh id (an anonymous participant's, a run's no observer names).
- */
+/** One participant's run, from reading the study to its last screen. `newId` names an anonymous participant, and a run
+ * no observer names. */
 export async function play(xml: string, { parameters, loading, machine, newId }: {
   parameters: Record<string, string>;
   loading: Promise<Nodes>;
   machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
   newId: () => string;
 }, view: RunView): Promise<void> {
-  /** The observers that started, to tell how the run ended and to let go. */
+  /** Only the observers that started are told how it ended. */
   const watching: RunObserver[] = [];
   let session: Session | undefined;
   const finish = async (status: 'completed' | 'canceled'): Promise<void> => {
@@ -87,27 +76,25 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
   };
   try {
     view.phase('loading');
-    const studyflow = await Studyflow.parse(xml, loadAllSchemas(), parameters);
+    const studyflow = await parseStudyflow(xml, loadAllSchemas(), parameters);
     const { nodes, observers } = await loading;
     const { values, overridden, undeclared } = studyflow.parameters;
-    // A subject id names the run in the record.
     const agentId = readSubjectId(parameters) ?? `anon-${newId().slice(0, 8)}`;
     const participant = readParticipant(parameters);
-    // The session picks each step's screen as it starts, among those the page has.
     session = new Session(studyflow, nodes, machine, {
       seed: studyflow.seed,
       participant,
       agentId,
       variables: values,
       onDiagnostic: (message: string) => view.log('error', message),
-      // A screen whose time is up is dropped: the loop below goes on to the next job.
+      // The loop below then goes on to the next job.
       onExpired: () => view.expired(),
     });
     if (participant === undefined && session.draws) {
       view.log('info', 'The link gives no ?participant=, so this session draws at each random gateway as participant 1.');
     }
     view.started(session, studyflow);
-    view.log('info', `Read ${studyflow.flowNodes.size} flow nodes and ${studyflow.sequenceFlows.size} sequence flows.`);
+    view.log('info', `Read ${studyflow.flowNodes.size} flow nodes.`);
     for (const name of overridden) {
       view.log('info', `The link sets '${name}' to ${parameters[name]}, replacing the study's own value.`);
     }
@@ -128,7 +115,7 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
       return;
     }
 
-    // The plugins watching the run start with it; the first to name the run names it.
+    // The first observer to name the run names it.
     let runId: string | undefined;
     for (const observer of observers) {
       const started = await observer.start({ studyId: studyflow.studyId, agentId, log: view.log });

@@ -1,23 +1,19 @@
 import path from 'node:path';
 
-/**
- * Where Studyflow keeps things on this machine. The CLI's entry (`cli.ts`) works it out once from the environment and
- * hands each path to what uses it; nothing else reads `STUDYFLOW_HOME` or the user's home.
- */
+/** Worked out once by `cli.ts`; nothing else reads `STUDYFLOW_HOME` or the user's home. */
 export type Home = {
-  /** The plugins installed with `studyflow plugin add`, a folder each: `$STUDYFLOW_HOME/plugins` (`~/.studyflow/plugins`). */
+  /** What `studyflow plugin add` installed, a folder each. */
   plugins: string;
-  /** The schemas `studyflow ui` serves the modeler unless `--schemas` names other ones: `$STUDYFLOW_HOME/schemas`. */
+  /** What `studyflow ui` serves unless `--schemas` names another folder. */
   schemas: string;
-  /** The files `studyflow ui` opened lately: `$STUDYFLOW_HOME/recent.json`. */
+  /** The files `studyflow ui` opened lately. */
   recent: string;
-  /** Where a run with no repository of its own gets one, named by its id: always `~/.studyflow/runs`. */
+  /** Where a run with no repository of its own gets one, whatever `STUDYFLOW_HOME` says. */
   runs: string;
-  /** The desktop app's own Chromium profile: always `~/.studyflow/chromium`. */
+  /** The desktop app's Chromium profile, whatever `STUDYFLOW_HOME` says. */
   profile: string;
 };
 
-/** The home `env` and the user's home folder (`userHome`) give. */
 export function homeOf(env: { STUDYFLOW_HOME?: string }, userHome: string): Home {
   const own = path.join(userHome, '.studyflow');
   const home = env.STUDYFLOW_HOME || own;

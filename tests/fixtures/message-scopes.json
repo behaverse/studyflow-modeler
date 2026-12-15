@@ -1,0 +1,42 @@
+[
+  ["a step with flows of its own talks along them, its pool's notwithstanding", {
+    "Pool": {"type": "participant", "attributes": {"processRef": "Study"}},
+    "Model": {"type": "participant", "attributes": {}},
+    "Play": {"type": "task", "parent": "Study", "attributes": {}},
+    "Out": {"type": "messageFlow", "attributes": {"sourceRef": "Play", "targetRef": "Model"}},
+    "Hello": {"type": "messageFlow", "attributes": {"sourceRef": "Pool", "targetRef": "Model"}}
+  }, "Play", "Play"],
+  ["a step inside a collapsed sub-process talks along the sub-process's flows", {
+    "Model": {"type": "participant", "attributes": {}},
+    "Block": {"type": "subProcess", "parent": "Study", "attributes": {}},
+    "Play": {"type": "task", "parent": "Block", "attributes": {}},
+    "Out": {"type": "messageFlow", "attributes": {"sourceRef": "Block", "targetRef": "Model"}},
+    "Back": {"type": "messageFlow", "attributes": {"sourceRef": "Model", "targetRef": "Block"}}
+  }, "Play", "Block"],
+  ["the nearest container with flows, through one with none", {
+    "Model": {"type": "participant", "attributes": {}},
+    "Session": {"type": "adHocSubProcess", "parent": "Study", "attributes": {}},
+    "Block": {"type": "transaction", "parent": "Session", "attributes": {}},
+    "Play": {"type": "task", "parent": "Block", "attributes": {}},
+    "Out": {"type": "messageFlow", "attributes": {"sourceRef": "Session", "targetRef": "Model"}}
+  }, "Play", "Session"],
+  ["a step with no flows around it talks along its pool's, lanes and all", {
+    "Pool": {"type": "participant", "attributes": {"processRef": "Study"}},
+    "Model": {"type": "participant", "attributes": {}},
+    "Block": {"type": "subProcess", "parent": "Study", "attributes": {}},
+    "Play": {"type": "task", "parent": "Block", "attributes": {}},
+    "Out": {"type": "messageFlow", "attributes": {"sourceRef": "Pool", "targetRef": "Model"}}
+  }, "Play", "Pool"],
+  ["a step nothing around talks for talks as itself", {
+    "Pool": {"type": "participant", "attributes": {"processRef": "Study"}},
+    "Block": {"type": "subProcess", "parent": "Study", "attributes": {}},
+    "Play": {"type": "task", "parent": "Block", "attributes": {}}
+  }, "Play", "Play"],
+  ["another pool's flows are not the step's", {
+    "Pool": {"type": "participant", "attributes": {"processRef": "Study"}},
+    "Other": {"type": "participant", "attributes": {"processRef": "Elsewhere"}},
+    "Model": {"type": "participant", "attributes": {}},
+    "Play": {"type": "task", "parent": "Study", "attributes": {}},
+    "Out": {"type": "messageFlow", "attributes": {"sourceRef": "Other", "targetRef": "Model"}}
+  }, "Play", "Play"]
+]

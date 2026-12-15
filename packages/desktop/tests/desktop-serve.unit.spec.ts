@@ -8,9 +8,6 @@ import { recentFiles, serveRecent } from '../recent';
 import { serveSchemas } from '../schemas';
 import { resolveFile, serveUi, type Served } from '../serve';
 
-/** `studyflow ui` serves dist/ the way a static host does: `/app` is app.html, `/run/` is run/index.html,
- * `/run` redirects to it (its relative assets need the slash), and nothing outside the root is reachable. */
-
 /** Any redirect status: the location is the behaviour. */
 const REDIRECT = /^30[1278]$/;
 
@@ -34,8 +31,7 @@ test('resolves like a static host', () => {
   expect(resolveFile(root, '/../../etc/passwd')).toBeUndefined();
   expect(resolveFile(root, '/%2e%2e/%2e%2e/etc/passwd')).toBeUndefined();
   expect(resolveFile(root, '/%E0%A4%A')).toBeUndefined();
-  // A redirect names the directory found, not the path asked, whose `//host` would leave the origin; re-encoded, as
-  // a newline or a char past Latin-1 in a header throws.
+  // A redirect names the directory found, never the path asked.
   expect(resolveFile(root, '//evil.com/%2e%2e%2frun')).toEqual({ redirect: '/run/' });
   expect(resolveFile(root, '/x%0A/../run')).toEqual({ redirect: '/run/' });
   expect(resolveFile(root, '/.')).toEqual({ redirect: '/' });
@@ -72,7 +68,6 @@ test('serves over http, and serves the file `studyflow ui <file>` opens, reading
     renameSync(study, join(root, 'renamed.studyflow'));
     expect((await fetch(`${origin}/open/my%20study.studyflow`)).status).toBe(404);
     expect((await fetch(`${origin}/app`)).status).toBe(200);
-    // The installed plugins' schemas, as the modeler reads them.
     const installed = await fetch(`${origin}/installed-plugins.json`);
     expect(installed.headers.get('content-type')).toBe('application/json');
     expect(await installed.json()).toEqual([{ plugin: 'lab' }]);
@@ -81,7 +76,7 @@ test('serves over http, and serves the file `studyflow ui <file>` opens, reading
   }
 });
 
-/** A PUT as a page on a DNS name rebound to this machine sends it: its own Host and Origin. `fetch` sets no Host. */
+/** A PUT from a page on a DNS name rebound to this machine; `fetch` cannot set Host. */
 const rebound = (origin: string, path: string): Promise<number | undefined> => new Promise((resolve, reject) => {
   const headers = { host: 'evil.com', origin: 'http://evil.com' };
   request(`${origin}${path}`, { method: 'PUT', headers }, (response) => resolve(response.resume().statusCode))
@@ -105,7 +100,7 @@ test('takes a write of the file it opens, and the word that it was opened or is 
     fetch(`${origin}${path}`, { method: 'PUT', body: 'id: two', headers: { origin, ...headers } });
   const say = (method: string, path: string, from = origin) => fetch(`${origin}${path}`, { method, headers: { origin: from } }).then((response) => response.status);
   try {
-    // A POST of the file's path says the page opened it; a DELETE forgets a text that says how. Neither changes the file.
+    // A POST says the page opened the file, a DELETE forgets a list; neither changes the file.
     expect(await say('POST', '/open/saved.studyflow.yaml')).toBe(204);
     expect(await say('DELETE', '/list.json')).toBe(204);
     expect(await say('POST', '/open/saved.studyflow.yaml', 'http://evil.com')).toBe(403);
@@ -125,7 +120,6 @@ test('takes a write of the file it opens, and the word that it was opened or is 
     expect(written.headers.get('x-studyflow-modified')).toBeTruthy();
 
     writeFileSync(study, 'id: one');
-    // Another site's page, a rebound DNS name, and anything but the opened file are refused.
     expect((await put('/open/saved.studyflow.yaml', { origin: 'http://evil.com' })).status).toBe(403);
     expect(await rebound(origin, '/open/saved.studyflow.yaml')).toBe(403);
     expect((await put('/app.html')).status).toBe(403);
@@ -138,7 +132,6 @@ test('takes a write of the file it opens, and the word that it was opened or is 
 
 test('the files `studyflow ui` opened are served again at a path each, listed newest first, and forgotten at the page\'s word', async () => {
   const home = mkdtempSync(join(tmpdir(), 'studyflow-home-'));
-  // The list is kept where the caller says, and a file is opened when the caller's clock says.
   const store = join(home, 'recent.json');
   let now = 0;
   const clock = () => (now += 1);
@@ -148,7 +141,7 @@ test('the files `studyflow ui` opened are served again at a path each, listed ne
     return file;
   };
   const [a, b, gone] = [study('a.studyflow.yaml'), study('b study.studyflow.yaml'), study('gone.studyflow.yaml')];
-  // Three launches: each opens its file as the first of the list, at a path the page reads.
+  // Three launches.
   expect(serveRecent(store, {}, clock, gone).url).toBe('/recent/0/gone.studyflow.yaml');
   serveRecent(store, {}, clock, a);
   renameSync(gone, join(home, 'moved.studyflow.yaml'));
@@ -164,11 +157,11 @@ test('the files `studyflow ui` opened are served again at a path each, listed ne
     // The file that is no longer there is left out.
     expect(await list()).toEqual(['/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml', '/recent/1/a.studyflow.yaml a.studyflow.yaml']);
     expect(await (await fetch(`${origin}/recent/1/a.studyflow.yaml`)).text()).toBe('id: a.studyflow.yaml');
-    // The page opens the older one again: it leads the list, here and for the next launch, at the path it had.
+    // Opened again, the older one leads the list, here and for the next launch, at the path it had.
     expect((await fetch(`${origin}/recent/1/a.studyflow.yaml`, { method: 'POST', headers: { origin } })).status).toBe(204);
     expect(await list()).toEqual(['/recent/1/a.studyflow.yaml a.studyflow.yaml', '/recent/0/b%20study.studyflow.yaml b study.studyflow.yaml']);
     expect(recentFiles(store).map((file) => file.path)).toEqual([a, b]);
-    // Forgotten, the list is empty, and a file still open in the page is still read and written.
+    // Forgotten, the list is empty, and a file still open in the page is still served.
     expect((await fetch(`${origin}/recent.json`, { method: 'DELETE', headers: { origin } })).status).toBe(204);
     expect(await list()).toEqual([]);
     expect(recentFiles(store)).toEqual([]);

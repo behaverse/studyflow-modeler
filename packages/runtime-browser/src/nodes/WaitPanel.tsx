@@ -3,10 +3,9 @@ import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { t } from '@runner/i18n';
 
-/** The field the session adds to a timer event's job as the walk starts waiting: when the wait ends, in ms since the epoch. */
+/** When the wait ends, in ms since the epoch: the session adds it as the walk starts waiting. */
 export type Waiting = { until?: number };
 
-/** The clock, read four times a second. */
 function useNow(): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -23,10 +22,7 @@ function clock(seconds: number): string {
   return minutes < 60 ? `${minutes}:${ss}` : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}:${ss}`;
 }
 
-/**
- * A timer event's screen: what the participant does meanwhile, and the time left until `until`. The walk keeps the
- * time and the page drops the screen when it is up, so the screen has no button.
- */
+/** The walk keeps the time and the page drops the screen when it is up, so it has no button. */
 export function WaitPanel({ title, until, children }: { title: string; until?: number; children?: ReactNode }) {
   const now = useNow();
   return (

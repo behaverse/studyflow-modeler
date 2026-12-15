@@ -1,9 +1,4 @@
-/**
- * `studyflow mcp <file>`: the study in `file` as a Model Context Protocol server on stdio, so an AI assistant edits
- * it with the tools the canvas's `Study` offers (`Study.tools`), checks it with `check` (what `studyflow validate`
- * checks of a plan), and writes it back with `save`. JSON-RPC 2.0, one message per line, as MCP's stdio transport
- * frames them; nothing else is written to stdout.
- */
+/* JSON-RPC 2.0, one message per line, as MCP's stdio transport frames them; nothing else may be written to stdout. */
 import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 
@@ -15,7 +10,6 @@ const PROTOCOL = '2025-06-18';
 
 type Request = { jsonrpc: '2.0'; id?: number | string; method: string; params?: any };
 
-/** The tools beyond the study's own: a check and a write to the file. */
 const FILE_TOOLS = [
   {
     name: 'check',

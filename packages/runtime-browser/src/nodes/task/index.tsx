@@ -5,8 +5,8 @@ import { NodePanel } from '@runner/nodes/NodePanel';
 import { nodeStyles } from '@runner/nodes/styles';
 import { defineNode } from '@runner/nodes/registry';
 import {
+  argumentsOf,
   readImplementation,
-  resolveImplementation,
   validateImplementations,
 } from '@runner/nodes/implementationRef';
 import { t } from '@runner/i18n';
@@ -31,8 +31,7 @@ type TaskJob = {
 function ImplementationPanel({ node }: { node: FlowNode }) {
   const implementation = readImplementation(node);
   if (!implementation) return null;
-  const resolved = resolveImplementation(implementation);
-  const argEntries = resolved.args ? Object.entries(resolved.args) : [];
+  const argEntries = argumentsOf(implementation);
 
   return (
     <div className="flex flex-col gap-3">

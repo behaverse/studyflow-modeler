@@ -4,14 +4,12 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { readParameters, resolveRunSource } from '@runner/source';
-import { parseStudyflow, Studyflow } from '@runner/studyflow';
+import { parseStudyflow } from '@runner/studyflow';
 import { xmlToStudy } from '@core/document';
 import { Graph, planOf, type Plan } from '@core/engine';
 import { freshMetamodel } from '@tests/schemas';
 import { attributeOf, readString } from '@runner/flow';
 import { readCompletionCodeType, resolveCompletionCode, substituteCompletionCode } from '@runner/nodes/end/completionCode';
-
-/** The sources the runner's `diagram=` parameter accepts, and how the rest of the query string reaches the study. */
 
 /** One step, named from the config data object wired into it; the study declares `task` and `timeline`. */
 const DEMO = `id: demo
@@ -85,8 +83,8 @@ Lab:
   ];
 
   for (const { label, text, given, seed, studyId } of CASES) {
-    const study = new Studyflow(await parseStudyflow(text, freshMetamodel(), given));
-    expect([study.seed, study.study.seed, study.parameters.values.seed], label).toEqual([seed, seed, seed]);
+    const study = await parseStudyflow(text, freshMetamodel(), given);
+    expect([study.seed, Number(study.plan.study.seed), study.parameters.values.seed], label).toEqual([seed, seed, seed]);
     expect(study.parameters.undeclared, `${label}: the Study declares it`).toEqual([]);
     expect(study.studyId, label).toBe(studyId);
   }
@@ -98,8 +96,7 @@ test('a link overrides the data object rather than sitting beside it', async () 
   expect([...study.parameters.overridden].sort()).toEqual(['blocks', 'task', 'timeline']);
   expect(study.flowNodes.get('Task')?.element.name).toBe('NB / XCIT_NB_01');
   expect(study.flowNodes.get('Task')?.parameters.blocks, 'an overriding value takes the type of the one it replaces').toBe(5);
-  // The Task's name reads the properties the link binds, never the Task's own settings, which stay the Task's alone;
-  // a parameter the study declares nowhere still binds, and is named as undeclared.
+  // The name reads the properties the link binds, never the Task's own settings; an undeclared parameter still binds.
   expect(study.parameters.undeclared).toEqual(['arm']);
   expect(study.parameters.values).toEqual({ task: 'NB', timeline: 'XCIT_NB_01', arm: 'control' });
 });
@@ -177,7 +174,7 @@ platform: psychopy
   </bpmn:process>
 </bpmn:definitions>`;
 
-/** The plan the walk and its runners read of `xml` (packages/core/src/engine), or the error that stops the run. */
+/** The plan of `xml`, or the error that stops the run. */
 async function planned(xml: string): Promise<{ plan?: Plan; error?: string }> {
   try {
     return { plan: planOf(await xmlToStudy(xml, freshMetamodel(), { asWritten: true })) };
@@ -194,17 +191,16 @@ async function localDigest(xml: string): Promise<{ parameters?: unknown; rest?: 
 
 test('both runtimes read the Parameters wired into a step the same way: merged, a key naming its attribute setting it, a clash refused', async () => {
   const merged = WIRED_TWICE('Bot:\n  SkipInstructions: true\n');
-  // `construct` names an attribute of the cognitive task, so it sets it rather than joining what the task's runner
-  // reads; the unwired Knobs' `seed` and `platform` set nothing.
+  // `construct` is an attribute of the cognitive task, so it sets it; the unwired Knobs set nothing.
   const expected = { Timelines: { XCIT_NB_01: null }, Bot: { Speed: 20, SkipInstructions: true } };
-  const browser = new Studyflow(await parseStudyflow(merged, freshMetamodel()));
+  const browser = await parseStudyflow(merged, freshMetamodel());
   const task = browser.flowNodes.get('T')!;
   expect([task.parameters, attributeOf(task, 'construct'), attributeOf(task, 'platform'), browser.seed])
     .toEqual([expected, 'inhibition', undefined, 3]);
   const local = await localDigest(merged);
   expect([local.parameters, local.rest, local.seed]).toEqual([expected, { construct: 'inhibition' }, '3']);
 
-  // Each refusal names the step and what clashes: the key and both objects, or the attribute that takes one value.
+  // Each refusal names the step and what clashes.
   const CLASHES: [inner: string, names: RegExp][] = [
     ['Bot:\n  Speed: 5\n', /T.*Bot\.Speed.*A.*B/],
     ['platform: [jspsych, psychopy]\n', /T.*platform.*list/],
@@ -241,7 +237,6 @@ test('the Parameters wired into a sub-process are its read-only properties, in b
   const study = await parseStudyflow(WIRED_BLOCK(), freshMetamodel());
   // `{label}` inside the sub-process reads its own, hiding the study's; outside, the study's.
   expect(['Block', 'Inside', 'After'].map((id) => study.flowNodes.get(id)?.element.name)).toEqual(['inner', 'inner at 20', 'outer']);
-  // The refusal names the sub-process and the property declared twice.
   const clash = /Block.*label/;
   const graph = new Graph((await planned(WIRED_BLOCK())).plan!);
   expect([[...graph.properties.get('Block')!].map(([name, { value }]) => [name, value]), [...graph.readonly.get('Block')!].sort()])
@@ -286,7 +281,7 @@ test('config wired into a task is that task\'s settings alone, and fills no plac
   for (const [label, association, first] of CASES) {
     const study = await parseStudyflow(TWO_STEPS(association), freshMetamodel(), {});
     expect(['First', 'Second'].map((id) => study.flowNodes.get(id)?.parameters), label).toEqual([first, {}]);
-    // `{name}` reads properties: `label` is declared nowhere, so its placeholders stay as written, demanded of no one.
+    // `{name}` reads properties: `label` is declared nowhere, so its placeholders stay as written.
     expect(['First', 'Second'].map((id) => study.flowNodes.get(id)?.element.name), label).toEqual(['{label}', '{label}']);
     expect(study.parameters.unbound, label).toEqual([]);
   }
@@ -411,6 +406,5 @@ All_Tasks:
     F3: Rule -> End
 `, freshMetamodel(), {});
 
-  expect(study.flowNodes.get('Receive')?.outgoing).toEqual(['F2']);
-  expect(study.flowNodes.get('Rule')?.incoming).toEqual(['F2']);
+  expect([...study.flowNodes.keys()]).toEqual(['Start', 'Receive', 'Rule', 'End']);
 });

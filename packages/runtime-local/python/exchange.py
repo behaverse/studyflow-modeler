@@ -1,10 +1,8 @@
 """A step's exchange with the actor along message flows, and the records it writes, for a runner written in Python.
 
-The rules CONTRACT.md beside this folder gives for messages ("Messages") and for the plan, worked out once for every runner:
-which flows a step talks along and who is at their other end, what rides with each message, the option an answer
-names, where a step's records go, and the stamp each record carries. A plugin names the messages its steps exchange,
-as a message flow's `messageRef` → `itemRef` → `structureRef` names them (`structures`, the one sent and the one that
-answers it), such as a task's trial and its response.
+The rules of CONTRACT.md ("Messages", "The plan"), worked out once for every runner. A plugin names the messages its
+steps exchange as a message flow's `messageRef` → `itemRef` → `structureRef` names them (`structures`: the one sent
+and the one that answers it, such as a trial and its response).
 
     import exchange   # beside `runner`, on the PYTHONPATH the local runtime gives a runner
 """
@@ -19,7 +17,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from runner import Cancelled, Step
+from runner import Cancelled, Step, attribute
 
 # The element a step's message flows and data outputs may be drawn on instead of the step: a sub-process around it.
 CONTAINERS = {"subprocess", "adhocsubprocess", "transaction"}
@@ -49,12 +47,9 @@ def message_structure(flow: dict[str, Any], plan: dict[str, dict[str, Any]]) -> 
 
 
 def talking_scope(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> str:
-    """Whose message flows the step exchanges along: its own, else the nearest enclosing sub-process that has some,
-    else its pool's. A collapsed sub-process is the only place BPMN can draw a message flow to a step inside it, and
-    a pool's flows are the whole pool's, lanes and all (the walk routes them the same way, packages/core/src/engine
-    `messageScope`). A step with flows of its own inherits none, and a choreography task whose band names the pool
-    that answers it has its own: the plan holds the exchange its band stands for as two message flows of the task's,
-    marked `band` (CONTRACT.md, "The plan")."""
+    """Its own message flows, else the nearest enclosing sub-process's, else its pool's, as the walk's `messageScope`
+    does: BPMN draws a flow to a step in a sub-process only to the collapsed sub-process. A choreography task's band
+    is two flows of its own, marked `band` (CONTRACT.md, "The plan")."""
     ends = {end for flow in plan.values() if flow.get("type") == "messageFlow"
             for end in ((flow.get("attributes") or {}).get("sourceRef"), (flow.get("attributes") or {}).get("targetRef"))}
     scope = str(element.get("id") or "")
@@ -68,11 +63,9 @@ def talking_scope(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> s
 
 
 def message_partners(element: dict[str, Any], plan: dict[str, dict[str, Any]], structures: tuple[str, str]) -> list[str]:
-    """The participants at the other end of the message flows the step talks along: a pool itself, or the pool of
-    the step the flow ends at. A flow that names its message outranks one that does not, and counts only when it
-    carries the first of `structures` out of the step or the second back into it; a flow naming another message is
-    another plugin's exchange (a marker to an EEG pool, say). More than one partner left is an ambiguity to fix in the
-    diagram, not an order to guess."""
+    """A flow that names its message outranks one that does not, and counts only carrying the first of `structures` out
+    or the second back; one naming another message is another plugin's exchange. More than one partner left is an
+    ambiguity to fix in the diagram, not an order to guess."""
     sent, answered = structures
     typed: list[str] = []
     untyped: list[str] = []
@@ -101,8 +94,7 @@ def message_partners(element: dict[str, Any], plan: dict[str, dict[str, Any]], s
 
 
 def exchange_flows(element: dict[str, Any], plan: dict[str, dict[str, Any]], structures: tuple[str, str]) -> tuple[str, str] | None:
-    """The message flow the step sends along and the one it takes the answers back from, when it has a partner
-    (`message_partners`, which has checked the directions and that there is one)."""
+    """The flow out and the flow back, when it has a partner (`message_partners`, which has checked the directions)."""
     if not message_partners(element, plan, structures):
         return None
     sent, answered = structures
@@ -122,10 +114,8 @@ def exchange_flows(element: dict[str, Any], plan: dict[str, dict[str, Any]], str
 
 
 def data_inputs(element: dict[str, Any], state: dict[str, Any], plan: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-    """The data that rides with every message the step sends beside its own content: its data inputs by source id, each with
-    the value this run bound for it, else null, as an unclaimed activity sends its own (CONTRACT.md, "Messages"). That
-    is how the `agentic:Prompt` wired into a task reaches the pool that answers. A `studyflow:Parameters` wired in is
-    left out: it configures the tool, and says nothing to whoever answers."""
+    """Its data inputs by source id, this run's value else null, as an unclaimed activity sends them (CONTRACT.md,
+    "Messages"). A `studyflow:Parameters` configures the tool and says nothing to whoever answers, so it stays out."""
     elements = plan or {}
 
     def configures(source: str) -> bool:
@@ -136,8 +126,7 @@ def data_inputs(element: dict[str, Any], state: dict[str, Any], plan: dict[str, 
 
 
 def memory_of(element: dict[str, Any], flow: str, elements: dict[str, dict[str, Any]]) -> str:
-    """How much the pool at the end of `flow` remembers of the messages `element` sends it: the innermost sub-process around
-    the element that says (`memory`), else the actor's own, else `none` (CONTRACT.md, "Messages")."""
+    """The innermost sub-process around the element that says (`memory`), else the actor's own, else `none`."""
     scope = element.get("parent")
     while scope:
         container = elements.get(scope) or {}
@@ -151,17 +140,15 @@ def memory_of(element: dict[str, Any], flow: str, elements: dict[str, dict[str, 
 
 
 def delivered_once(source: str, elements: dict[str, dict[str, Any]]) -> bool:
-    """Whether a data input is a prompt that rides with a step's first message only (`delivery: once`, the task's
-    instructions), rather than with each (the default, a reminder of the rule)."""
+    """A prompt that rides with a step's first message only (`delivery: once`, the task's instructions), not with each."""
     return any(str((ext.get("attributes") or {}).get("delivery") or "") == "once"
                for ext in (elements.get(source) or {}).get("extensions") or [])
 
 
 def option_named(content: Any, options: list[str]) -> str | None:
-    """The option an answer is: its text, or the one value of a mapping (a send task's one data input), matched whole
-    and without case, with blanks, quotes, backticks and full stops at either end aside. An answer that only mentions
-    an option names none ("NonMatch" holds "Match"). `replies.json` beside this file holds the cases, which a browser
-    runner that reads replies is held to as well."""
+    """Its text, or a mapping's one value, matched whole without case, blanks, quotes, backticks and full stops at either
+    end; one that only mentions an option names none ("NonMatch" holds "Match"). `replies.json` holds the cases, which
+    a browser runner that reads replies is held to as well."""
     if isinstance(content, dict) and len(content) == 1:
         content = next(iter(content.values()))
     text = str(content or "").strip(string.whitespace + "`\"'.").lower()
@@ -169,25 +156,21 @@ def option_named(content: Any, options: list[str]) -> str | None:
 
 
 class Exchange:
-    """The step's end of its message flows (CONTRACT.md, "Messages"): each message goes out along `flow`, with the
-    step's data inputs before its content (`data_inputs`), and the answer that names it (`inReplyTo`) comes back.
-    `partner` is who answers, by name, for what a runner shows."""
+    """Each message goes out along `flow`, the step's data inputs before its content, and the answer naming it
+    (`inReplyTo`) comes back. `partner` names who answers, for what a runner shows."""
 
     def __init__(self, step: Step, flow: str, partner: str, inputs: dict[str, Any] | None = None) -> None:
         self.step, self.flow, self.partner, self.lock = step, flow, partner, threading.Lock()
         self.inputs = inputs or {}
-        # A prompt delivered `once` rides with the step's first message only, and every other with each message; an
-        # actor that keeps no conversation is sent every prompt with every message, since it holds none of the earlier.
+        # A `once` prompt rides with the first message only when the actor remembers; else every prompt goes each time.
         elements = getattr(step, "elements", None) or {}
         remembers = memory_of(getattr(step, "element", None) or {}, flow, elements) in ("conversation", "window")
         self.once = {key for key in self.inputs if remembers and delivered_once(key, elements)}
         self.asked = False
 
     def ask(self, content: dict[str, Any], id: str, options: list[str], window: float | None = None) -> str | None:  # noqa: A002 - the message's own field
-        """The option the answer to message `id` names (`option_named`), or None when it names none, or none comes in
-        time. An answer counts when it comes a quarter of a second before `window` seconds have passed, so the tool
-        has time to take it, and never under a second; without a window, within `WAIT` seconds. One message awaits
-        its answer at a time, and a step the walk stops has none."""
+        """The option the answer names, else None. It counts a quarter second before `window` ends, so the tool can
+        take it, and never under a second; without a window, within `WAIT`. One message awaits its answer at a time."""
         with self.lock:
             inputs = {key: value for key, value in self.inputs.items() if not (self.asked and key in self.once)}
             self.asked = True
@@ -199,10 +182,19 @@ class Exchange:
         return option_named(message.get("content"), options) if message else None
 
 
+def exchange_of(step: Step, structures: tuple[str, str]) -> Exchange | None:
+    """None when the step has no message flows to exchange along."""
+    element, plan = step.element, step.elements
+    flows = exchange_flows(element, plan, structures)
+    if flows is None:
+        return None
+    partner = ", ".join((plan.get(p) or {}).get("name") or p for p in message_partners(element, plan, structures))
+    return Exchange(step, flows[0], partner, data_inputs(element, step.values, plan))
+
+
 def output_scope(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Whose data output associations the step writes through: its own, else the nearest enclosing sub-process that
-    has some, the climb `talking_scope` makes, for the same reason. One edge on a collapsed sub-process is where a
-    study draws the dataset every task inside it fills. A step with outputs of its own inherits none."""
+    """Its own data outputs, else the nearest enclosing sub-process's, as `talking_scope` climbs: one edge on a collapsed
+    sub-process is where a study draws the dataset every task inside fills."""
     current = element
     while not (current.get("outputs") or []):
         parent = plan.get(str(current.get("parent") or ""))
@@ -213,8 +205,7 @@ def output_scope(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> di
 
 
 def records_uri(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> str:
-    """Where the step's records go, relative to the run directory: the `uri` of a data element its output edge
-    targets, its enclosing sub-process's when it draws none of its own, else `<id>.events.jsonl`."""
+    """Relative to the run directory: the `uri` its output edge targets (`output_scope`), else `<id>.events.jsonl`."""
     for binding in output_scope(element, plan).get("outputs") or []:
         uri = ((plan.get(str(binding.get("target"))) or {}).get("attributes") or {}).get("uri")
         if uri and not str(uri).endswith("/"):
@@ -222,12 +213,19 @@ def records_uri(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> str
     return f"{element['id']}.events.jsonl"
 
 
+def open_records(step: Step) -> Path:
+    """In the run directory, not `.cache`, which the run sweeps; emptied when this run writes it first."""
+    step.run_dir.mkdir(parents=True, exist_ok=True)
+    events = step.run_dir / records_uri(step.element, step.elements)
+    events.parent.mkdir(parents=True, exist_ok=True)
+    if not opened_this_run(step.cache, events):
+        events.unlink(missing_ok=True)
+    return events
+
+
 def opened_this_run(cache: Path, records: Path) -> bool:
-    """Whether this run has already written this records file. Several steps may deposit their records in one drawn
-    dataset, and a step may run once per subject in a loop: the first to write it in a run starts it empty, the rest
-    append. The run is the walk's pid (`STUDYFLOW_RUN_PID`, CONTRACT.md), so a later run truncates again. Steps that
-    start at once (two pools, or instances of a pool walking at once, in this runner or another) ask in turn, under a
-    lock on the marker, so one alone is first."""
+    """Several steps may write one dataset, and a step once per subject: the first in a run starts it empty, the rest
+    append. A run is the walk's pid (`STUDYFLOW_RUN_PID`); steps that start at once take turns under a lock."""
     marker = cache / "events.written.json"
     run = os.environ.get("STUDYFLOW_RUN_PID", "")
     cache.mkdir(parents=True, exist_ok=True)
@@ -248,41 +246,35 @@ def opened_this_run(cache: Path, records: Path) -> bool:
 _MARKER = threading.Lock()
 
 
-def attributes_of(element: dict[str, Any]) -> dict[str, Any]:
-    """An element's attributes and those of its extension entries (a dataset's `schema`, a schema's `body`)."""
-    held: dict[str, Any] = {}
-    for ext in element.get("extensions") or []:
-        held.update(ext.get("attributes") or {})
-    return {**held, **(element.get("attributes") or {})}
+def schema_columns(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """A CSVW table schema's columns, under `tableSchema` or at its top, each with a `name`; None without a body. A
+    runner that reads one lists `pyyaml`."""
+    body = attribute(plan.get(str(attribute(element, "schema") or "")) or {}, "body")
+    if body is None or (isinstance(body, str) and not body.strip()):
+        return None
+    import yaml
+    table = (yaml.safe_load(body) if isinstance(body, str) else body) or {}
+    listed = (table.get("tableSchema") or table).get("columns") if isinstance(table, dict) else None
+    return [column for column in listed or [] if isinstance(column, dict) and column.get("name")]
 
 
 def recorded_state(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> set[str] | None:
-    """The properties the step's records keep under `context.state`: those the schema of a dataset the step writes
-    names as `context.state.<name>` columns, so what a record carries is the study's to say. None when no dataset the
-    step writes has a schema. The schema is a YAML (CSVW) text, so a runner that stamps its records lists `pyyaml`."""
+    """Those a written dataset's schema names as `context.state.<name>` columns, so what a record carries is the study's
+    to say; None when no such dataset has a schema."""
     names: set[str] | None = None
     for binding in element.get("outputs") or []:
-        dataset = plan.get(str(binding.get("target"))) or {}
-        schema = plan.get(str(attributes_of(dataset).get("schema") or "")) or {}
-        body = attributes_of(schema).get("body")
-        if not isinstance(body, str) or not body.strip():
+        columns = schema_columns(plan.get(str(binding.get("target"))) or {}, plan)
+        if columns is None:
             continue
-        import yaml
-        columns = ((yaml.safe_load(body) or {}).get("tableSchema") or {}).get("columns") or []
-        names = (names or set()) | {str(column.get("name"))[len("context.state."):] for column in columns
-                                    if isinstance(column, dict) and str(column.get("name", "")).startswith("context.state.")}
+        names = (names or set()) | {str(column["name"])[len("context.state."):] for column in columns
+                                    if str(column["name"]).startswith("context.state.")}
     return names
 
 
 def record_context(element: dict[str, Any], plan: dict[str, dict[str, Any]], state: dict[str, Any]) -> dict[str, Any]:
-    """The context this run adds to the step's records beside what its tool records, stamped on each as `context`: which
-    subject, and the properties in scope at the hand-off, innermost last, as many of them as the schema of the dataset
-    the step writes names under `context.state` (`recorded_state`), or all of them when it has none. The subject is the
-    instance the nearest repeating scope around the step is on (`state._meta.instance`, 1-based): an enclosing
-    activity, else the pool of several instances whose process holds it (kept under its participant's id). So every
-    step of one subject stamps the same number, whichever subjects left before reaching it, and a step played twice per
-    subject stamps it twice; with no repeating scope around it, the step's own visit count, which the study's state
-    keeps."""
+    """The subject is the instance the nearest repeating scope around the step is on (`state._meta.instance`), so every
+    step of one subject stamps the same number; without one, the step's own visit count. The properties in scope are
+    those `recorded_state` names, else all."""
     tree = state.get("state") or {}
     meta = tree.get("_meta") or {}
     scopes: list[str] = []

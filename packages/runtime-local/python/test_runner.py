@@ -1,5 +1,5 @@
-"""The runner SDK's placeholder rule; run it with `python3 packages/runtime-local/python/test_runner.py`. The protocol it speaks is
-pinned by tests/cli-run.unit.spec.ts, whose runners are written with it."""
+"""The runner SDK; run it with `python3 packages/runtime-local/python/test_runner.py`. The protocol it speaks is
+pinned by packages/runtime-local/tests/cli-run.unit.spec.ts, whose runners are written with it."""
 
 import sys
 from pathlib import Path
@@ -123,8 +123,8 @@ served.communicate('{"jsonrpc":"2.0","id":"w3","method":"shutdown"}\n', timeout=
 answered = {a["id"]: a.get("result", {}).get("result") for a in answers}
 assert answered == {"w1": "one", "w2": "two"}, answers
 
-# JSON has no NaN or Infinity, and the walk's parser refuses a line that holds one, which would lose the hand-back: a
-# non-finite number a step hands back (the p-value of a test that could not run) travels as null.
+# JSON has no NaN or Infinity, so a non-finite number a step hands back (the p-value of a test that could not run)
+# travels as null.
 served = subprocess.Popen(
     [sys.executable, "-c", "import runner; runner.serve(lambda plan: [], lambda step: {'p': float('nan'), 't': [float('inf'), -float('inf'), 1.5]})"],
     cwd=Path(__file__).parent, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)

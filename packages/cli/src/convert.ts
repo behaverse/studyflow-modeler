@@ -8,8 +8,6 @@ import type { Metamodel } from '@core/model/metamodel';
 import { pngRaster } from '@cli/pixels';
 import { asXml, asYaml, parseSource, readSource, tiffAbout, type StudyflowSource } from '@cli/studyfile';
 
-/* `studyflow convert`: between .studyflow(.yaml), .bpmn/.xml, .studyflow.png, .studyflow.svg and .studyflow.tif, the format told by the extension. */
-
 type TargetFormat = 'yaml' | 'xml' | 'png' | 'svg' | 'tif';
 type ImageFormat = Extract<TargetFormat, 'png' | 'svg' | 'tif'>;
 
@@ -25,22 +23,21 @@ function targetFormat(path: string): TargetFormat {
   throw new Error(`Cannot tell the target format from "${path}" — use .studyflow/.yaml, .bpmn/.xml, .studyflow.png, .studyflow.svg or .studyflow.tif.`);
 }
 
-/** A print size, as a TIFF declares one. */
 type PrintSize = { dpi: number; mmPerUnit?: number };
 
-/** The size of a diagram unit on paper, in mm, unless `--mm-per-unit` says otherwise: the modeler's own default. */
+/** The mm a diagram unit takes on paper: the modeler's own default. */
 const MM_PER_UNIT = 0.2;
 const DPI = 300;
 
 export type ConvertOptions = {
-  /** For an image target: the image to embed into (defaults to the output file itself, or the input if it is one of that kind). */
+  /** Defaults to the output file itself, or the input if it is an image of that kind. */
   into?: string;
-  /** For an image target: draw the image by driving the modeler instead of reusing one. */
+  /** Draw the image by driving the modeler. */
   modeler?: boolean;
   origin?: string;
-  /** For a TIFF target: its print size in dots per inch; a PNG's own when re-encoding one, else 300, unless given. */
+  /** For a TIFF target: a re-encoded PNG's own unless given, else 300. */
   dpi?: number;
-  /** For a TIFF the modeler draws: the size of a diagram unit on paper, in mm (0.2 unless given). */
+  /** For a TIFF the modeler draws: the mm a diagram unit takes on paper. */
   mmPerUnit?: number;
   /** Write nothing when reading the input raised a warning. */
   strict?: boolean;
@@ -56,7 +53,6 @@ async function serverIsUp(origin: string): Promise<boolean> {
   }
 }
 
-/** Start the modeler's vite unless one is already listening; returns a stop function. */
 async function startDevServer(origin: string): Promise<() => void> {
   if (await serverIsUp(origin)) return () => {};
 
@@ -90,7 +86,7 @@ async function openStudyflow(page: any, origin: string, name: string, studyflow:
   await page.waitForTimeout(500); // let icon <foreignObject>s settle before the export
 }
 
-/** Export the open diagram as `format` (its studyflow always embedded) and return the bytes. */
+/** The studyflow is always embedded. */
 async function exportImage(page: any, format: ImageFormat, print: PrintSize): Promise<Buffer> {
   // Save As, found in the palette by its id (packages/modeler/src/app/commands/table.ts), whatever its label says.
   await page.getByTestId('composer-prompt').click();
@@ -132,8 +128,7 @@ async function renderImage(input: string, studyflow: string, origin: string, for
   try {
     const context = await browser.newContext({ acceptDownloads: true, viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    // Headless Chromium has the File System Access pickers, and a native picker cannot be driven
-    // from here. Hiding them puts the Save dialog on its download path, which is what we read.
+    // Headless Chromium has File System Access pickers, which cannot be driven from here; without them, Save downloads.
     await page.addInitScript(() => {
       for (const key of ['showOpenFilePicker', 'showSaveFilePicker']) {
         Object.defineProperty(window, key, { configurable: true, value: undefined });
@@ -147,7 +142,6 @@ async function renderImage(input: string, studyflow: string, origin: string, for
   }
 }
 
-/** The print size a re-encoded TIFF declares, and how to say it: `--dpi`, else the PNG's own, else {@link DPI}. */
 function printSize(source: StudyflowSource, options: ConvertOptions): { dpi: { x: number; y: number }; said: string } {
   if (options.dpi !== undefined) return { dpi: { x: options.dpi, y: options.dpi }, said: `at ${options.dpi} dpi` };
   const own = source.image?.resolution;
@@ -155,7 +149,6 @@ function printSize(source: StudyflowSource, options: ConvertOptions): { dpi: { x
   return { dpi: { x: DPI, y: DPI }, said: `at ${DPI} dpi, as the PNG declares no print size` };
 }
 
-/** `text` and the pasted images in the image `base` holds, or in the PNG's pixels re-encoded as a TIFF. */
 async function imageWith(source: StudyflowSource, metamodel: Metamodel, format: ImageFormat, text: string, base: Uint8Array | string): Promise<Uint8Array | string> {
   if (format === 'svg') return replaceStudyflowInSvg(base as string, text);
   if (format === 'png') return embedPastedImagesIntoPng(embedStudyflowIntoPng(base as Uint8Array, text), source.pastedImages);
@@ -171,8 +164,7 @@ export async function convert(input: string, output: string, options: ConvertOpt
   const warnings: string[] = [];
   const onWarning = (warning: string) => { warnings.push(warning); };
   const drawnAs = options.modeler && IMAGES.has(format) ? format as ImageFormat : undefined;
-  // Only a PNG or a TIFF keeps the images pasted on a study, and only one this command embeds into or re-encodes
-  // rather than one the modeler draws from the text alone.
+  // Only a PNG or a TIFF keeps pasted images, and only one embedded into or re-encoded here, not one the modeler draws.
   const keeps = (format === 'png' || format === 'tif') && !drawnAs;
   const left = keeps || source.pastedImages.size === 0 ? '' : ` The ${source.pastedImages.size} image(s) pasted on it stay in ${input}.`;
   // The modeler draws from the YAML, which a PNG and a TIFF carry too; an SVG carries the XML.
@@ -198,7 +190,6 @@ export async function convert(input: string, output: string, options: ConvertOpt
     return `Wrote ${output} (rendered by the modeler${sized}).${left}`;
   }
 
-  // A TIFF from a PNG, without an image to embed into: the PNG's pixels, re-encoded.
   if (format === 'tif' && !options.into && source.container === 'png') {
     const { dpi, said } = printSize(source, options);
     const raster = pngRaster(new Uint8Array(await readFile(input)));
@@ -207,7 +198,6 @@ export async function convert(input: string, output: string, options: ConvertOpt
     return `Wrote ${output} (the pixels of ${input} as an LZW TIFF, ${raster.width} × ${raster.height} px, ${mm(raster.width, dpi.x)} × ${mm(raster.height, dpi.y)} mm ${said}).${left}`;
   }
 
-  // An image without --modeler: embed the studyflow into an existing image of that kind.
   const basePath = options.into
     ?? (existsSync(output) ? output : source.container === format ? input : undefined);
   if (!basePath) {

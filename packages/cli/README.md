@@ -35,9 +35,22 @@ studyflow crate ~/.studyflow/runs/<run> crate/ --license CC-BY-4.0   # the run a
 studyflow ocel ~/.studyflow/runs/<run> run.ocel.json   # the record as an OCEL 2.0 event log, for process mining
 ```
 
-`validate` checks the plan: its edges join what they may (sequence flows between the steps of one process or sub-process, data associations between data and a step, a property used only inside the scope declaring it, a data store only through a reference to it), it is sound (each step on a path from a start event to an end event), no complex gateway splits (the walk reads no activation rule), and a step reading data bound to a schema names only that schema's columns; and a material the study registers by its content (a trial list's `digest`, the consent form's `consentFormDigest`) still holds it, read beside the study or fetched, the error naming the content's digest to register. In a file a run has stamped, it also checks that the counts balance at every node, that the protocol is still the one the run recorded (the digest `studyflow info` shows), and that a concealed allocation's revealed seed is the one its `seedDigest` registered. `run` does not start a study that fails a plan check or whose registered material changed; a local study it walks itself (the local runtime is part of this CLI), recording the digest and `studyflow-cli/<version>` with the run.
+`validate` checks the plan:
 
-`studyflow <command> --help` lists the options. Behaverse (Unity) tasks need the WebGL build at `UNITY_BUILD_PATH`; in a checkout, the `assessment-unity` repo beside this one is found by itself. How a plugin executes elements is in [packages/runtime-local/CONTRACT.md](../../packages/runtime-local/CONTRACT.md).
+- its edges join what they may: sequence flows between the steps of one process or sub-process, data associations between data and a step, a property used only inside the scope declaring it, a data store only through a reference to it;
+- it is sound: each step on a path from a start event to an end event;
+- no complex gateway splits, as the walk reads no activation rule;
+- a step reading data bound to a schema names only that schema's columns;
+- a material the study registers by its content (a trial list's `digest`, the consent form's `consentFormDigest`) still holds it, read beside the study or fetched; the error names the content's digest to register.
+
+In a file a run has stamped, it also checks that the counts balance at every node, that the protocol is still the one the run recorded (the digest `studyflow info` shows), and that a concealed allocation's revealed seed is the one its `seedDigest` registered.
+
+`run` does not start a study that fails a plan check or whose registered material changed.
+A local study it walks itself (the local runtime is part of this CLI), recording the digest and `studyflow-cli/<version>` with the run.
+
+`studyflow <command> --help` lists the options.
+Behaverse (Unity) tasks need the WebGL build at `UNITY_BUILD_PATH`; in a checkout, the `assessment-unity` repo beside this one is found by itself.
+How a plugin executes elements is in [packages/runtime-local/CONTRACT.md](../../packages/runtime-local/CONTRACT.md).
 
 ## Release
 
@@ -46,6 +59,11 @@ npm run release                 # the next version; `-- 26.10.1` for a given one
 npm run release:schemas         # that release's schemas to behaverse/schemas; `-- 26.10.1` for another release's
 ```
 
-Needs a clean `main` on macOS and `gh` logged in (`bun` comes with the dev dependencies). Versions are `YY.M.N`, one for the app and every schema a plugin ships. The release writes the version into each, checks, builds, cross-compiles, writes the tarballs and `Formula/studyflow.rb`, then commits, tags, pushes, and creates the GitHub release; a failure before the commit puts the tree back. The deploy workflow publishes the webapp from the tag.
+Needs a clean `main` on macOS and `gh` logged in (`bun` comes with the dev dependencies).
+Versions are `YY.M.N`, one for the app and every schema a plugin ships.
+The release writes the version into each, checks, builds, cross-compiles, writes the tarballs and `Formula/studyflow.rb`, then commits, tags, pushes, and creates the GitHub release; a failure before the commit puts the tree back.
+The deploy workflow publishes the webapp from the tag.
 
-`release:schemas` publishes a release's schemas when you choose to, read from its tag, and needs `gh` logged in as an account that can push to behaverse/schemas. It commits them alone on top of that repository's latest main: the core as `studyflow/studyflow.moddle.yaml`, each plugin's as `studyflow/plugins/<name>.moddle.yaml`, and the set again as `studyflow/versions/vYY.M.N/`, tagged `studyflow-vYY.M.N`. A release whose schemas are there already is left as it is.
+`release:schemas` publishes a release's schemas when you choose to, read from its tag, and needs `gh` logged in as an account that can push to behaverse/schemas.
+It commits them alone on top of that repository's latest main: the core as `studyflow/studyflow.moddle.yaml`, each plugin's as `studyflow/plugins/<name>.moddle.yaml`, and the set again as `studyflow/versions/vYY.M.N/`, tagged `studyflow-vYY.M.N`.
+A release whose schemas are there already is left as it is.

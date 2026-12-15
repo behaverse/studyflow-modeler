@@ -1,20 +1,4 @@
-/**
- * A run's record as W3C PROV. The `prov:` records a run writes into the study are Studyflow's own vocabulary
- * (`https://w3id.org/studyflow/prov`, prov.moddle.yaml), not W3C's; this maps the run's one record, its
- * `events.jsonl` (packages/core/src/engine/record.ts), onto PROV-O (https://www.w3.org/TR/prov-o/), in Turtle:
- *
- * - a run is a `prov:Activity`, associated with the person who ran it and the tool, under the study as its
- *   `prov:Plan` (named by its protocol digest);
- * - each step that ran, event passed, gateway decided or answer a pool gave is a `prov:Activity` of its own, part of
- *   the run, whose plan is the element of the study (`<plan>#<id>`); a skipped step, reused from an earlier run, is one
- *   influenced by that run;
- * - each value written, message sent and file made is a `prov:Entity` the run generated, and each file staged in one
- *   it used.
- *
- * A fact PROV has no term for keeps a term of Studyflow's (`sf:`): a step's status, the flow a gateway took, the flow a
- * message went along, the property or data store a value was written to. The counts are the study's state, not
- * provenance, and are left out.
- */
+/* A run's record as W3C PROV-O (https://www.w3.org/TR/prov-o/) in Turtle; the mapping is in README.md. */
 import type { RunEvent } from '@core/engine';
 
 const PREFIXES = `@prefix prov: <http://www.w3.org/ns/prov#> .
@@ -27,18 +11,16 @@ const PREFIXES = `@prefix prov: <http://www.w3.org/ns/prov#> .
 const literal = (text: string): string => JSON.stringify(text);
 const time = (at: string): string => `${literal(at)}^^xsd:dateTime`;
 const iri = (text: string): string => `<${encodeURI(text).replace(/[<>"{}|\\^`]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}>`;
-/** A value as Turtle writes it: a number, a boolean or a string as itself, anything else as its JSON text. */
 const json = (value: unknown): string => (typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean'
   ? String(value) : literal(typeof value === 'string' ? value : JSON.stringify(value) ?? 'null');
 
-/** A run's name in every export of its record (this one, rocrate.ts, ocel.ts): its id and when it started, as a
- * repository's record redoes a run under one id. */
+/** In every export of the record: its id and when it started, as a repository redoes a run under one id. */
 export const runIri = (started: { run: string; at: string }): string => `urn:studyflow:run:${started.run}:${started.at}`;
 
-/** The study's name as the plan a run walked: the protocol digest its record stamped. An element is `<plan>#<id>`. */
+/** An element is `<plan>#<id>`. */
 export const planIri = (stamp: Record<string, unknown>): string => `urn:studyflow:plan:${stamp.plan ?? 'unsealed'}`;
 
-/** The PROV-O, in Turtle, of every run in `events` (a repository's record holds each run it redid, in order). */
+/** Of every run in `events`, which holds each run its repository redid, in order. */
 export function provOf(events: readonly RunEvent[]): string {
   const out: string[] = [PREFIXES];
   const agents = new Map<string, string>();

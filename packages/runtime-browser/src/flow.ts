@@ -5,25 +5,15 @@ export type FlowNode = {
   /** The BPMN element the step is (`bpmn:UserTask`); its schema type is `extensionType`. */
   type: string;
   extensionType?: string;
-  /** The step as the study holds it: what the file says of it, its schema type's attributes among it. A run reads it,
-   * never writes it. */
+  /** A run reads it, never writes it. */
   element: Element;
-  /** The study the step is in, for what the element refers to by id (`model.get`) and where it sits. */
+  /** For what the element refers to by id (`model.get`). */
   model: StudyModel;
-  /** The parameters the step reads: the `studyflow:Parameters` wired into it, merged; empty when none is. */
+  /** The `studyflow:Parameters` wired into the step, merged. */
   parameters: Record<string, unknown>;
-  outgoing: string[];
-  incoming: string[];
 };
 
-export type SequenceFlow = {
-  id: string;
-  sourceId: string;
-  targetId: string;
-  element: Element;
-};
-
-/** The step's value for `name`: its own, else its schema entry's, else the default its schema declares. */
+/** Its own value, else its schema entry's, else the schema's default. */
 export function attributeOf(node: FlowNode, name: string): Value | undefined {
   return node.model.attributeOrDefault(node.element, name);
 }

@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 import type { RunEvent } from '@core/engine';
 import { ocelOf } from '@runtime-local/ocel';
 
-/** A run's record as an OCEL 2.0 log: each step, decision, message and answer an event, concerning the run, the
- * participant it happened for, and the task, actor and datasets it involved. */
-
 const at = (second: number): string => `2026-10-01T12:00:0${second}.000+02:00`;
 const stamp = { action: 'executed', who: 'ada', with: 'studyflow-cli/1.0', run: 'r1', seed: 7, plan: 'sha256:abc' };
 const RUN = 'urn:studyflow:run:r1:2026-10-01T12:00:00.000+02:00';

@@ -4,12 +4,11 @@ import { expect, test } from '@playwright/test';
 import { defineNode } from '@runner/nodes/registry';
 import { MACHINE, stateOf } from '@core/engine';
 import { Aborted, Session } from '@runner/session';
-import { Studyflow } from '@runner/studyflow';
+import { parseStudyflow } from '@runner/studyflow';
 import type { FlowNode } from '@runner/flow';
 import { freshMetamodel } from '@tests/schemas';
 
-/** A session, this runtime's host of the walk: the jobs it yields, where a node's values land, the state it keeps.
- * How the study is walked is pinned by packages/core/tests/engine.unit.spec.ts. */
+/** The walk itself is pinned by core's `engine.unit.spec.ts`. */
 
 // Real node modules are `.tsx` views discovered by a Vite glob; these stand in for them, the walk is under test.
 const nothing = () => null;
@@ -46,9 +45,8 @@ const NODES = [
   }),
 ];
 
-const load = (yaml: string) => Studyflow.parse(yaml, freshMetamodel());
+const load = (yaml: string) => parseStudyflow(yaml, freshMetamodel());
 
-/** The ids of the nodes a session's walk reaches, in order. */
 async function visits(session: Session): Promise<string[]> {
   const visited: string[] = [];
   for await (const job of session.traverse()) visited.push(job.node.id);
@@ -155,7 +153,6 @@ ${boundary}    Play: { type: Task }
     F2: Consent -> Play
     F3: Play -> Done
 `;
-  /** The steps shown, refusing `Consent`; what the run says goes to `said`, as it goes to the page's log. */
   const said: string[] = [];
   const refusing = async (study: string): Promise<string[]> => {
     const session = new Session(await load(study), NODES, MACHINE, { onDiagnostic: (message) => said.push(message) });
@@ -235,7 +232,7 @@ test('a timer event is the walk\'s to wait: its screen is told when the wait end
 });
 
 test.describe('the state a session keeps', () => {
-  /** The study keeps `total` (initial 0) in a data store; the battery declares `failed`; the gateway loops while it has been reached under 3 times. */
+  /** `Total` is a data store (0), the battery declares `failed`, and the gateway loops until its third visit. */
   const REACH = `${HEAD}Total:
   type: bpmn:DataStore
   name: total
@@ -308,8 +305,7 @@ Study:
 
     const visited = await visits(session);
 
-    // The gateway is counted before it decides: reached 1 and 2 loop back, 3 takes the default. The counts balance as
-    // `studyflow validate` checks: Battery's 3 came by F_A and F_Loop and left by F_B, Gate's by F_Loop and F_Out.
+    // The gateway is counted before it decides: reached 1 and 2 loop back, 3 takes the default.
     expect(visited.filter((id) => id === 'Trial')).toHaveLength(3);
     expect(visited[visited.length - 1]).toBe('Excluded');
     expect(session.getState()).toEqual({
@@ -373,12 +369,12 @@ S:
   for await (const job of session.traverse()) {
     const { message } = job as { message?: { content: unknown } };
     shown.push(message ? `${job.node.id}: ${JSON.stringify(message.content)}` : job.node.id);
-    // The task that asks has no screen of its own: the walk sends its trial, and the person's answer comes back.
+    // The asking task has no screen: the walk sends its trial, and the answer comes back.
     if (message) session.answer('left');
   }
   expect(shown).toEqual(['Start', 'Person: {"P_Trial":{"Stimulus":"a red square","ResponseOptions":["left","right"]}}', 'End']);
   expect(session.getState().S.answer).toBe('left');
-  // The record a local run keeps in events.jsonl, and the state read off it.
+  // The record a local run keeps, and the state read off it.
   expect(session.getRecord().map((event) => event.event)).toContain('answered');
   expect(stateOf(session.getRecord())).toEqual(session.getState());
 });

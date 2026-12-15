@@ -4,14 +4,10 @@ import path from 'node:path';
 import { GATEWAY_TYPES, type Graph } from '@core/engine/graph';
 import type { Note, PlanElement, Reuse } from '@core/engine';
 import { PLACEHOLDER } from '@core/placeholder';
-import { KeptOutOfHistory, type ElementRecord, type RunRepo } from '@runtime-local/prov';
+import { KeptOutOfHistory, type RunRepo } from '@runtime-local/repository';
+import type { ElementRecord } from '@runtime-local/stamps';
 
-/**
- * Decides what a re-run reuses (packages/runtime-local/WALK.md, "Re-runs"). A step is skipped when its record still stands: nothing it
- * reads was re-made earlier in this run, its outputs are where it left them, and the commit its record names still
- * holds what it ran with: every artifact it reads or makes, compared by git itself, and its own drawing (at a
- * gateway, the flows it weighs too), read back out of the study that commit carries.
- */
+/* What a re-run reuses: WALK.md, "Re-runs". */
 
 export function humanBytes(count: number): string {
   let size = count;
@@ -35,7 +31,7 @@ export type ReuseOptions = {
   dir: string;
   /** Directories a boundary input may be staged from. */
   sources: string[];
-  /** One element as the study held at `commit` drew it, undefined when that commit has no readable study. */
+  /** Undefined when `commit` has no readable study, null when its study lacks the element. */
   drawnAt(commit: string, id: string): string | undefined | null;
   /** One element as this run draws it. */
   drawn(id: string): string;
@@ -53,8 +49,7 @@ export class Records implements Reuse {
   constructor(options: ReuseOptions) {
     this.options = options;
     const { graph } = options;
-    // Identifier-shaped names, every one of them (over-broad by design): a text touches an element when it names its
-    // id or its name.
+    // Over-broad by design: a text touches an element when it names its id or its identifier-shaped name.
     for (const id of graph.walked) {
       const { name } = graph.elements[id];
       if (name && /^[A-Za-z_]\w*$/.test(name)) this.names.set(id, name);
@@ -72,8 +67,6 @@ export class Records implements Reuse {
     return text.includes(id) || (!!name && text.includes(name));
   }
 
-  /** The things an activity reads: the sources of its data inputs and the names its arguments cite, and the text of its
-   * transformations and arguments. */
   private dependencies(element: PlanElement): { sources: Set<string>; text: string } {
     const sources = new Set(element.inputs.map((input) => input.source));
     const texts = element.inputs.flatMap((input) => (input.transformation ? [input.transformation] : []));
@@ -95,11 +88,7 @@ export class Records implements Reuse {
     return false;
   }
 
-  /**
-   * The step is not what the commit in its record holds: an artifact it reads or makes differs, by git's own
-   * comparison, or its drawing does: its element, and at a gateway the flows it weighs. A record naming no commit
-   * cannot be checked, so its step runs once more and leaves one.
-   */
+  /** A record naming no commit cannot be checked, so its step runs once more and leaves one. */
   private staleSince(element: PlanElement, prior: ElementRecord | undefined): boolean {
     if (!prior) return false;
     const { graph, repo, drawn, drawnAt } = this.options;
@@ -132,8 +121,7 @@ export class Records implements Reuse {
     };
     const present = (id: string): boolean => { const uri = graph.uriOf(id); return !!uri && existsSync(path.join(dir, uri)); };
 
-    // Roots re-run and taint: no surviving record, a recorded artifact the worktree no longer has, or a step that is
-    // no longer what its record's commit holds.
+    // Roots of the taint.
     const tainting = new Set<string>();
     for (const id of new Set([...depends.keys(), ...produced.values()])) {
       const element = graph.elements[id];
@@ -153,8 +141,8 @@ export class Records implements Reuse {
         }
       }
     }
-    // Only a gateway that will evaluate (no replayable decision, or a tainted condition) needs the
-    // memory-only values its conditions read; a replayed gateway needs nothing bound.
+    // Only a gateway that will evaluate (no replayable decision, or a tainted condition) needs the memory-only values
+    // its conditions read.
     const pulled = new Set<string>();
     for (const id of graph.walked) {
       const element = graph.elements[id];
@@ -185,12 +173,11 @@ export class Records implements Reuse {
     return [...tainted].some((id) => this.mentions(text, id));
   }
 
-  /** Verdicts: `skipped`, `volatile` (a memory-only output someone needs), `invalid` (artifact gone), `changed` (the
-   * step, or something it reads or made, is not what the record kept). */
+  /** `skipped`, `volatile` (a memory-only output someone needs), `invalid` (an artifact gone), or `changed`. */
   private skipActivity(element: PlanElement, note: Note): string {
     const { graph, prior } = this.options;
     const targets = targetsOf(element);
-    // A memory-only output forces a re-run only when this run was analyzed to need the value.
+    // A memory-only output forces a re-run only when this run was found to need the value.
     if (targets.some((target) => !graph.uriOf(target)) && (!this.demanded || this.demanded.has(element.id))) return 'volatile';
     // Consumers load values themselves (partial runners, per hand-off): existence is enough here.
     try {
@@ -208,8 +195,8 @@ export class Records implements Reuse {
     const uri = graph.uriOf(id)!;
     const file = path.join(dir, uri);
     if (existsSync(file)) return;
-    // The history is this runtime's cache: an output that left the worktree comes back from the commit that made it,
-    // rather than from a source directory that may never have held it.
+    // The history is this runtime's cache: a lost output comes back from the commit that made it, not from a source
+    // directory that may never have held it.
     if (repo.restore(uri, repo.commitForNode(producer))) {
       note('artifact.restored', `    ▤ restore ${uri}  ${humanBytes(statSync(file).size)}, from run history`);
       return;
@@ -226,8 +213,7 @@ export class Records implements Reuse {
     throw new Error(`${uri} is in none of ${this.options.sources.join(', ')}`);
   }
 
-  /** The boundary inputs an element reads, by data edge or by `{name}` in its arguments, that the repository lacks:
-   * one it holds after the hand-off was imported by this run. */
+  /** One the repository lacks now and holds after the hand-off was imported by this run. */
   absentInputs(id: string): Map<string, string> {
     const { graph, dir } = this.options;
     const { sources } = this.dependencies(graph.elements[id]);
