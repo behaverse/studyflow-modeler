@@ -9,23 +9,15 @@ import {
   type ContextPadContext,
 } from '@modeler/features/contextPad/entries';
 
-/**
- * The entries the per-shape context pad offers, as a table. The pad's other half,
- * where the box floats and what a click does, needs a browser and lives in
- * `tests/modeler.contextpad.spec.ts`; this pins the decision that can be made without
- * a DOM, which is the one that goes wrong without an error: an entry offered for a
- * selection whose rules refuse it is a button that does nothing, and an entry order
- * that drifts re-flows the box into different rows and mixes its groups.
- */
+/** An entry offered where its rules refuse it does nothing, and a drifting order re-flows the pad: both fail without an error. */
 
-/** A selection description with everything refused, to be widened per case. */
+/** Everything refused, widened per case. */
 function context(overrides: Partial<ContextPadContext> = {}): ContextPadContext {
   return {
     count: 1,
     isShape: true,
     canAppend: false,
-    // Connect follows append unless a case pulls them apart (a data shape can
-    // start an edge but take no successor).
+    // Connect follows append unless a case pulls them apart: a data shape starts an edge but takes no successor.
     canConnect: overrides.canAppend ?? false,
     canAnnotate: false,
     canReplace: false,
@@ -38,8 +30,7 @@ const actionsOf = (ctx: ContextPadContext): ContextPadAction[] =>
   contextPadEntries(ctx).map((entry) => entry.action);
 
 test('the entries a selection gets, a group after another: what adds to it, connects it, changes it, and Delete', () => {
-  // The order is the layout: the pad lists the groups in this order, three entries to a row beside the selection and
-  // with a rule between two groups where the inline inspector hangs under it.
+  // The order is the layout: three entries to a row, a rule between two groups.
   const add: ContextPadAction[] = ['append.end-event', 'append.text-annotation', 'append'];
   const task = (...more: ContextPadAction[]): ContextPadAction[] => [...add, 'connect', 'replace', 'set-color', ...more, 'delete'];
   const CASES: [label: string, ctx: ContextPadContext, actions: ContextPadAction[]][] = [
@@ -52,8 +43,7 @@ test('the entries a selection gets, a group after another: what adds to it, conn
     // A data input association may start at a data shape, so it gets connect but no successor.
     ['a data shape', context({ canConnect: true }), ['connect', 'set-color', 'delete']],
     ['a multi-selection: only what means something for a set', context({ count: 2, canAppend: true, canAnnotate: true }), ['set-color', 'delete']],
-    // A note may hang off a flow; the entries that need a shape to flow out of stay away,
-    // and the wrench is withheld by the shape test even when the rule would allow it.
+    // A note may hang off a flow; the shape test withholds the wrench even where the rule allows it.
     ['a connection', context({ isShape: false, isConnection: true, canAnnotate: true, canReplace: true }), ['append.text-annotation', 'set-color', 'flow.reroute', 'delete']],
     ['a connection the rules give no note', context({ isShape: false, isConnection: true }), ['set-color', 'flow.reroute', 'delete']],
     ['a flow whose source takes a default', context({ isShape: false, isConnection: true, canToggleDefault: true }), ['set-color', 'flow.toggle-default', 'flow.reroute', 'delete']],
@@ -65,8 +55,7 @@ test('the entries a selection gets, a group after another: what adds to it, conn
     ['a pool: the toggle, no trip in', context({ canConnect: true, isExpandable: true }), ['connect', 'set-color', 'expand.toggle', 'delete']],
     ['a plain task: no toggle', context({ canAppend: true }), ['append.end-event', 'append', 'connect', 'set-color', 'delete']],
     ['several containers: no toggle', context({ count: 2, isExpandable: true }), ['set-color', 'delete']],
-    // A caption is neither a shape nor a connection: nothing can hang off it, so the append
-    // gates are not even asked.
+    // A caption is neither shape nor connection, so the append gates are not even asked.
     ['a caption', context({ isShape: false }), ['set-color', 'delete']],
     ['a caption, whatever the append gates say', context({ isShape: false, canAppend: true, canAnnotate: true }), ['set-color', 'delete']],
   ];
@@ -96,8 +85,7 @@ test('exactly the two fixed-successor entries carry an append, and it is the one
   const entries = contextPadEntries(context({ canAppend: true, canAnnotate: true }));
   const withAppend = entries.filter((entry) => entry.append);
 
-  // `append` (the searchable menu) must not carry one: it has no single successor to
-  // ghost, and a ghost that disagrees with the commit is the bug addendum 5 §3 names.
+  // `append` opens a menu: it has no single successor to ghost, and a ghost must match the commit.
   expect(withAppend.map((entry) => entry.action)).toEqual([
     'append.end-event',
     'append.text-annotation',

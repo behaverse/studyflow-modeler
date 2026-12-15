@@ -7,22 +7,19 @@ import { test as base, type BrowserContext, type Page } from '@playwright/test';
 export { expect } from '@playwright/test';
 
 /**
- * The `test` every e2e spec takes. Under `npm run coverage` (c8 sets NODE_V8_COVERAGE) it records the JavaScript each
- * Chromium page of the test's context runs, and writes it where c8 reads Node's own, as a script per module the dev
- * server served with the source map it carried, so the report counts the browser's lines toward their sources. A page
- * keeps what it ran across navigations but not across a reload, and a context a test opens itself is not recorded.
+ * Under `npm run coverage` the `test` records each Chromium page's JavaScript for c8, though not across a reload,
+ * nor in a context the test opens itself.
  */
 
 const DIR = process.env.NODE_V8_COVERAGE;
 const ROOT = process.cwd();
-/** The folders the dev server serves: the modeler at its root, the browser runner under /run/. */
 const MODELER = path.join(ROOT, 'packages/modeler');
 const RUNNER = path.join(ROOT, 'packages/runtime-browser');
 const INLINE_MAP = /\n\/\/# sourceMappingURL=data:application\/json;(?:charset=utf-8;)?base64,([A-Za-z0-9+/=]+)\s*$/;
 
 type Script = Awaited<ReturnType<Page['coverage']['stopJSCoverage']>>[number];
 
-/** The file a served module was made from: none for the dev server's own modules and the dependencies it bundles. */
+/** None for the dev server's own modules and the dependencies it bundles. */
 function fileOf(url: string): string | undefined {
   const { pathname } = new URL(url);
   if (pathname.includes('/node_modules/')) return undefined;
@@ -52,8 +49,7 @@ function write(scripts: Script[]): void {
 
 const recording = new WeakMap<Page, Promise<boolean>>();
 
-/** The shipped schemas' files, by their name in the schemas repository's folder (`studyflow.moddle.yaml`,
- * `plugins/cognitive.moddle.yaml`), as `app/schemaSources.ts` reads them. */
+/** Keyed by their path in the schemas repository's folder, as the modeler fetches them. */
 function shippedSchemaFiles(): Map<string, string> {
   const files = new Map<string, string>();
   const plugins = path.join(ROOT, 'plugins');
@@ -65,8 +61,7 @@ function shippedSchemaFiles(): Map<string, string> {
   return files;
 }
 
-/** The schemas repository the modeler reads at boot answers with the packaged schemas' files, so every spec runs on
- * them, none reaches the network, and the remote path is the one taken. */
+/** Serves the schemas repository from the shipped files: no spec reaches the network, yet the remote path is taken. */
 const offline = (context: BrowserContext) => {
   const files = shippedSchemaFiles();
   return context.route('https://raw.githubusercontent.com/**', (route) => {
@@ -100,11 +95,7 @@ export const test = base.extend({
   },
 });
 
-/**
- * The same `test`, in a context with a profile of its own: for a flow in which the page keeps a file handle and reads
- * it back (the files opened lately, the linked file once the page is loaded again). The bundled Chromium closes when
- * an off-the-record page reads one back. A context of the test's own, so what its pages run is not recorded.
- */
+/** A profile of its own, for a flow that reads a kept file handle back: off the record, that closes the bundled Chromium. */
 export const withProfile = test.extend({
   context: async ({ playwright, baseURL, viewport, headless, contextOptions }, use, testInfo) => {
     const context = await playwright.chromium.launchPersistentContext(testInfo.outputPath('profile'), { ...contextOptions, baseURL, viewport, headless });

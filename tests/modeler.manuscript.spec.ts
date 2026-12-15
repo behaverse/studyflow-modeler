@@ -1,7 +1,7 @@
 import { expect, test } from './e2e';
 
 import { extractStudyflowFromPng, pngSize } from '@core/document/png';
-import { extractStudyflowFromTiff, isTiff, tiffResolution, tiffSize } from '@core/document/tiff';
+import { extractStudyflowFromTiff, isTiff, tiffResolution, tiffSize } from '@core/document';
 import { pixelsAcross, widthOnPaper } from '@modeler/app/export/printSize';
 
 import { gotoModeler, readDownload, readDownloadText } from './utils';
@@ -37,8 +37,7 @@ test('the Manuscript view writes the figure in the format chosen, with one Downl
   // The study rides along, in the chunk a `.studyflow.png` keeps it in, so the figure reopens.
   expect(extractStudyflowFromPng(new Uint8Array(bytes))).toContain('schemas:');
 
-  // The size on paper is the TIFF's alone, asked while it is the format chosen: the figure's width at 0.2 mm a unit, at
-  // 300 dpi; the figure is the PNG, a pixel a unit.
+  // Only the TIFF asks a size on paper: by default 0.2 mm a unit (a PNG pixel), at 300 dpi.
   const width = page.getByTestId('export-print-width');
   await expect(width).toHaveCount(0);
   await page.getByTestId('manuscript-figure-tif').click();

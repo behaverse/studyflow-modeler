@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { filterOptions, resolveTyped, toggleLiteral, type Option } from '@modeler/features/inspector/options';
 
-/** An enum's field: what typing in an editable one suggests and stores, and what a tick in a many-valued one keeps. */
-
 const TASKS: Option[] = [
   { name: 'N-Back (NB)', value: 'NB', description: 'working memory' },
   { name: 'Go/No-Go', value: 'GNG', description: 'response inhibition' },

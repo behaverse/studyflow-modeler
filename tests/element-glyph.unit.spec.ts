@@ -6,10 +6,7 @@ import { BPMN_ICON_OVERRIDES, elementGlyph } from '@modeler/app/draw/icons';
 import { ICONS } from '@modeler/app/icons';
 import { freshMetamodel } from '@tests/schemas';
 
-/**
- * An element's glyph in chrome, as the command palette's rows and the inspector's header show the elements they name:
- * the symbol the canvas draws on it, inside BPMN's shape where BPMN draws one; else its type's plain shape.
- */
+/** The symbol the canvas draws on an element, inside BPMN's shape where BPMN draws one; else its type's plain shape. */
 
 const { catalog } = freshMetamodel();
 const event = (type: string, definition?: string): Element =>

@@ -3,16 +3,14 @@ import { expect, test } from '@playwright/test';
 import { Study } from '@canvas/index.ts';
 import { xmlToStudy } from '@core/document';
 import type { StudyModel } from '@core/model/index';
-import { studyText } from '@core/model/yaml';
+import { studyText } from '@core/model/yaml/text';
 import { FileLink, type LinkStore } from '@modeler/app/diagram/link';
 import type { Editor } from '@modeler/app/editor/port';
 import { readTrail, stampTrailForExport, trailTimestamp } from '@modeler/app/provenance/trail';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
 
-/** The study's own records, on its root, stamped once per fact so re-rendering stays byte-stable. */
-
-/** A link kept nowhere: stamping reads and writes the revision of the last stamp on it. */
+/** Stamping keeps the last stamp's revision on the link; this one keeps it nowhere. */
 const NOWHERE: LinkStore = { read: async () => undefined, write: async () => true, forget: async () => {} };
 
 /** Shipped examples may already carry a trail (rendering stamps them); build premises from one with none. */
@@ -43,8 +41,7 @@ test.describe('provenance trail', () => {
 
   test('stamps once per fact, not once per download', async () => {
     const model = await untrailed('drawn_loop');
-    // A partial mock: stamping reads the study model, and decides off the study's revision counter, one bump per
-    // change. `edit()` is that bump.
+    // Stamping reads the study model and decides off its revision counter; `edit()` bumps it.
     let revision = 0;
     const study = {
       get revision() { return revision; },
@@ -70,7 +67,7 @@ test.describe('provenance trail', () => {
     expect(readTrail(model)).toHaveLength(2);
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })).toBeUndefined();
 
-    // Reopened: the import moves the revision, and an open moves the baseline with it, so a trail-carrying document nobody edits is left untouched.
+    // Reopened: an open moves the baseline with the revision, so a trail nobody edits is left untouched.
     edit();
     modeler.link.set({ stampedRevision: revision });
     expect(stampTrailForExport(modeler, { tool: 'studyflow-modeler/test' })).toBeUndefined();

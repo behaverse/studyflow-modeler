@@ -2,8 +2,6 @@ import { expect, test } from '@playwright/test';
 
 import { exportToDrawio } from '@modeler/features/drawio/drawio';
 
-/** The BPMN -> draw.io mapping, over hand-built records and the elements behind them. */
-
 type ShapeSpec = {
   id: string;
   type: string;
@@ -112,8 +110,7 @@ test.describe('draw.io export', () => {
       shape({ id: 'Grp', type: 'bpmn:Group', bo: { categoryValueRef: 'Enrolment_value' } }),
     ]));
 
-    // A cell value is HTML inside an XML attribute: once XML-decoded, a line break is `<br>` and the name's own
-    // markup and entities are still escaped, so draw.io renders them as text.
+    // A cell value is HTML in an XML attribute: XML-decoded, a line break is `<br>` and the name's own markup stays escaped.
     expect(attributesOf(xml, 'mxCell', 'T1').value).toBe('Trial 1<br>Round &quot;A&quot; &amp; B');
     expect(attributesOf(xml, 'mxCell', 'T2').value).toBe('a &lt;b&gt; c');
     expect(attributesOf(xml, 'mxCell', 'Note').value).toBe('A free-form note.');

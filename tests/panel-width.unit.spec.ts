@@ -25,8 +25,7 @@ test('the inspector panel stays between a legible minimum and half the window, a
   ];
   for (const [label, actual, expected] of CASES) expect(actual, label).toBe(expected);
 
-  // Whatever the window, the panel never takes more than half of it, never less than the minimum, and a wider
-  // window never allows less; on a wide one the cap stops growing, so the canvas keeps room.
+  // At most half the window, at least the minimum, never less for a wider window; on a wide one the cap stops growing.
   let previous = 0;
   for (let viewport = MIN_PANEL_WIDTH; viewport <= 4000; viewport += 100) {
     const most = maxPanelWidth(viewport);

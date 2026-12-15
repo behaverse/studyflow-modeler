@@ -5,8 +5,6 @@ import { StudyModel, type Element } from '@core/model/index';
 import { getAttributesByCategory } from '@modeler/features/inspector/categories';
 import { freshMetamodel, studyModel } from './schemas';
 
-/** The executable surface across the task family. */
-
 const REF = 'python://analysis.summarize@1.2';
 
 const NATIVE_TYPES = [

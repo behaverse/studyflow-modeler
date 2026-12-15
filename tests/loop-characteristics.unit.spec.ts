@@ -2,14 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import type { Element } from '@core/model/index';
-import { runUpdateLoopCharacteristics } from '@modeler/features/inspector/commands';
+import { setLoop } from '@modeler/features/inspector/edits';
 import { loopKindOf } from '@modeler/features/inspector/loopCharacteristics';
-import type { Editor } from '@modeler/app/editor/port';
 import { freshMetamodel } from './schemas';
 
-/** `UpdateLoopCharacteristics` writes every `loopCharacteristics` change through the study, one commit each. */
-
-/** An activity in a study of its own, and the editor the command writes through: that study, which it reaches alone. */
 async function build() {
   const study = await Study.open(`id: Defs
 definitions:
@@ -19,15 +15,13 @@ Study:
   flowElements:
     Improve: { type: SubProcess }
 `, { metamodel: freshMetamodel() });
-  return { study, modeler: { study } as unknown as Editor, element: () => study.element('Improve')! };
+  return { study, element: () => study.element('Improve')! };
 }
 
-test.describe('update-loop-characteristics command', () => {
+test.describe('setLoop', () => {
   test('a loop is added, switched to another kind, edited in place and removed, one commit each', async () => {
-    const { study, modeler, element } = await build();
-    const update = (loopType: string | null, properties?: Record<string, any>) => runUpdateLoopCharacteristics(modeler, {
-      type: 'UpdateLoopCharacteristics', element: element(), loopType, properties,
-    });
+    const { study, element } = await build();
+    const update = (loopType: string | null, properties?: Record<string, any>) => setLoop(study, element(), loopType, properties);
     const child = () => element().loopCharacteristics as Element | undefined;
 
     update(null);
@@ -54,10 +48,8 @@ test.describe('update-loop-characteristics command', () => {
   });
 
   test('a loop condition typed as text is BPMN\'s formal expression in the XML, and cleared when emptied', async () => {
-    const { study, modeler, element } = await build();
-    const update = (properties: Record<string, any>) => runUpdateLoopCharacteristics(modeler, {
-      type: 'UpdateLoopCharacteristics', element: element(), loopType: 'bpmn:StandardLoopCharacteristics', properties,
-    });
+    const { study, element } = await build();
+    const update = (properties: Record<string, any>) => setLoop(study, element(), 'bpmn:StandardLoopCharacteristics', properties);
 
     update({ loopCondition: 'score < 0.9' });
     expect((element().loopCharacteristics as Element).loopCondition).toBe('score < 0.9');

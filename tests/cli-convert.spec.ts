@@ -8,12 +8,10 @@ import { extractStudyflowFromPng, extractStudyflowFromSvg, extractStudyflowFromT
 import { pixelsAcross, widthOnPaper } from '@modeler/app/export/printSize';
 import { examplePath } from '@tests/utils';
 
-/** `studyflow convert --modeler` draws a new picture by driving the modeler, in any image format. */
-
 test('convert --modeler draws a .studyflow.png, .studyflow.svg or .studyflow.tif that carries its study', async ({ baseURL }, testInfo) => {
   test.setTimeout(180_000);
-  // The CLI reads its schemas through Vite (`import.meta.glob`), so it is built here, inside the
-  // repo, where it finds @playwright/test to drive the modeler with.
+  // The CLI reads its schemas through Vite's `import.meta.glob`, so it is built here, in the repo, where it finds
+  // @playwright/test.
   const bin = testInfo.outputPath('bin');
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', bin, '--logLevel', 'error'], { stdio: 'pipe' });
 

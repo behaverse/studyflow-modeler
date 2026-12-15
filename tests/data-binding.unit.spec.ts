@@ -2,15 +2,9 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import { isElement, type Element } from '@core/model/index';
-import type { Editor } from '@modeler/app/editor/port';
-import { runUpdateDataBinding, runUpdateTransformation } from '@modeler/features/inspector/commands';
+import { editDataBinding, setTransformation, type BindingEdit } from '@modeler/features/inspector/edits';
 import { getBindableData, getInferredDataNeighbors } from '@modeler/features/inspector/dataNeighbors';
 import { freshMetamodel } from './schemas';
-
-/**
- * A data association as the inspector writes it: bound to data from the picker, its transformation
- * set by the binding field on every keystroke, or by the expression field on blur.
- */
 
 /** A step with one input association, in a study that declares one property and holds `DataOutput_rate` elsewhere. */
 async function build() {
@@ -28,7 +22,7 @@ Study:
         In: {}
     DataOutput_rate: { type: Task }
 `, { metamodel: freshMetamodel() });
-  return { study, editor: { study } as unknown as Editor, task: () => study.element('Step')!, association: () => study.element('In')! };
+  return { study, task: () => study.element('Step')!, association: () => study.element('In')! };
 }
 
 const body = (association: Element): unknown => (isElement(association.transformation) ? association.transformation.body : association.transformation);
@@ -36,10 +30,8 @@ const body = (association: Element): unknown => (isElement(association.transform
 const associations = (task: Element, list: string): Element[] => ((task[list] as unknown[] | undefined) ?? []).filter(isElement);
 
 test('the binding field keeps what is typed, spaces included, and an empty one removes the transformation', async () => {
-  const { task, association, editor } = await build();
-  const type = (value: string) => runUpdateDataBinding(editor, {
-    type: 'UpdateDataBinding', element: task(), action: 'set-binding', direction: 'input', associationId: 'In', value,
-  });
+  const { study, association } = await build();
+  const type = (value: string) => editDataBinding(study, 'Step', 'input', { action: 'set-binding', associationId: 'In', value });
 
   type('not ');
   expect(body(association()), 'a keystroke at a time: the space just typed stays').toBe('not ');
@@ -50,18 +42,16 @@ test('the binding field keeps what is typed, spaces included, and an empty one r
 });
 
 test('the expression field, committed on blur, trims', async () => {
-  const { association, editor } = await build();
-  runUpdateTransformation(editor, { type: 'UpdateTransformation', element: association(), field: 'body', value: '  a + b \n' });
+  const { study, association } = await build();
+  setTransformation(study, 'In', '  a + b \n');
   expect(body(association())).toBe('a + b');
-  runUpdateTransformation(editor, { type: 'UpdateTransformation', element: association(), field: 'body', value: '   ' });
+  setTransformation(study, 'In', '   ');
   expect(association().transformation).toBeUndefined();
 });
 
 test('a bound property\'s association is named for its direction and the property, clear of the ids taken', async () => {
-  const { task, editor } = await build();
-  const bind = (direction: 'input' | 'output') => runUpdateDataBinding(editor, {
-    type: 'UpdateDataBinding', element: task(), action: 'bind', direction, dataId: 'rate',
-  });
+  const { study, task } = await build();
+  const bind = (direction: 'input' | 'output') => editDataBinding(study, 'Step', direction, { action: 'bind', dataId: 'rate' });
 
   bind('input');
   bind('input');
@@ -95,8 +85,7 @@ Excluded: { type: DataStore, name: excluded }
     const list = `${direction}s` as const;
     const offered = () => getBindableData(study, study.element('Score')!, list).map(({ label }) => label);
     const bound = () => getInferredDataNeighbors(study.model, study.element('Score')!, list);
-    const send = (command: { action: 'bind'; dataId: string } | { action: 'unbind'; associationId: string }) =>
-      runUpdateDataBinding({ study } as unknown as Editor, { type: 'UpdateDataBinding', element: study.element('Score')!, direction, ...command });
+    const send = (edit: BindingEdit) => editDataBinding(study, 'Score', direction, edit);
     const pick = (label: string) => send({ action: 'bind', dataId: getBindableData(study, study.element('Score')!, list).find((data) => data.label === label)!.id });
 
     expect(offered(), 'a store once, by the reference that shows it; nothing from inside a sibling').toEqual(['rubric', 'scores', 'excluded']);

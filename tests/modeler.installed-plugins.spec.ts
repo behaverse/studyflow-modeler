@@ -3,9 +3,8 @@ import { expect, test } from './e2e';
 import { addPluginElement, gotoModeler } from './utils';
 import { runAppCommand } from './appCommands';
 
-/** A plugin installed beside the CLI (`studyflow plugin add`): `studyflow ui` serves its schema as
- * `installed-plugins.json`, and the modeler loads it with its own, its elements in the palette; Settings lists it as
- * installed, with no switch, since the CLI alone removes it. */
+// `studyflow ui` serves an installed plugin's schema as `installed-plugins.json`; only the CLI removes one, so Settings
+// shows it with no switch.
 
 const SCHEMA = `name: Lab rig
 prefix: lab
@@ -32,7 +31,6 @@ test('the modeler loads the schema of a plugin installed beside the CLI', async 
   await gotoModeler(page);
 
   await addPluginElement(page, 'Lab rig', 'Rig', { x: 400, y: 300 });
-  // Dropped and selected, the new step is the installed schema's type.
   await expect(page.getByTestId('inspector-root')).toContainText('Rig');
 
   await runAppCommand(page, 'settings');

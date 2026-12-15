@@ -5,12 +5,6 @@ import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { FileLink, type LinkStore, type StoredLink } from '@modeler/app/diagram/link';
 import { freshMetamodel } from './schemas';
 
-/**
- * The link between the open study and its file (`app/diagram/link.ts`), driven as saving and auto-save drive it. What the
- * nav bar says of each state is `file-state.unit.spec.ts`'s, and a page loaded again with a browser's own handles
- * `modeler.save.spec.ts`'s.
- */
-
 const STUDY = `id: Defs
 schemas: {}
 Study_1:
@@ -116,8 +110,7 @@ test('the link kept for the next load speaks of one copy of the study, and is pi
   await link.keep({ digest: 'two', revision: two });
   expect(store.kept).toMatchObject({ copy: 'two', dirty: true, seenModified: 1000 });
 
-  // A write carries a later revision into the file. A copy taken before it is older than the file, and no link goes
-  // with it: the link before it would call that copy saved.
+  // A copy taken before a write is older than the file, so no link goes with it: the old link would call it saved.
   study.rename({ id: 'Task_1', name: 'Three' });
   const saved = link.write({ auto: true, encode: () => study.toYaml() });
   await land();

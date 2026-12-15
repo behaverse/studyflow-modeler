@@ -4,13 +4,7 @@ import { expect, test } from './e2e';
 import { examplePath, exampleXml, gotoModeler, runBy } from './utils';
 import { runAppCommand } from './appCommands';
 
-/**
- * Token placement in the simulator and the provenance replay across containers:
- * expanded sub-processes are walked through their own start events, and a drill-down
- * mid-animation hides tokens off its plane instead of restarting them. `sklearn_pipeline`
- * ships an expanded (`prepare_data`) and a collapsed (`select_model`) sub-process. How a token
- * ends: it pops at an end event, and stays where its walk stopped short of one.
- */
+// `sklearn_pipeline` ships an expanded (`prepare_data`) and a collapsed (`select_model`) sub-process.
 
 async function openExample(page: Page, name: string, xml?: string): Promise<void> {
   await gotoModeler(page);
@@ -33,7 +27,7 @@ const tokens = (page: Page, selector: string) => page.locator(selector).evaluate
 const inside = (p: { cx: number; cy: number }, b: { x: number; y: number; w: number; h: number }, pad = 2) =>
   p.cx >= b.x - pad && p.cx <= b.x + b.w + pad && p.cy >= b.y - pad && p.cy <= b.y + b.h + pad;
 
-/** Each token's centre, the animation it plays (a pop at an end) and its opacity (0 as it fades). */
+/** A token pops at an end (its animation) and fades out (opacity 0). */
 const tokenStyles = (page: Page) => page.locator('.studyflow-simulation-token').evaluateAll((els) => els.map((el) => {
   const r = el.getBoundingClientRect();
   const { animationName, opacity } = (el as SVGElement).style;
@@ -134,13 +128,12 @@ test.describe('token simulation', () => {
     await runBy(page, 'Simulate on the Canvas');
     await expect(app).toHaveClass(/simulation-active/);
 
-    // Some token reaches the inner tasks of `prepare_data`, the expanded sub-process.
+    // Tokens walk into the expanded sub-process's own tasks.
     const inner = await Promise.all(['select_features', 'select_target', 'split_train_test'].map((id) => box(shape(page, id))));
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token'))
       .some((t) => t.shown && inner.some((b) => inside(t, b))), { timeout: 15_000 }).toBe(true);
 
-    // The transport holds them: paused, no token moves and no run starts; a step moves them on to where one arrives
-    // next, and holds again.
+    // Paused, nothing moves; a step moves the tokens on and holds again.
     await page.getByRole('button', { name: 'Pause Simulation' }).click();
     const centres = async () => (await tokens(page, '.studyflow-simulation-token')).map((t) => `${Math.round(t.cx)},${Math.round(t.cy)}`).join(' ');
     await page.waitForTimeout(500); // a token already popping at an end is gone by now
@@ -171,8 +164,7 @@ test.describe('token simulation', () => {
       return all.some((t) => t.shown) && all.filter((t) => t.shown).every((t) => inside(t, frame, 12));
     }, { timeout: 10_000 }).toBe(true);
 
-    // Leaving the plane mid-animation keeps them walking: nothing restarts, and they carry on
-    // out of the container onto the root plane.
+    // Leaving the plane mid-animation restarts nothing: the tokens walk on out onto the root plane.
     await page.getByTestId('breadcrumb-sklearn_pipeline').click();
     const root = await box(shape(page, 'prepare_data'));
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token')).every((t) => t.shown)).toBe(true);
@@ -192,10 +184,8 @@ test.describe('token simulation', () => {
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token')).some((t) => !t.shown)).toBe(true);
     await expect.poll(async () => (await tokens(page, '.studyflow-simulation-token')).some((t) => t.shown)).toBe(true);
 
-    // Another study opened mid-simulation starts over. A token that reaches its end event pops there; one whose walk
-    // stops short stays where it stopped, side by side with the ones that stopped there before. A run starts only while
-    // fewer than five tokens walk, two to a run here, so with four in `Stuck` at once, one at least has stayed. Five
-    // stand side by side; the sixth takes the place of the oldest, which fades.
+    // Another study opened mid-simulation starts over. Runs start only while under five tokens walk, so four in `Stuck`
+    // means one stayed; a sixth fades the oldest.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'ends.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(ENDS_AND_STOPS) });
     await expect(shape(page, 'Stuck')).toBeVisible();
     await expect(app).toHaveClass(/simulation-active/);
@@ -209,8 +199,7 @@ test.describe('token simulation', () => {
     expect((await tokens(page, '.studyflow-simulation-token'))
       .filter((t) => t.cy >= stuck.y && t.cy <= stuck.y + stuck.h && t.cx > stuck.x + stuck.w + 2), 'none stands past the task').toHaveLength(0);
 
-    // A pool of several instances walks each on a token of its own and sends its message once the last has ended, so
-    // the pool that message starts runs to its end.
+    // A multi-instance pool sends its message once its last instance ends, and that message starts the other pool.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'cohort.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(COHORT_THEN_ONCE) });
     await expect(shape(page, 'Finish')).toBeVisible();
     const finish = await box(shape(page, 'Finish'));
@@ -219,24 +208,26 @@ test.describe('token simulation', () => {
   });
 });
 
-/** Stamp an `executed` record on `id`, into the extension elements the example already gives it. */
 function stamped(xml: string, id: string, when: string): string {
   const ext = new RegExp(`(<bpmn:\\w+ id="${id}"[^>]*>[\\s\\S]*?<bpmn:extensionElements>)`);
   expect(xml).toMatch(ext);
   return xml.replace(ext, `$1<prov:activity action="executed" when="${when}" />`);
 }
 
-test('the replay enters and leaves the plane of the element a record names, and its minimap rings that element on the main diagram', async ({ page }) => {
+test('the replay enters and leaves the plane of the element a record names, and its minimap rings that element on the main diagram and moves the canvas', async ({ page }) => {
   let xml = await exampleXml('sklearn_pipeline');
   xml = stamped(xml, 'start_analysis', '2026-09-01T10:00:00Z');
   xml = stamped(xml, 'cross_validate', '2026-09-01T10:00:05Z');
   await openExample(page, 'sklearn_pipeline', xml);
   const minimap = page.getByTestId('minimap');
   await expect(minimap, 'only a replay shows it').toHaveCount(0);
-  // A replay starts from the run trail's own view.
   await runAppCommand(page, 'view-provenance');
   await page.getByRole('button', { name: 'Replay on the canvas' }).click();
   const replay = page.getByTestId('provenance-replay');
+  // A press on the map pauses the replay, which would otherwise take the canvas back to its step.
+  await expect(replay.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await minimap.click({ position: { x: 20, y: 20 } });
+  await expect(replay.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
   await replay.getByRole('button', { name: /end/i }).click();
   // It keeps to the main diagram: a step inside a collapsed sub-process rings the sub-process.
   await expect(minimap).toHaveAttribute('data-focus', 'select_model');
@@ -253,6 +244,15 @@ test('the replay enters and leaves the plane of the element a record names, and 
   await expect.poll(async () => {
     const [token] = await tokens(page, '.studyflow-replay-token');
     return token?.shown && inside(token, await box(shape(page, 'cross_validate')));
+  }, { timeout: 10_000 }).toBe(true);
+
+  // A press on the map's right end leaves the sub-process for the main diagram there, where the study ends.
+  const map = (await minimap.boundingBox())!;
+  await minimap.click({ position: { x: map.width - 14, y: map.height / 2 } });
+  await expect(shape(page, 'cross_validate')).toBeHidden();
+  await expect.poll(async () => {
+    const done = await box(shape(page, 'done'));
+    return done.x > 0 && done.x + done.w < page.viewportSize()!.width;
   }, { timeout: 10_000 }).toBe(true);
 
   // Stepping back to the root-plane record surfaces again.

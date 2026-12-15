@@ -3,20 +3,14 @@ import { expect, test } from './e2e';
 
 import { examplePath, exportDiagram, gotoModeler, readDownload, readDownloadText, studyName } from './utils';
 
-/**
- * Icons, end to end. The canvas reads each class's glyph out of the app's own stylesheet
- * (the Tailwind iconify plugin compiles every icon into a `--svg` data URI) and draws real
- * `<path>` geometry, so an export is a plain serialization, offline, with no icon pass.
- * How each resolver answer is drawn is `packages/canvas/tests/canvas-icons.unit.spec.ts`'s.
- */
+// The canvas draws each glyph as paths read from the app's stylesheet, so an export needs no network and no icon pass.
 
-/** Open a shipped example and wait for its study's name. */
 async function openExample(page: Page, name: string, title: string): Promise<void> {
   await page.getByTestId('open-file-input').setInputFiles(examplePath(name));
   await expect(studyName(page)).toHaveValue(title);
 }
 
-/** A user task whose icon is a `data:` image, red: the raster shows it painted, in the ink rather than its own red. */
+/** A red `data:` image icon: the raster paints it in the ink, never its own red. */
 const IMAGE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#f00"/></svg>')}`;
 const IMAGE_ICON_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
@@ -46,8 +40,7 @@ test.describe('native SVG icons', () => {
 
     const svg = await readDownloadText(await exportDiagram(page, 'svg'));
     expect(svg).toMatch(/<svg[^>]*class="sf-icon"[^>]*>\s*<path/);
-    // The exported document needs no stylesheet to paint, and `currentColor` is already
-    // resolved to the element's own stroke colour.
+    // The export paints without a stylesheet: `currentColor` is already the element's stroke.
     expect(svg).not.toContain('foreignObject');
     expect(svg).not.toContain('data-icon-class');
     expect(svg).not.toContain('currentColor');
@@ -55,14 +48,12 @@ test.describe('native SVG icons', () => {
     const png = await readDownload(await exportDiagram(page, 'png'));
     expect(png.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
 
-    // An icon that is a `data:` image is drawn as an `<image>`, and painted into the PNG.
     await page.getByTestId('open-file-input').setInputFiles({
       name: 'image_icon.studyflow', mimeType: 'application/xml', buffer: Buffer.from(IMAGE_ICON_XML),
     });
     await expect(canvas.locator('g.sf-icon[data-icon-key="UserTask"] > image')).toBeAttached();
 
-    // The raster reads back (an `<image>` does not taint it, as a foreignObject does) with the glyph painted in the
-    // muted ink (#57534e), which nothing else on a plain task is, and none of the image's own red.
+    // An `<image>` leaves the raster readable, where a foreignObject taints it; only the glyph is in the muted ink (#57534e).
     const imagePng = await readDownload(await exportDiagram(page, 'png'));
     const painted = await page.evaluate(async (base64) => {
       const image = new Image();

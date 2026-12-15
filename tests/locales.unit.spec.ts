@@ -6,10 +6,8 @@ import ts from 'typescript';
 import { DRAWN_PLACEHOLDER } from '@core/placeholder';
 
 /**
- * Each app's words are written in English where they are used, `t('Last saved {when}', { when })` (src/i18n.ts), and
- * listed in its `src/locales/en.json`, which typecheck holds every `t` to; a translation is a file beside it. English
- * lists every text a translation may have, with the values each takes, and every text it lists is used; an attribute's
- * label (`attributes`) is read by the attribute's name, so it is left out of the second.
+ * Every text `t` is handed is in `en.json` with its values, and every text there is used, but an attribute's label,
+ * which is read by name.
  */
 const APPS = ['packages/modeler/src', 'packages/runtime-browser/src'];
 const PLURAL = /_(zero|one|two|few|many|other)$/;

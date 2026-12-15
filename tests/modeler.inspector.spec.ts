@@ -11,7 +11,6 @@ test("inspector fields: one list of sections that fold and stay as they were lef
   const field = inspector.locator('[name="studyflow:version"]');
   const clear = inspector.getByRole('button', { name: 'Clear Version' });
 
-  // An optional text is a field: empty, it says so and has nothing to clear; typed into, one press empties it.
   await expect(field).toHaveAttribute('placeholder', 'None');
   await expect(clear).toHaveCount(0);
   await field.fill('1.2');
@@ -19,8 +18,7 @@ test("inspector fields: one list of sections that fold and stay as they were lef
   await expect(field).toHaveValue('');
   await expect(clear).toHaveCount(0);
 
-  // A long name wraps in its field and keeps the title to one line, so letting go of the field moves nothing below it:
-  // the next press lands where it was aimed.
+  // A long name wraps in its field and the title stays one line, so the next press lands where it was aimed.
   await page.locator('[name="bpmn:name"]').fill('Within-subject cognitive battery with a timed break and a NASA-TLX survey at the end');
   await inspector.getByRole('button', { name: 'Add another item' }).first().click();
   await expect(inspector.locator('[name^="studyflow:authors["]')).toHaveCount(1);
@@ -45,8 +43,7 @@ test("inspector fields: one list of sections that fold and stay as they were lef
   await expect(items).toHaveCount(2);
   await expect(items.nth(1)).toBeFocused();
 
-  // A ticked item is checked off in the study, where the Checklist view gathers every element's list; a tick there
-  // checks it off too, and a new item goes on the selected element's list.
+  // The Checklist view gathers every element's list; a new item there goes on the selected element's.
   await items.nth(1).fill('debrief');
   await inspector.getByRole('checkbox', { name: 'Check consent' }).check();
   await runAppCommand(page, 'view-checklist');
@@ -143,8 +140,7 @@ test("the code modals: a schema's columns are saved as the table is left, in the
   expect(Object.entries(schema.body.classes.TableRow.attributes)).toEqual([['acc', { range: 'number' }], ['trial', { range: 'string' }]]);
   expect(script).toMatchObject({ scriptFormat: 'python', script: 'print(42)' });
 
-  // A modal saves what it edits as one edit, the columns and their format, the code and its language: an undo per
-  // modal takes back each whole, the stamp the save left with the last (`app/provenance/trail.ts`).
+  // Each modal's save is one edit, so an undo per modal takes back each whole; the save's stamp goes with the last.
   for (let i = 0; i < 2; i++) await pressOnCanvas(page, 'ControlOrMeta+z');
   ({ schema, script } = await exported());
   expect([schema.format, schema.body, script.script, script.scriptFormat]).toEqual([undefined, undefined, undefined, undefined]);

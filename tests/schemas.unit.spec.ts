@@ -1,21 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-import { readStudy } from '@core/model/yaml';
+import { readStudy } from '@core/model/yaml/text';
 import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { MODDLE_BUILTIN_TYPES, type SchemaModel } from '@core/notation/moddlePackage';
 import { SCHEMAS, SCHEMA_FAILURES, freshMetamodel, freshModdle, loadSchemaModels } from './schemas';
 
-/** The shipped schemas, each rule checked across all of them, as the app loads them. */
-
 const models = loadSchemaModels();
 const catalog = buildCatalog(models);
 
-/** The names the schema declares: its types and enums (an `extends` entry adds to another's). */
+/** Its types and enums; an `extends` entry adds to another's. */
 function namesOf(model: SchemaModel): string[] {
   return [...model.types.map((type) => type.name), ...model.enumerations.flatMap((entry) => entry.name ?? [])];
 }
 
-/** Every `description` below the schema's own, with where it sits: a type's, an attribute's, a literal's, a template's. */
+/** Every `description` below the schema's own, with where it sits. */
 function descriptionsOf(node: unknown, where = ''): [where: string, description: string][] {
   if (Array.isArray(node)) return node.flatMap((entry, index) => descriptionsOf(entry, `${where}[${entry?.name ?? index}]`));
   if (!node || typeof node !== 'object') return [];
@@ -38,7 +36,7 @@ test("no two schemas share a URI or declare the same name, and the required ones
   const uris = models.map((model) => model.uri);
   expect(new Set(uris).size, 'one URI per schema').toBe(uris.length);
 
-  // The catalog looks a bare name up in every schema and takes the first it finds (`getType('Agent')`), so each name is one schema's.
+  // The catalog takes the first schema that declares a bare name, so each name is one schema's.
   const owners = new Map<string, string>();
   for (const model of models) {
     for (const name of namesOf(model)) {
@@ -61,7 +59,7 @@ test('each schema has a quoted YY.M.N version, an http(s) uri, a lowercase prefi
     expect(model.prefix, `${model.prefix} is lowercase`).toBe(model.prefix.toLowerCase());
     expect(model.xml?.tagAlias, `${model.prefix} tagAlias`).toBe('lowerCase');
     for (const name of namesOf(model)) expect(name, `${model.prefix}:${name}`).toMatch(/^[A-Z][A-Za-z0-9]*$/);
-    // The inspector and the palette show a description in a 256px tooltip (plugins/SCHEMAS.md, "Conventions").
+    // The inspector and the palette show a description in a 256px tooltip.
     for (const [where, description] of descriptionsOf(model)) {
       expect(description.length, `${model.prefix}${where} fits a tooltip`).toBeLessThanOrEqual(90);
     }

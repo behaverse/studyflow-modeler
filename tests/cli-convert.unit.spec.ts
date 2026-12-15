@@ -17,10 +17,7 @@ import {
   tiffSize,
 } from '@core/document';
 
-/** `studyflow convert`, between the formats a study is spelled in. */
-
-/** The CLI, built once per worker: it reads its schemas through Vite (`import.meta.glob`), so it is built rather than
- * imported. */
+/** Built once per worker: the CLI reads its schemas through Vite (`import.meta.glob`), so it is not imported. */
 let bin: string | undefined;
 function studyflow(...args: string[]) {
   if (!bin) {
@@ -32,11 +29,11 @@ function studyflow(...args: string[]) {
 }
 const convert = (...args: string[]) => studyflow('convert', ...args);
 
-/** It drops what no loaded schema declares, but says so: 18b2771 lost five datasets with no warning. */
+/** Reading drops what no loaded schema declares, so it must say so, or data goes missing unseen. */
 test('convert warns about what reading drops; with --strict it writes nothing', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-convert-'));
 
-  // Those examples still named `behaverse:Dataset`, since renamed `BDMDataset`.
+  // No loaded schema declares `behaverse:dataset`.
   const old = path.join(dir, 'old.bpmn');
   writeFileSync(old, `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:behaverse="https://w3id.org/studyflow/behaverse" id="D" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -159,14 +156,13 @@ test('convert re-encodes a PNG as a TIFF at its print size, the study and the pa
   expect(convert(at('in.studyflow.png'), at('fine.studyflow.tif'), '--dpi', '600').stdout).toContain('7.6 × 7.6 mm at 600 dpi)');
   expect(tiffResolution(readFileSync(at('fine.studyflow.tif')))).toEqual({ x: 600, y: 600 });
 
-  // `info` describes the picture, and `validate` reads the study out of it.
   const info = studyflow('info', at('out.studyflow.tif'));
   expect(info.stdout).toContain('source: yaml (embedded in TIFF)');
   expect(info.stdout).toContain('image: 180 × 180 px, 15.2 × 15.2 mm at 300 dpi');
   expect(JSON.parse(studyflow('info', at('out.studyflow.tif'), '--json').stdout).file.image).toEqual({ width: 180, height: 180, dpi: 300, widthMm: 15.24, heightMm: 15.24 });
   expect(studyflow('validate', at('out.studyflow.tif')).stdout).toContain(`${at('out.studyflow.tif')}: OK`);
 
-  // Into a big-endian TIFF sips wrote (packages/core/tests/fixtures/sips.tif), whose pixels are left alone, and again into the result.
+  // Into a big-endian TIFF sips wrote, whose pixels are left alone, and again into the result.
   const sips = path.join(process.cwd(), 'packages/core/tests/fixtures/sips.tif');
   const into = convert(at('out.studyflow.tif'), at('into.studyflow.tif'), '--into', sips);
   expect(into.stdout.trim()).toBe(`Wrote ${at('into.studyflow.tif')} (embedded studyflow into ${sips}).`);

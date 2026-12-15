@@ -10,7 +10,7 @@ import { loadSchemaModels } from './schemas';
 
 const FOLDER = 'https://schemas.test/studyflow/';
 
-/** The shipped schemas' files, by the path the schemas repository keeps each at. */
+/** Keyed by the path the schemas repository keeps each at. */
 function served(): Map<string, string> {
   const files = new Map<string, string>();
   const plugins = path.join(process.cwd(), 'plugins');

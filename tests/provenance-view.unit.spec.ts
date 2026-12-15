@@ -3,17 +3,15 @@ import { expect, test } from '@playwright/test';
 import { Study } from '@canvas/index.ts';
 import { studyToXml, xmlToStudy } from '@core/document';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
-import { studyText } from '@core/model/yaml';
+import { studyText } from '@core/model/yaml/text';
 import { ICONS } from '@modeler/app/icons';
-import { runInvalidateProvenanceRecord } from '@modeler/features/provenance/commands';
+import { invalidateRecord } from '@modeler/features/provenance/invalidate';
 import {
   applyStatuses, assignLanes, collectProvenance, displayOrder, markOf, recordDetails, voids,
 } from '@modeler/features/provenance/records';
 import { appendTrailEntry } from '@modeler/app/provenance/trail';
 import { freshMetamodel } from './schemas';
 import { exampleXml } from './utils';
-
-/** The document trail merged with the per-element `executed` records a run archives, oldest first. */
 
 const metamodel = freshMetamodel();
 
@@ -23,8 +21,7 @@ async function modelOf(xml: string): Promise<StudyModel> {
 
 const activitiesOf = (el: Element): Element[] => (Array.isArray(el.extensionElements) ? el.extensionElements.filter(isElement) : []);
 
-// The shipped example carries a real trail (runs, a branch, a consumed marker) for the
-// Provenance view to show; these tests build their own histories, so start from a clean slate.
+// The shipped example carries a trail of its own; each test builds its own history.
 function stripTrail(model: StudyModel): StudyModel {
   for (const el of model.all()) {
     if (Array.isArray(el.extensionElements)) el.extensionElements = activitiesOf(el).filter((value) => value.type !== 'prov:Activity');
@@ -32,7 +29,7 @@ function stripTrail(model: StudyModel): StudyModel {
   return model;
 }
 
-/** The runner's per-element stamp: an `executed` activity on the element itself. */
+/** As a runner stamps an element it ran. */
 function stampElement(el: Element, stamp: Record<string, string>): void {
   el.extensionElements = [...activitiesOf(el), { type: 'prov:Activity', ...stamp }];
 }
@@ -50,7 +47,7 @@ function firstActivity(model: StudyModel): Element {
 
 const firstEvent = (model: StudyModel): Element => flowElementsOf(model).find((e) => /Event$/.test(model.host(e)))!;
 
-/** The part of a modeler `runInvalidateProvenanceRecord` touches: a study of `model`, which it edits. */
+/** The part of a modeler `invalidateRecord` touches. */
 async function mockModeler(model: StudyModel) {
   return { study: await Study.open(studyText(model.study, model.metamodel), { metamodel: freshMetamodel() }) };
 }
@@ -121,9 +118,7 @@ test.describe('provenance view model', () => {
     const modeler = await mockModeler(model);
     const record = collectProvenance(modeler.study.model).find((r) => !r.isDocument)!;
 
-    expect(runInvalidateProvenanceRecord(modeler as any, {
-      type: 'InvalidateProvenanceRecord', elementId: record.scopeId, entry: record.entry,
-    })).toBe(true);
+    expect(invalidateRecord(modeler.study, record.scopeId, record.entry)).toBe(true);
 
     expect(activitiesOf(modeler.study.element(task.id!)!).length).toBe(before + 1);
     const after = collectProvenance(modeler.study.model).filter((r) => !r.isDocument);
@@ -137,9 +132,7 @@ test.describe('provenance view model', () => {
     expect(marker.what).toBe('2026-08-01T13:00:00Z');
     expect(marker.consumed).toBeFalsy();
 
-    expect(runInvalidateProvenanceRecord(modeler as any, {
-      type: 'InvalidateProvenanceRecord', elementId: record.scopeId, entry: record.entry,
-    })).toBe(false);
+    expect(invalidateRecord(modeler.study, record.scopeId, record.entry)).toBe(false);
   });
 
   test('a precise marker is consumed once its record is replaced or superseded', async () => {
@@ -304,8 +297,7 @@ test.describe('replay', () => {
   test('a prefix re-derives statuses as of that moment', async () => {
     const records = await forkedHistory();
 
-    // Before the marker the record still stands; after it, it is voided but not yet superseded.
-    // The marker is unconsumed, so this is the "branches here" moment.
+    // Before the marker the record stands; after it, it is voided but not superseded: the "branches here" moment.
     expect(prefix(records, 1)[0].standing).toBe(true);
     const [old, marker] = prefix(records, 2);
     expect(old.invalidated).toBe(true);

@@ -4,7 +4,7 @@ import { collectScheduleRows, tickLabel } from '@modeler/app/schedule/rows';
 import { ancestorsOf, axisTicks, dependencyPath, layoutSchedule, OPEN_H, ROW_H, ROW_PAD } from '@modeler/features/schedule/layout';
 import { loadYaml } from '../packages/canvas/tests/canvasHarness';
 
-/** A timed step whose name cites the last run's state (docs/reference.qmd, "Placeholders"), then a gateway, then a timed step with a checklist. */
+/** A timed step whose name cites the last run's state, a gateway, then a timed step with a checklist. */
 const STATE_YAML = `id: Defs_Schedule
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -101,7 +101,7 @@ test('the time axis picks the smallest step that gives at most the ticks its wid
   expect(tickLabel(20160)).toMatch(/\b2\b/);
 });
 
-/** In one pool and lane: a sub-process stating no timing, holding two timed tasks, and a timed task outside it; a second pool whose analysis a message starts. */
+/** An untimed sub-process over two timed tasks, a timed task beside it, and a second pool a message starts. */
 const GROUP_YAML = `id: Defs_ScheduleGroup
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -283,7 +283,7 @@ layout:
 `).canvas;
   const rows = collectScheduleRows({ study } as any);
   const row = (id: string) => rows.find((r) => r.id === id)!;
-  // The rest lasts its timer's five minutes from the end of the session; the debrief, with no duration of its own, starts when the rest ends.
+  // The rest lasts its timer's five minutes after the session; the debrief, stating no duration, starts when it ends.
   expect(row('Rest')).toMatchObject({ onsetMin: 15, durationMin: 5, onsetInferred: true, after: ['Session_1'] });
   expect(row('Debrief')).toMatchObject({ onsetMin: 20, onsetInferred: true, after: ['Rest'] });
   // A stated onset stays as written.

@@ -3,16 +3,8 @@ import { expect, test } from '@playwright/test';
 import { gotoModeler } from './utils';
 import { runAppCommand } from './appCommands';
 
-/**
- * WebKit will not render a CSS mask inside an SVG `<foreignObject>`: the box lays out, a plain
- * background paints, and the glyph never appears. Iconify's classes paint with that mask, so an
- * icon drawn that way vanishes in Safari while Chromium shows it.
- *
- * The canvas reads every class's glyph out of the stylesheet and draws it as a nested
- * `<svg>` (`render/icons.ts`), which WebKit has no trouble with; only a class the stylesheet does
- * not know is left as a `foreignObject`, and that one paints nothing anywhere. This test holds that
- * line in the engine that cares.
- */
+// WebKit paints no CSS mask inside a `<foreignObject>`, which iconify's classes paint with, so each glyph must be a
+// nested `<svg>`.
 test('every canvas icon paints something in WebKit — no masked glyph', async ({ page }) => {
   await gotoModeler(page);
   await runAppCommand(page, 'new');
@@ -20,9 +12,8 @@ test('every canvas icon paints something in WebKit — no masked glyph', async (
   await expect(page.locator('g[data-element-id="Task_NBack"]')).toBeVisible();
 
   const icons = await page.evaluate(() => ({
-    // Resolved glyphs: real SVG bodies drawn straight into the scene.
     inline: document.querySelectorAll('svg.sf-icon').length,
-    // Unresolved ones: still a class in a foreignObject, and the mask is what breaks here.
+    // A class the stylesheet does not know stays a foreignObject, where the mask breaks.
     css: [...document.querySelectorAll('foreignObject.icon-container div[data-icon-class]')].map((div) => {
       const style = getComputedStyle(div);
       return {

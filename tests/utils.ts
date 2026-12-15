@@ -8,9 +8,7 @@ import { diagramHandoffKey, STORAGE_KEYS, type DiagramHandoffEnvelope } from '@c
 
 const PLUGINS_DIR = path.join(process.cwd(), 'plugins');
 
-/**
- * Every shipped example by name: its file less `.studyflow.yaml`. The name is also its gallery card's test id.
- */
+/** An example's name is its file less `.studyflow.yaml`, and its gallery card's test id. */
 const examplePaths = new Map<string, string>();
 for (const rel of globSync('*/examples/*.studyflow.yaml', { cwd: PLUGINS_DIR })) {
   const name = path.basename(rel).replace(/\.studyflow\.yaml$/, '');
@@ -18,14 +16,11 @@ for (const rel of globSync('*/examples/*.studyflow.yaml', { cwd: PLUGINS_DIR }))
   examplePaths.set(name, path.join(PLUGINS_DIR, rel));
 }
 
-/** Example names, sorted: the corpus every example-wide suite iterates. */
 export const exampleNames: string[] = [...examplePaths.keys()].sort();
 
-/** The runner SDK's folder, which the local runtime puts on a Python runner's `PYTHONPATH`: a spec that starts a
- * runner itself, or the CLI without the SDK beside it, gives the process this. */
+/** The `PYTHONPATH` the local runtime gives a Python runner, for a spec that starts one itself. */
 export const RUNNER_SDK = path.join(process.cwd(), 'packages/runtime-local/python');
 
-/** The example's file; `setInputFiles` opens it as the app would. */
 export function examplePath(name: string): string {
   const file = examplePaths.get(name);
   if (!file) throw new Error(`No shipped example named "${name}".`);
@@ -36,14 +31,12 @@ export function exampleFile(name: string): Buffer {
   return readFileSync(examplePath(name));
 }
 
-/** The example's `.studyflow.yaml` text. */
 export function exampleText(name: string): string {
   return readFileSync(examplePath(name), 'utf8');
 }
 
-/** The example as BPMN XML: what its YAML spells. */
 export async function exampleXml(name: string): Promise<string> {
-  // Imported on first use: most e2e workers never read an example's XML, and the schemas install the catalog.
+  // Imported lazily: most e2e workers never need the schemas' catalog.
   const { studyModel } = await import('./schemas');
   return studyToXml(studyModel(exampleText(name)));
 }
@@ -52,10 +45,7 @@ export function withoutDiagramInterchange(xml: string): string {
   return xml.replace(/\s*<bpmndi:BPMNDiagram[\s\S]*?<\/bpmndi:BPMNDiagram>/g, '');
 }
 
-/**
- * Hides the File System Access pickers, the way Firefox, Safari, and every mobile browser do.
- * Playwright cannot drive a native picker, so any test that wants a download needs this.
- */
+/** Hides the File System Access pickers, as Firefox and Safari lack them: Playwright cannot drive a native picker. */
 async function withoutFileSystemAccess(page: Page): Promise<void> {
   await page.addInitScript(() => {
     for (const key of ['showOpenFilePicker', 'showSaveFilePicker']) {
@@ -65,17 +55,14 @@ async function withoutFileSystemAccess(page: Page): Promise<void> {
   });
 }
 
-/** The inspector open, as a person who opened it keeps it: set before the app loads, unless Settings are stored. */
+/** Keeps the inspector open as a stored setting would, unless Settings are already stored. */
 async function withInspector(page: Page): Promise<void> {
   await page.addInitScript((key) => {
     if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify({ showInspector: true }));
   }, STORAGE_KEYS.settings);
 }
 
-/**
- * `pickers: true` keeps the File System Access pickers, for tests that stub them themselves. `inspector: false` opens
- * the app as it first opens, with the inspector closed and the inline inspector on the canvas.
- */
+/** `pickers: true` keeps the pickers for a test that stubs them; `inspector: false` opens the app as a first visit does. */
 export async function gotoModeler(page: Page, { pickers = false, inspector = true, url = '/app' } = {}): Promise<void> {
   if (!pickers) await withoutFileSystemAccess(page);
   if (inspector) await withInspector(page);
@@ -85,12 +72,12 @@ export async function gotoModeler(page: Page, { pickers = false, inspector = tru
   await expect(page.getByTestId('modeler-canvas')).toBeVisible();
 }
 
-/** The nav bar's title: the file the study saves into, or Untitled. A click opens the file card. */
+/** The nav bar's title: the linked file, or Untitled; a click opens the file card. */
 export function fileTitle(page: Page): Locator {
   return page.getByTestId('file-status');
 }
 
-/** The study's name: the inspector's name field, which shows the study while nothing is selected. */
+/** The inspector's name field, which shows the study's while nothing is selected. */
 export function studyName(page: Page): Locator {
   return page.locator('[name="bpmn:name"]');
 }
@@ -100,7 +87,7 @@ export async function renameStudy(page: Page, name: string): Promise<void> {
   await studyName(page).press('Tab');
 }
 
-/** The in-place label editor: the `<textarea>` the canvas overlays on the label being edited (`canvas/interaction/labelEditing.ts`). */
+/** The `<textarea>` the canvas overlays on the label being edited. */
 export function labelEditor(page: Page): Locator {
   return page.locator('.sf-label-editor');
 }
@@ -114,10 +101,7 @@ export async function openCommandPalette(page: Page): Promise<void> {
   await expect(page.getByRole('dialog').getByRole('textbox', { name: /search/i })).toBeVisible();
 }
 
-/**
- * Run palette commands by label: a string is the exact label, a regex its key word (`/^Save As/`) matched on the row.
- * The palette lists only what is at hand until something is typed, so each label is typed first, as a person would.
- */
+/** A string is the exact label, a regex matches the row. Each is typed: until then the palette lists only what is at hand. */
 export async function runPaletteCommand(page: Page, ...labels: (string | RegExp)[]): Promise<void> {
   await openCommandPalette(page);
   const dialog = page.getByRole('dialog');
@@ -128,7 +112,7 @@ export async function runPaletteCommand(page: Page, ...labels: (string | RegExp)
   }
 }
 
-/** Runs the study one of the ways the composer's Run offers, picked from its menu; Run repeats that way from then on. */
+/** Picks a way from the composer's Run menu; Run repeats that way from then on. */
 export async function runBy(page: Page, way: 'Simulate on the Canvas' | 'Run in the Browser'): Promise<void> {
   await page.getByTestId('run-ways').click();
   await page.getByRole('menuitem', { name: way }).click();
@@ -141,7 +125,7 @@ export async function browseForDiagram(page: Page): Promise<void> {
   await page.getByTestId('open-dropzone').click();
 }
 
-/** Save as `format`, as a download; `before` has the dialog with the format chosen, for what it asks of that format. */
+/** `before` runs once the format is chosen, to answer what the dialog asks of it. */
 export async function exportDiagram(page: Page, format: string, before?: () => Promise<void>): Promise<Download> {
   await runPaletteCommand(page, /^Save As/);
   await expect(page.getByTestId('save-dialog')).toBeVisible();
@@ -153,9 +137,8 @@ export async function exportDiagram(page: Page, format: string, before?: () => P
   return downloadPromise;
 }
 
-/** Click a tile (by its exact label) inside the currently open palette flyout. */
 async function clickPaletteTile(page: Page, label: string): Promise<void> {
-  // A flyout can list a BPMN item and a same-named schema extra; BPMN renders first, take the first match.
+  // A BPMN item and a same-named schema extra can both match; BPMN's renders first.
   const tile = page
     .locator('button:visible')
     .filter({ has: page.locator('span', { hasText: new RegExp(`^${label}$`) }) })
@@ -175,7 +158,6 @@ export async function addPaletteElement(
   await page.getByTestId('modeler-canvas').click({ position });
 }
 
-/** Add a plugin's element through the tools' +: found by name in the Add panel, narrowed to its plugin, then placed with a click. */
 export async function addPluginElement(
   page: Page,
   plugin: string,
@@ -190,12 +172,12 @@ export async function addPluginElement(
   await page.getByTestId('modeler-canvas').click({ position });
 }
 
-/** A section of the inspector, by the category it shows as the schemas name it: its title, which folds it. */
+/** A section's title, which folds it; `category` as the schemas name it. */
 export function inspectorSection(page: Page, category: string): Locator {
   return page.getByTestId('inspector-root').locator(`[data-testid="inspector-section"][data-section="${category}"]`);
 }
 
-/** Unfolds a section of the inspector, which stays as it was left: a press on one already open would fold it. */
+/** A section stays as it was left, so a press on an open one would fold it. */
 export async function openInspectorSection(page: Page, category: string): Promise<void> {
   const title = inspectorSection(page, category);
   if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
@@ -221,7 +203,7 @@ export async function readDownload(download: Download): Promise<Buffer> {
   return readFileSync(filePath);
 }
 
-/** Stage a studyflow XML as a hand-off (mimicking the modeler's "Run in the Browser"), then open the runtime. */
+/** Stages `xml` as the modeler's Run in the Browser hands it off, then opens the runtime. */
 export async function runStudyflow(page: Page, id: string, xml: string): Promise<void> {
   const key = diagramHandoffKey(id);
   const envelope: DiagramHandoffEnvelope = { createdAt: Date.now(), xml };
@@ -238,7 +220,7 @@ export async function runStudyflow(page: Page, id: string, xml: string): Promise
   await page.goto(`/run/?diagram=${id}&seed=42`);
 }
 
-/** A clipboard holding only a PNG, made in the page as a screenshot would be, fired as a paste at the canvas. */
+/** Pastes a clipboard holding only a PNG at the canvas, as after a screenshot. */
 export async function pastePng(page: Page, width: number, height: number): Promise<void> {
   await page.getByTestId('modeler-canvas').locator('svg[tabindex]').evaluate(async (svg, size) => {
     const canvas = Object.assign(document.createElement('canvas'), size);
@@ -252,10 +234,7 @@ export async function pastePng(page: Page, width: number, height: number): Promi
   }, { width, height });
 }
 
-/**
- * WCAG's contrast ratio of a text's ink against the ground under it: the backgrounds of the page down to the text,
- * each laid over the last on a white page, as a one-pixel canvas paints them (which reads any CSS colour).
- */
+/** WCAG contrast of the text on its ground: each ancestor's background laid over white, read through a one-pixel canvas. */
 export async function textContrast(text: Locator): Promise<number> {
   return text.evaluate((el) => {
     const canvas = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });

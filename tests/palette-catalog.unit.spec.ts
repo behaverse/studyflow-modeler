@@ -5,14 +5,7 @@ import { KINDS, TEMPLATES, addEntries, byKind, isAddable, type AddEntry } from '
 import { matchesTerms, wordsOf } from '@modeler/features/palette/popup/search';
 import { freshMetamodel } from '@tests/schemas';
 
-/** The shipped schemas' catalog, which the plugins' half of the list reads. */
 const { catalog } = freshMetamodel();
-
-/**
- * The one list of what the modeler adds, which the tools' flyouts, the Add panel, the pins and the Change menu read,
- * and the search the panel finds its rows with. Where a pick lands is the canvas's business
- * (`packages/canvas/tests/canvas-autoplace.unit.spec.ts`), and the panel wired end to end `tests/modeler.popup.spec.ts`'s.
- */
 
 const type = (name: string, over: Partial<TypeEntry> = {}): TypeEntry => ({
   name,

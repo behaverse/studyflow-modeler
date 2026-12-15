@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 import * as yaml from 'js-yaml';
 
 import { Study } from '@canvas/index.ts';
-import type { Editor } from '@modeler/app/editor/port';
-import { runUpdateMessage } from '@modeler/features/inspector/commands';
+import { setMessage } from '@modeler/features/inspector/edits';
 import { messageStructureOf } from '@modeler/features/inspector/stateProperties';
 import { freshMetamodel } from './schemas';
 
@@ -32,10 +31,9 @@ R:
 
 test('the Message field makes one message per structure, shares it, and drops it with its last flow', async () => {
   const study = await Study.open(FILE, { metamodel: freshMetamodel() });
-  const editor = { study } as unknown as Editor;
   const flow = (id: string) => study.element(id)!;
   const roots = (type: string) => study.model.study.roots.filter((root) => root.type === type);
-  const carry = (id: string, structureRef: string) => runUpdateMessage(editor, { type: 'UpdateMessage', element: flow(id), structureRef });
+  const carry = (id: string, structureRef: string) => setMessage(study, id, structureRef);
 
   expect(messageStructureOf(study.model, flow('Msg_Trial'))).toBe('');
 

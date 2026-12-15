@@ -21,8 +21,7 @@ const BASE: FileStateInput = {
   canPickFiles: true,
 };
 
-/** Each row: what differs from `BASE`, then the place, the words under the file's name, their tone when the state asks
- * something, and the card's buttons. */
+/** `given` is what differs from `BASE`, `says` the words under the file's name, `tone` set when the state asks something. */
 const ROWS: { situation: string; given: Partial<FileStateInput>; place: Place; says: string; tone?: string; buttons: string[] }[] = [
   { situation: 'no file, kept in this browser', given: {}, place: 'browser', says: 'In this browser', buttons: ['Save...'] },
   { situation: 'no file, auto-save off', given: { keepsBrowserCopy: false }, place: 'unsaved', says: 'Not saved', tone: 'warning', buttons: ['Save...'] },

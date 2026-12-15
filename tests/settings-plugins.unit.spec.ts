@@ -5,9 +5,6 @@ import type { FeatureModule } from '@modeler/app/feature';
 import { resolveFeatures } from '@modeler/app/features';
 import { pluginLines, type ShippedPlugin } from '@modeler/app/settings/pluginList';
 
-/** Settings' Plugins list (the Advanced page): the shipped plugins, the installed ones and the app's own features, a
- * line each (`app/settings/pluginList.ts`). */
-
 const schema = (prefix: string, required = false, description = ''): SchemaInfo => ({ prefix, name: prefix, description, required, uri: `http://example.org/${prefix}` });
 const shipped = (name: string, schemas: SchemaInfo[] = []): ShippedPlugin => ({ name, description: `What ${name} gives. Use when a study has it.`, schemas });
 const own = (id: string, needs?: string[]): FeatureModule => ({ feature: { id, description: `The ${id}.`, needs } });

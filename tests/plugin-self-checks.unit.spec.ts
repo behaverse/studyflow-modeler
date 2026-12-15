@@ -5,8 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import { RUNNER_SDK } from './utils';
 
-/** A plugin's Python runner may carry an assert-based self-check (`plugins/<name>/test_*.py`), and so does the runner SDK
- * (`packages/runtime-local/python`); each runs here, so CI runs it too. */
+/** Each plugin's `test_*.py` and the runner SDK's self-checks run here, so CI runs them too. */
 
 function works(command: string, args: string[]): boolean {
   try {

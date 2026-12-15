@@ -5,14 +5,7 @@ import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/docum
 
 import { addPaletteElement, exportDiagram, gotoModeler, labelEditor, pastePng, pressOnCanvas, readDownload, readDownloadText, studyName } from './utils';
 
-/**
- * Copy and paste, end to end: the canvas answers the browser's clipboard events with `.studyflow.yaml` text. What a
- * copy holds and what a paste makes is pinned in `packages/canvas/tests/study.unit.spec.ts`. The events are fired
- * here with a clipboard of their own, as the browser fires them for its shortcuts, so a run leaves the machine's
- * clipboard as it was.
- */
-
-/** Fire a clipboard event of `type` at the canvas, its clipboard holding `text`; what the clipboard holds after. */
+/** Fired with a clipboard of its own, as the browser fires it for its shortcuts, so the machine's clipboard is left alone. */
 async function clipboardEvent(page: Page, type: 'copy' | 'paste', text = ''): Promise<string> {
   return page.getByTestId('modeler-canvas').locator('svg[tabindex]').evaluate((svg, [kind, held]) => {
     const clipboardData = new DataTransfer();

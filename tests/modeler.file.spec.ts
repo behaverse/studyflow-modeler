@@ -9,7 +9,7 @@ import { exportDiagram, gotoModeler, readDownload, readDownloadText, studyName }
 import { runAppCommand } from './appCommands';
 
 test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsych timeline, the exports again, and says what a file\'s reading could not place', async ({ page }) => {
-  // A clock the test runs forward, installed before the page loads, for the warning at the end.
+  // Installed before the page loads, to run past the warning's timeout at the end.
   await page.clock.install();
   await gotoModeler(page);
   const open = page.getByTestId('open-file-input');
@@ -42,7 +42,7 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
   expect(tiffSize(tifBytes).width).toBe(197);
   expect(tiffResolution(tifBytes)).toEqual({ x: 100, y: 100 });
   expect(extractStudyflowFromTiff(tifBytes)).toContain('schemas:');
-  // A plugin's export is one more format in Save As; the figures a manuscript takes are in its own view.
+  // A plugin's export is one more format in Save As.
   const linkml = await exportDiagram(page, 'linkml');
   expect(linkml.suggestedFilename()).toBe('diagram.linkml.yaml');
   expect(await readDownloadText(linkml)).toContain('behaverse.org/schemas/studyflow');
@@ -109,7 +109,7 @@ test('exports YAML, PNG, SVG, TIFF and LinkML; opens a layout-less file, a jsPsy
   await page.clock.fastForward(10_000);
   await expect(page.getByTestId('notices')).toContainText(/retired\.bpmn/);
 
-  // A file that does not read is named, with what went wrong in a line; the parser's position and the rest are the console's.
+  // A file that does not read is named with a one-line reason; the parser's detail goes to the console.
   await open.setInputFiles({
     name: 'broken.bpmn',
     mimeType: 'application/xml',

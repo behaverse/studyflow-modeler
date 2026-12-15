@@ -4,8 +4,6 @@ import { expect, test } from './e2e';
 import { gotoModeler, pastePng } from './utils';
 import { runAppCommand } from './appCommands';
 
-/** A plugin turned on in Settings while a study is open: the study is read again with it, where it stands. */
-
 test('a plugin turned on is loaded into the open study, which keeps its pasted image, and the templates are drawn with it', async ({ page }) => {
   // Cognitive off, as a person who switched it off left it.
   await page.addInitScript((key) => {
@@ -13,7 +11,7 @@ test('a plugin turned on is loaded into the open study, which keeps its pasted i
   }, STORAGE_KEYS.settings);
   await gotoModeler(page);
   const dialog = page.getByTestId('gallery-dialog');
-  /** How many glyphs the card of a template that uses the plugin draws: the plugin's own are among them once it is on. */
+  /** Glyphs on the card of a template that uses the plugin: its own join them once it is on. */
   const glyphs = async (): Promise<number> => {
     await runAppCommand(page, 'new');
     await dialog.getByRole('button', { name: 'All Templates' }).click();
@@ -24,7 +22,7 @@ test('a plugin turned on is loaded into the open study, which keeps its pasted i
     await expect(dialog).toBeHidden();
     return drawn;
   };
-  /** How many pictures the Add panel's card of another plugin's template (EEG) shows, one that holds steps of this plugin. */
+  /** Pictures on the Add panel's card of the EEG template, which holds steps of this plugin. */
   const pictures = async (): Promise<number> => {
     await page.getByRole('button', { name: 'Add...' }).click();
     await page.getByTestId('popup-menu-view-templates').click();

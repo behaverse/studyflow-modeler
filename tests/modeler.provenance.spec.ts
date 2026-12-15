@@ -47,8 +47,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   const view = page.getByTestId('views-dialog');
   const rows = view.getByTestId('provenance-log').getByRole('listitem');
 
-  // From the palette, the whole timeline, oldest first: the run's stamp, then the steps it executed, each by its name
-  // (the study's, the step's), never its id.
+  // Oldest first, each record by its element's name, never its id.
   await runAppCommand(page, 'view-provenance');
   await expect(view).toContainText('git -C runs/demo log');
   await expect(rows).toHaveText([/^executed\s*run stamped/, /^executed\s*fit/, /^executed\s*score/]);
@@ -71,8 +70,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   await invalidate.click();
   await expect(rows).toHaveText([/^executed\s*fit/, /^invalidated\s*fit\s*branches here/]);
   await expect(invalidate).toHaveCount(0);
-  // What became of a record is its mark's shape, which the line under the trail spells out: the record and its marker
-  // wear the cross, in their branch's colour.
+  // What became of a record is its mark's shape, which the legend under the trail spells out.
   await expect(view.getByTestId('provenance-legend')).toHaveText(/ran.*kept from an earlier run.*invalidated/);
   expect(await rows.locator('[data-mark]').evaluateAll((marks) => marks.map((mark) => mark.getAttribute('data-mark')))).toEqual(['invalidated', 'invalidated']);
   // Both are red now, and their times still read on the red tint.

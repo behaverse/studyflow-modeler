@@ -3,8 +3,6 @@ import { expect, test } from './e2e';
 
 import { gotoModeler } from './utils';
 
-/** The inspector's left edge is a resize handle, and the width it is left at persists. */
-
 async function panelWidth(page: Page): Promise<number> {
   const box = await page.getByTestId('inspector-root').boundingBox();
   if (!box) throw new Error('The inspector is not visible.');

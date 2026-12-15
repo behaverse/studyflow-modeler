@@ -28,8 +28,7 @@ test('Run asks about the plan\'s problems, then what the runner warns of beyond 
   const noEnd = error('Read leads nowhere: no end event.', 'Read');
   const noCode = warning('The end event hands no completion code.', 'End');
   const noScreen = warning('This runtime has no screen for this step.', 'Wake');
-  // The runner applies some of the plan's checks itself, so what both say is asked about once; what it refuses is not a
-  // question, and is left to the refusals.
+  // The runner applies some plan checks itself, so what both say is asked once; what it refuses is left to the refusals.
   const verdict = said({ issues: [noCode, noScreen, error('No one plays this pool.', 'Msg_1')] });
   expect(concernsOf([noEnd, noCode], verdict)).toEqual([noEnd, noCode, noScreen]);
   expect(concernsOf([noEnd], null)).toEqual([noEnd]);

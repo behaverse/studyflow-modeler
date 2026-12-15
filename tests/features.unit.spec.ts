@@ -6,11 +6,7 @@ import ts from 'typescript';
 import type { FeatureModule } from '@modeler/app/feature';
 import { resolveFeatures } from '@modeler/app/features';
 
-/**
- * The features the app can do without: each a folder of `src/features/` whose `index.ts` declares it, listed once in
- * `features/index.ts` after the features it needs. Boot refuses a list out of order, but CI runs no browser, so the
- * list is read here as text, with the TypeScript compiler, as the locales spec reads `t()`.
- */
+/** Boot refuses a feature list out of order, but CI runs no browser, so the list is read here as text. */
 
 const MODELER = join(process.cwd(), 'packages/modeler/src');
 const FEATURES = join(MODELER, 'features');
@@ -74,10 +70,15 @@ function listed(): string[] {
   return order;
 }
 
-/** What an object literal in `path` declares for `id` and `needs`: a feature's `index.ts`, a plugin's `modeler.ts`. */
+/** What an object literal in `path` declares for `id` and `needs`: a feature's `index.ts` (its `feature`), a plugin's `modeler.ts`. */
 function declared(path: string): { id?: string; needs: string[] } {
   let id: string | undefined;
   let needs: string[] = [];
+  let feature: ts.Node | undefined;
+  const find = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'feature') feature = node.initializer;
+    else ts.forEachChild(node, find);
+  };
   const visit = (node: ts.Node): void => {
     if (ts.isPropertyAssignment(node) && ts.isIdentifier(node.name)) {
       if (node.name.text === 'id' && ts.isStringLiteral(node.initializer) && id === undefined) id = node.initializer.text;
@@ -85,7 +86,9 @@ function declared(path: string): { id?: string; needs: string[] } {
     }
     ts.forEachChild(node, visit);
   };
-  visit(parse(path));
+  const file = parse(path);
+  find(file);
+  visit(feature ?? file);
   return { id, needs };
 }
 

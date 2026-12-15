@@ -45,8 +45,7 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(composer).not.toHaveAttribute('data-face', 'home');
     await expect(composer.getByRole('button', { name: 'Run', exact: true })).toBeVisible();
 
-    // The selection is one thing everywhere it shows. Escape closes the innermost thing first: the new task's name
-    // editor, then the palette the composer opens on it (whose first group is the pad's commands), then the selection.
+    // Escape closes the innermost thing first: the task's name editor, then the composer's palette, then the selection.
     await page.keyboard.press('Escape');
     await expect(composer).toHaveAttribute('data-face', 'selection');
     const prompt = page.getByTestId('composer-prompt');
@@ -61,8 +60,7 @@ test.describe('Studyflow modeler smoke', () => {
     // With nothing selected the inspector shows the study, called by its type while it has no name.
     await expect(page.getByTestId('inspector-root').getByRole('heading', { level: 1 })).toHaveText('Study');
 
-    // Unsearched, the palette lists the views as the choices of one row, Show: the arrow keys walk down to the row and
-    // along it, and Enter shows the choice they stand on.
+    // Unsearched, the views are the choices of one row, Show, which the arrow keys walk down to and along.
     await openCommandPalette(page);
     const show = dialog.locator('[data-family="family-show"]');
     const second = (await show.getByRole('button').nth(1).getAttribute('aria-label'))!.replace(/^Show /, '');
@@ -75,8 +73,7 @@ test.describe('Studyflow modeler smoke', () => {
     await page.keyboard.press('Escape');
     await expect(views).toBeHidden();
 
-    // A press on a choice shows it: the schedule opens in the views dialog, a tab of it; Esc closes it, and the
-    // composer's toggle opens the last view.
+    // The composer's Views button opens the last view shown.
     await openCommandPalette(page);
     await show.getByRole('button', { name: 'Show Schedule' }).click();
     await expect(views.getByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
@@ -134,9 +131,8 @@ test.describe('Studyflow modeler smoke', () => {
     await expect(page.getByTestId('popup-menu-filter-reachy')).toBeVisible();
     await page.keyboard.press('Escape');
 
-    // With the settings' writes blocked, a change still applies for the session, and that it was not kept is said once,
-    // however many are not; Reset the App then takes what the app keeps, the settings stored before and a plugin's key
-    // included, and the page goes by the defaults.
+    // With the settings' writes blocked a change still applies, warned of once; Reset the App clears every key the
+    // app keeps, a plugin's too.
     const pluginKey = storageKey('kept-by-a-plugin');
     await page.evaluate((key) => localStorage.setItem(key, '1'), pluginKey);
     await page.evaluate((key) => {

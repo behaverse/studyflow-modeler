@@ -5,7 +5,6 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-/** `studyflow plugin add`: a plugin from outside the repository joins the CLI, its schema read as a shipped one's is. */
 test('an installed plugin\'s vocabulary is read by validate, and removing it takes it away', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-plugin-'));
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', path.join(dir, 'bin'), '--logLevel', 'error'], { stdio: 'pipe' });

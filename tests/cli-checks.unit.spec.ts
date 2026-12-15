@@ -10,10 +10,6 @@ import { expect, test } from '@playwright/test';
 
 import { examplePath } from './utils';
 
-/** `studyflow run` starts only a study that passes the plan checks and whose registered materials are as registered,
- * and records its protocol digest with the run; `validate` says whether the protocol is still the one a run recorded,
- * and whether each material is; `info` shows the digest. */
-
 const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-checks-'));
 const bin = path.join(dir, 'bin', 'studyflow.mjs');
 const VERSION = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8')).version;

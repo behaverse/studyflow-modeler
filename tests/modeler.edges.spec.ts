@@ -3,23 +3,16 @@ import { expect, test } from './e2e';
 
 import { addPaletteElement, gotoModeler } from './utils';
 
-/**
- * Connect and reconnect feedback, driven by a real pointer. The canvas specs pin what a
- * drop does; this pins what the user sees while the pointer is down: the cursor under
- * it, whether the shape it is over says it will take the drop, and whether a refused
- * drag reads as refused. So it reads computed styles, not only the markers the canvas
- * sets (`data-connect-status`, `sf-drop-ok`, `sf-drop-not-ok`).
- */
+// What a drop does is the canvas specs'; this reads the computed styles a person sees while the pointer is down.
 
 const canvasSvg = (page: Page): Locator => page.getByTestId('modeler-canvas').locator('svg.sf-canvas');
 
-/** A computed style of an element, as the browser paints it. */
 function styleOf(locator: Locator, property: 'cursor' | 'fill' | 'backgroundColor'): Promise<string> {
   // (tests are typechecked without the DOM lib, hence the `any`)
   return locator.evaluate((el: any, name) => el.ownerDocument.defaultView.getComputedStyle(el)[name], property);
 }
 
-/** The tint a drag's verdict paints on a shape's body, by its strongest channel: green takes, red refuses. */
+/** A drag's verdict tint on a shape's body, by its strongest channel: green takes, red refuses. */
 async function verdictTint(shape: Locator): Promise<'green' | 'red' | 'none'> {
   const fill = await styleOf(shape.locator(':scope > :first-child:not(.sf-outline), :scope > .sf-outline + *').first(), 'fill');
   const [r, g] = (fill.match(/[\d.]+/g) ?? []).map(Number);
@@ -41,8 +34,6 @@ test('a drag shows its verdict under the pointer: a target that takes it, empty 
   const note = page.locator('g[data-element-id^="TextAnnotation_"]').first();
   await expect(note).toHaveCount(1);
 
-  // A connect drag over a shape the rules accept: the shape takes the green tint and
-  // the pointer wears the crosshair.
   await task.click();
   await page.getByTestId('context-pad-connect').hover();
   await page.mouse.down();
@@ -54,8 +45,7 @@ test('a drag shows its verdict under the pointer: a target that takes it, empty 
   expect(await verdictTint(userTask)).toBe('green');
   expect(await styleOf(userTask, 'cursor')).toBe('crosshair');
 
-  // Over empty space it wears ∅ and washes the whole canvas pale red, which is what makes
-  // a refused drag readable where there is no shape to tint.
+  // Over empty space the whole canvas washes pale red, as there is no shape to tint.
   await page.mouse.move(700, 620, { steps: 12 });
   await expect(canvasSvg(page)).toHaveAttribute('data-connect-status', 'pending');
   expect(await styleOf(canvasSvg(page), 'cursor')).toBe('not-allowed');
@@ -65,8 +55,7 @@ test('a drag shows its verdict under the pointer: a target that takes it, empty 
   await expect(page.locator('.sf-drop-ok, .sf-drop-not-ok')).toHaveCount(0);
   await expect(canvasSvg(page)).not.toHaveAttribute('data-connect-status', /.*/);
 
-  // The flow's end dragged onto a shape the rules refuse (a text annotation is never a
-  // sequence flow's target): the shape says so, the pointer wears ∅, and the drop writes nothing.
+  // A text annotation is never a sequence flow's target.
   const line = page.locator('g[data-element-id^="SequenceFlow_"], g[data-element-id^="Flow_"]').first()
     .locator('.sf-connection-line');
   const points = (await line.getAttribute('data-waypoints'))!;
@@ -79,8 +68,7 @@ test('a drag shows its verdict under the pointer: a target that takes it, empty 
     const at = point.matrixTransform(svg.getScreenCTM()!);
     return { x: at.x, y: at.y };
   }, { x: lastX, y: lastY });
-  // Clear the selection, so no pad sits over the flow; select the flow by pressing its body
-  // a little before its end, then grab the end.
+  // No pad may sit over the flow: clear the selection, select the flow just short of its end, then grab the end.
   await page.getByTestId('modeler-canvas').click({ position: { x: 60, y: 60 } });
   await page.mouse.click(end.x - 12, end.y);
   await page.mouse.move(end.x, end.y);

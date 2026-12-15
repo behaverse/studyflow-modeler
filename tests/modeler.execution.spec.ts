@@ -2,20 +2,12 @@ import { expect, test } from './e2e';
 
 import { addPaletteElement, exportDiagram, gotoModeler, openInspectorSection, pressOnCanvas, readDownloadText } from './utils';
 
-/**
- * The inspector's Execution tab: run state as `bpmn:Property` declarations and the data associations
- * that bind them, repetition, and the language of an expression.
- *
- * A repetition marker's identity is its icon key, not its geometry: the canvas resolves glyphs to
- * inline `<svg class="sf-icon">` bodies, and `parallel` and `sequential` share their `<path d>`,
- * differing only by a `rotate(90 …)` wrapper, so a path-based selector would match both.
- */
+// A marker is told by its icon key: `parallel` and `sequential` share a path and differ only by a rotation.
 
 const LOOP_MARKER = '[data-icon-key="loop"]';
 const PARALLEL_MARKER = '[data-icon-key="parallel"]';
 const SEQUENTIAL_MARKER = '[data-icon-key="sequential"]';
 
-/** The name field of a declared property, labelled with the property's id. */
 const propertyName = (page: import('@playwright/test').Page, id: string) => page.getByRole('textbox', { name: new RegExp(`\\b${id}\\b`) });
 
 test('the study declares typed properties, a step binds one from the picker, and a container declares its own', async ({ page }) => {
@@ -143,8 +135,6 @@ test('a step repeats: its kind sets the canvas marker, its condition is FEEL and
   await expect(section.locator('input[name="loopMaximum"]')).toHaveValue('5');
 });
 
-/** A Behaverse task whose own instrument is NB, and a Parameters object wired into it that sets WO; a sub-process with one
- * wired into it too. */
 const OVERRIDDEN_INSTRUMENT = `id: overridden_instrument
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -204,7 +194,7 @@ test('what the Parameters wired into a step set is shown locked, naming them, an
   const instrument = inspector.locator('[name$="instrument"]');
   await expect(instrument).toHaveValue('WO');
   await expect(instrument).toBeDisabled();
-  // The link before its label names the object that sets it and the value it overrides; the wording is the UI's.
+  // Its link names the object that sets it and the value it overrides; the wording is the UI's.
   const overridden = inspector.getByTestId('overridden-instrument');
   await expect(overridden).toHaveAttribute('title', /WhichOne settings/);
   await expect(overridden).toHaveAttribute('title', /\bNB\b/);

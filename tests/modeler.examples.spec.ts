@@ -5,11 +5,6 @@ import { STORAGE_KEYS } from '@core/storage';
 import { browseForDiagram, exampleText, fileTitle, gotoModeler, studyName } from './utils';
 import { runAppCommand } from './appCommands';
 
-/**
- * The New Study dialog, a start page: the empty study and the templates the plugins feature, the files opened lately,
- * and every shipped example on its plugin's shelf under All Templates.
- */
-
 test.describe('New Study', () => {
   test('the start page leads with the empty study and the featured templates; All Templates shelves every example, and a card opens it', async ({ page }) => {
     await gotoModeler(page);
@@ -18,7 +13,7 @@ test.describe('New Study', () => {
     const dialog = page.getByTestId('gallery-dialog');
     await expect(dialog).toBeVisible();
 
-    // The start page: the row is the empty study and what the plugins feature.
+    // The empty study and the three featured templates.
     await expect(dialog.getByRole('listitem')).toHaveCount(4);
     await expect(page.getByTestId('new-diagram-blank')).toBeVisible();
     for (const featured of ['cognitive_battery', 'sklearn_pipeline', 'reachy_session']) {
@@ -39,7 +34,6 @@ test.describe('New Study', () => {
     // A picture decodes after it is visible: wait for it rather than read it once.
     await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
-    // All Templates turns the page to every example, and Back turns it to the start again.
     await dialog.getByRole('button', { name: 'All Templates' }).click();
     await dialog.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByTestId('example-reachy_pools')).toHaveCount(0);
@@ -70,7 +64,7 @@ test.describe('New Study', () => {
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
     await clearsPalette();
 
-    // The blank diagram is one click away, and replaces the one open.
+    // The blank card replaces the open study.
     await runAppCommand(page, 'new');
     await page.getByTestId('new-diagram-blank').click();
     await expect(dialog).toBeHidden();
@@ -102,8 +96,7 @@ test.describe('Recent files', () => {
       await expect(fileTitle(page)).toContainText(name);
     };
 
-    // The desktop app's server (packages/desktop/recent.ts): the list of the files it opened, each at a path that takes a
-    // POST when the page opens it again.
+    // The desktop server's recent list; a served file takes a POST when the page opens it again.
     const SERVED = '/recent/0/served.studyflow.yaml';
     const told: string[] = [];
     await page.route('**/recent.json', (route) => route.fulfill({ json: [{ url: SERVED, name: 'served.studyflow.yaml', openedAt: 1000 }] }));
@@ -116,8 +109,7 @@ test.describe('Recent files', () => {
     await open('first.studyflow.yaml', 'drawn_loop');
     await open('second.studyflow.yaml', 'choreography_demo');
 
-    // Both are listed with the server's, newest first. Read before the page goes: a file is put on the list as it is
-    // linked, a moment after its name shows, and the list is read after that.
+    // Read before the page goes: a file joins the list as it is linked, a moment after its name shows.
     const recent = page.getByTestId('recent-files').getByRole('button');
     const listed = [/^second\.studyflow\.yaml/, /^first\.studyflow\.yaml/, /^served\.studyflow\.yaml/];
     await runAppCommand(page, 'new');

@@ -2,7 +2,7 @@ import { expect, test } from './e2e';
 
 import { exampleText, gotoModeler } from './utils';
 
-/** The desktop app's server (packages/desktop/serve.ts) as the modeler sees it: the file with its mtime, and a PUT. */
+/** Served as the desktop app serves a file: with its mtime, and a PUT that writes it. */
 const SERVED = '/open/review.studyflow.yaml';
 
 const FIRST = exampleText('lablink_demo0');

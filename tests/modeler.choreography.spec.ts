@@ -2,16 +2,10 @@ import { expect, test } from './e2e';
 
 import { addPaletteElement, examplePath, exportDiagram, gotoModeler, readDownloadText } from './utils';
 
-/**
- * Choreography tasks: who takes their bands, named in the inspector, and the pool the canvas draws for an actor a band
- * declares, where its kind is set. A double click on a band edits it in place, and a pool is drawn and taken away
- * (`packages/canvas/tests/choreography-bands.unit.spec.ts`); the initiator's shading is canvas-render's.
- */
 test('a choreography task names its two participants; a cognitive task names who takes it: a declared pool, a new actor, or no one', async ({ page }) => {
   await gotoModeler(page);
   const inspector = page.getByTestId('inspector-root');
 
-  // From the palette, a choreography task arrives banded with two participants, and the inspector edits them.
   await addPaletteElement(page, 'Activities', 'Choreography Task', { x: 400, y: 240 });
   await expect(inspector).toContainText('ChoreographyTask');
   const banded = page.locator('[data-element-id^="ChoreographyTask_"]').first();
@@ -29,8 +23,7 @@ test('a choreography task names its two participants; a cognitive task names who
   await expect(page.locator('[data-element-type="bpmn:Participant"]')).toHaveCount(3);
   await expect(page.locator('[data-element-type="bpmn:Participant"]', { hasText: 'Tutor' })).toHaveCount(1);
 
-  // A cognitive task presents itself; its one participant is an editable select, and a band-only actor is typed from there.
-  // Its task draws plain: it answers along message flows. Its model's pool is a participant the band can name.
+  // A cognitive task presents itself, so it has one band; with no one named it draws plain, answering along message flows.
   await page.getByTestId('open-file-input').setInputFiles(examplePath('reachy_pools'));
   const shape = page.locator('[data-element-id="Play"]');
   await expect(shape).not.toContainText('Behaverse');
@@ -54,7 +47,7 @@ test('a choreography task names its two participants; a cognitive task names who
   const subjectPool = page.locator('[data-element-type="bpmn:Participant"]', { hasText: 'Subject' });
   await expect(subjectPool).toHaveCount(1);
 
-  // The actor's kind, and that kind's settings, are set on its pool, which the link by the band's label goes to; they reach the file.
+  // The actor's kind and its settings are set on its pool, which the link by the band's label opens.
   await inspector.getByTestId('choreography-bottom-kind').click();
   await expect(inspector.getByTestId('participant-kind')).toBeVisible();
   await inspector.getByRole('button', { name: /actor kind/i }).click();
@@ -77,7 +70,7 @@ test('a choreography task names its two participants; a cognitive task names who
   await expect(shape).not.toContainText('Behaverse');
   await expect(subjectPool).toHaveCount(0);
 
-  // And back to the pool from the dropdown; the actor no band names any more has left the file.
+  // The actor no band names any more has left the file.
   await inspector.locator('button[aria-label="bottom band choices"]').click();
   await page.getByRole('option', { name: /Model, gemma4 on Ollama/ }).click();
   await expect(taker).toHaveValue('Model, gemma4 on Ollama');

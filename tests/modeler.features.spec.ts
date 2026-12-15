@@ -8,11 +8,10 @@ import { runAppCommand } from './appCommands';
 import { expect, test } from './e2e';
 import { gotoModeler, openCommandPalette } from './utils';
 
-/** The app's own features, as `features/index.ts` lists them: each one's id is its folder's name. */
+/** A feature's id is its folder's name. */
 const FEATURE_IDS = [...readFileSync(join(process.cwd(), 'packages/modeler/src/features/index.ts'), 'utf8')
   .matchAll(/^import \* as \w+ from '\.\/([\w-]+)\/index\.ts';$/gm)].map((m) => m[1]);
 
-/** What the page says went wrong as it loads and runs: an uncaught error, or one it logs. */
 function errorsOf(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

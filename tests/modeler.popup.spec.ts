@@ -1,20 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './e2e';
 
-import { ELEMENT_COLORS } from '@modeler/app/shape/colors';
+import { ELEMENT_COLORS } from '@modeler/features/palette/popup/styleMenu';
 
 import { addPaletteElement, gotoModeler, pressOnCanvas } from './utils';
 
-/**
- * The app-rendered popup menus: the Add panel, its elements and its drawn templates, from the tools' +, from a double
- * click on the canvas and from the selection's append (the context pad, the `a` key); the replace menu behind the pad's wrench; and the style menu. What
- * the panel lists and how its search finds a row is `tests/palette-catalog.unit.spec.ts`'s; where an appended element
- * lands is canvas-autoplace's, what a retype writes canvas-replace's, and what a style writes canvas.unit's.
- */
-
 const popup = (page: Page) => page.getByTestId('popup-menu');
 
-/** The swatch's paint as an attribute matcher: the canvas may spell the hex in either case. */
+/** The canvas may spell the hex in either case. */
 const swatch = (label: string, half: 'fill' | 'stroke'): RegExp => new RegExp(`^${ELEMENT_COLORS.find((c) => c.label === label)![half]!}$`, 'i');
 
 test.describe('App popup menus', () => {
@@ -23,8 +16,7 @@ test.describe('App popup menus', () => {
     const add = page.getByRole('button', { name: 'Add...' });
     const entry = (id: string) => page.getByTestId(`popup-menu-entry-${id}`);
 
-    // The tools' +: everything the plugins add, found by name and narrowed to a plugin. A pick arms a create
-    // gesture, as a tool does: the next click places it.
+    // A pick arms a create gesture, as a tool does: the next click places it.
     await add.click();
     await page.getByTestId('popup-menu-search').fill('task');
     await expect(entry('create-cognitive:CognitiveTask')).toBeVisible();
@@ -49,7 +41,7 @@ test.describe('App popup menus', () => {
     await expect(popup(page)).toHaveCount(0);
     await expect(page.getByTestId('palette-root').getByRole('button', { name: 'Look At (Reachy Mini)' })).toBeVisible();
 
-    // Its Templates view: a card per template, a picture of what it drops; a pick arms the drop, as an element's does.
+    // A template's card pictures what it drops.
     await add.click();
     await page.getByTestId('popup-menu-view-templates').click();
     const trial = page.locator('[data-testid^="popup-menu-entry-template-"]').filter({ hasText: 'Each trial' });
@@ -74,8 +66,7 @@ test.describe('App popup menus', () => {
     await page.keyboard.press('Escape');
     await expect(popup(page)).toHaveCount(0);
 
-    // So does the context pad's append entry, and a pick there appends at once: the
-    // successor and the flow that reaches it, with no second click.
+    // The pad's append entry opens it too, and a pick there appends at once, with no second click.
     await page.getByTestId('context-pad-append').click();
     await expect(popup(page)).toBeVisible();
     await page.getByTestId('popup-menu-search').fill('end');
@@ -83,8 +74,7 @@ test.describe('App popup menus', () => {
     await expect(popup(page)).toHaveCount(0);
     await expect(page.locator('g[data-element-id^="EndEvent_"]')).toHaveCount(1);
 
-    // The wrench opens a searchable menu too, and a pick retypes the element where it stands:
-    // one edit, so one undo puts it back.
+    // A retype is one edit, so one undo puts it back.
     await service.click();
     await page.getByTestId('context-pad-replace').click();
     await expect(popup(page)).toBeVisible();
@@ -122,14 +112,12 @@ test.describe('App popup menus', () => {
     const menu = popup(page);
     await expect(menu).toBeVisible();
 
-    // A swatch paints the element, and the menu stays up and reports what is set: colour and
-    // text styles are set in one sitting, and a reopened menu shows the element's own.
+    // The menu stays up and shows what is set, so colour and text styles are set in one sitting.
     await menu.getByTestId('popup-menu-entry-blue-color').click();
     await expect(body('Task_')).toHaveAttribute('fill', swatch('Blue', 'fill'));
     await expect(menu.getByTestId('popup-menu-entry-blue-color')).toHaveAttribute('aria-pressed', 'true');
     await expect(menu.getByTestId('popup-menu-entry-default-color')).toHaveAttribute('aria-pressed', 'false');
 
-    // Each text style restyles the drawn text at once.
     const text = task.locator('text.sf-label').first();
     await menu.getByTestId('popup-menu-entry-bold').click();
     await expect(text).toHaveAttribute('font-weight', '700');
@@ -151,7 +139,6 @@ test.describe('App popup menus', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 
-    // Multi-select both, then repaint: the menu acts on the whole selection.
     await task.click();
     await page.locator('g[data-element-id^="UserTask_"]').first().click({ modifiers: ['Shift'] });
     await page.getByTestId('context-pad-set-color').click();

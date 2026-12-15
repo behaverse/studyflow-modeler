@@ -8,10 +8,7 @@ import { installDocument } from '../packages/canvas/tests/canvasHarness';
 import { studyModel } from './schemas';
 import { exampleNames, exampleText, exampleXml } from './utils';
 
-/**
- * An example ships as a `.studyflow.yaml`. The plugin it ships with (`plugins/<name>/examples/`) is the shelf its
- * card lands on, so the file itself carries no category.
- */
+/** An example's plugin is the shelf its card lands on, so the file carries no category. */
 
 const modelOf = (name: string): StudyModel => studyModel(exampleText(name));
 

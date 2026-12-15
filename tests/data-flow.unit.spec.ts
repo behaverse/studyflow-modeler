@@ -30,7 +30,6 @@ function activities(model: StudyModel): Element[] {
   return found;
 }
 
-/** The ids of what the steps read or write through their data associations. */
 function associatedData(model: StudyModel): string[] {
   return activities(model).flatMap((step) => [
     ...listOf(step, 'dataInputAssociations').flatMap((association) => (association.sourceRef as string[] | undefined) ?? []),
