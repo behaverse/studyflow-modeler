@@ -1,12 +1,8 @@
-/**
- * Move, resize and waypoint drags. A gesture snapshots the original geometry,
- * re-derives every frame from that snapshot plus the total pointer delta, and
- * commits through the study's `settle` on release. Cancel restores the snapshot. A move
- * dropped on a container re-homes the moved shapes there, in the same commit.
- */
+/** Every frame is derived from the snapshot taken at the start plus the total pointer delta, never from the last frame. */
 
 import { isContainerNode, obstaclesIn, type HitOptions } from '@canvas/study/hit.ts';
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
+import { copyPoints } from '@canvas/study/geometry.ts';
 import { drawnNameOf } from '@canvas/study/elements.ts';
 import { syncLabel } from '@canvas/study/labels.ts';
 import { attachedTo, planeOf, visibleEndpointOf, withDescendants } from '@canvas/study/tree.ts';
@@ -23,7 +19,7 @@ export type DragKind = 'move' | 'resize' | 'waypoint';
 /** The corner a resize drags. */
 export type ResizeHandle = 'nw' | 'ne' | 'se' | 'sw';
 
-/** Where a move would drop: the element under the pointer, the container that would take the shapes, and whether it may. */
+/** Where a move would drop, and whether it may. */
 export interface MoveDrop {
   over?: SceneElement;
   parent?: SceneNode;
@@ -42,16 +38,16 @@ export interface GridAxes {
 const BOTH_AXES: GridAxes = { x: true, y: true };
 
 export interface DragOptions {
-  /** Commit what the drag moved in place, and the change of container its drop makes: the study's `settle`. */
+  /** The study's `settle`. */
   settle: (changed: readonly SceneElement[], rehome?: { nodes: readonly SceneNode[]; into?: SceneNode }) => unknown;
   /** Draws a frame; the commit on release draws itself. */
   redraw: (elements: SceneElement[]) => void;
   snapToGrid?: boolean;
   /** A resize's minimum size, and whether a container takes a drop. */
   rules: Rules;
-  getScene: () => Scene;
+  scene: () => Scene;
   /** The container the view is drilled into, which takes a move dropped on empty background. */
-  getScope: () => SceneNode | undefined;
+  scope: () => SceneNode | undefined;
   hitTest: (point: Point, options?: HitOptions) => SceneElement | undefined;
   /** Boxes a live re-route steers around, asked once per move. */
   obstacles: (moving: readonly SceneNode[]) => Bounds[];
@@ -122,8 +118,8 @@ export class Drag {
     this.settle = options.settle;
     this.redraw = options.redraw;
     this.rules = options.rules;
-    this.getScene = options.getScene;
-    this.getScope = options.getScope;
+    this.getScene = options.scene;
+    this.getScope = options.scope;
     this.hitTest = options.hitTest;
     this.snap = options.snapToGrid ?? true;
     this.obstaclesFor = options.obstacles;
@@ -143,49 +139,19 @@ export class Drag {
 
   /** Begin moving nodes (contents come along) and captions from `origin`. */
   startMove(elements: readonly Movable[], origin: Point, options?: { snapToGrid?: boolean; rerouteEdges?: boolean }): boolean {
-    this.state = undefined;
-    const scene = this.getScene();
-    const moving = withDescendants(elements.filter((el): el is SceneNode => el.kind === 'node'));
-    // A boundary event sits on its activity: wherever the activity goes, it goes.
-    const nodes = [...moving, ...attachedTo(scene, moving)];
-    const nodeSet = new Set(nodes);
-    const loose = elements.filter((el): el is SceneLabel => el.kind === 'label' && !(el.owner.kind === 'node' && nodeSet.has(el.owner)));
-    if (nodes.length === 0 && loose.length === 0) return false;
-
-    const lead = nodes[0] ?? loose[0];
-    const labels = new Map<SceneLabel, Point>(loose.map((label) => [label, { x: label.x, y: label.y }]));
-    const edges = new Map<SceneEdge, Point[]>();
-    for (const node of nodes) {
-      if (node.label?.pinned) labels.set(node.label, { x: node.label.x, y: node.label.y });
-      for (const edge of [...node.outgoing, ...node.incoming]) {
-        edges.set(edge, edge.waypoints.map((p) => ({ x: p.x, y: p.y })));
-        if (edge.label?.pinned && followOf(edge, nodeSet) === 'all') labels.set(edge.label, { x: edge.label.x, y: edge.label.y });
-      }
-    }
-    // The routes still as the router drew them: a move draws those afresh, where a route bent by hand stays bent.
-    const routed = new Set([...edges.keys()].filter((edge) => followOf(edge, nodeSet) !== 'all' && isRouted(edge, obstaclesIn(scene, planeOf(edge)))));
-
-    this.state = {
-      kind: 'move',
-      origin: { ...origin },
+    this.state = startOfMove(this.getScene(), elements, origin, {
       snap: options?.snapToGrid ?? this.snap,
       reroute: options?.rerouteEdges ?? true,
-      obstacles: this.obstaclesFor(nodes),
-      lead: { x: lead.x, y: lead.y },
-      nodes: new Map(nodes.map((node) => [node, { x: node.x, y: node.y }])),
-      labels,
-      loose,
-      edges,
-      routed,
-    };
-    return true;
+      obstacles: this.obstaclesFor,
+    });
+    return this.state !== undefined;
   }
 
   startResize(target: Movable, handle: ResizeHandle, origin: Point): boolean {
     this.state = undefined;
     const edges = new Map<SceneEdge, Point[]>();
     if (target.kind === 'node') {
-      for (const edge of [...target.outgoing, ...target.incoming]) edges.set(edge, edge.waypoints.map((p) => ({ x: p.x, y: p.y })));
+      for (const edge of [...target.outgoing, ...target.incoming]) edges.set(edge, copyPoints(edge.waypoints));
     }
     const min = target.kind === 'label'
       ? labelMinSize(drawnNameOf(this.getScene().model, target.element))
@@ -215,7 +181,7 @@ export class Drag {
       origin: { ...origin },
       edge,
       index,
-      original: edge.waypoints.map((p) => ({ x: p.x, y: p.y })),
+      original: copyPoints(edge.waypoints),
       insert,
     };
     return true;
@@ -228,7 +194,7 @@ export class Drag {
     const dx = point.x - state.origin.x;
     const dy = point.y - state.origin.y;
     const changed = state.kind === 'move'
-      ? this.applyMove(state, dx, dy)
+      ? applyMove(state, dx, dy, this.axes)
       : state.kind === 'resize' ? this.applyResize(state, dx, dy) : this.applyWaypoint(state, dx, dy);
     this.show(changed);
     return changed;
@@ -271,10 +237,7 @@ export class Drag {
     return { ...(over ? { over } : {}), ...(parent ? { parent } : {}), allowed, rehomed };
   }
 
-  /**
-   * End a move dropped at `point`. A container that refuses the shapes cancels it; else the move and the
-   * change of container it makes are one commit. `false` when it was cancelled.
-   */
+  /** A container that refuses the shapes cancels the move (`false`); else the move and its change of container are one commit. */
   drop(point: Point, grid: GridAxes = BOTH_AXES): boolean {
     const target = this.dropAt(point);
     if (target && !target.allowed) {
@@ -310,47 +273,6 @@ export class Drag {
 
   private maybeSnap(value: number, axis: 'x' | 'y'): number {
     return this.snap && this.axes[axis] ? snapTo(value, DEFAULT_GRID_SIZE) : value;
-  }
-
-  private applyMove(state: MoveState, rawDx: number, rawDy: number): SceneElement[] {
-    let dx = rawDx;
-    let dy = rawDy;
-    if (state.snap) {
-      const { lead } = state;
-      if (this.axes.x) dx = snapTo(lead.x + rawDx, DEFAULT_GRID_SIZE) - lead.x;
-      if (this.axes.y) dy = snapTo(lead.y + rawDy, DEFAULT_GRID_SIZE) - lead.y;
-    }
-    for (const [node, from] of state.nodes) {
-      node.x = from.x + dx;
-      node.y = from.y + dy;
-    }
-    for (const [label, from] of state.labels) {
-      label.x = from.x + dx;
-      label.y = from.y + dy;
-    }
-    for (const [edge, original] of state.edges) {
-      if (original.length === 0) continue;
-      const mode = followOf(edge, state.nodes);
-      if (mode === 'all') {
-        edge.waypoints = original.map((p) => ({ x: p.x + dx, y: p.y + dy }));
-        continue;
-      }
-      const points = original.map((p) => ({ x: p.x, y: p.y }));
-      const end: 'source' | 'target' = mode === 'first' ? 'source' : 'target';
-      const index = mode === 'first' ? 0 : points.length - 1;
-      const shape = mode === 'first' ? edge.source : edge.target;
-      const docked = shape && visibleEndpointOf(shape, planeOf(edge));
-      // A route the author bent is re-docked, never re-cut.
-      if (state.reroute && points.length > 2 && docked && !state.routed.has(edge)) {
-        moveTerminal(points, end, cropPoint(docked, points[index === 0 ? 1 : index - 1]));
-        edge.waypoints = orthogonalize(points);
-        continue;
-      }
-      points[index] = { x: original[index].x + dx, y: original[index].y + dy };
-      edge.waypoints = points;
-      if (state.reroute) rerouteEdge(edge, { obstacles: state.obstacles });
-    }
-    return [...state.nodes.keys(), ...state.edges.keys(), ...state.loose];
   }
 
   private applyResize(state: ResizeState, dx: number, dy: number): SceneElement[] {
@@ -389,7 +311,7 @@ export class Drag {
     }
     for (const [edge, original] of state.edges) {
       if (original.length === 0) continue;
-      const points = original.map((p) => ({ x: p.x, y: p.y }));
+      const points = copyPoints(original);
       const last = points.length - 1;
       if (edge.source === target) points[0] = cropPoint(target, original[1] ?? original[0]);
       if (edge.target === target) points[last] = cropPoint(target, original[last - 1] ?? original[last]);
@@ -413,6 +335,96 @@ export class Drag {
       : state.insert ? moveBendpoint(base, state.index, to, shapes) : moveBendpointSquare(base, state.index, to, shapes);
     return [edge];
   }
+}
+
+/** The snapshot a move of `elements` from `origin` starts from; none when nothing moves. */
+function startOfMove(
+  scene: Scene, elements: readonly Movable[], origin: Point,
+  options: { snap: boolean; reroute: boolean; obstacles: (moving: readonly SceneNode[]) => Bounds[] },
+): MoveState | undefined {
+  const moving = withDescendants(elements.filter((el): el is SceneNode => el.kind === 'node'));
+  // A boundary event sits on its activity: wherever the activity goes, it goes.
+  const nodes = [...moving, ...attachedTo(scene, moving)];
+  const nodeSet = new Set(nodes);
+  const loose = elements.filter((el): el is SceneLabel => el.kind === 'label' && !(el.owner.kind === 'node' && nodeSet.has(el.owner)));
+  if (nodes.length === 0 && loose.length === 0) return undefined;
+
+  const lead = nodes[0] ?? loose[0];
+  const labels = new Map<SceneLabel, Point>(loose.map((label) => [label, { x: label.x, y: label.y }]));
+  const edges = new Map<SceneEdge, Point[]>();
+  for (const node of nodes) {
+    if (node.label?.pinned) labels.set(node.label, { x: node.label.x, y: node.label.y });
+    for (const edge of [...node.outgoing, ...node.incoming]) {
+      edges.set(edge, copyPoints(edge.waypoints));
+      if (edge.label?.pinned && followOf(edge, nodeSet) === 'all') labels.set(edge.label, { x: edge.label.x, y: edge.label.y });
+    }
+  }
+  // The routes still as the router drew them: a move draws those afresh, where a route bent by hand stays bent.
+  const routed = new Set([...edges.keys()].filter((edge) => followOf(edge, nodeSet) !== 'all' && isRouted(edge, obstaclesIn(scene, planeOf(edge)))));
+  return {
+    kind: 'move',
+    origin: { ...origin },
+    snap: options.snap,
+    reroute: options.reroute,
+    obstacles: options.obstacles(nodes),
+    lead: { x: lead.x, y: lead.y },
+    nodes: new Map(nodes.map((node) => [node, { x: node.x, y: node.y }])),
+    labels,
+    loose,
+    edges,
+    routed,
+  };
+}
+
+function applyMove(state: MoveState, rawDx: number, rawDy: number, axes: GridAxes): SceneElement[] {
+  let dx = rawDx;
+  let dy = rawDy;
+  if (state.snap) {
+    const { lead } = state;
+    if (axes.x) dx = snapTo(lead.x + rawDx, DEFAULT_GRID_SIZE) - lead.x;
+    if (axes.y) dy = snapTo(lead.y + rawDy, DEFAULT_GRID_SIZE) - lead.y;
+  }
+  for (const [node, from] of state.nodes) {
+    node.x = from.x + dx;
+    node.y = from.y + dy;
+  }
+  for (const [label, from] of state.labels) {
+    label.x = from.x + dx;
+    label.y = from.y + dy;
+  }
+  for (const [edge, original] of state.edges) {
+    if (original.length === 0) continue;
+    const mode = followOf(edge, state.nodes);
+    if (mode === 'all') {
+      edge.waypoints = original.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+      continue;
+    }
+    const points = copyPoints(original);
+    const end: 'source' | 'target' = mode === 'first' ? 'source' : 'target';
+    const index = mode === 'first' ? 0 : points.length - 1;
+    const shape = mode === 'first' ? edge.source : edge.target;
+    const docked = shape && visibleEndpointOf(shape, planeOf(edge));
+    // A route the author bent is re-docked, never re-cut.
+    if (state.reroute && points.length > 2 && docked && !state.routed.has(edge)) {
+      moveTerminal(points, end, cropPoint(docked, points[index === 0 ? 1 : index - 1]));
+      edge.waypoints = orthogonalize(points);
+      continue;
+    }
+    points[index] = { x: original[index].x + dx, y: original[index].y + dy };
+    edge.waypoints = points;
+    if (state.reroute) rerouteEdge(edge, { obstacles: state.obstacles });
+  }
+  return [...state.nodes.keys(), ...state.edges.keys(), ...state.loose];
+}
+
+/** Move `elements` by `by` at once, as a drag with no grid would, and pin captions moved on their own: what moved, uncommitted. */
+export function moveBy(scene: Scene, elements: readonly Movable[], by: Point, obstacles: (moving: readonly SceneNode[]) => Bounds[]): SceneElement[] {
+  const state = startOfMove(scene, elements, { x: 0, y: 0 }, { snap: false, reroute: true, obstacles });
+  if (!state) return [];
+  const changed = applyMove(state, by.x, by.y, BOTH_AXES);
+  for (const element of changed) if (element.kind !== 'label') syncLabel(scene, element);
+  for (const label of state.loose) label.pinned = true;
+  return changed.filter((element) => movedFrom(state, element));
 }
 
 /** Which ends of `edge` a move of `moving` carries: both, its source's, or else its target's. */
@@ -441,7 +453,7 @@ function movedFrom(state: DragState, element: SceneElement): boolean {
 function restoreMove(state: MoveState): SceneElement[] {
   for (const [node, from] of state.nodes) Object.assign(node, from);
   for (const [label, from] of state.labels) Object.assign(label, from);
-  for (const [edge, original] of state.edges) edge.waypoints = original.map((p) => ({ x: p.x, y: p.y }));
+  for (const [edge, original] of state.edges) edge.waypoints = copyPoints(original);
   return [...state.nodes.keys(), ...state.edges.keys(), ...state.loose];
 }
 
@@ -450,11 +462,11 @@ function restoreResize(state: ResizeState): SceneElement[] {
   Object.assign(target, bounds);
   if (target.kind === 'label') return [target];
   if (state.labelOrigin && target.label) Object.assign(target.label, state.labelOrigin);
-  for (const [edge, original] of state.edges) edge.waypoints = original.map((p) => ({ x: p.x, y: p.y }));
+  for (const [edge, original] of state.edges) edge.waypoints = copyPoints(original);
   return [target, ...state.edges.keys()];
 }
 
 function restoreWaypoint(state: WaypointState): SceneElement[] {
-  state.edge.waypoints = state.original.map((p) => ({ x: p.x, y: p.y }));
+  state.edge.waypoints = copyPoints(state.original);
   return [state.edge];
 }

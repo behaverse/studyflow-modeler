@@ -1,14 +1,9 @@
-/**
- * Copy and paste. A copy is a `.studyflow.yaml` document of its own: the shapes asked for with what they hold and
- * what sits on them, the flows between them, and their drawing, with no reference to what stayed behind. A paste
- * draws such a document (a copy, or any file's process) on its own first, its ids clear of the study's, for the
- * mutator to graft in.
- */
+/** A copy keeps no reference to what stayed behind, so it reads as a `.studyflow.yaml` document of its own. */
 
 import { BPMN, FRAME_TYPES } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import { StudyModel, type Element, type Value } from '@core/model/index.ts';
-import { readStudy, studyText } from '@core/model/yaml.ts';
+import { readStudy, studyText } from '@core/model/yaml/text.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
 import { drawingOf } from '@canvas/study/di.ts';
@@ -21,11 +16,7 @@ import { hostOf } from '@canvas/study/tree.ts';
 
 const DATA_ASSOCIATIONS = ['dataInputAssociations', 'dataOutputAssociations'];
 
-/**
- * A copy of the shapes `ids` name (a caption's names its owner) as `.studyflow.yaml` text: each with what it holds and
- * the boundary events on it, and the flows, associations and data associations between what it takes. Undefined when
- * `ids` name no shape it takes.
- */
+/** A caption's id names its owner; boundary events go with their activity. Undefined when `ids` name no shape a copy takes. */
 export function copyOf(scene: Scene, ids: readonly string[]): string | undefined {
   const named = ids.map((id) => scene.elementsById.get(id)).map((element) => (element?.kind === 'label' ? element.owner : element));
   const chosen = new Set(named.filter((element): element is SceneNode => element?.kind === 'node' && !FRAME_TYPES.has(element.type)));
@@ -90,10 +81,7 @@ export function copyOf(scene: Scene, ids: readonly string[]): string | undefined
   }, model.metamodel);
 }
 
-/**
- * `yaml`, a `.studyflow.yaml` document whose root is a process (a copy), drawn on its own, each id `model` holds
- * swapped for a fresh one from `ids`; a string says why it cannot be pasted.
- */
+/** Drawn on its own, each id `model` holds swapped for a fresh one; a string says why it cannot be pasted. */
 export function fragmentOf(yaml: string, model: StudyModel, ids: Pick<IdGenerator, 'nextPrefixed'>): Scene | string {
   let pasted: StudyModel;
   try {

@@ -1,8 +1,4 @@
-/**
- * The study is the diagram's root, whichever kind it is. The first pool turns a process root into a
- * collaboration (`study/mutator.ts`) and deleting the last pool turns it back (`study/remove.ts`). Core's
- * `handOverStudyIn` does the hand-over in the study; the scene only changes which root it depicts.
- */
+/** Core's `handOverStudyIn` moves the study over; the scene only changes which root it depicts. */
 
 import type { Element } from '@core/model/index.ts';
 import { handOverStudyIn } from '@core/model/root.ts';

@@ -1,15 +1,9 @@
-/** The layout's layers: how far along the flow each shape stands. */
-
 import { isExit, leadsTo, type Flow } from '@canvas/study/layout/graph.ts';
 import type { SceneNode } from '@canvas/study/scene.ts';
 
 /**
- * Each shape's first layer: one past the last layer of its own band that leads to it, and no earlier than any shape
- * that does, so a flow into another band may run straight down or up while a band's own flow always moves right. The
- * flows that loop back are set aside: first those the drawing shows going back within a band (their target wholly
- * before their source, and leading back to it), then any a search still finds. A flow the drawing shows going back
- * counts only while the layers bear it out, its target in an earlier layer than its source: so a second layout reads
- * the loops as the first left them. A start then moves up to just before what it leads to.
+ * One past the last layer of its own band leading to it, so a band's flow always moves right; a loop the drawing shows
+ * going back stays one while the layers bear it out, so a second layout reads the loops as the first left them.
  */
 export function layersOf(shapes: readonly SceneNode[], flow: Flow, bandOf: (node: SceneNode) => number, spanOf: (node: SceneNode) => number): Map<SceneNode, number> {
   let drawnBack: [SceneNode, SceneNode][] = shapes.flatMap((node) => flow.after.get(node)!
@@ -60,6 +54,7 @@ function layering(
     for (const source of into) for (const [b, l] of last.get(source)!) seen.set(b, Math.max(seen.get(b) ?? 0, l));
     last.set(node, seen.set(band, at + spanOf(node)));
   }
+  // A start moves up to just before what it leads to.
   for (const node of order.filter((shape) => flow.before.get(shape)!.length === 0)) {
     const out = flow.after.get(node)!.filter((target) => !back.has(`${node.id}>${target.id}`));
     if (out.length > 0) layer.set(node, Math.max(layer.get(node)!, Math.min(...out.map((target) => layer.get(target)!)) - 1 - spanOf(node)));

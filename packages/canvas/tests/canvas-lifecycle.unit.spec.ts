@@ -17,13 +17,7 @@ import {
   svgOf,
 } from './canvasHarness';
 
-/**
- * `Canvas.destroy`. A canvas installs listeners on three owners: its own SVG root
- * (`pointerdown`, `dblclick`), the host container (`keydown`, the shortcut scope),
- * and, while a gesture runs, the document (`pointermove`/`pointerup`/`keydown`). The
- * container outlives the canvas (a new diagram keeps the same `<div>`), so a canvas
- * that cannot be torn down keeps answering keystrokes and pins its whole study.
- */
+/** The container outlives the canvas (a new diagram keeps the `<div>`), so a canvas not torn down keeps answering keys and pins its study. */
 
 const doc = installDocument();
 

@@ -4,11 +4,7 @@ const UNDO_DEPTH = 50;
 /** Edits of one run this close together are one undo step. */
 const RUN_WINDOW_MS = 1000;
 
-/**
- * A study's undo history: the document after each edit, oldest first, and the one the study holds. Edits made under
- * one run key (`runAs`), each within `RUN_WINDOW_MS` of the last, are one step: a run of arrow-key nudges, a field
- * being typed into. It tells the time by `clock`, in ms, which the study hands it.
- */
+/** Edits under one run key (`runAs`), each within `RUN_WINDOW_MS` of the last, are one step; the clock is the study's. */
 export class History<Snapshot> {
   private snapshots: Snapshot[];
   private readonly clock: () => number;
@@ -44,10 +40,7 @@ export class History<Snapshot> {
     this.run = undefined;
   }
 
-  /**
-   * An edit: `snapshot` is the newest step, unless it is the one the study holds. An edit that carries on the last
-   * one's run takes the place of its step, so the run undoes as one.
-   */
+  /** An edit that carries on the last one's run takes the place of its step, so the run undoes as one. */
   record(snapshot: Snapshot): void {
     const now = this.clock();
     const carriesOn = this.runKey !== undefined && this.run?.key === this.runKey && now - this.run.at <= RUN_WINDOW_MS;
@@ -81,8 +74,7 @@ export class History<Snapshot> {
     this.snapshots.length = this.current + 1;
   }
 
-  /** Make what `edit` records part of the step the study holds, so one undo takes both back; on the first step, the
-   * load, it is no step to undo at all. */
+  /** One undo takes it back with the step the study holds; on the load's step it cannot be undone at all. */
   amend(edit: () => void): void {
     this.amending = true;
     try {

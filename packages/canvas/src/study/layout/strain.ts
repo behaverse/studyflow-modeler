@@ -1,14 +1,10 @@
-/**
- * How much a drawing strains its reader, which the mixed format weighs its ways by (`index.ts`): where flows run
- * through shapes or cross, where they bend and run long, and where the whole is larger than a page, so that it must be
- * shrunk to be seen. The weights are a judgment, in the order they matter.
- */
+/** What the mixed format weighs its ways by; the weights are a judgment, in the order they matter. */
 
 import { isContainerNode } from '@canvas/study/hit.ts';
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { boundsOf, hostOf, planeOf } from '@canvas/study/tree.ts';
 
-/** The page a drawing is read on at full size: a line of a wrapped flow is no longer, and a larger drawing is shrunk to fit. */
+/** Read at full size: a wrapped flow's line is no longer, and a larger drawing is shrunk to fit. */
 export const PAGE = { width: 1600, height: 1000 } as const;
 
 const THROUGH = 50;

@@ -1,9 +1,4 @@
-/**
- * `@behaverse/studyflow-canvas`: a `Study` is the document, with no DOM (its reads, its verbs and their tools, its undo
- * history and the news of each change, all by id); a `Canvas` is a view of one, and several may share it; `renderSvg`
- * draws one without a view. This file is the package's whole surface, types included: the modeler imports from here
- * only (eslint.config.mjs), and the canvas's own specs may reach in. `./element` is `<studyflow-canvas>`.
- */
+/** The package's whole surface, types included: the modeler imports only this (lint-enforced); the canvas's own specs may reach in. */
 
 export { Canvas, type CanvasEvents, type CanvasOptions, type CanvasViewbox, type Insets } from './Canvas.ts';
 export { Study, type ChangedIds, type OpenOptions, type StudyChange, type StudyResult, type Verdict } from './study/Study.ts';

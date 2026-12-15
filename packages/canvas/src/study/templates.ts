@@ -1,19 +1,14 @@
-/**
- * A template, dropped: its elements built as a file holding them builds, an id the study already holds moved
- * aside (and code that names it following), then laid out inside the shape the template drops as.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { PLACEHOLDER } from '@core/placeholder.ts';
 import { StudyModel, isElement, type Element, type Value } from '@core/model/index.ts';
 import { renameIds } from '@core/model/root.ts';
 import { textToPoints } from '@core/model/spelling.ts';
-import { readStudy } from '@core/model/yaml.ts';
+import { readStudy } from '@core/model/yaml/text.ts';
 import type { Template, TypeCatalog } from '@core/notation/index.ts';
 
 import { idsIn, listOf, refOf } from '@canvas/study/elements.ts';
 import type { IdGenerator } from '@canvas/study/ids.ts';
-import { boxOf } from '@canvas/study/import.ts';
+import { readBox } from '@canvas/study/import.ts';
 import type { Mutator } from '@canvas/study/mutator.ts';
 import { routableEnd, routeFor } from '@canvas/study/orthogonal.ts';
 import { defaultSizeFor, type NewElement, type NewShape } from '@canvas/study/prototype.ts';
@@ -31,7 +26,6 @@ export interface TemplateBuild {
 /** Left covers the pool's label band. */
 const POOL_PADDING = { left: 70, right: 40 };
 
-/** The template `catalog` lists under `id`. */
 export function findTemplate(catalog: TypeCatalog, id: string): Template | undefined {
   return catalog.allTemplates().find((template) => template.id === id);
 }
@@ -59,7 +53,7 @@ export function buildTemplate(template: Template, model: StudyModel, ids: Pick<I
   const isFlow = (element: Element): boolean => fragment.isA(element, BPMN.SequenceFlow);
   const { layout } = fragment.study;
   const boundsOf = (element: Element): Bounds => {
-    const box = element.id ? boxOf(layout[element.id]?.bounds) : undefined;
+    const box = element.id ? readBox(layout[element.id]?.bounds) : undefined;
     return box?.x !== undefined ? { x: box.x, y: box.y ?? 0, width: box.width ?? 0, height: box.height ?? 0 } : { x: 0, y: 0, ...defaultSizeFor(fragment.host(element)) };
   };
   const routeOf = (element: Element): Point[] | undefined => {
@@ -102,7 +96,7 @@ export function layOutTemplate(mutator: Mutator, rules: Rules, container: SceneN
   }
 }
 
-/** Participants hold their flow inline (no drilldown), so grow the pool around the template's bounding box; returns the shift that moves the nodes into it. */
+/** A pool holds its flow inline, not on a plane of its own, so it grows round the template; returns the shift into it. */
 function fitParticipant(mutator: Mutator, pool: SceneNode, boxes: Bounds[]): { x: number; y: number } {
   if (pool.type !== BPMN.Participant || boxes.length === 0) return { x: 0, y: 0 };
 
@@ -140,9 +134,8 @@ function renameInCode(model: StudyModel, element: Element, renamed: Map<string, 
 }
 
 /**
- * An id of `fragment` that `held` already holds is suffixed (a second drop gets `eo_gate_…`): references follow the
- * element they point at, and so does code that names it by text, an expression (`state._meta.reached.eo_gate`) or a
- * `{placeholder}`. Names and documentation keep the word.
+ * A clashing id gets a suffix (`eo_gate_…`); references and code naming it (an expression, a `{placeholder}`) follow,
+ * while names and documentation keep the word.
  */
 export function renameClashes(fragment: StudyModel, held: StudyModel, ids: Pick<IdGenerator, 'nextPrefixed'>): void {
   const renamed = new Map<string, string>();

@@ -1,8 +1,4 @@
-/**
- * The attributes an element takes, as data an AI reads to spell `set`: its name, and those its schema types declare
- * (its extension's, and the traits on its BPMN type), each named as the `.studyflow.yaml` file spells it, with what
- * it holds now: the inspector's content, without its layout.
- */
+/** The inspector's content without its layout, each attribute named as the `.studyflow.yaml` file spells it. */
 
 import { getAttributeSpec } from '@core/element/index.ts';
 import { isExtensionPrefix, readAttribute, type Element, type StudyModel } from '@core/model/index.ts';
@@ -14,7 +10,6 @@ export interface AttributeRecord {
   /** Its type: `String`, `Integer`, `Boolean`, `Real`, an enumeration or a schema type. */
   readonly type: string;
   readonly description?: string;
-  /** It holds a list. */
   readonly many?: boolean;
   /** An enumeration's values: what `set` takes for it. */
   readonly values?: readonly unknown[];

@@ -1,5 +1,3 @@
-/** Which way a flow runs on the page: across it, or down it. */
-
 import { BPMN } from '@core/constants.ts';
 import { centerOf } from '@core/document/outline.ts';
 

@@ -1,16 +1,4 @@
-/**
- * Choreography band writes: the inverse of core's `bandsOf`.
- *
- * A choreography task draws three bands: the top participant, its own name, the
- * bottom participant. The outer bands show `participantRef[0|1]`'s name, so editing one
- * renames a `bpmn:Participant` the task references (its siblings may reference it
- * too), minting the pair, and in a process-rooted study the `bpmn:Collaboration`
- * holding it, on the first edit (core's `ensureParticipantsIn`). Band geometry
- * is derived from the task's bounds (core's `choreographyBandHeight`), so it is not written here.
- *
- * Pure with respect to the scene: it writes the study model and reports what changed;
- * the revision bump and the events are the Mutator's.
- */
+/** The inverse of core's `bandsOf`: a band shows a participant's name, so editing it renames a participant other tasks may share. */
 
 import { BPMN } from '@core/constants.ts';
 import { bandsOf, ensureParticipantsIn, isTypedChoreography } from '@core/model/choreography.ts';
@@ -20,39 +8,28 @@ import { IdGenerator } from '@canvas/study/ids.ts';
 import { idsIn, nameOf } from '@canvas/study/elements.ts';
 import type { Scene, SceneNode } from '@canvas/study/scene.ts';
 
-/** One of the two participant bands of a choreography task. */
 export type ParticipantBand = 'top' | 'bottom';
 
-/** The readers this module inverts, from core: what the bands say, and whether a task is typed. */
+/** The readers this module inverts. */
 export { bandsOf, isTypedChoreography };
 
-/** Whether `node` is drawn as a choreography task. */
 export function isChoreographyTask(node: SceneNode): boolean {
   return node.type === BPMN.ChoreographyTask;
 }
 
-/** The ids of the task's participants, in order (possibly fewer than two, or none). */
+/** May be fewer than two, or none. */
 export function participantRefs(task: Element): string[] {
   return idsIn(task.participantRef);
 }
 
-/** The result of a band write, and which depictions of it went stale. */
 export interface BandWrite {
-  /** The `bpmn:Participant` the band renders. */
   participant: Element;
-  /** Whether the participant pair had to be minted (a study edit in itself). */
+  /** Minting the pair is an edit even when the name already matched. */
   minted: boolean;
-  /** Whether the participant's `name` changed. */
   renamed: boolean;
 }
 
-/**
- * Write a band's text: ensure the participant pair exists, then set that participant's `name`. A typed task's top
- * band reads from the task itself, so it is not written (`undefined`).
- *
- * A `name` that already matches reports `renamed: false`, but a pair that had to be
- * minted is still a study edit, so {@link BandWrite} reports both.
- */
+/** A typed task's top band reads from the task itself, so it is not written (`undefined`). */
 export function applyBandName(
   model: StudyModel,
   node: SceneNode,
@@ -70,11 +47,7 @@ export function applyBandName(
   return { participant, minted, renamed };
 }
 
-/**
- * Every choreography task in `scene` that references `participant`, with `first` at
- * the head. One participant is shared across the tasks it takes part in, so a rename
- * changes a band on each of them and they all have to be re-drawn.
- */
+/** Tasks share a participant, so a rename redraws every task that references it; `first` leads. */
 export function tasksReferencing(scene: Scene | undefined, participant: Element, first: SceneNode): SceneNode[] {
   const out: SceneNode[] = [first];
   if (!scene) return out;

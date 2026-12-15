@@ -1,8 +1,3 @@
-/**
- * Icons. The host resolves a key (a marker name, a BPMN local name) to a glyph:
- * an SVG body, a CSS class the host's icon pipeline paints, or an image.
- */
-
 import type { Element } from '@core/model/index.ts';
 import { append, appendNew, create, createHtml } from '@canvas/render/svg.ts';
 
@@ -17,17 +12,14 @@ export interface CssIconDef {
   cssClass: string;
 }
 
-/**
- * An image URL, drawn as an SVG `<image>`, which runs no script however the document came by it, and
- * painted in the glyph's colour like every other glyph. The browser loads `href`, so hand it only a `data:` URL.
- */
+/** Drawn as an SVG `<image>`, which runs no script, tinted like every glyph. The browser loads `href`: hand it only a `data:` URL. */
 export interface ImageIconDef {
   href: string;
 }
 
 export type IconDef = CssIconDef | InlineSvgIconDef | ImageIconDef;
 
-/** The glyph `iconKey` names; none, `null` or `undefined`, draws nothing. */
+/** The glyph for a key (a marker name, a BPMN local name); none draws nothing. */
 export type IconResolver = (iconKey: string, element?: Element) => IconDef | null | undefined;
 
 function isCssIcon(def: IconDef): def is CssIconDef {
@@ -38,7 +30,6 @@ function isInlineIcon(def: IconDef): def is InlineSvgIconDef {
   return typeof (def as InlineSvgIconDef).content === 'string';
 }
 
-/** Draw `iconKey` at `(x, y)` sized `size`: the resolver's answer, else nothing. */
 export function drawIcon(
   container: SVGElement,
   iconKey: string | undefined,
@@ -62,12 +53,7 @@ export function drawIcon(
   return drawImageIcon(container, resolved, x, y, size, size, color, iconKey);
 }
 
-/**
- * An image icon fitted to `width × height` at `(x, y)`, keeping its own shape (a logotype runs wide), and painted in
- * `color` where it is opaque: a filter of the canvas's own floods the colour and keeps it where the image has ink, so
- * nothing of the image's but its pixels reaches the drawing. The filter is named by its colour: it is the same for
- * every icon of that colour, whichever picture or canvas of the document drew it.
- */
+/** Keeps its own shape (a logotype runs wide); a filter, one per colour, floods `color` where it has ink, so only its pixels show. */
 export function drawImageIcon(
   container: SVGElement,
   def: ImageIconDef,
@@ -113,15 +99,12 @@ const ROTATIONS: Record<string, number> = {
   '-rotate-90': -90,
 };
 
-/** The glyphs read out of each document's stylesheet so far, by class: a document's stylesheet is its own. */
+/** By document, since each has its own stylesheet. */
 const STYLESHEET_ICONS = new WeakMap<Document, Map<string, InlineSvgIconDef | undefined>>();
 
 /**
- * The glyph an iconify class paints, read straight out of the host's stylesheet: the
- * Tailwind iconify plugin compiles every icon into a `--svg` data URI on its class, so
- * the body is available synchronously and the drawn scene carries real paths (an
- * export is then self-contained, and a `foreignObject` never taints the PNG canvas).
- * `undefined` for a class `doc`'s stylesheet does not know.
+ * Tailwind's iconify plugin puts each icon's SVG in a `--svg` data URI on its class; drawn as paths, an export is
+ * self-contained and no `foreignObject` taints a PNG canvas.
  */
 function stylesheetIcon(doc: Document, iconClass: string): InlineSvgIconDef | undefined {
   let read = STYLESHEET_ICONS.get(doc);

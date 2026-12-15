@@ -1,14 +1,9 @@
-/**
- * Orthogonal routing: a clean 2–5 point path between two shapes, cropped to their
- * outlines: one straight run where their middles line up, or where one stands over or
- * beside a box much larger than it, else a jog or an elbow. It avoids only the two
- * endpoint shapes by construction; other shapes are dodged when an `obstacles` list is
- * given and a candidate misses them.
- */
+/** A route has 2–5 points, cropped to its ends; it dodges other shapes only when given `obstacles` a candidate can miss. */
 
 import { BPMN } from '@core/constants.ts';
 
 import type { Bounds, Point, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
+import { copyPoints, hull, overlaps } from '@canvas/study/geometry.ts';
 import { planeOf, visibleEndpointOf } from '@canvas/study/tree.ts';
 import { categoryOf, centerOf, cropPoint, cropWaypoints, distance, type CroppableShape } from '@core/document/outline.ts';
 
@@ -41,7 +36,7 @@ export function isStraightRouted(type: string | undefined): boolean {
   return type === BPMN.Association;
 }
 
-/** Waypoints for a connection of `type`. Every path that mints or re-routes goes through here. */
+/** Every path that mints or re-routes goes through here. */
 export function routeFor(type: string | undefined, source: RoutableShape, target: RoutableShape, options: RouteOptions = {}): Point[] {
   return isStraightRouted(type) ? straightRoute(source, target) : route(source, target, options);
 }
@@ -89,7 +84,7 @@ export function routeCenters(source: RoutableShape, target: RoutableShape, optio
   const dx = ct.x - cs.x;
   const dy = ct.y - cs.y;
   const horizontal = Math.abs(dx) >= Math.abs(dy);
-  const blockers = (options.obstacles ?? []).filter((box) => !boxesOverlap(box, s) && !boxesOverlap(box, t));
+  const blockers = (options.obstacles ?? []).filter((box) => !overlaps(box, s) && !overlaps(box, t));
   const around = (preferred: Point[], alternates: Point[][] = []): Point[] =>
     steerAround(preferred, alternates, blockers, s, t, cs, ct, horizontal, CLEARANCE);
 
@@ -122,11 +117,7 @@ export function routeCenters(source: RoutableShape, target: RoutableShape, optio
   return simplify(detour(s, t, cs, ct, horizontal, CLEARANCE, blockers));
 }
 
-/**
- * Where a straight run between two shapes goes when one stands over the other (`axis` 'x') or beside it ('y'), their
- * middles apart: through the middle of the one much smaller along `axis`, when that meets the other, a box, clear of
- * its corners. So a data object under a step, an event beside a sub-process and a step over a pool need no jog.
- */
+/** Through the middle of the much smaller shape along `axis`, clear of the other's corners, so the run needs no jog. */
 function straightThrough(source: RoutableShape, target: RoutableShape, axis: 'x' | 'y'): number | undefined {
   const size = axis === 'x' ? 'width' : 'height';
   const [small, large] = source[size] <= target[size] ? [source, target] : [target, source];
@@ -135,11 +126,7 @@ function straightThrough(source: RoutableShape, target: RoutableShape, axis: 'x'
   return boxed && large[size] >= 2 * small[size] && middle >= large[axis] + CORNER && middle <= large[axis] + large[size] - CORNER ? middle : undefined;
 }
 
-/**
- * Fresh waypoints for an existing edge, each end docked on the shape the edge's own plane
- * shows for it, whatever plane a view is drilled into. `undefined` when the edge is
- * dangling or both ends collapse into the same container.
- */
+/** Each end docks on what the edge's own plane shows; `undefined` when dangling or both ends collapse into one container. */
 function routeEdge(edge: SceneEdge, options?: RouteOptions): Point[] | undefined {
   if (!edge.source || !edge.target) return undefined;
   const plane = planeOf(edge);
@@ -152,10 +139,7 @@ function routeEdge(edge: SceneEdge, options?: RouteOptions): Point[] | undefined
 /** A route off by at most this much still reads as the router's, since a file stores rounded numbers. */
 const ROUTED_TOLERANCE = 1;
 
-/**
- * Whether `edge` still runs the way the router draws it, steering round `obstacles` or not: a route nobody bent by
- * hand, which a move may draw afresh.
- */
+/** A route nobody bent by hand, which a move may draw afresh; with or without `obstacles`. */
 export function isRouted(edge: SceneEdge, obstacles?: readonly Bounds[]): boolean {
   const near = (points: Point[] | undefined): boolean => !!points && points.length === edge.waypoints.length
     && points.every((p, i) => Math.abs(p.x - edge.waypoints[i].x) <= ROUTED_TOLERANCE && Math.abs(p.y - edge.waypoints[i].y) <= ROUTED_TOLERANCE);
@@ -179,12 +163,9 @@ export function rerouteEdges(edges: Iterable<SceneEdge>, options?: RouteOptions)
 /** A run off the axis by at most this much is near-aligned. */
 const ORTHOGONAL_TOLERANCE = 3;
 
-/**
- * Square `points` up: a near-aligned run is flattened by moving an interior joint, never
- * a dock, and redundant points go. A diagonal run is left as it is.
- */
+/** A near-aligned run is flattened by moving an interior joint, never a dock; a diagonal run is left as it is. */
 export function orthogonalize(points: readonly Point[]): Point[] {
-  const out = points.map((p) => ({ x: p.x, y: p.y }));
+  const out = copyPoints(points);
   if (out.length < 2) return out;
   for (let i = 0; i < out.length - 1; i += 1) {
     const a = out[i];
@@ -237,7 +218,7 @@ function steerAround(
   for (const alternate of alternates) {
     if (!blockers.some((box) => pathCrosses(alternate, box))) return alternate;
   }
-  const span = unionOf([s, t, ...inTheWay]);
+  const span = hull([s, t, ...inTheWay]);
   for (const lane of laneOrder(horizontal)) {
     const path = lanePath(lane, span, cs, ct, clearance);
     if (crossesBox(path[0], path[1], t) || crossesBox(path[2], path[3], s)) continue;
@@ -252,18 +233,6 @@ function pathCrosses(points: readonly Point[], box: Bounds): boolean {
   return false;
 }
 
-function boxesOverlap(a: Bounds, b: Bounds): boolean {
-  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-}
-
-function unionOf(boxes: readonly Bounds[]): Bounds {
-  const x = Math.min(...boxes.map((b) => b.x));
-  const y = Math.min(...boxes.map((b) => b.y));
-  const right = Math.max(...boxes.map((b) => b.x + b.width));
-  const bottom = Math.max(...boxes.map((b) => b.y + b.height));
-  return { x, y, width: right - x, height: bottom - y };
-}
-
 /** Two boxes overlapping on both axes: leave both toward a lane beyond their extent. */
 function detour(
   s: Bounds, t: Bounds, cs: Point, ct: Point,
@@ -271,7 +240,7 @@ function detour(
   clearance: number,
   blockers: readonly Bounds[] = [],
 ): Point[] {
-  const span = unionOf([s, t]);
+  const span = hull([s, t]);
   let fallback: Point[] | undefined;
   let fallbackLength = Infinity;
   for (const lane of laneOrder(horizontal)) {
@@ -343,7 +312,7 @@ export function simplify(points: readonly Point[]): Point[] {
       || (Math.abs(a.y - b.y) < EPSILON && Math.abs(b.y - c.y) < EPSILON);
     if (collinear) out.splice(i, 1);
   }
-  return out.length >= 2 ? out : points.map((p) => ({ x: p.x, y: p.y }));
+  return out.length >= 2 ? out : copyPoints(points);
 }
 
 function samePath(a: readonly Point[], b: readonly Point[]): boolean {

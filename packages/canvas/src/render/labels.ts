@@ -1,7 +1,4 @@
-/**
- * Drawing captions: text lines, internal labels, label elements and band text. Their geometry is
- * `study/text.ts`'s, the same heuristic layout and hit-testing use.
- */
+/** Caption geometry is `study/text.ts`'s, the same heuristic layout and hit-testing use. */
 
 import type { Font, TextAlign } from '@canvas/study/font.ts';
 import type { Bounds, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
@@ -9,17 +6,13 @@ import { breakLines, CHAR_WIDTH, fit, FONT, LINE_HEIGHT, wrap } from '@canvas/st
 import { categoryOf } from '@core/document/outline.ts';
 import { LETTER_WIDTH, measureIn, type Face, type Measure } from '@canvas/render/measure.ts';
 import { append, create } from '@canvas/render/svg.ts';
+import { INK } from '@canvas/view/theme.ts';
 
-/**
- * The face of a diagram's text: the system's, as the chrome round it is, so a diagram asks the network for no font. A
- * picture travels, so the list ends in faces other tools know. Its letters' widths then differ from one machine to the
- * next, which is why a view measures a name where it stands (`measure.ts`).
- */
+/** The system's face, so a diagram fetches no font, then faces other tools know; widths vary, so names are measured where drawn. */
 export const LABEL_FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 /** The face for text that reads as prose beside the diagram: a note (a BPMN text annotation), and nothing else. */
 export const NOTE_FONT = "ui-serif, Georgia, 'Times New Roman', serif";
 
-/** The face the text an element of `type` holds is set in. */
 export function familyOf(type: string): string {
   const category = categoryOf(type);
   return category === 'annotation' ? NOTE_FONT : LABEL_FONT;
@@ -28,10 +21,7 @@ export const WEIGHT = { internal: '500', external: '400' } as const;
 
 /** Height of the strip an expanded container's caption sits in. */
 export const TOP_STRIP = 24;
-/**
- * The rows a task's name keeps clear of: where a line's box may start for its letters to pass under the type glyph,
- * and the markers' row at the bottom.
- */
+/** The rows a task's name keeps clear of: the type glyph's at the head, the markers' at the foot. */
 export const CHROME = { head: 24, foot: 20 } as const;
 
 const LABEL_CLASS = 'sf-label';
@@ -64,7 +54,6 @@ export function alignedX(x: number, width: number, align: TextAlign): { x: numbe
   return { x: x + width / 2, anchor: 'middle' };
 }
 
-/** One line of text at `(x, y)`, minted in `doc`. */
 export function textLine(doc: Document, content: string, x: number, y: number, style: TextStyle): SVGTextElement {
   const el = create(doc, 'text', {
     class: LABEL_CLASS,
@@ -83,7 +72,7 @@ export function textLine(doc: Document, content: string, x: number, y: number, s
   return el;
 }
 
-/** Draw `lines` anchored at `x` (per `style.anchor`, centred by default), the first line's centre at `firstY`. */
+/** `firstY` is the first line's centre. */
 function drawLines(
   container: SVGElement,
   lines: readonly string[],
@@ -103,7 +92,7 @@ const MAX_LINES = 4;
 const ROW_GAP = 6;
 const ROW_MARGIN = 3;
 
-/** How far the glyphs a shape draws reach in from its sides, 0 where it draws none (`Renderer.glyphReach`). */
+/** How far the glyphs a shape draws reach in from its sides, 0 where it draws none (`Glyphs.glyphReach`). */
 export interface GlyphReach {
   /** The type glyph, in the top-left corner. */
   left: number;
@@ -130,7 +119,6 @@ interface Caption {
   row: boolean;
 }
 
-/** The lowest a shape's name reaches: the shape's foot, or the marker row when it draws one. */
 function floorOf(node: SceneNode, reach: GlyphReach): number {
   return node.height - reach.foot;
 }
@@ -141,12 +129,8 @@ function faceOf(node: SceneNode): Face {
 }
 
 /**
- * Set `name` centred on the shape, so names line up across a row of shapes whatever each one draws, and moved up only
- * as far as a marker row asks. A line that falls in the glyphs' row stays when it stands clear between them, by its
- * width as `measure` finds it; else the name goes under them, cut short if the room there is too little. Where that
- * room is one line or less, the glyphs stand level with the name, which wraps beside them as far as the height lets
- * it; a shape with no name keeps its glyphs where they are. An expanded container captions its top strip, between the
- * glyphs.
+ * Centred on the shape whatever glyphs it draws, so names line up across a row; a line in the glyphs' row must fit
+ * between them, else the name drops under them.
  */
 function captionOf(node: SceneNode, name: string, reach: GlyphReach, measure: Measure): Caption {
   const { width, height } = node;
@@ -196,11 +180,7 @@ export function drawInternalLabel(container: SVGElement, node: SceneNode, name: 
   drawLines(container, lines, at.x, top + LINE_HEIGHT / 2, style);
 }
 
-/**
- * The node-local box an internal caption is edited in, and how its text is aligned: as much of the shape as stays
- * centred on the name as drawn, so the text holds still when the editor opens. An expanded container captions its top
- * strip; a name on one row with its glyphs keeps the span between them. `measure` is the drawing's (`measureIn`).
- */
+/** The node-local box a name is edited in: as much of the shape as stays centred on it, so the text holds still when the editor opens. */
 export function internalLabelRegion(node: SceneNode, name: string, reach: GlyphReach, measure: Measure): Bounds & { align: TextAlign } {
   const { width, height } = node;
   const { lines, top, x, width: span, align, row } = captionOf(node, name, reach, measure);
@@ -213,18 +193,13 @@ export function internalLabelRegion(node: SceneNode, name: string, reach: GlyphR
 
 // --- external labels (their own element) -------------------------------------
 
-/**
- * The lines a label draws: broken to its own box, every word whole. A label stands free of any shape, and its box was
- * often measured in the face itself, which runs narrower than the estimate here: a word wider than the box by the
- * estimate mostly fits it, and one that does not runs past it rather than losing its letters.
- */
+/** Words stay whole: the box was often measured in the real face, narrower than this estimate, so an overlong word mostly fits, else runs past. */
 function labelLines(label: Pick<SceneLabel, 'width'>, name: string): string[] {
   return breakLines(name, label.width, FONT.external, 20);
 }
 
 const LABEL_ELEMENT_CLASS = 'sf-external-label';
 
-/** Draw a label element's `<g>` in `doc`, translated to its box, text centred inside. */
 export function drawLabel(doc: Document, label: SceneLabel, name: string, color: string): SVGGElement {
   const g = create(doc, 'g', {
     class: LABEL_ELEMENT_CLASS,
@@ -255,4 +230,9 @@ export function drawBandText(
 ): void {
   if (!content) return;
   append(container, textLine(container.ownerDocument, fit(content, maxWidth, fontSize), cx, cy, styled({ fontSize, color, weight }, font)));
+}
+
+/** The ink of the text a shape draws: its stroke when it is coloured, as a caption beside it takes; its `font` may say otherwise. */
+export function inkOf(node: SceneNode): string {
+  return node.stroke ?? INK.text;
 }

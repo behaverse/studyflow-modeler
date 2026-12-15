@@ -7,20 +7,9 @@ import type { Element } from '@core/model/index';
 
 import { edge, loadYaml, node, pointerDown, pointerMove, pointerUp, savedDrawing, sceneOf, svgOf, waypointsOf, type Loaded } from './canvasHarness';
 
-/**
- * Dragging a connection's end. What is under the drop decides the outcome:
- *
- * - a shape the rules accept: the connection is rewired, and the moved end docks
- *   where the pointer let go, cropped to the outline;
- * - a shape the rules refuse: nothing at all;
- * - empty space: the end moves freely, the way an edge is bent by its tip.
- */
+/** A dragged end rewires onto a shape the rules accept, docked where it was let go; a refused shape does nothing; open space frees the tip. */
 
-/**
- * `Start_1 → Task_1`, with `Task_2` off to the right as the reconnect candidate and
- * a second start event as the one the rules must refuse (nothing may flow into a
- * start event).
- */
+/** `Task_2` is the reconnect candidate; the second start event is one the rules refuse, since nothing flows into a start. */
 const FIXTURE_YAML = `id: Defs_1
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -51,7 +40,6 @@ function load(yaml = FIXTURE_YAML): Loaded {
   return loadYaml(yaml);
 }
 
-/** The element `id` names in the study `canvas` edits. */
 function flowElement(canvas: Canvas, id: string): Element {
   return canvas.study.model.get(id)!;
 }
@@ -74,10 +62,8 @@ function dragTargetEnd(canvas: Canvas, flow: SceneEdge, to: Point): void {
 // --- an accepted target ------------------------------------------------------
 
 test('dragging the target end onto another task rewires it and docks where it was dropped', async () => {
-  // The dock is where the walk from the drop toward the rest of the edge leaves Task_2
-  // (x 400-500, y 80-160): dropped low, low on its left flank; aimed at its centre, on the
-  // centre line, where the router would have docked the flow. One gesture, told apart
-  // only by where the pointer lets go.
+  // The dock is where the walk from the drop toward the edge leaves Task_2 (x 400-500, y 80-160): dropped low, low on
+  // its flank; aimed at its centre, where the router would dock.
   const CASES: [label: string, drop: Point, dockY: [low: number, high: number]][] = [
     ['dropped low inside it', { x: 450, y: 155 }, [140, 160]],
     ['aimed at its centre', { x: 450, y: 120 }, [119, 121]],
@@ -138,10 +124,7 @@ test('dropped on empty space the endpoint free-moves, exactly like a bendpoint',
   expect(last(flow).x).toBeCloseTo(300, 3);
   expect(last(flow).y).toBeCloseTo(320, 3);
 
-  // …and nothing else moved. A lone run has no joint to keep square, so it goes
-  // diagonal. Growing an elbow to keep every run square would answer the one gesture
-  // whose whole point is "put the tip here" by re-cutting the edge into a shape
-  // nobody drew.
+  // …and nothing else moved: a lone run goes diagonal rather than grow an elbow nobody drew.
   expect(flow.waypoints).toHaveLength(2);
   expect(isOrthogonal(flow.waypoints)).toBe(false);
   expect(flow.waypoints[0]).toEqual({ x: 136, y: 118 });
@@ -150,9 +133,7 @@ test('dropped on empty space the endpoint free-moves, exactly like a bendpoint',
 });
 
 test('a reconnect drop lands on the grid, like every other waypoint gesture', async () => {
-  // The dock follows the drop, and a drop is a waypoint position: it snaps to the
-  // grid, as a bendpoint drag does. Two drops inside the same grid cell
-  // therefore dock in the same place.
+  // A drop is a waypoint position, so it snaps to the grid as a bendpoint drag does.
   const near = load();
   const far = load();
   const one = node(near.canvas, 'Task_1');
@@ -170,10 +151,8 @@ test('a reconnect drop lands on the grid, like every other waypoint gesture', as
 });
 
 test('the drag ghost shows the path the release commits, onto a shape and in open space', async () => {
-  // "What the hover shows is what the click takes" applies to this gesture too: the
-  // ghost is built from the same base path and the same snapped drop point the
-  // commit uses, so an endpoint dragged across a shape, or let go clear of one, does
-  // not preview one route and land on another.
+  // The ghost is built from the same base path and snapped drop as the commit, so it never previews one route and
+  // lands on another.
   const ghostThenPath = (canvas: Canvas, id: string, drop: Point): [string | null, string] => {
     const flow = edge(canvas, id);
     canvas.select(flow.id);
@@ -192,11 +171,7 @@ test('the drag ghost shows the path the release commits, onto a shape and in ope
   expect(openGhost).toBe(openPath);
 });
 
-/**
- * A square terminal run keeps its shape under an endpoint drag: drag the end of a
- * vertical drop sideways and the whole drop slides with it. A run somebody has
- * already bent is left as they bent it.
- */
+/** Under an endpoint drag a square last run slides whole with the end; a run bent by hand stays as bent. */
 const BENT_YAML = `id: Defs_B
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

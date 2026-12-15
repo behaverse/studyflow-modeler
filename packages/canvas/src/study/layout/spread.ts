@@ -1,8 +1,4 @@
-/**
- * The router routes each flow on its own, so flows through one corridor land on one line and read
- * as one flow. This pass slides such collinear runs apart, a few units each, and pulls a docking
- * point it moved back onto its shape's outline. The layout runs it once it has routed every flow.
- */
+/** The router routes each flow alone, so flows through one corridor land on one line and read as one: this slides them apart. */
 
 import { cropWaypoints, type CroppableShape, type Point } from '@core/document/outline.ts';
 

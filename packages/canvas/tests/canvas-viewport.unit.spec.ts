@@ -5,13 +5,7 @@ import { studyModel } from '@tests/schemas';
 
 import { hitAt, installDocument, jsdomWindow, loadYaml, pointerDown, pointerMove, pointerUp, svgOf } from './canvasHarness';
 
-/**
- * Getting around the canvas: dragging empty canvas pans it, Shift+drag draws a
- * marquee, a plain wheel pans and `Ctrl`+wheel zooms.
- *
- * jsdom has no layout engine: `getBoundingClientRect` is all zeros, so screen and
- * diagram units are 1:1 and `viewbox.scale` reads 1.
- */
+/** jsdom has no layout engine: `getBoundingClientRect` is all zeros, so screen and diagram units are 1:1. */
 
 const win = jsdomWindow();
 
@@ -94,9 +88,7 @@ test('Shift+drag on empty canvas draws a marquee and selects what it encloses', 
 
 test('a wheel pans by its delta, Shift turns it sideways, and Ctrl zooms exponentially in it', async () => {
   const canvas = load();
-  // A pan moves the content with the wheel, so the viewBox moves the other way; a zoom
-  // shrinks or grows the viewBox by a factor: `in` is the zoom-in factor of a notch of 240,
-  // read off the first Ctrl case, so the step size stays the renderer's own.
+  // The viewBox moves against the content; `in` is read off the first Ctrl case, so the zoom step stays the renderer's own.
   let zoomIn = 1;
   const CASES: [label: string, wheel: WheelEventInit, pan: { x: number; y: number } | null, factor: () => number][] = [
     ['a plain notch pans vertically', { deltaY: -240 }, { x: 0, y: -240 }, () => 1],

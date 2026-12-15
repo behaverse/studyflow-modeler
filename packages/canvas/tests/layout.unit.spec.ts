@@ -5,15 +5,11 @@ import { expect, test } from '@playwright/test';
 
 import { Study, type Bounds, type ElementRecord, type LayoutFormat, type Point } from '@canvas/index.ts';
 
-import { studyText } from '@core/model/yaml';
+import { studyText } from '@core/model/yaml/text';
 import { freshMetamodel, studyModel } from '@tests/schemas';
 import { exampleNames, exampleText, exampleXml, withoutDiagramInterchange } from '@tests/utils';
 
-/**
- * Auto layout: the study's `layout` verb lays the whole diagram out afresh, as one edit, in the format asked for; and
- * a document read with no drawing is drawn and laid out the same way as it opens, as is what a sub-process drawn
- * closed holds when the document leaves it out, which stays out of the file until an edit touches it.
- */
+/** A document read with no drawing, and what a closed sub-process holds undrawn, are laid out as `layout` lays one out. */
 
 const open = (yaml: string): Study => Study.of(studyModel(yaml));
 const box = (study: Study, id: string): Bounds => study.get(id)!.bounds!;

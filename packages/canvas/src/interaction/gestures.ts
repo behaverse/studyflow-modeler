@@ -1,14 +1,7 @@
-/**
- * The pointer loop: one `pointerdown` decides an intent (pan, marquee, move,
- * resize, waypoint, reconnect, create, connect), `pointermove` feeds it, and
- * `pointerup` commits. Also the wheel, touch pinch, double click, hover, the
- * canvas-scoped keyboard shortcuts, and copy, cut and paste. The camera moves in
- * `pan.ts`, the rubber band is `marquee.ts`, and alignment `snapLines.ts`.
- */
+/** One `pointerdown` decides an intent, `pointermove` feeds it and `pointerup` commits it. */
 
 import type { Canvas } from '@canvas/Canvas.ts';
 import type { Drag, GridAxes, Movable } from '@canvas/study/drag.ts';
-import type { HitOptions } from '@canvas/study/hit.ts';
 import type { LabelEditing } from '@canvas/interaction/labelEditing.ts';
 import { Marquee } from '@canvas/interaction/marquee.ts';
 import { Pan } from '@canvas/interaction/pan.ts';
@@ -18,9 +11,8 @@ import { SnapLines } from '@canvas/interaction/snapLines.ts';
 import type { Connect, ConnectionEnd } from '@canvas/interaction/connect.ts';
 import type { Create } from '@canvas/interaction/create.ts';
 import type { CreatePrototype, NewElement } from '@canvas/study/prototype.ts';
-import type { Rules } from '@canvas/study/rules.ts';
-import type { Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
-import type { Viewport } from '@canvas/view/viewport.ts';
+import type { Point, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
+import type { ViewContext } from '@canvas/view/context.ts';
 import { Keys } from '@canvas/interaction/keys.ts';
 import { isExpandable } from '@core/document/outline.ts';
 import { TOP_STRIP } from '@canvas/render/labels.ts';
@@ -61,48 +53,34 @@ function segmentAt(waypoints: readonly Point[], point: Point): number | undefine
   return undefined;
 }
 
-/** The parts of the canvas the gestures need beyond its public API: the tools they drive and the edits a key or a click makes. */
-export interface GestureTools {
+/** What the gestures need of the canvas beyond its public API. */
+export interface GestureTools extends ViewContext {
   create: Create;
   connect: Connect;
-  /** The move, resize and waypoint drags; none before an import. */
-  drag(): Drag | undefined;
-  overlays: SVGGElement;
-  /** The selected shapes and captions a move carries. */
+  /** The move, resize and waypoint drags. */
+  drag: Drag;
   movableSelection(): Movable[];
   /** Where a create started without a pointer lands. */
   viewportCentre(): Point;
-  /** A shape a create just landed: selected, and (for a task-like shape) named. */
+  /** Select a shape a create just landed, and name it when task-like. */
   placed(node: SceneNode): void;
   /** Commit an end dropped clear of every shape: the route the reconnect ghost drew. */
   moveEnd(edge: SceneEdge, end: 'source' | 'target', point: Point): void;
   /** Move the selection by `(dx, dy)` as one edit; `false` when nothing moved. */
   nudgeSelection(dx: number, dy: number): boolean;
-  /** The container the view is drilled into, whose contents a marquee and snapping see. */
-  scope(): SceneNode | undefined;
   /** Ask the host for the append menu on these selected ids (the `a` key). */
   appendMenu(ids: string[]): void;
   /** A double click on the background, at this point on screen: the host's add menu. */
   addMenu(at: Point): void;
-  /** A press on a hovered flow's +, at this point on screen: the host's menu of steps to insert on the flow. */
+  /** A press on a hovered flow's +, at this point on screen: the host's insert menu. */
   insertMenu(edge: string, at: Point): void;
-  /** The selected elements and their chrome. */
   selection: Selection;
-  /** The scene the view draws: another one after a load, an undo or a redo. */
-  scene(): Scene;
-  /** The rules for what may connect, contain or resize what. */
-  rules: Rules;
-  /** The camera: pan, zoom, and screen to diagram and back. */
-  viewport: Viewport;
-  /** A gesture began, or ended. */
   gesture(active: boolean): void;
-  /** Whether a person may edit through this view: otherwise a press selects and pans, and no key edits. */
+  /** Otherwise a press selects and pans, and no key edits. */
   editable(): boolean;
   /** The view's root, where presses land and its gesture classes go. */
   svg: SVGSVGElement;
   labelEditing: LabelEditing;
-  /** The element the view shows at a point, in diagram coordinates. */
-  hitTest(point: Point, options?: HitOptions): SceneElement | undefined;
 }
 
 export class Gestures {
@@ -169,7 +147,7 @@ export class Gestures {
     const point = event ? this.eventPoint(event) : this.tools.viewportCentre();
     if (!this.tools.create.start(what, prototype, point)) return false;
     this.tools.svg.classList.add('sf-drag-active');
-    this.markGesture('create');
+    this.tools.gesture(true);
     this.gesture = {
       downScreen: event ? { x: event.clientX, y: event.clientY } : { x: 0, y: 0 },
       downDiagram: point,
@@ -185,7 +163,7 @@ export class Gestures {
   startConnect(source: SceneNode, event?: MouseEvent): boolean {
     const point = event ? this.eventPoint(event) : { x: source.x + source.width, y: source.y + source.height / 2 };
     if (!this.tools.connect.start(source, point)) return false;
-    this.markGesture('connect');
+    this.tools.gesture(true);
     this.gesture = {
       downScreen: event ? { x: event.clientX, y: event.clientY } : { x: 0, y: 0 },
       downDiagram: point,
@@ -201,7 +179,7 @@ export class Gestures {
 
   /** Abandon whatever is in flight, writing nothing. */
   cancel(): void {
-    this.tools.drag()?.cancel();
+    this.tools.drag.cancel();
     this.tools.create.cancel();
     this.tools.connect.cancel();
     this.endGesture();
@@ -220,16 +198,10 @@ export class Gestures {
     doc.addEventListener('keydown', this.onKeyDown);
   }
 
-  private markGesture(intent: Intent | undefined): void {
-    this.tools.gesture(intent !== undefined);
-  }
-
   // --- pointer down -------------------------------------------------------------
 
   private handlePointerDown(ev: PointerEvent): void {
     const canvas = this.canvas;
-    const scene = this.tools.scene();
-    if (!scene) return;
     if (typeof ev.button === 'number' && ev.button !== 0) return;
     if (ev.pointerType === 'touch') {
       const touch = this.pan.touchDown(ev);
@@ -326,7 +298,7 @@ export class Gestures {
     }
     if (this.startDrag(g)) {
       g.dragging = true;
-      this.markGesture(g.intent);
+      this.tools.gesture(true);
       this.updateGesture(g, pt);
     }
   }
@@ -336,7 +308,7 @@ export class Gestures {
     else if (g.intent === 'connect' || g.intent === 'reconnect') this.tools.connect.update(point);
     else {
       const snapped = this.snapGesture(g, point);
-      this.tools.drag()?.update(snapped.point, snapped.grid);
+      this.tools.drag.update(snapped.point, snapped.grid);
       if (g.intent === 'move') this.trackMoveDropTarget(point);
     }
   }
@@ -357,9 +329,7 @@ export class Gestures {
   }
 
   private beginDrag(g: Gesture): boolean {
-    const drag = this.tools.drag();
-    if (!drag) return false;
-    const selection = this.tools.selection;
+    const { drag, selection } = this.tools;
     if (g.intent === 'resize' && g.handle) {
       const target = g.handle.target;
       if (target.kind === 'node' && !this.tools.rules.canResize(target)) return false;
@@ -391,7 +361,7 @@ export class Gestures {
   // --- drop targets (a move into or out of a container) ---------------------------
 
   private trackMoveDropTarget(point: Point): void {
-    const drop = this.tools.drag()?.dropAt(point);
+    const drop = this.tools.drag.dropAt(point);
     if (!drop) return;
     const show = !drop.allowed || drop.rehomed.length > 0;
     this.markDropTarget(show ? drop.over : undefined, show && drop.allowed);
@@ -415,7 +385,6 @@ export class Gestures {
   private beginSnapping(g: Gesture, moving?: readonly Movable[]): void {
     this.snapLines.end();
     const scene = this.tools.scene();
-    if (!scene) return;
     const scope = this.tools.scope();
     if (g.intent === 'move' && moving) this.snapLines.beginMove(scene, scope, moving);
     else if (g.intent === 'resize' && g.handle) {
@@ -432,7 +401,7 @@ export class Gestures {
 
   /** Alignment first (with guides), then whatever axis it left alone is the grid's. */
   private snapGesture(g: Gesture, point: Point): { point: Point; grid: GridAxes } {
-    return this.tools.drag()?.isActive() ? this.snapLines.snap(g.downDiagram, point) : this.snapLines.unsnapped(point);
+    return this.tools.drag.isActive() ? this.snapLines.snap(g.downDiagram, point) : this.snapLines.unsnapped(point);
   }
 
   // --- pointer up ------------------------------------------------------------------
@@ -448,10 +417,9 @@ export class Gestures {
       g.sticky = false;
       if (Math.hypot(ev.clientX - g.downScreen.x, ev.clientY - g.downScreen.y) < DRAG_THRESHOLD_PX) return;
     }
-    const scene = this.tools.scene();
-    const snapped = g && scene ? this.snapGesture(g, this.eventPoint(ev)) : undefined;
+    const snapped = g && this.snapGesture(g, this.eventPoint(ev));
     this.endGesture();
-    if (!g || !scene || !snapped) {
+    if (!g || !snapped) {
       this.marquee.clear();
       return;
     }
@@ -474,12 +442,12 @@ export class Gestures {
           if (end && (!over || over.kind === 'edge')) this.tools.moveEnd(g.waypoint.edge, end, pt);
         }
       } else {
-        const drag = this.tools.drag();
-        if (drag?.getKind() === 'move') drag.drop(pt, snapped.grid);
-        else drag?.end(pt, snapped.grid);
+        const { drag } = this.tools;
+        if (drag.getKind() === 'move') drag.drop(pt, snapped.grid);
+        else drag.end(pt, snapped.grid);
       }
     } else if (g.marquee) {
-      this.marquee.select(g.downDiagram, pt, scene, this.tools.scope(), g.shift);
+      this.marquee.select(g.downDiagram, pt, this.tools.scene(), this.tools.scope(), g.shift);
     } else if ((g.intent === 'marquee' || g.intent === 'pan') && !g.shift) {
       selection.clear();
     } else if (g.collapseTo && Math.hypot(ev.clientX - g.downScreen.x, ev.clientY - g.downScreen.y) < DRAG_THRESHOLD_PX) {
@@ -498,7 +466,7 @@ export class Gestures {
     }
     this.markDropTarget(undefined, false);
     this.snapLines.end();
-    this.markGesture(undefined);
+    this.tools.gesture(false);
     const root = this.tools.svg;
     root.classList.remove('sf-drag-active');
     const doc = root.ownerDocument;
@@ -525,7 +493,6 @@ export class Gestures {
   /** Rename, or toggle an expandable container unless the press is on its caption strip; on the background, ask for the add menu. */
   private handleDoubleClick(ev: MouseEvent): void {
     const canvas = this.canvas;
-    if (!this.tools.scene()) return;
     const pt = this.eventPoint(ev);
     const element = this.tools.hitTest(pt);
     if (!element) {
@@ -548,7 +515,7 @@ export class Gestures {
 
   private handleHover(ev: MouseEvent): void {
     this.pointer = { x: ev.clientX, y: ev.clientY };
-    if (!this.tools.scene() || this.gesture || this.pan.pinching) return;
+    if (this.gesture || this.pan.pinching) return;
     const pt = this.eventPoint(ev);
     const hit = this.tools.hitTest(pt);
     // The pointer on a flow's + keeps that flow hovered, though the + reaches further from the line than a hit does.
@@ -557,7 +524,6 @@ export class Gestures {
   }
 
   private handleWheel(ev: WheelEvent): void {
-    if (!this.tools.scene()) return;
     ev.preventDefault?.();
     this.pan.wheel(ev, this.eventPoint(ev));
   }

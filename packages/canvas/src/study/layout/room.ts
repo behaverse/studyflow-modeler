@@ -1,9 +1,4 @@
-/**
- * The room a shape takes in the layout: its box and what goes with it (what sits on it, its caption and theirs); and
- * the quarter turn that lays a flow out down the page.
- */
-
-import { hull } from '@canvas/study/layout/geometry.ts';
+import { hull } from '@canvas/study/geometry.ts';
 import type { Bounds, Scene, SceneNode } from '@canvas/study/scene.ts';
 import { hostOf } from '@canvas/study/tree.ts';
 
@@ -25,11 +20,7 @@ export interface Size {
 /** A shape's reach as it stands, or once it is `size`. */
 export type ReachOf = (node: SceneNode, size?: Size) => Reach;
 
-/**
- * How far each shape's boundary events and captions reach past its box. A shape the layout sizes anew (a container,
- * round what it holds) is asked at that size: each event keeps its share of the shape's sides, as `follow` moves it,
- * and a caption its place by what it captions.
- */
+/** A shape the layout sizes anew is asked at that size: each event keeps its share of the sides, as `follow` moves it. */
 export function reaches(scene: Scene, nodes: readonly SceneNode[]): ReachOf {
   const onIt = new Map<SceneNode, SceneNode[]>();
   for (const node of nodes) {

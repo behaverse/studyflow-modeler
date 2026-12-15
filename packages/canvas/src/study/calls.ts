@@ -1,9 +1,3 @@
-/**
- * A study's tools as `Study.call` runs them, by name, on an argument its tool's schema admits: each write is a verb
- * of the study, each read a record of it. It also holds what the reads answer beyond the records: the attributes an
- * element type takes.
- */
-
 import { getAttributeSpec } from '@core/element/index.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
 import { toLocalName } from '@core/naming.ts';
@@ -28,8 +22,7 @@ export function runStep(study: Study, tool: string, args: unknown): StudyResult 
   const misfit = misfitOf(tool, args);
   if (misfit) return refused(misfit);
   if (!isStepTool(tool)) return refused(`a batch runs no '${tool}'`);
-  // Each verb takes what its tool's schema admits, or this does not compile. A new element is the one the schema
-  // says less of than the verb asks: one with neither a `type` nor a `template` is refused when it is made.
+  // A verb must take what its schema admits; the new-element casts hold because one with neither `type` nor `template` is refused.
   const verbs: { [Tool in StepTool]: (args: ArgsOf<Tool>) => StudyResult } = {
     add: (a) => study.add(a as ArgsOf<'add'> & NewElement),
     append: (a) => study.append(a as ArgsOf<'append'> & NewElement),
@@ -96,10 +89,7 @@ function undrawn({ bounds: _bounds, waypoints: _waypoints, fill: _fill, stroke: 
   return what;
 }
 
-/**
- * The attributes an element of `type` takes, before one exists: its schema's (with `extension`, that schema type's
- * too), and the properties BPMN gives it, which `set` takes as the file spells them.
- */
+/** Mints a throwaway element to read its schema's attributes and the properties BPMN gives it. */
 export function describeType(model: StudyModel, args: { type: string; extension?: string }): ToolResult {
   const misfit = args.extension === undefined ? undefined : extensionMisfit(model.metamodel.catalog, { type: args.type, extension: args.extension });
   if (misfit) return refused(misfit);

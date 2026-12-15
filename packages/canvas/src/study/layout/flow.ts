@@ -1,15 +1,10 @@
-/**
- * One flow laid out: what some containers hold, in bands (a lane each, or a container without lanes), layers across
- * and rows down, each shape with what stands under it, and the data several steps share and the shapes no flow joins
- * under the rows.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { centerOf, PARTICIPANT_BAND } from '@core/document/outline.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
 import { columnsOf, type Columns } from '@canvas/study/layout/columns.ts';
-import { boxOf, COLLAPSED_POOL_WIDTH, EMPTY_BAND, GAP_X, GAP_Y, HEADER, hull, KEPT_ROW, median, PAD, POOL_GAP, setBox } from '@canvas/study/layout/geometry.ts';
+import { hull } from '@canvas/study/geometry.ts';
+import { boxOf, COLLAPSED_POOL_WIDTH, EMPTY_BAND, GAP_X, GAP_Y, HEADER, KEPT_ROW, median, PAD, POOL_GAP, setBox } from '@canvas/study/layout/geometry.ts';
 import { flowGraph, isPhased, withinBands } from '@canvas/study/layout/graph.ts';
 import {
   allLanes, boundaryEvents, dataShapes, flowShapes, holdings, isCollapsedPool, isLane, isOpenContainer, isPool, laneDepth, lanesOf, linkedShapes,
@@ -32,20 +27,16 @@ export interface Laid {
   place(x: number, y: number): void;
 }
 
-/** How a flow is laid out, beyond what it holds. */
 export interface FlowOptions {
-  /** The shapes are turned a quarter, for a flow down the page: the page's top is the left here, and a container keeps its name's room there. */
+  /** Shapes turned a quarter, for a flow down the page: the page's top is the left here. */
   turned?: boolean;
   /** A flow longer than a line, in one holder without lanes, carries on along further lines (`lines.ts`). */
   wrap?: Wrap;
-  /** An open container's flow runs the other way than the flow that holds it: across in one that runs down, down in one that runs across. */
+  /** An open container's flow runs the other way than the flow that holds it. */
   cross?: boolean;
 }
 
-/**
- * Lay out what `holders` hold as one flow, in bands: one to each lane, or to a holder without lanes. `reachWhen` gives
- * what goes with a shape, for a flow down the page (its shapes turned) and for one across it.
- */
+/** One band to each lane, or to a holder without lanes; `reachWhen` gives what goes with a shape, turned or not. */
 export function layoutFlow(holders: readonly Container[], reachWhen: (turned: boolean) => ReachOf, options: FlowOptions = {}): Laid {
   const { turned = false, wrap, cross = false } = options;
   const reachAt = reachWhen(turned);
@@ -82,8 +73,7 @@ export function layoutFlow(holders: readonly Container[], reachWhen: (turned: bo
   const loose = shapes.filter((shape) => flow.after.get(shape)!.length === 0 && flow.before.get(shape)!.length === 0 && !hosts.has(shape) && shapes.length > 1);
   const placed = shapes.filter((shape) => !loose.includes(shape));
   const band = new Map(placed.map((shape) => [shape, bandOf(shape)] as const));
-  // An open container is laid out inside first: that is its size.
-  // Laid out the other way, what it holds is turned a quarter while it is measured and while it is placed.
+  // An open container is laid out inside first: that is its size. Laid the other way, its contents turn while measured and placed.
   const crosswise = (shape: SceneNode): Laid => {
     const held = withDescendants([shape]).filter((node) => node !== shape);
     const turnHeld = (): void => held.forEach(turn);
@@ -110,8 +100,7 @@ export function layoutFlow(holders: readonly Container[], reachWhen: (turned: bo
   // What goes with a shape, at the size it is laid out at.
   const reach = (node: SceneNode): Reach => reachAt(node, sizeOf(node));
 
-  // A data shape stands with the steps it links to, a lane's in its lane; what no flow joins, with its holder. The data
-  // only one step uses stands under that step, with the ends its boundary events lead to.
+  // A data shape stands in the band of the steps it links to; one that only one step uses stands under that step.
   const data = holders.flatMap(dataShapes);
   // Where what no flow joins stands when the flow is on several lines: under the last.
   let lastLine: number | undefined;
@@ -149,8 +138,7 @@ export function layoutFlow(holders: readonly Container[], reachWhen: (turned: bo
 
   // Phases are laid out as flows of their own: the flows from one into the next set no layer.
   const bandAt = (node: SceneNode): number => band.get(node)!;
-  // Down the page lanes stay bands across it, as BPMN draws them, and the flow runs down through them: here, turned,
-  // they stand side by side along the flow, each a flow of its own as a phase is.
+  // Down the page lanes stay bands across it, as BPMN draws them: turned here, they stand side by side, each a flow of its own.
   const beside = (b: Band): boolean => turned && !!b.lane;
   let phased = isPhased(bands, placed, flow, bandAt) || bands.some(beside);
   let layered = phased ? withinBands(flow, bandAt) : flow;
@@ -190,8 +178,7 @@ export function layoutFlow(holders: readonly Container[], reachWhen: (turned: bo
   // Per band: its rows, each as tall as its shapes and what goes with them, then its data row, then what it keeps.
   const framed = (b: Band): boolean => !!b.lane || (!isRootElement(b.holder) && !isCollapsed(b.holder));
   const leadOf = (b: Band): number => (isPool(b.holder) ? PARTICIPANT_BAND : 0) + PARTICIPANT_BAND * laneDepth(b.lane);
-  // Turned, the band a pool's or a lane's name runs up, on the page's left, is over it here: its pool's, and one for
-  // each lane it is in.
+  // Turned, the name bands on the page's left (its pool's, one per lane it is in) are over it here.
   const leadOver = (b: Band): number => (turned ? (isPool(b.holder) && !isCollapsedPool(b.holder) ? PARTICIPANT_BAND : 0) + PARTICIPANT_BAND * laneDepth(b.lane) : 0);
   // Inside a frame, lines leave room on both sides for the flow that comes back round them.
   const margin = lines && bands.some(framed) ? RETURN_MARGIN : 0;

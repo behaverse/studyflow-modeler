@@ -1,4 +1,4 @@
-/** Element colors: `#rrggbb` normalization and the two bpmn.io DI vocabularies. */
+/** Element colours, normalised to `#rrggbb`. */
 
 import type { ElementColors } from '@canvas/study/scene.ts';
 

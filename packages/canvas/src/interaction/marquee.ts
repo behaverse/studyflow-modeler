@@ -1,7 +1,4 @@
-/**
- * The rubber band a shift-drag draws: the shapes it touches are shown as the selection while it is drawn, and
- * selected when it is released.
- */
+/** A shift-drag's rubber band: what it touches shows as the selection while drawn, and is selected on release. */
 
 import type { Selection } from '@canvas/interaction/selection.ts';
 import { appendNew, remove } from '@canvas/render/svg.ts';
@@ -20,13 +17,11 @@ export class Marquee {
     this.selection = selection;
   }
 
-  /** Draw the band from `a` to `b`, and preview what it touches in the view drilled into `scope`; `add` keeps the
-   * selection there is. */
-  draw(a: Point, b: Point, scene: Scene | undefined, scope: SceneNode | undefined, add: boolean): void {
+  /** `add` keeps the selection there is. */
+  draw(a: Point, b: Point, scene: Scene, scope: SceneNode | undefined, add: boolean): void {
     const rect = between(a, b);
     if (!this.rect) this.rect = appendNew(this.overlays, 'rect', { class: 'sf-marquee' }) as SVGRectElement;
     for (const [name, value] of Object.entries(rect)) this.rect.setAttribute(name, String(value));
-    if (!scene) return;
     const enclosed = nodesIntersecting(scene, rect, scope);
     this.selection.previewSelection(add ? [...this.selection.get(), ...enclosed] : enclosed);
   }

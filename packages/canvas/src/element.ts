@@ -1,18 +1,13 @@
-/**
- * `<studyflow-canvas>`: a canvas as an HTML element, built on the package's index alone (lint-enforced), so it
- * needs nothing a host could not have. A page hands it a study (`element.study = study`), or names a file with
- * `src` once `element.metamodel` says how to read one; `readonly` makes it a view to look at. Give it a size.
- * `defineStudyflowCanvas()` registers it.
- */
+/** Built on the package's index alone (lint-enforced), so it needs nothing a host could not have. It draws in its light DOM: give it a size. */
 
 import { Canvas, Study, type CanvasOptions, type OpenOptions } from './index.ts';
 
 export class StudyflowCanvasElement extends HTMLElement {
   static readonly observedAttributes = ['src', 'readonly'];
 
-  /** Reads the file `src` names: the metamodel of the schemas it uses. */
+  /** Needed before `src` can be read: the metamodel of the schemas the file uses. */
   metamodel?: OpenOptions['metamodel'];
-  /** How the view draws, read when it mounts: the icons, the grid. */
+  /** Read when the view mounts. */
   options: CanvasOptions = {};
 
   private shown?: Study;
@@ -20,7 +15,6 @@ export class StudyflowCanvasElement extends HTMLElement {
   /** Counts the reads `src` starts, so an older one that lands late is dropped. */
   private reads = 0;
 
-  /** The study the element shows. */
   get study(): Study | undefined {
     return this.shown;
   }
@@ -66,7 +60,6 @@ export class StudyflowCanvasElement extends HTMLElement {
     }
   }
 
-  /** Put a view of the study in the element, in place of the last one. */
   private mount(): void {
     this.view?.destroy();
     this.view = undefined;

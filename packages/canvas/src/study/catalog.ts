@@ -1,8 +1,3 @@
-/**
- * The things a study can make, as data an AI reads to spell `add`, `append` and `replace`: the BPMN types it adds as shapes,
- * the schema types extending them, and the templates its schemas offer.
- */
-
 import { BPMN } from '@core/constants.ts';
 import type { TypeCatalog } from '@core/notation/index.ts';
 
@@ -15,7 +10,7 @@ export const SHAPE_TYPES = [
   BPMN.DataObjectReference, BPMN.DataStoreReference, BPMN.Group, BPMN.TextAnnotation, BPMN.Participant,
 ] as const;
 
-/** A shape to make: its `type`, and the schema type extending it as `extension`, as `add` takes them; the words aside, an argument for `add`. */
+/** Without its title and description, an argument for `add`. */
 export interface CatalogType {
   readonly type: string;
   readonly extension?: string;
@@ -35,10 +30,7 @@ export interface Catalog {
   readonly templates: readonly CatalogTemplate[];
 }
 
-/**
- * The BPMN shape types, then each schema type that extends one (neither abstract nor a trait), then the templates:
- * of `catalog`'s schemas, a study's own, for only those can its document hold.
- */
+/** Only the study's own schemas, for only those can its document hold; abstract types and traits are left out. */
 export function installedCatalog({ schemas }: TypeCatalog): Catalog {
   const plain = SHAPE_TYPES.map((type) => ({ type }));
   const shapes: ReadonlySet<string> = new Set(SHAPE_TYPES);

@@ -1,5 +1,3 @@
-/** Document-scoped id minting, seeded from everything the imported tree already carries. */
-
 import { toLocalName } from '@core/naming.ts';
 
 import type { StudyModel } from '@core/model/index.ts';

@@ -32,10 +32,7 @@ import {
   type Loaded,
 } from './canvasHarness';
 
-/**
- * The canvas, driven the way the app drives it: the public API for edits, pointer
- * events for gestures, and the file its study writes for what was written.
- */
+/** Driven as the app drives it: the public API, pointer events, and the file its study writes. */
 
 const YAML = `id: Defs_1
 definitions:

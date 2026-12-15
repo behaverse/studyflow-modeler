@@ -1,8 +1,3 @@
-/**
- * What a container holds, as the layout sorts it: its lanes, the shapes of its flow, its data, what sits on its
- * activities, and the bands its rows stand in.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { isDataShape } from '@core/document/outline.ts';
 
@@ -19,7 +14,7 @@ export interface Band {
   lane?: SceneNode;
 }
 
-/** Shapes that divide a container, in the order they stand: down the page where they are stacked, across it where they stand side by side. */
+/** In the order they stand: down the page where stacked, across it where side by side. */
 export function inOrder(nodes: readonly SceneNode[]): SceneNode[] {
   const stacked = nodes.some((a) => nodes.some((b) => a !== b && a.x < b.x + b.width && b.x < a.x + a.width));
   return [...nodes].sort((a, b) => (stacked ? a.y - b.y : a.x - b.x));

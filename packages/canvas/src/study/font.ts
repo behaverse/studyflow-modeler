@@ -1,8 +1,4 @@
-/**
- * A caption's look: weight, italic, alignment and ink. One DI attribute
- * (`studyflow:font` on the `bpmndi:BPMNShape` / `BPMNEdge`, which the document
- * spells `font`) holding space-separated tokens, `bold italic right #ac5a54` like `fill` and `stroke`.
- */
+/** One DI attribute, `studyflow:font` (spelled `font`): space-separated tokens such as `bold italic right #ac5a54`. */
 
 import { normalizeColor } from '@canvas/study/color.ts';
 

@@ -1,5 +1,3 @@
-/** The layout's columns: where each layer stands across, as wide as what stands in it. */
-
 import { GAP_X } from '@canvas/study/layout/geometry.ts';
 import type { Reach } from '@canvas/study/layout/room.ts';
 import type { SceneNode } from '@canvas/study/scene.ts';
@@ -11,10 +9,7 @@ export interface Columns {
   centreX(shape: SceneNode): number;
 }
 
-/**
- * The layers of `members`: each one's middle line from the left of the contents, the layer as wide as its widest
- * one-layer shape and what goes with it; the last layer a wider shape spans is widened, when they fall short of it.
- */
+/** A layer is as wide as its widest one-layer shape's room; the last layer a wider shape spans grows to fit it. */
 export function columnsOf(
   members: readonly SceneNode[], layer: ReadonlyMap<SceneNode, number>, spanOf: (node: SceneNode) => number,
   roomWidth: (node: SceneNode) => number, reach: (node: SceneNode) => Reach,

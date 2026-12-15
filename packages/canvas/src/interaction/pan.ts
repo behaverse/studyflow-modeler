@@ -1,7 +1,3 @@
-/**
- * Moving the camera by hand: a drag on the background, the wheel (with `Ctrl`/`Cmd`, a zoom about the cursor), and a
- * two-finger pinch.
- */
 
 import type { Point } from '@canvas/study/scene.ts';
 import type { Viewport } from '@canvas/view/viewport.ts';
@@ -42,14 +38,12 @@ export class Pan {
     this.svg.classList.add('sf-panning');
   }
 
-  /** The drag reached `at`: the view follows. */
   to(at: Point): void {
     const from = this.from ?? at;
     this.by(at.x - from.x, at.y - from.y);
     this.from = { ...at };
   }
 
-  /** The drag or the pinch is over. */
   end(): void {
     this.from = undefined;
     this.pinch = undefined;
@@ -71,8 +65,7 @@ export class Pan {
 
   // --- touch ---------------------------------------------------------------------
 
-  /** A finger down: `pinch` when it is the second, which the caller starts with {@link startPinch} once it has dropped
-   * whatever the first began; `ignored` for a third. */
+  /** `pinch` for a second finger (the caller drops what the first began, then calls {@link startPinch}); `ignored` for a third. */
   touchDown(ev: PointerEvent): 'pinch' | 'ignored' | undefined {
     if (this.touches.size >= 2) return 'ignored';
     this.touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });

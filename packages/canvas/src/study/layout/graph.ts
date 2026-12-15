@@ -1,8 +1,3 @@
-/**
- * The flow between a container's shapes, as the layout reads it: what leads to what, which bands are the phases of one
- * flow, and which ends hang under their split.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
@@ -10,11 +5,10 @@ import { idsIn } from '@canvas/study/elements.ts';
 import type { Band } from '@canvas/study/layout/holdings.ts';
 import type { SceneNode } from '@canvas/study/scene.ts';
 
-/** The flow between a container's shapes: its sequence flows, and what must stand further right than each shape. */
 export interface Flow {
   next: Map<SceneNode, SceneNode[]>;
   prev: Map<SceneNode, SceneNode[]>;
-  /** The shapes a shape leads to or sends a message to, and the other way round. */
+  /** What must stand further along than a shape: what it leads to or sends a message to; `before` the other way round. */
   after: Map<SceneNode, SceneNode[]>;
   before: Map<SceneNode, SceneNode[]>;
   /** The shapes a boundary event leads to: an exception's way out of its activity, not a branch of it. */
@@ -56,10 +50,7 @@ export function leadsTo(flow: Flow, from: SceneNode, to: SceneNode): boolean {
   return false;
 }
 
-/**
- * Whether the bands are the phases of one flow: lanes of one holder, which alone hold shapes, with flows from one
- * lane into another that all (a loop's return aside) lead into a later lane.
- */
+/** Phases: lanes of one holder whose flows across lanes all lead into a later lane, a loop's return aside. */
 export function isPhased(bands: readonly Band[], shapes: readonly SceneNode[], flow: Flow, bandOf: (node: SceneNode) => number): boolean {
   const holder = bands.find((b) => b.lane)?.holder;
   if (!holder || shapes.some((shape) => bands[bandOf(shape)].holder !== holder || !bands[bandOf(shape)].lane)) return false;
@@ -81,10 +72,7 @@ export function withinBands(flow: Flow, bandOf: (node: SceneNode) => number): Fl
   return { next: within(flow.next), prev: within(flow.prev), after: within(flow.after), before: within(flow.before), byEvent: flow.byEvent };
 }
 
-/**
- * An end that one branch of a split runs into, and nothing else: it sits under the split, in the split's layer. What a
- * boundary event leads to is no branch of its activity, so an activity's one next step keeps its line.
- */
+/** An end only one branch of a split runs into sits under the split; a boundary event's target is no branch. */
 export function isExit(node: SceneNode, flow: Flow): boolean {
   const into = flow.prev.get(node)!;
   return isBpmnSubtypeOf(node.type, BPMN.EndEvent) && flow.next.get(node)!.length === 0 && into.length === 1

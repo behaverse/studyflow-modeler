@@ -6,25 +6,7 @@ import { Rules, type ConnectionSpec, type RuleElement } from '@canvas/study/rule
 
 import { connectsToFixture, loadSchemaModels } from '@tests/schemas';
 
-/**
- * The rules: may this edit happen? Two layers, and the connection tables split the
- * same way:
- *
-  * - the schema layer reads `TypeCatalog.connectionRule`. No shipped schema
-  *   declares `meta.connectsTo` (every studyflow type defers), so the
-  *   `connects-to` fixture schema, the one `packages/core/tests/catalog.unit.spec.ts` uses,
-  *   is compiled alongside the real ones to exercise `true` / `false` / `'*'`.
- * - the structural layer is plain BPMN sense: no flow out of an end event, none
- *   into a start event, no self-loop, sequence vs. message flow by participant
- *   boundary, containment.
- *
- * The rules are pure, so nothing here needs a DOM, a canvas or a study:
- * a `RuleElement` is any object carrying `type` / `element` / `parent`,
- * which is what `SceneNode`, `SceneEdge` and a detached palette shape all
- * are. Each table row is the question, the rules' answer and the expected one.
- */
-
-/** Real schemas + the `connectsTo` fixture, so both layers have something to say. */
+/** The rules are pure: no DOM, canvas or study. No shipped schema declares `meta.connectsTo`, so a fixture schema joins them. */
 const catalog: TypeCatalog = buildCatalog([...loadSchemaModels(), connectsToFixture()]);
 
 const rules = new Rules(() => catalog);
@@ -233,8 +215,8 @@ test('what a successor may follow, and where any edge may start', () => {
     // A successor is what the appended flow can reach: a task, not a start event, which no flow enters.
     ['a task follows a task', rules.canAppendType(node('bpmn:Task'), 'bpmn:Task'), true],
     ['a start event follows nothing', rules.canAppendType(node('bpmn:Task'), 'bpmn:StartEvent'), false],
-    // The connect handle covers every edge that can leave an element: a data shape sources
-    // a data association, an end event and a pool a message, an artifact an association.
+    // The connect handle covers every edge that can leave an element: a data shape's data association, an end event's
+    // and a pool's message, an artifact's association.
     ...['bpmn:Task', 'bpmn:DataObjectReference', 'bpmn:DataStoreReference', 'bpmn:EndEvent', 'bpmn:Participant',
       'bpmn:TextAnnotation',
     ].map((type): Row<boolean> => [`an edge may start at a ${type}`, rules.canStartConnection(node(type)), true]),
@@ -243,8 +225,7 @@ test('what a successor may follow, and where any edge may start', () => {
 });
 
 test('a move fits every shape to the drop target and leaves every flow on it one the rules would draw', () => {
-  // A sequence flow lives in one container and may not cross a sub-process boundary,
-  // so a drop that would drag one across is refused, as drawing it would be.
+  // A sequence flow may not cross a sub-process boundary, so a drop that would drag one across is refused.
   const pool = node('bpmn:Participant');
   // A message flow runs between two pools, so a drop that would put both its ends in one is refused too.
   const sender = node('bpmn:Task', { parent: node('bpmn:Participant') });

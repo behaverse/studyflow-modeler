@@ -1,7 +1,4 @@
-/**
- * Alignment snapping during a drag: the neighbours it may line up with, collected when it starts, the point or the
- * shape it pulls onto them, and the guide lines it draws while one holds. An axis no guide holds is the grid's.
- */
+/** Alignment snapping during a drag, with its targets collected when it starts. An axis no guide holds is the grid's. */
 
 import type { GridAxes, Movable } from '@canvas/study/drag.ts';
 import { appendNew, remove } from '@canvas/render/svg.ts';
@@ -67,13 +64,11 @@ export class SnapLines {
     return { point, grid: UNSNAPPED };
   }
 
-  /** No drag snaps: the point as it is, and no guide. */
   unsnapped(point: Point): { point: Point; grid: GridAxes } {
     this.hide();
     return { point, grid: UNSNAPPED };
   }
 
-  /** The drag is over. */
   end(): void {
     this.hide();
     this.context = undefined;

@@ -3,7 +3,8 @@
 import { BPMN } from '@core/constants.ts';
 import { centerOf } from '@core/document/outline.ts';
 
-import { edgesIntersecting, isContainerNode, nodesIntersecting, pointInBox } from '@canvas/study/hit.ts';
+import { pointInBox } from '@canvas/study/geometry.ts';
+import { edgesIntersecting, isContainerNode, nodesIntersecting } from '@canvas/study/hit.ts';
 import type { Bounds, Point, Scene, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 import { routableEnd } from '@canvas/study/orthogonal.ts';
 import { planeOf } from '@canvas/study/tree.ts';
@@ -53,10 +54,7 @@ export function freeAppendPosition(
   return start;
 }
 
-/**
- * Whether a shape at `bounds` would land on a shape or across a flow of the plane `from` is drawn on (the view that
- * shows `from` shows that plane): a container counts only when `from` sits outside it.
- */
+/** On `from`'s plane; a container counts only when `from` sits outside it. */
 export function isAreaOccupied(scene: Scene, bounds: Bounds, from: SceneNode | SceneEdge): boolean {
   const plane = planeOf(from);
   const origin = centerOf(appendSourceBounds(from));
@@ -69,7 +67,7 @@ export function isAreaOccupied(scene: Scene, bounds: Bounds, from: SceneNode | S
   return edgesIntersecting(scene, bounds, plane).some((edge) => edge !== from);
 }
 
-/** The first free centre for `size` appended from `source`, clear of what shares its plane. */
+/** Clear of what shares `source`'s plane. */
 export function appendSpot(scene: Scene, source: SceneNode | SceneEdge, size: { width: number; height: number }, type: string): Point {
   return freeAppendPosition(appendSourceBounds(source), size, type, (bounds) => isAreaOccupied(scene, bounds, source));
 }

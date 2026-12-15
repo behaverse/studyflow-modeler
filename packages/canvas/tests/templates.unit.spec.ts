@@ -2,17 +2,14 @@ import { expect, test } from '@playwright/test';
 
 import { documentationOf, expressionOf, StudyModel, type Element } from '@core/model/index';
 import { metamodelOf } from '@core/model/packages';
-import { readStudy } from '@core/model/yaml';
+import { readStudy } from '@core/model/yaml/text';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { Study, studyInternals } from '@canvas/study/Study.ts';
 import type { SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 
 import { loadSchemaModels } from '@tests/schemas';
 
-/**
- * A template, dropped (`study/templates.ts`): its elements laid out inside the shape it drops as, and an id the
- * document already holds moved aside, with the code that names it following.
- */
+/** A template's elements are laid out inside the shape it drops as; an id the document holds is moved aside, and code naming it follows. */
 
 const LOOP_SCHEMA = `
 name: loop

@@ -1,13 +1,11 @@
-/**
- * Hit-testing in diagram coordinates. Priority: labels, then leaf shapes, then
- * edges within tolerance, then the innermost container frame.
- */
+/** Priority: labels, then leaf shapes, then edges within tolerance, then the innermost container frame. */
 
 import { BPMN, FRAME_TYPES, SUB_PROCESS_TYPES } from '@core/constants.ts';
 
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { depthOf, isHidden } from '@canvas/study/tree.ts';
 import { distanceToSegment } from '@canvas/study/edit.ts';
+import { pointInBox } from '@canvas/study/geometry.ts';
 
 export interface HitOptions {
   /** The container the view is drilled into: what lies outside it is invisible to the query. */
@@ -99,7 +97,7 @@ function nearestEdge(scene: Scene, point: Point, { scope, accept }: HitOptions):
   return best;
 }
 
-/** A frame around a transparent interior never shadows what it encloses: a pool, a lane, and a group, which frames what it gathers. */
+/** A frame round a transparent interior (a pool, a lane, a group) never shadows what it encloses. */
 const TRANSPARENT_TYPES: ReadonlySet<string> = new Set([...FRAME_TYPES, BPMN.Group]);
 
 /** The node a drop onto `hit` lands in: the node itself, a caption's owner's, or a flow's container. */
@@ -126,17 +124,11 @@ export function isContainerNode(node: SceneNode): boolean {
   return node.children.length > 0;
 }
 
-export function pointInBox(point: Point, box: Bounds, padding = 0): boolean {
-  return point.x >= box.x - padding && point.x <= box.x + box.width + padding
-    && point.y >= box.y - padding && point.y <= box.y + box.height + padding;
-}
-
 export function nodesIntersecting(scene: Scene, rect: Bounds, scope?: SceneNode): SceneNode[] {
   const r = normalizeRect(rect);
   return orderedNodes(scene, scope).filter((node) => rectsIntersect(r, node));
 }
 
-/** Edges whose route passes through `rect`. */
 export function edgesIntersecting(scene: Scene, rect: Bounds, scope?: SceneNode): SceneEdge[] {
   const r = normalizeRect(rect);
   return orderedEdges(scene, scope).filter((edge) => {

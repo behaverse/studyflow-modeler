@@ -1,8 +1,4 @@
-/**
- * Rules: may this edit happen? Two layers, schema first: a `meta.connectsTo`
- * allow-list from the catalog (`true` wins, `false` vetoes, `'defer'` hands over),
- * then plain structural BPMN sense.
- */
+/** Schema first, then BPMN: a `meta.connectsTo` verdict of `true` wins, `false` vetoes, `'defer'` hands over. */
 
 import { BPMN } from '@core/constants.ts';
 import { extensionTypeOf } from '@core/model/index.ts';
@@ -70,57 +66,49 @@ export function openForDrop<T extends RuleElement>(target: T | undefined): T | u
   return target?.isExpanded === false && bpmnTypeOf(target) !== BPMN.Participant ? { ...target, isExpanded: true } : target;
 }
 
-function participantOf(element: RuleElement | undefined): RuleElement | undefined {
-  let current = element;
+/** `from`, or the nearest shape round it, whose BPMN type `take` accepts; none past a type `stop` names. */
+function climb(from: RuleElement | undefined, take: (type: string) => boolean, stop?: (type: string) => boolean): RuleElement | undefined {
+  let current = from;
   for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    if (bpmnTypeOf(current) === BPMN.Participant) return current;
+    const type = bpmnTypeOf(current);
+    if (stop?.(type)) return undefined;
+    if (take(type)) return current;
     current = current.parent;
   }
   return undefined;
 }
 
-/** The nearest pool or sub-process (lanes and groups are visual nesting only). */
+/** Lanes and groups are visual nesting only: they own nothing. */
+const owns = (type: string): boolean => type !== BPMN.Lane && type !== BPMN.Group;
+
+function participantOf(element: RuleElement | undefined): RuleElement | undefined {
+  return climb(element, (type) => type === BPMN.Participant);
+}
+
+/** The nearest pool or sub-process. */
 function ruleContainerOf(element: RuleElement | undefined): RuleElement | undefined {
-  let current = element?.parent;
-  for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    const type = bpmnTypeOf(current);
-    if (type !== BPMN.Lane && type !== BPMN.Group) return current;
-    current = current.parent;
-  }
-  return undefined;
+  return climb(element?.parent, owns);
 }
 
 /** The element that owns a shape dropped on `parent`: a group hands over to its container. */
 export function containerFor(parent: RuleElement | undefined): RuleElement | undefined {
-  let current = parent;
-  for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    if (bpmnTypeOf(current) !== BPMN.Group) return current;
-    current = current.parent;
-  }
-  return undefined;
+  return climb(parent, (type) => type !== BPMN.Group);
 }
 
-/** The shapes that change container with `shape` when it moves: itself, and for a lane the shapes in it and in the lanes inside it. */
+/** A lane carries the shapes in it, nested lanes included. */
 function carriedBy(shape: RuleElement): RuleElement[] {
   if (bpmnTypeOf(shape) !== BPMN.Lane) return [shape];
   return [shape, ...(shape.children ?? []).flatMap((child) => carriedBy(child as RuleElement))];
 }
 
-/** Whether `shape` is a boundary event on an activity among `moving`: it rides on it, and is never dropped on its own. */
+/** A boundary event on a moving activity rides on it, never dropped on its own. */
 function ridesOn(shape: RuleElement, moving: ReadonlySet<RuleElement>): boolean {
   const host = idsIn(shape.element?.attachedToRef)[0];
   return !!host && [...moving].some((other) => other.element?.id === host);
 }
 
 function dropContainerOf(target: RuleElement | undefined): RuleElement | undefined {
-  let current = target;
-  for (let depth = 0; current && depth < MAX_DEPTH; depth += 1) {
-    const type = bpmnTypeOf(current);
-    if (type === BPMN.Process || type === BPMN.Collaboration) return undefined;
-    if (type !== BPMN.Lane && type !== BPMN.Group) return current;
-    current = current.parent;
-  }
-  return undefined;
+  return climb(target, owns, (type) => type === BPMN.Process || type === BPMN.Collaboration);
 }
 
 const RESIZABLE_ANCESTORS: readonly string[] = [
@@ -228,7 +216,7 @@ function isCompatibleConnection(candidate: string, existing: string): boolean {
 }
 
 export class Rules {
-  /** Reads the catalog of the study the rules are asked about, as it stands: what its schemas let connect, and the BPMN type a schema type is. */
+  /** Read afresh on each ask, as the study's schemas stand. */
   private readonly readCatalog: () => TypeCatalog;
 
   constructor(catalog: () => TypeCatalog) {
@@ -268,13 +256,7 @@ export class Rules {
     return verdict;
   }
 
-  /**
-   * A drop must be a legal containment for every shape dropped (a boundary event whose activity moves too rides on
-   * it), and leave each flow on what changes container (a moved shape, or one a moved lane carries) one the rules
-   * would draw between its ends where they land: a sequence flow within one container, a message flow between two
-   * pools. `target` takes what fits however it is drawn: a sub-process drawn shut is open to a view drilled into it,
-   * and to a shape moved into it by id.
-   */
+  /** Each shape must fit `target`, a boundary event riding on its activity; each flow it takes across containers must stay legal. */
   canMove(shapes: readonly (RuleElement | undefined)[], target: RuleElement | undefined): boolean {
     const moving = new Set(shapes.filter((shape): shape is RuleElement => !!shape));
     const open = openForDrop(target);
@@ -300,11 +282,7 @@ export class Rules {
     return minSizeFor(bpmnTypeOf(shape, this.catalog));
   }
 
-  /**
-   * Containment. `parent` is a node, the root element or `undefined` (read as a
-   * process). `options.root` lets a pool be dropped on the diagram's own process
-   * root, which promotes it to a collaboration.
-   */
+  /** An undefined `parent` reads as a process; `options.root` lets a pool drop on the process root, promoting it to a collaboration. */
   canCreate(shape: RuleElement | undefined, parent?: RuleElement, options: { root?: RuleElement } = {}): boolean | 'attach' {
     if (!shape) return false;
     const container = containerFor(parent);
@@ -338,10 +316,7 @@ export class Rules {
     return isDataShape(type) || isArtifact(type) || isMessageSource(type) || isDataSource(type);
   }
 
-  /**
-   * `canAppend` narrowed to a successor type: one the link an append draws can reach (no flow enters a start event); an
-   * artifact is reached by association from anything.
-   */
+  /** `canAppend` narrowed to a successor type the appended link can reach; an artifact is reached by association from anything. */
   canAppendType(source: RuleElement | undefined, targetType: string | undefined): boolean {
     if (!source) return false;
     if (targetType && isArtifact(targetType)) return !!bpmnTypeOf(source, this.catalog);
@@ -349,8 +324,7 @@ export class Rules {
     return !targetType || this.canConnect(source, { type: targetType, parent: source.parent }) !== false;
   }
 
-  /** May `shape` be retyped in place (to `targetType`, when given)? Within its family only (`bpmnFamilyOf`): a retype
-   * across families rewires what an in-place swap cannot carry. */
+  /** Within its BPMN family only: a retype across families rewires what an in-place swap cannot carry. */
   canReplace(shape: RuleElement | undefined, targetType?: string): boolean {
     if (!shape) return false;
     const replaceable = (candidate: string): boolean => isBpmnSubtypeOf(candidate, BPMN.FlowNode) || isArtifact(candidate);

@@ -1,8 +1,3 @@
-/**
- * Label elements: minted for every named element whose caption is drawn beside it,
- * kept in step with the owner's name and geometry.
- */
-
 import { BPMN, DATA_TYPES } from '@core/constants.ts';
 
 import { drawnNameOf } from '@canvas/study/elements.ts';
@@ -28,11 +23,7 @@ function derivedBox(owner: SceneNode | SceneEdge, name: string): Bounds {
   return owner.kind === 'node' ? nodeLabelBox(owner, name) : edgeLabelBox(owner, name);
 }
 
-/**
- * Bring `owner`'s label in line with its name and geometry: minted when a caption
- * appears, dropped when it goes, re-derived while unpinned, re-wrapped when pinned.
- * Returns the label, or `undefined` when the owner draws none.
- */
+/** Minted when a caption appears, dropped when it goes, re-derived while unpinned, re-wrapped when pinned. */
 export function syncLabel(scene: Scene, owner: SceneNode | SceneEdge): SceneLabel | undefined {
   const name = drawnNameOf(scene.model, owner.element);
   if (!name || !hasExternalLabel(owner)) {

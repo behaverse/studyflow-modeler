@@ -1,9 +1,3 @@
-/**
- * A study as tools, in the shape an MCP server or an AI SDK hands a model: each a name, a description, the JSON
- * Schema of its one argument, and hints of what it does. `study.call(name, args)` runs one on parsed JSON and
- * answers with one JSON object; a write also says what it added, changed and removed, by id.
- */
-
 import type { AttributeRecord } from '@canvas/study/attributes.ts';
 import { SHAPE_TYPES, type Catalog } from '@canvas/study/catalog.ts';
 import type { ElementRecord } from '@canvas/study/records.ts';
@@ -57,7 +51,7 @@ export interface StructureRecord {
   readonly of?: readonly string[];
 }
 
-/** The answer of `call`: a write's result, or what a read found; `ok` false, and why, when the tool did nothing. */
+/** A write's result, or what a read found. */
 export type ToolResult =
   | StudyResult
   | { readonly ok: true; readonly yaml: string }
@@ -184,7 +178,7 @@ const TOOLS = [
     into: ID,
   }, ['yaml'], write(false, false)),
   tool('layout', 'Lay the whole diagram out afresh: lanes as bands, pools stacked, data under its steps, groups round what they hold; shapes keep their sizes, and every flow is routed anew. `format` says which way the flow runs; without one, as the drawing runs.', {
-    format: { type: 'string', enum: ['horizontal', 'vertical', 'mixed'], description: "'horizontal': left to right. 'vertical': down the page, pools and lanes side by side as columns. 'mixed': the study across or down and each open sub-process the same way or the other, whichever reads best, a long flow carried on along further lines." },
+    format: { type: 'string', enum: ['horizontal', 'vertical', 'mixed'], description: "'horizontal': left to right. 'vertical': down the page, pools side by side as columns and lanes still bands across it. 'mixed': the study across or down and each open sub-process the same way or the other, whichever reads best, a long flow carried on along further lines." },
   }, [], write(false, true)),
   tool('set', "Set an attribute of an element, or of the root, where its schema keeps it (`attributes` lists them); 'name' renames, and null clears. What BPMN gives an element is set the same way, spelled as the document spells it (`describe` lists it): `loopCharacteristics: { while: \"count < 3\", maximum: 3 }`, `timer: PT5M`, `condition: \"score > 0.9\"`, `default: $Flow_No`, `properties: { P_Count: { name: count, value: \"0\" } }`, `inputs: { In_Trials: { source: $Trials } }`. Such a value replaces what was there whole, and names other elements as `$` and their id.", {
     id: ID,
@@ -251,11 +245,9 @@ type Admits<S> =
   : S extends { type: infer Type extends JsonType } ? Plain[Type]
   : unknown;
 
-/** The argument type a tool's schema admits. `call` hands a verb what passed its schema, so a verb that takes
- * anything else no longer compiles: the schema and the verb's signature cannot drift apart. */
+/** Typing each verb by its tool's schema keeps the two from drifting apart: a verb that takes anything else does not compile. */
 export type ArgsOf<Name extends ToolName> = Admits<Extract<(typeof TOOLS)[number], { name: Name }>['inputSchema']>;
 
-/** Whether `name` names a write tool a batch runs as a step. */
 export function isStepTool(name: string): name is StepTool {
   return (STEP_TOOLS as readonly string[]).includes(name);
 }

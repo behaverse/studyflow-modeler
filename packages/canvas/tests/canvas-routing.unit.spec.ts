@@ -16,11 +16,8 @@ import type { Point } from '@canvas/study/scene.ts';
 import { centre, click, dragBy, edge, loadYaml, node, sceneOf, type Loaded } from './canvasHarness';
 
 /**
- * Routing and docking. `route()` draws an orthogonal path of at most five points
- * between two shapes and crops each end onto the silhouette the renderer draws: a
- * circle for an event, a diamond for a gateway, a page or a cylinder for data, a
- * rectangle for the rest, never the centre and never outside. The geometry takes plain
- * bounds (`SceneNode` satisfies them), so most of this needs no document.
+ * A route has at most five points and docks on the silhouette the renderer draws. The geometry takes plain bounds, so
+ * most of this needs no document.
  */
 
 // --- shape fixtures ----------------------------------------------------------
@@ -44,11 +41,7 @@ const EPS = 1e-6;
 
 // --- geometry assertions -----------------------------------------------------
 
-/**
- * `point` sits exactly on `shape`'s outline: inside (or on) it, but a nudge further
- * along the outward ray leaves it. Works for every convex silhouette the cropper
- * knows, so it is the one assertion used for circle, diamond, rect and data shapes.
- */
+/** Inside or on the outline, and a nudge outward leaves it: one check for every convex silhouette. */
 function expectOnOutline(shape: CroppableShape, point: Point): void {
   const centre = centerOf(shape);
   expect(containsPoint(shape, point)).toBe(true);
@@ -76,8 +69,7 @@ test('cropPoint docks on the silhouette, where the walk from the centre toward t
     ['a gateway, diagonally: on the diamond, inside the box', diamond, { x: 600, y: 600 }, { x: 237.5, y: 237.5 }],
     ['the same box as a task, diagonally: its corner', { ...diamond, type: 'bpmn:Task' }, { x: 600, y: 600 }, { x: 250, y: 250 }],
     ['a data object, straight up: the flat part of the top edge', page, { x: 18, y: -100 }, { x: 18, y: 0 }],
-    // The folded corner is cut off: the dock is on the outline (checked below) but on
-    // neither the top nor the right edge, so it is on the fold, whatever its depth.
+    // On the outline (checked below) yet on neither the top nor the right edge: on the fold.
     ['a data object, toward its folded corner: the fold', page, { x: 200, y: -200 }, undefined],
     ['a data store, sideways: the straight flank', store, { x: 200, y: 25 }, { x: 50, y: 25 }],
     ['a data store, straight up: the top of the lid', store, { x: 25, y: -200 }, { x: 25, y: 0 }],
@@ -271,9 +263,7 @@ Process_1:
 // --- squaring a bent route ------------------------------------------------------
 
 test('a bent route keeps its joints when an end is re-docked: a near-aligned run is squared by moving the joint', () => {
-  // A move or an expand re-crops the dock of a route of more than two points and squares it
-  // with `orthogonalize`: the joint moves onto the dock's line,
-  // the dock holds, and no joint is added or dropped.
+  // A move or an expand re-docks a bent route and squares it, adding or dropping no joint.
   expect(orthogonalize([{ x: 100, y: 100 }, { x: 200, y: 102 }, { x: 200, y: 300 }]))
     .toEqual([{ x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 300 }]);
 });
@@ -291,8 +281,7 @@ test('a plain association is routed as ONE straight diagonal, cropped to both ou
   expect(containsPoint(note, points[1])).toBe(true);
   expect(points).toEqual(straightRoute(task, note));
 
-  // Only the plain association is routed straight. A data association keeps
-  // the orthogonal router, which is how every shipped example's DI already has them.
+  // Only a plain association runs straight; a data association keeps the orthogonal router.
   expect(isStraightRouted('bpmn:Association')).toBe(true);
   expect(isStraightRouted('bpmn:DataOutputAssociation')).toBe(false);
   expect(isStraightRouted('bpmn:SequenceFlow')).toBe(false);
@@ -300,12 +289,7 @@ test('a plain association is routed as ONE straight diagonal, cropped to both ou
   expect(routeFor('bpmn:SequenceFlow', task, note)).toEqual(route(task, note));
 });
 
-/**
- * The router is no general obstacle-avoiding one: it picks among the path shapes it
- * already draws, preferring one that misses the boxes it is handed. A move hands it the
- * scene's shapes (`Canvas.routeObstacles`), so a flow re-routed under the pointer is
- * not drawn across the shape its element was dropped beside.
- */
+/** The router picks among its own path shapes, preferring one that misses the boxes it is handed; a move hands it the scene's. */
 test('an obstacle steers the route to a candidate that misses it', () => {
   const a: CroppableShape = { x: 0, y: 240, width: 100, height: 80, type: 'bpmn:Task' };
   const b: CroppableShape = { x: 400, y: 0, width: 100, height: 80, type: 'bpmn:Task' };

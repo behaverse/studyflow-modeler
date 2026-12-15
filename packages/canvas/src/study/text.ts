@@ -1,8 +1,4 @@
-/**
- * Caption geometry: measuring and wrapping text, and the box an external caption takes. Widths are a
- * glyph-advance heuristic (no DOM measurement), used consistently by layout, hit-testing, drawing
- * (`render/labels.ts`) and the inline editor.
- */
+/** Widths are a glyph-advance heuristic, not DOM measurement, so layout, hit-testing, drawing and the editor agree. */
 
 import type { Bounds, Point, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
 
@@ -24,8 +20,7 @@ export function fit(text: string, maxWidth: number, fontSize: number): string {
   return text.slice(0, Math.max(1, maxChars - 1)).trimEnd() + ELLIPSIS;
 }
 
-/** `text` broken at its spaces into lines `maxWidth` wide, `maxLines` at most, the last taking what is left: a word
- * wider than that is a line of its own, whole. */
+/** At most `maxLines`, the last taking what is left; a word wider than a line is a line of its own, whole. */
 export function breakLines(text: string, maxWidth: number, fontSize: number, maxLines: number): string[] {
   const maxChars = Math.max(1, Math.floor((maxWidth - PAD) / (fontSize * CHAR_WIDTH) + 1e-6));
   const words = text.split(/\s+/).filter(Boolean);
@@ -53,7 +48,6 @@ export function wrap(text: string, maxWidth: number, fontSize: number, maxLines:
   return breakLines(text, maxWidth, fontSize, maxLines).map((line) => fit(line, maxWidth, fontSize));
 }
 
-/** The box for `lines` centred on `(cx, cy)`. */
 function boxAround(lines: readonly string[], cx: number, cy: number, fontSize: number): Bounds {
   const width = Math.max(textWidth('  ', fontSize), ...lines.map((line) => textWidth(line, fontSize)));
   const height = Math.max(1, lines.length) * LINE_HEIGHT;

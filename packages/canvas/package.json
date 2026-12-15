@@ -12,8 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@behaverse/studyflow-core": "*",
-    "bpmn-moddle": "10.1.0"
+    "@behaverse/studyflow-core": "*"
   },
   "devDependencies": {
     "typescript": "^5.9.3"

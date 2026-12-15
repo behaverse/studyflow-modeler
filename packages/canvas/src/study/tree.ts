@@ -1,5 +1,3 @@
-/** Containment-tree helpers: depth, z-order, visibility, expansion. */
-
 import { FRAME_TYPES } from '@core/constants.ts';
 import { isExpandable } from '@core/document/outline.ts';
 import type { Bounds, Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
@@ -42,12 +40,7 @@ export function depthOf(element: { parent?: SceneNode }): number {
   return depth;
 }
 
-/**
- * Paint order inside the one element layer: shallower first (a container behind
- * its contents), a pool or lane before the rest of its depth, edges before nodes
- * within a depth, a label right after its owner. A note or a data object in a
- * process's own lanes, and a link between them, share those lanes' depth.
- */
+/** Shallower first (a container behind its contents); within a depth, pools and lanes, edges, then nodes; a label after its owner. */
 export function zRankOf(element: SceneElement): number {
   if (element.kind === 'label') return zRankOf(element.owner);
   if (element.kind === 'edge') {
@@ -68,7 +61,7 @@ export function hostOf(scene: Scene, node: SceneNode): SceneNode | undefined {
   return host?.kind === 'node' ? host : undefined;
 }
 
-/** The shapes attached to `hosts` (boundary events) that are not among them already: wherever an activity goes, they go. */
+/** The boundary events on `hosts` not among them already: wherever an activity goes, they go. */
 export function attachedTo(scene: Scene, hosts: readonly SceneNode[]): SceneNode[] {
   const moving = new Set(hosts);
   const ids = new Set(hosts.map((host) => host.id));
@@ -76,7 +69,6 @@ export function attachedTo(scene: Scene, hosts: readonly SceneNode[]): SceneNode
     element.kind === 'node' && !moving.has(element) && ids.has(idsIn(element.element.attachedToRef)[0] ?? ''));
 }
 
-/** Whether `element` sits inside `node`, however deep. */
 export function isDescendantOf(element: SceneElement, node: SceneNode): boolean {
   const guard = new Set<SceneNode>();
   for (let p = element.parent; p && !guard.has(p); p = p.parent) {
@@ -86,10 +78,7 @@ export function isDescendantOf(element: SceneElement, node: SceneNode): boolean 
   return false;
 }
 
-/**
- * Whether `element` is off screen: outside the drill-down `scope`, or inside a
- * collapsed container below it.
- */
+/** Outside the drill-down `scope`, or inside a collapsed container below it. */
 export function isHidden(element: SceneElement, scope?: SceneNode): boolean {
   const owner = element.kind === 'label' ? element.owner : element;
   if (scope && !isDescendantOf(owner, scope)) return true;
@@ -99,10 +88,7 @@ export function isHidden(element: SceneElement, scope?: SceneNode): boolean {
   return false;
 }
 
-/**
- * The collapsed container whose drill-down draws `element` (a caption goes with its owner); `undefined` when
- * the root plane draws it.
- */
+/** The collapsed container whose drill-down draws `element`; `undefined` on the root plane. */
 export function planeOf(element: SceneElement): SceneNode | undefined {
   const owner = element.kind === 'label' ? element.owner : element;
   for (let p = owner.parent; p; p = p.parent) if (isCollapsed(p)) return p;

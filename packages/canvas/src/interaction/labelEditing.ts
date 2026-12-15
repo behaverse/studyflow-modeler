@@ -1,7 +1,4 @@
-/**
- * Inline label editing: a `<textarea>` overlay over the text being edited, transparent over a shape's own name and
- * a small box over an external caption or a choreography band. Enter commits, Escape abandons.
- */
+/** A `<textarea>` stands in for the text: transparent over a shape's own name, a small box over a caption or a band. */
 
 import { isPastedImage } from '@core/model/pastedImages.ts';
 import { extensionTypeOf } from '@core/model/index.ts';
@@ -22,14 +19,14 @@ export type LabelPlacement = 'internal' | 'external';
 export interface LabelEditingOptions {
   container: HTMLElement;
   viewport: Viewport;
-  /** Writes the edited text through the study: the element's name, or the participant its `top` or `bottom` band shows. Its commit redraws what the text changes. */
+  /** Through the study: the name, or the participant a `top` or `bottom` band shows. */
   rename: (element: SceneNode | SceneEdge, band: LabelBand, text: string) => boolean;
-  /** The study model the edited elements are in, which says what a band shows. */
+  /** Says what a band shows. */
   model: () => StudyModel;
-  /** How far the glyphs beside a shape's name reach in, as it is drawn (`Renderer.glyphReach`). */
+  /** How far the glyphs beside a shape's name reach in, as it is drawn (`Glyphs.glyphReach`). */
   glyphReach: (node: SceneNode) => GlyphReach;
   restoreFocus?: () => void;
-  /** An edit opened or closed on `element`: the host hides its drawn text while the transparent editor stands in for it. */
+  /** The host hides the drawn text while the transparent editor stands in for it. */
   onEditing?: (element: SceneNode | SceneEdge, editing: boolean) => void;
 }
 
@@ -62,8 +59,7 @@ function choreographyBandAt(node: SceneNode, point: Point): LabelBand {
   return 'name';
 }
 
-/** The diagram-space region the text of `band` occupies; `reach` is how far the glyphs around the name reach in, and
- *  `measure` how the drawing finds a line's width beside them. */
+/** The diagram-space region `band`'s text occupies, beside glyphs that reach in by `reach`, measured as the drawing measures. */
 export function labelBounds(element: SceneNode | SceneEdge, band: LabelBand, reach = NO_GLYPHS, measure: Measure = byLetters): LabelBounds {
   if (element.kind === 'edge') return element.label ?? edgeLabelBox(element, nameOf(element.element) || 'x');
   const node = element;
@@ -71,8 +67,7 @@ export function labelBounds(element: SceneNode | SceneEdge, band: LabelBand, rea
     const h = choreographyBandHeight(node.height);
     if (band === 'top') return { x: node.x, y: node.y, width: node.width, height: h };
     if (band === 'bottom') return { x: node.x, y: node.y + node.height - h, width: node.width, height: h };
-    // The name is captioned inside the middle band, laid out like a task's (`renderer.ts drawChoreography`);
-    // a typed one naming no party is drawn as a plain task and captions the whole box.
+    // The name sits in the middle band like a task's; a typed one naming no party is a plain task, captioned over the whole box.
     const plain = extensionTypeOf(node.element) !== undefined && participantRefs(node.element).length === 0;
     const region = internalLabelRegion(plain ? node : { ...node, height: node.height - 2 * h }, nameOf(node.element), reach, measure);
     return { ...region, x: node.x + region.x, y: node.y + (plain ? 0 : h) + region.y };
@@ -126,10 +121,6 @@ export class LabelEditing {
 
   setValue(text: string): void {
     if (this.input) this.input.value = text;
-  }
-
-  reset(): void {
-    this.cancel();
   }
 
   /** Open the editor over `target`'s text; a label edits the element it names. */

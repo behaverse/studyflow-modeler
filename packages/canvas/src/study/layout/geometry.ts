@@ -1,8 +1,3 @@
-/**
- * The layout's measures and its arithmetic on boxes: the room it leaves between things, and the helpers every part of
- * it shares.
- */
-
 import type { Bounds, Point, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 
 /** Room between layers and between rows, round what a container holds, between pools and round a group's shapes. */
@@ -47,23 +42,8 @@ export function cornerOf(boxes: readonly Bounds[]): Point | undefined {
   return boxes.length === 0 ? undefined : { x: Math.min(...boxes.map((box) => box.x)), y: Math.min(...boxes.map((box) => box.y)) };
 }
 
-export function hull(boxes: readonly Bounds[]): Bounds {
-  const left = Math.min(...boxes.map((box) => box.x));
-  const top = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x: left, y: top, width: right - left, height: bottom - top };
-}
-
 export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted.length > 0 ? sorted[Math.floor(sorted.length / 2)] : 0;
 }
 
-export function overlaps(a: Bounds, b: Bounds): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
-export function inside(box: Bounds, point: Point): boolean {
-  return point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
-}

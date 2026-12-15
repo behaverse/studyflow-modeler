@@ -1,7 +1,4 @@
-/**
- * The jsdom page's `HTMLElement` and `customElements`, lent to Node for the rest of the worker, so a module that
- * defines a custom element at load (`src/element.ts`) can be imported by a spec. Import it before that module.
- */
+/** Lends jsdom's `HTMLElement` and `customElements` to Node, so a spec can import `src/element.ts`; import this before it. */
 
 import { installDocument } from './canvasHarness';
 

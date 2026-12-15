@@ -1,34 +1,4 @@
-/**
- * Data associations: create and delete `bpmn:DataInputAssociation` and `bpmn:DataOutputAssociation` between a data
- * shape and an activity.
- *
- * A data association is the one connection that is not filed in a container. It hangs off the activity itself
- * (`activity.dataInputAssociations` or `activity.dataOutputAssociations`), and only one of its two ends refers to
- * the data shape. An input (data to activity) has the data shape in its `sourceRef`, a list, and the activity's
- * input slot as its `targetRef`. An output (activity to data) has the activity's output slot as its `sourceRef` and
- * the data shape as its `targetRef`.
- *
- * The slot is where the two forms of a studyflow document differ, and this module writes whichever one the activity
- * is already in (`@core/document/io-specification.ts` is the authority on both):
- *
- * - Compact form: the activity has no `bpmn:InputOutputSpecification`, and the slot ref is left unset.
- *   `expandIoSpecification` mints the `bpmn:DataInput` or `bpmn:DataOutput` (and the input and output sets) on the
- *   way out to standard BPMN, and `inlineIoSpecification` folds it away on the way in. The canvas sees this form for
- *   a document the app imported, so it is the common path.
- * - Declared form: the activity carries an `ioSpecification` (a standard-BPMN document whose declarations the
- *   compact form cannot hold, such as a slot no association uses or one a multi-instance marker binds, or a YAML
- *   file that spells one out). A bare association would then be half a declaration, so the slot is minted too: a
- *   `bpmn:DataInput` or `bpmn:DataOutput` filed in the `ioSpecification` and referenced from its `inputSets` or
- *   `outputSets`, named the way core's own expansion names it.
- *
- * {@link pruneDataAssociation} reverses the declared form: deleting an association gives back the slot it minted
- * (and the `ioSpecification` itself once it declares nothing), so a create followed by a delete returns the document
- * it started from. A declared `dataInput` with no association left behind would stop the activity from being inlined
- * on the next save.
- *
- * Like `study/remove.ts`, this module only writes the study model; the scene bookkeeping, the revision bump and the
- * events are the Mutator's.
- */
+/** A data association is filed on its activity, never in a container; core's `document/io-specification.ts` rules its two forms. */
 
 import { IdGenerator } from '@canvas/study/ids.ts';
 import { addRef, dropRef, idsIn, listOf, mint, nameOf, setRef } from '@canvas/study/elements.ts';
@@ -40,7 +10,6 @@ import { isElement, type Element, type StudyModel } from '@core/model/index.ts';
 
 /** The two ends of a data association, sorted into their BPMN roles. */
 export interface DataAssociationEnds {
-  /** The data shape (`bpmn:DataObjectReference`, `bpmn:DataStoreReference`, …). */
   data: SceneNode;
   /** The activity (or event) the association hangs off. */
   activity: SceneNode;
@@ -48,15 +17,8 @@ export interface DataAssociationEnds {
 }
 
 /**
- * Sort a `source → target` pair into `{ data, activity, direction }`.
- *
- * The drawn direction is the BPMN direction, and the rules already classify the pair that way (`study/rules.ts`
- * `structuralConnection`: a data shape as source yields a `DataInputAssociation`, a data shape as target a
- * `DataOutputAssociation`). So the type is derived from which end is the data shape, not taken from the caller.
- *
- * Returns `undefined` when the pair is not one data shape and one shape that can hold that direction, which is when
- * the rules refuse it: only `bpmn:Activity` and `bpmn:ThrowEvent` own `dataInputAssociations`, and only
- * `bpmn:Activity` and `bpmn:CatchEvent` own `dataOutputAssociations`, so the metamodel is asked.
+ * The data shape's end decides the direction; `undefined` unless the other end may own it (an activity both, a throw
+ * event input, a catch event output).
  */
 export function dataAssociationEnds(
   model: StudyModel,
@@ -73,17 +35,12 @@ export function dataAssociationEnds(
   return model.property(ends.activity.element, associationPropertyFor(ends.direction)) ? ends : undefined;
 }
 
-/** The activity a data association hangs off, read from the study: the element that holds it. */
 export function activityOf(model: StudyModel, association: Element): Element | undefined {
   const parent = model.parentOf(association);
   return parent && !isDataShape(model.host(parent)) ? parent : undefined;
 }
 
-/**
- * Wire a freshly minted association to its two ends and file it on the activity: its `sourceRef`/`targetRef` at the
- * schema's own cardinality (`sourceRef` is a list, `targetRef` is not), the `ioSpecification` slot minted when the
- * activity declares one, and the association in the activity's `dataInput|OutputAssociations`.
- */
+/** With an `ioSpecification` the slot end is minted too, else the association is half a declaration; `sourceRef` is a list. */
 export function wireDataAssociation(
   model: StudyModel,
   association: Element,
@@ -107,15 +64,7 @@ export function wireDataAssociation(
   model.file(association, activity, associationPropertyFor(ends.direction));
 }
 
-/**
- * Give back the `ioSpecification` slot a removed association owned: the
- * `bpmn:DataInput`/`bpmn:DataOutput` it referenced (unless another association on the
- * same activity still does), that slot's entry in every input/output set, and the
- * `ioSpecification` itself once it declares nothing at all.
- *
- * Call it while the association is still wired, before its refs are cleared and
- * before it is unfiled, so its slot is still reachable.
- */
+/** Gives back its slot, and an emptied `ioSpecification`, so a stray slot never blocks inlining; call it while still wired. */
 export function pruneDataAssociation(model: StudyModel, association: Element, activity: Element | undefined): void {
   if (!activity) return;
   const io = ioSpecificationOf(activity);
@@ -134,19 +83,16 @@ export function pruneDataAssociation(model: StudyModel, association: Element, ac
 
   if (listOf(io, 'dataInputs').length > 0) return;
   if (listOf(io, 'dataOutputs').length > 0) return;
-  // An `ioSpecification` declaring neither inputs nor outputs is noise the compact
-  // form has no room for; core's own inlining drops it for the same reason.
+  // An `ioSpecification` declaring nothing is noise the compact form has no room for; core's inlining drops it too.
   model.unfile(io);
 }
 
 // --- internals ---------------------------------------------------------------
 
-/** The activity's `bpmn:InputOutputSpecification`, when it declares one. */
 function ioSpecificationOf(activity: Element): Element | undefined {
   return isElement(activity.ioSpecification) ? activity.ioSpecification : undefined;
 }
 
-/** Whether anything other than `exclude` still needs `declaration`. */
 function isStillDeclared(activity: Element, declaration: Element, exclude: Element): boolean {
   for (const direction of ['input', 'output'] as const) {
     for (const association of listOf(activity, associationPropertyFor(direction))) {
@@ -162,23 +108,18 @@ function isStillDeclared(activity: Element, declaration: Element, exclude: Eleme
     .some((name) => idsIn(loop[name]).includes(declaration.id!));
 }
 
-/** A document-unique id for `base`, falling back to a counter suffix when taken. */
 function uniqueId(ids: IdGenerator, base: string): string {
   if (ids.assigned(base)) return ids.nextPrefixed(`${base}_`);
   ids.claim(base);
   return base;
 }
 
-/** Core's own id slug for an io slot (`@core/document/io-specification.ts` `idSlug`). */
+/** An io slot's id slug, as core's `dataInputId` (`@core/model/spelling.ts`) writes it. */
 function idSlug(name: string): string {
   return name.replace(/[^A-Za-z0-9_]+/g, '_');
 }
 
-/**
- * Mint the `bpmn:DataInput` an association's `targetRef` points at, named after the
- * data shape it is fed from: the slot name (and id shape) core's
- * `expandIoSpecification` would have produced for the compact form.
- */
+/** Named after the data it is fed from, with the id core's `expandIoSpecification` would give it. */
 function mintDataInput(model: StudyModel, io: Element, activity: Element, data: Element, ids: IdGenerator): Element {
   const name = nameOf(data) || data.id || 'input';
   const dataInput = mint(BPMN.DataInput, { id: uniqueId(ids, `${activityId(activity)}_in_${idSlug(name)}`), name });
@@ -187,11 +128,7 @@ function mintDataInput(model: StudyModel, io: Element, activity: Element, data: 
   return dataInput;
 }
 
-/**
- * The `bpmn:DataOutput` an association's `sourceRef` points at. Core folds every
- * implicit output of an activity onto one `result` slot, so an existing one is
- * reused rather than duplicated.
- */
+/** Core folds every implicit output of an activity onto one `result` slot, so an existing one is reused. */
 function mintDataOutput(model: StudyModel, io: Element, activity: Element, ids: IdGenerator): Element {
   const existing = listOf(io, 'dataOutputs').find((out) => nameOf(out) === 'result');
   if (existing) {
@@ -204,7 +141,6 @@ function mintDataOutput(model: StudyModel, io: Element, activity: Element, ids: 
   return dataOutput;
 }
 
-/** The first `bpmn:InputSet`/`bpmn:OutputSet` of an `ioSpecification`, minted if absent. */
 function setOf(model: StudyModel, io: Element, property: 'inputSets' | 'outputSets', activity: Element, ids: IdGenerator): Element {
   const existing = listOf(io, property)[0];
   if (existing) return existing;

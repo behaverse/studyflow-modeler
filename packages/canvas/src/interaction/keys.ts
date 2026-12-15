@@ -1,7 +1,3 @@
-/**
- * The canvas's keys and clipboard: shortcuts (select all, undo and redo, zoom, duplicate, delete, nudge, edit a name,
- * the append menu) and copy, cut and paste as `.studyflow.yaml` text. Each writes through the study.
- */
 import type { Canvas } from '@canvas/Canvas.ts';
 import type { GestureTools } from '@canvas/interaction/gestures.ts';
 import type { Point } from '@canvas/study/scene.ts';
@@ -70,10 +66,7 @@ export class Keys {
     if (handled) ev.preventDefault();
   }
 
-  /**
-   * Copy and cut put the selection on the clipboard as `.studyflow.yaml` text (`study.copy`); paste draws what the
-   * clipboard holds under the pointer, or in the middle of the view, and selects it: that text, or else a PNG.
-   */
+  /** The clipboard carries `.studyflow.yaml` text; a paste takes that, else a PNG, under the pointer or mid-view, and selects it. */
   clipboard(ev: ClipboardEvent, pointer: Point | undefined): void {
     const data = ev.clipboardData;
     if (!data || ev.defaultPrevented || this.tools.labelEditing.isActive() || isTextEntry(ev.target)) return;
@@ -95,7 +88,7 @@ export class Keys {
     ev.preventDefault();
   }
 
-  /** Draw the PNG `file` holds, a paste's own edit once its bytes are read, and select it. */
+  /** An edit of its own, once the bytes are read. */
   private async pasteImage(file: File, at: Point): Promise<void> {
     this.selectPasted(await this.canvas.study.pasteImage({ png: new Uint8Array(await file.arrayBuffer()), at }));
   }

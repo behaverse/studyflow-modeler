@@ -1,16 +1,15 @@
-/** What follows the flow's layout: a boundary event its activity, a note what it annotates, a group its shapes, a caption its shape. */
-
 import { BPMN } from '@core/constants.ts';
 import { centerOf } from '@core/document/outline.ts';
 
 import { idsIn } from '@canvas/study/elements.ts';
-import { boxOf, delta, GROUP_PAD, hull, inside, setBox } from '@canvas/study/layout/geometry.ts';
+import { hull, pointInBox } from '@canvas/study/geometry.ts';
+import { boxOf, delta, GROUP_PAD, setBox } from '@canvas/study/layout/geometry.ts';
 import { isLane, isPool } from '@canvas/study/layout/holdings.ts';
 import { roomOf, type Reach } from '@canvas/study/layout/room.ts';
 import type { Bounds, Scene, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { hostOf } from '@canvas/study/tree.ts';
 
-/** The shapes that follow the flow's layout: a boundary event follows its activity, a note what it annotates, a group the shapes it held. */
+/** A boundary event follows its activity, a note what it annotates, a group the shapes it held. */
 export function follow(scene: Scene, nodes: readonly SceneNode[], before: ReadonlyMap<SceneNode, Bounds>, reach: (node: SceneNode) => Reach): void {
   for (const node of nodes) {
     const host = hostOf(scene, node);
@@ -34,7 +33,7 @@ export function follow(scene: Scene, nodes: readonly SceneNode[], before: Readon
     // The shapes it held: those that stood inside it, and those its category names.
     const [value] = idsIn(group.element.categoryValueRef);
     const named = (node: SceneNode): boolean => !!value && idsIn(node.element.categoryValueRef).includes(value);
-    const members = nodes.filter((node) => node.type !== BPMN.Group && !isLane(node) && !isPool(node) && (inside(was, centerOf(before.get(node)!)) || named(node)));
+    const members = nodes.filter((node) => node.type !== BPMN.Group && !isLane(node) && !isPool(node) && (pointInBox(centerOf(before.get(node)!), was) || named(node)));
     if (members.length === 0) continue;
     // Shapes that kept their arrangement keep their group as it was drawn; else it is drawn round them afresh.
     const by = members.map((node) => delta(node, before));
@@ -47,10 +46,7 @@ export function follow(scene: Scene, nodes: readonly SceneNode[], before: Readon
   }
 }
 
-/**
- * The pinned captions of what was laid out, which stay put as their owners move: a shape's goes with it; a flow's
- * is let go, to be placed afresh on the route the flow gets.
- */
+/** A shape's pinned caption goes with it; a flow's is unpinned, to be placed afresh on its new route. */
 export function pinnedCaptions(scene: Scene, before: ReadonlyMap<SceneNode, Bounds>, laid: (element: SceneElement) => boolean): SceneElement[] {
   const moved: SceneElement[] = [];
   for (const element of scene.elementsById.values()) {

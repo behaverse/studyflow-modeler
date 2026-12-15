@@ -1,13 +1,9 @@
-/** Things side by side: along one line, none on another, or as a block that keeps its arrangement. */
-
-import { GAP_X, GAP_Y, hull, overlaps } from '@canvas/study/layout/geometry.ts';
+import { hull, overlaps } from '@canvas/study/geometry.ts';
+import { GAP_X, GAP_Y } from '@canvas/study/layout/geometry.ts';
 import { roomOf, type Reach } from '@canvas/study/layout/room.ts';
 import type { Point, SceneNode } from '@canvas/study/scene.ts';
 
-/**
- * Where things go along a line, in order, from `least` on, `gap` apart at least: each as near as it can be to where it
- * wants its middle, none on another. A run that crowds together stands as one block round the middle of what it wants.
- */
+/** Each as near its wanted middle as it can be, none on another; a crowded run stands as one block round what it wants. */
 export function alongLine(items: readonly { want: number; size: number }[], gap = GAP_X, least = 0): number[] {
   // Runs of items standing edge to edge; `sum` is what each item would have the run start at, summed.
   const runs: { first: number; count: number; size: number; sum: number; at: number }[] = [];
@@ -33,11 +29,7 @@ export function alongLine(items: readonly { want: number; size: number }[], gap 
   return at;
 }
 
-/**
- * Where each of `nodes` stands in a block of them, from the block's top left, and the block's size: as they stand
- * now, or in rows no wider than `across` when the shapes themselves lie on each other (as a drawing drafted at one
- * point has them; captions reaching over a neighbour are an arrangement still).
- */
+/** As they stand, or in rows `across` wide when the shapes lie on each other, as a draft's all do. */
 export function arrangement(nodes: readonly SceneNode[], reach: (node: SceneNode) => Reach, across: number): { at: Map<SceneNode, Point>; width: number; height: number } {
   const rooms = nodes.map((node) => roomOf(node, reach(node)));
   const at = new Map<SceneNode, Point>();

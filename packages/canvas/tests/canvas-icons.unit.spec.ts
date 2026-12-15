@@ -14,12 +14,7 @@ import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { canvasOn, graphicsOf, loadYaml, node, pictureOf } from './canvasHarness';
 import { loadSchemaModels } from '@tests/schemas';
 
-/**
- * Icons as the renderer draws them. The host's `iconResolver` answers a key (a BPMN
- * local name, a marker, an iconify class) with a glyph body, an image, a class, or
- * `null` for "no glyph", and the renderer draws real SVG wherever the answer allows,
- * so an exported document paints without the app's stylesheet.
- */
+/** The renderer draws real SVG wherever the resolver's answer allows, so an export paints without the app's stylesheet. */
 
 type Resolver = (key: string, bo?: any) => IconDef | null | undefined;
 
@@ -54,7 +49,6 @@ function load(iconResolver?: Resolver): Canvas {
   return loadYaml(YAML, { iconResolver }).canvas;
 }
 
-/** The `<g>` the renderer drew for `id`. */
 function graphics(canvas: Canvas, id: string): SVGGElement {
   const g = graphicsOf(canvas, id);
   if (!g) throw new Error(`no graphics for ${id}`);
@@ -67,8 +61,7 @@ function iconKeys(canvas: Canvas, id: string): (string | null)[] {
 }
 
 test('the resolver\'s answer decides how a type glyph is drawn, and whether at all', async () => {
-  // A `data:` image draws as an `<image>`, which runs no script whatever document it came in, painted in the ink by a
-  // filter of the canvas's own.
+  // A `data:` image draws as an `<image>`, which runs no script, tinted by a filter of the canvas's own.
   const href = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${GLYPH}</svg>`)}`;
   const CASES: [label: string, resolver: Resolver, drawn: string | null, exported?: string][] = [
     ['inline content: a nested <svg> with its paths', () => GLYPH_DEF, 'svg.sf-icon > path[d="M4 4h16v16H4z"]', 'M4 4h16v16H4z'],
@@ -89,13 +82,11 @@ test('the resolver\'s answer decides how a type glyph is drawn, and whether at a
 
 test('a marker glyph goes through the same resolver, stamped with its key, in the element\'s colour', async () => {
   const canvas = load(() => GLYPH_DEF);
-  // A plain task draws the glyph the resolver names for `Task`, then its loop marker. The key is a
-  // marker's identity: two markers can share their paths (parallel and sequential differ by a rotation).
+  // The key is a marker's identity: two markers can share their paths (parallel and sequential differ by a rotation).
   expect(iconKeys(canvas, 'Task_2')).toEqual(['Task', 'loop']);
   expect(iconKeys(canvas, 'Task_3')).toEqual(['Task', 'checklist']);
   const path = graphics(canvas, 'Task_2').querySelector('svg.sf-icon[data-icon-key="loop"] path')!;
-  // Real geometry in the SVG namespace, with `currentColor` written as the muted ink, so a
-  // document opened anywhere paints the glyph.
+  // Real geometry, `currentColor` written as the muted ink, so a document opened anywhere paints the glyph.
   expect(path.namespaceURI).toBe('http://www.w3.org/2000/svg');
   expect(path.getAttribute('fill')).toBe(INK.muted);
   expect(pictureOf(canvas.study, { iconResolver: () => GLYPH_DEF })).not.toContain('currentColor');
@@ -173,8 +164,8 @@ test('a name sits centred on its task, and goes under the glyph only when a line
 
 test('a document that can measure a line sends a name under the glyph by its letters\' own widths, not their count', async () => {
   const { canvas } = loadYaml(NAMES_YAML, { iconResolver: (key) => (key === 'Task' ? null : GLYPH_DEF) });
-  // A browser's document measures in the face itself. Here every letter is 10 wide: `Rate the`, eight letters the
-  // average calls 48 wide and clear of the glyph, is 80, more than the 62 between the glyph and its mirror.
+  // Every letter here is 10 wide: `Rate the`, 48 by the average and clear of the glyph, is 80, past the 62 between
+  // the glyph and its mirror.
   const { window } = new JSDOM('<!doctype html><html><body></body></html>');
   Object.assign(window, { CanvasRenderingContext2D: class {} });
   window.HTMLCanvasElement.prototype.getContext = (() => ({ font: '', measureText: (text: string) => ({ width: text.length * 10 }) })) as never;
@@ -278,8 +269,7 @@ const GLYPH_XML = `<?xml version="1.0" encoding="UTF-8"?>
 </bpmn:definitions>`;
 
 test('the attribute a type\'s `meta.glyph` names is drawn over its icon, upper-cased, smaller when long', async () => {
-  // One icon for a family of types does not say which member a shape is (a battery of
-  // assessments is a row of identical hexagons); the glyph does.
+  // One icon for a family of types does not say which member a shape is; the glyph does.
   const models = [...loadSchemaModels(), fromModdleYaml(GLYPH_SCHEMA, 'glyph.moddle.yaml')];
   const canvas = canvasOn(await xmlToStudy(GLYPH_XML, metamodelOf(models)), { iconResolver: () => GLYPH_DEF });
   const glyphOf = (id: string) => graphics(canvas, id).querySelector('text.sf-icon-text');
@@ -355,11 +345,7 @@ test('an event\'s centre takes its own type\'s glyph, else its definition\'s sym
   expect(at(badge).y).toBeLessThan(at(symbol).y);
 });
 
-/**
- * Data glyphs (`renderer.drawDataIcons`): a data store draws the icon its dataset
- * format's literal declares, a typed data object its type's glyph, and a plain data
- * reference none (the shape is the notation).
- */
+/** A data store draws its format literal's icon, a typed data object its type's glyph, a plain one none: the shape is the notation. */
 const DATA_YAML = `id: Defs_D
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -408,8 +394,7 @@ test('a data store draws its format\'s icon, a typed data object its type\'s, a 
     ['a plain data object', 'Obj_plain', []],
   ];
   for (const [label, id, keys] of CASES) expect(iconKeys(canvas, id), label).toEqual(keys);
-  // An image keeps its own shape, so the wide logotype spans the store's body (50 wide, 4 in from each side), and is
-  // painted in the store's ink, the muted one when the store has no colour of its own.
+  // An image keeps its own shape, so the wide logotype spans the store's body (50 wide, 4 in from each side), in its ink.
   const bids = graphics(canvas, 'Store_bids');
   expect(bids.querySelector('image')!.getAttribute('width')).toBe('42');
   expect(bids.querySelector('feFlood')!.getAttribute('flood-color')).toBe(INK.muted);

@@ -1,14 +1,8 @@
-/**
- * A shape before it exists, described as data, as the palette, a click-append, a replace or an AI asks for it.
- * Its prototype is sized to its type's default, for the rules to judge and a ghost to draw, before the mutator
- * mints it.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { categoryOf, isExpandable, type NodeCategory } from '@core/document/outline.ts';
 import { getDefaults } from '@core/element/index.ts';
 import type { Element, StudyModel, Value } from '@core/model/index.ts';
-import { foldTyped } from '@core/model/yaml.ts';
+import { foldTyped } from '@core/model/yaml/read.ts';
 import { toLocalName } from '@core/naming.ts';
 
 import { mint } from '@canvas/study/elements.ts';
@@ -23,7 +17,7 @@ export interface NewShape {
   type: string;
   /** A schema's type that extends `type`: a cognitive task on `bpmn:ChoreographyTask`, say. */
   extension?: string;
-  /** A container drawn open, its contents in view; one is born closed unless this says otherwise. */
+  /** A container is born closed unless this says otherwise. */
   expanded?: boolean;
   name?: string;
   /** Set on its element; `eventDefinitions: [{ type }]` makes an event variant. */
@@ -69,7 +63,6 @@ function expandedOf(shape: NewShape): boolean | undefined {
   return isExpandable(shape.type) ? shape.expanded === true : undefined;
 }
 
-/** The values `shape` sets on its element: its attributes, and its name. */
 function attributesOf(shape: NewShape): Record<string, unknown> | undefined {
   if (shape.name === undefined) return shape.attributes && { ...shape.attributes };
   return { ...shape.attributes, name: shape.name };
@@ -95,11 +88,7 @@ export function draftOf(model: StudyModel, shape: NewShape): Element {
   return mintTyped(model, shape.type, attributesOf(shape) ?? {}, shape.extension);
 }
 
-/**
- * A new element of `type` with `attributes`, typed by the schema type `extension` when there is one: the extension's
- * defaults where its attributes live (a trait's on the element, a type's on its entry), written as the file spells
- * it (a type the element is, rather than an entry, where it can be).
- */
+/** The extension's defaults go where its attributes live (a trait's on the element, a type's on its entry), as the file spells them. */
 export function mintTyped(model: StudyModel, type: string, attributes: Record<string, unknown>, extension?: string): Element {
   const element = mint(type, attributes);
   if (!extension) return element;

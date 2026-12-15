@@ -1,10 +1,4 @@
-/**
- * The scene graph: one tree of nodes, edges and labels in a single coordinate space, drawn from a study model.
- *
- * Geometry, colours and the drawing's flags live here and are written into the study's layout on each commit
- * (`study/di.ts`). The study model's elements stay the source of truth for everything semantic (names,
- * references, containment, attributes).
- */
+/** Geometry and look live here, written to the study's layout on each commit; the study model stays the truth for all else. */
 
 import type { Bounds, Point } from '@core/document/outline.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
@@ -60,12 +54,7 @@ export interface SceneEdge extends Base {
   font?: Font;
 }
 
-/**
- * A caption drawn beside its owner. `element` and `type` are the owner's,
- * so selecting a label inspects the element it names. Unpinned labels are re-derived
- * from the owner on every redraw; a pinned one keeps the box the user (or the
- * document) gave it.
- */
+/** `element` and `type` are the owner's, so selecting a caption inspects its owner; an unpinned one is placed afresh each commit. */
 export interface SceneLabel extends Base {
   readonly kind: 'label';
   x: number;

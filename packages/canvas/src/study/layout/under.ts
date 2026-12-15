@@ -1,8 +1,3 @@
-/**
- * What stands under a shape, as its caption does: the end each boundary event on its bottom edge leads to, under that
- * event, and the data only it uses, side by side under its middle, or over it where ends hang under it.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { centerOf } from '@core/document/outline.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
@@ -37,10 +32,7 @@ export interface HungEnd {
   middle(width: number): number;
 }
 
-/**
- * The ends that hang under an activity among `shapes`: the one thing a boundary event on the bottom edge leads to,
- * which nothing else leads to. The event keeps its share of the activity's width, on whole units, as `follow` sets it.
- */
+/** An end event only a bottom-edge boundary event leads to hangs under it; the event keeps its share of the activity's width. */
 export function hungEnds(shapes: readonly SceneNode[], events: readonly SceneNode[]): Map<SceneNode, HungEnd> {
   const flows = (node: SceneNode, way: 'incoming' | 'outgoing'): number =>
     node[way].filter((edge) => isBpmnSubtypeOf(edge.type, BPMN.SequenceFlow) || isBpmnSubtypeOf(edge.type, BPMN.MessageFlow)).length;
@@ -58,11 +50,7 @@ export function hungEnds(shapes: readonly SceneNode[], events: readonly SceneNod
   return hung;
 }
 
-/**
- * What stands under a shape `width` wide: its `ends` in a row, each under where it wants its middle (from the left of
- * the shape's box), none on another; or its `data` in a row, side by side as they stand, round the shape's middle, on
- * both sides of a channel when it is to be `kept` clear. With both, the data stand over the shape, out of the ends' way.
- */
+/** Ends under their events; the data round the shape's middle, either side of a `kept` channel, or over it when ends are under it. */
 export function underOf(
   width: number, ends: readonly { node: SceneNode; want: number }[], data: readonly SceneNode[], kept: boolean,
   reach: (node: SceneNode) => Reach,

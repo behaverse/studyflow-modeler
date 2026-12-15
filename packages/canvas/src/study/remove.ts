@@ -1,9 +1,3 @@
-/**
- * Deletion: the closure of what cannot survive the removed elements (contents,
- * attached boundary events, incident edges), unwired from every reference in the
- * study model and dropped from the scene.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
 import type { Element } from '@core/model/index.ts';
@@ -52,7 +46,7 @@ function danglingRefIndex(scene: Scene): Map<string, SceneEdge[]> {
   return index;
 }
 
-/** The transitive closure of a deletion. */
+/** What cannot survive the removed elements, transitively: contents, boundary events, incident edges. */
 function collectRemoval(scene: Scene, seeds: readonly SceneElement[]): Drawable[] {
   const attached = attachedIndex(scene);
   const referencing = danglingRefIndex(scene);
@@ -135,9 +129,8 @@ function processLeftByLastPool(scene: Scene, removedSet: Set<SceneElement>): Ele
 }
 
 /**
- * The rest of undoing the mutator's `promoteRootToCollaboration`, once the process holds the study again: what
- * the collaboration files beside its pools moves to the process, and the collaboration goes unless actors that
- * only take bands are left in it.
+ * Finish undoing `promoteRootToCollaboration`: the collaboration's other contents move to the process, and it goes
+ * unless band-only actors remain.
  */
 function retireCollaboration(scene: Scene, collaboration: Element, process: Element): void {
   const { model } = scene;

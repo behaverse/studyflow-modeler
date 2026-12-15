@@ -1,9 +1,4 @@
-/**
- * A study model's drawing → {@link Scene}.
- *
- * The layout map is the drawing: a shape or an edge per element it names, one tree of them, each element under the
- * nearest drawn node it sits in. A further diagram's drawing (`study.diagram`) is left as the study holds it.
- */
+/** Only the first plane is read; a further diagram (`study.diagram`) stays as the study holds it. */
 
 import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
@@ -26,12 +21,12 @@ import { labelHeightFor, nodeLabelBox } from '@canvas/study/text.ts';
 
 export interface ImportOptions {
   onWarning?: (message: string) => void;
-  /** The time, in ms, a study's undo history tells whether an edit carries on a run by: the machine's where none is given. */
+  /** In ms, for telling whether an edit carries on an undo run; the machine's where none is given. */
   clock?: () => number;
 }
 
 /** A box as a drawing spells it: `x y w h`, or a mapping of the four. */
-export function boxOf(value: Value | undefined): Partial<Bounds> | undefined {
+export function readBox(value: Value | undefined): Partial<Bounds> | undefined {
   if (typeof value === 'string') return textToBox(value);
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const box = value as Record<string, Value>;
@@ -50,8 +45,8 @@ function pointsOf(value: Value | undefined): Point[] {
 
 /** A caption's box as a drawing spells it: `x y w h`, or `{ bounds }`. */
 function labelBoxOf(value: Value | undefined): Partial<Bounds> | undefined {
-  if (value && typeof value === 'object' && !Array.isArray(value) && 'bounds' in value) return boxOf((value as Record<string, Value>).bounds);
-  return boxOf(value);
+  if (value && typeof value === 'object' && !Array.isArray(value) && 'bounds' in value) return readBox((value as Record<string, Value>).bounds);
+  return readBox(value);
 }
 
 export function importStudy(model: StudyModel, options: ImportOptions = {}): Scene {
@@ -105,17 +100,14 @@ export function importStudy(model: StudyModel, options: ImportOptions = {}): Sce
   return scene;
 }
 
-/**
- * The element `element` sits in: its holder, except that a data association, which its activity holds, sits beside
- * that activity, so a sub-process's own associations stay at its level.
- */
+/** Its holder, except a data association sits beside the activity holding it, so a sub-process's own associations stay at its level. */
 function containerOf(model: StudyModel, element: Element | undefined): Element | undefined {
   const parent = element && model.parentOf(element);
   return element && isDataAssociationType(model.host(element)) ? parent && model.parentOf(parent) : parent;
 }
 
 function buildNode(model: StudyModel, element: Element, drawing: Drawing, warn: (m: string) => void): SceneNode {
-  const box = boxOf(drawing.bounds);
+  const box = readBox(drawing.bounds);
   if (!box) warn(`the drawing of ${element.id} has no bounds — placed at 0,0`);
   const node: SceneNode = {
     id: element.id!,
@@ -237,7 +229,7 @@ function findParentNode(
   return undefined;
 }
 
-/** A node drawn inside a lane of its container (a pool, or an expanded sub-process) belongs to that lane even without a `flowNodeRef`. */
+/** A node drawn inside a lane of its pool or open sub-process belongs to that lane even without a `flowNodeRef`. */
 function resolveLaneMembership(elements: readonly Drawable[], parents: Map<Drawable, SceneNode | undefined>): void {
   const lanes = elements.filter((el): el is SceneNode => el.kind === 'node' && el.type === BPMN.Lane);
   if (lanes.length === 0) return;

@@ -1,13 +1,9 @@
-/** The layout's rows: which line of its band each shape stands on. */
-
 import { firstOf, isExit, type Flow } from '@canvas/study/layout/graph.ts';
 import type { SceneNode } from '@canvas/study/scene.ts';
 
 /**
- * Each shape's row in its band, from 0 down: its predecessors' middle row when free (in every layer the shape spans),
- * else the next free one below. The branches of a split stand round its row in their order, the middle one on it (the
- * first of two), so a split and its join share a line. Shapes that want one row take it in the order they stand down
- * the page and never pass each other, so a second layout finds them as the first left them.
+ * Its predecessors' middle row when free, else the next free one below; a split's branches stand round its row, so a
+ * split and its join share a line. Shapes never pass each other, so a second layout moves nothing.
  */
 export function rowsOf(
   shapes: readonly SceneNode[], layer: ReadonlyMap<SceneNode, number>, flow: Flow, bandOf: (node: SceneNode) => number,
@@ -24,8 +20,7 @@ export function rowsOf(
     const exit = (node: SceneNode): number => (isExit(node, flow) ? 1 : 0);
     const here = shapes.filter((shape) => layer.get(shape) === l)
       .sort((a, b) => bandOf(a) - bandOf(b) || exit(a) - exit(b) || wanted(a) - wanted(b) || firstOf(a, flow) - firstOf(b, flow) || a.y - b.y);
-    // Where a shape comes among the branches of its split that stand in this layer, from the middle one. What a
-    // boundary event leads to is no branch: it takes the next free row under the activity's own.
+    // Its place among its split's branches in this layer, from the middle; what a boundary event leads to is no branch.
     const fromMiddle = (node: SceneNode): number => {
       const split = flow.prev.get(node)![0];
       if (!split || flow.prev.get(node)!.length > 1 || flow.byEvent.has(node)) return 0;

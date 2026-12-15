@@ -1,6 +1,5 @@
-/** Waypoint editing geometry: moving a bendpoint or an endpoint of an existing route. */
-
 import type { Point } from '@canvas/study/scene.ts';
+import { copyPoints } from '@canvas/study/geometry.ts';
 import { containsPoint, cropPoint, cropWaypoints, type CroppableShape } from '@core/document/outline.ts';
 import { simplify } from '@canvas/study/orthogonal.ts';
 
@@ -14,15 +13,10 @@ const ALIGN_TOLERANCE = 3;
 const COLLINEAR_TOLERANCE = 5;
 const EPSILON = 1e-6;
 
-function clonePath(points: readonly Point[]): Point[] {
-  return points.map((p) => ({ x: p.x, y: p.y }));
-}
-
 function roundPath(points: readonly Point[]): Point[] {
   return points.map((p) => ({ x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 }));
 }
 
-/** Two paths with exactly the same points. */
 export function samePoints(a: readonly Point[], b: readonly Point[]): boolean {
   return a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
 }
@@ -38,7 +32,7 @@ export function distanceToSegment(a: Point, b: Point, p: Point): number {
 
 /** Drop interior joints that no longer bend anything. Endpoints are never dropped. */
 function dropRedundant(points: readonly Point[]): Point[] {
-  const out = clonePath(points);
+  const out = copyPoints(points);
   for (let i = out.length - 2; i >= 1; i -= 1) {
     if (distanceToSegment(out[i - 1], out[i + 1], out[i]) <= COLLINEAR_TOLERANCE) out.splice(i, 1);
   }
@@ -56,12 +50,11 @@ function isUpright(a: Point, b: Point): boolean {
 }
 
 /**
- * Move the existing interior joint `index` to `to`, keeping square the runs that met it square: a level run stays
- * level and an upright one upright, its other end sliding along. A dock slides along its shape while the run still
- * meets the shape there, and otherwise stays, the run going diagonal; so does a run that was diagonal already.
+ * Square runs stay square, their far ends sliding; a dock slides along its shape while the run still meets it, else
+ * the run goes diagonal.
  */
 export function moveBendpointSquare(waypoints: readonly Point[], index: number, to: Point, shapes: EndShapes = {}): Point[] {
-  const points = clonePath(waypoints);
+  const points = copyPoints(waypoints);
   const last = points.length - 1;
   if (index <= 0 || index >= last) return points;
   const from = waypoints[index];
@@ -81,22 +74,16 @@ export function moveBendpointSquare(waypoints: readonly Point[], index: number, 
   return roundPath(dropRedundant(simplify(points)));
 }
 
-/**
- * Move an interior bendpoint to `to`; the runs meeting it may go diagonal. With
- * `shapes` the two ends are re-cropped and joints made redundant are dropped.
- */
+/** The runs meeting it may go diagonal; with `shapes`, the ends are re-cropped and redundant joints dropped. */
 export function moveBendpoint(waypoints: readonly Point[], index: number, to: Point, shapes: EndShapes = {}): Point[] {
-  const points = clonePath(waypoints);
+  const points = copyPoints(waypoints);
   if (index <= 0 || index >= points.length - 1) return points;
   points[index] = { x: to.x, y: to.y };
   const cropped = shapes.source || shapes.target ? cropWaypoints(points, shapes.source, shapes.target) : points;
   return roundPath(dropRedundant(simplify(cropped)));
 }
 
-/**
- * Move the terminal waypoint of `end` to `to`, taking the neighbouring joint along
- * when the run between them is axis-aligned (a square run stays square).
- */
+/** The neighbouring joint comes along when the run between them is square, so it stays square. */
 export function moveTerminal(points: Point[], end: 'source' | 'target', to: Point): void {
   if (points.length < 2) return;
   const last = points.length - 1;
@@ -114,17 +101,13 @@ export function moveTerminal(points: Point[], end: 'source' | 'target', to: Poin
 
 /** An endpoint dropped in open space: the tip lands where the pointer let go. */
 export function freeMoveEnd(waypoints: readonly Point[], end: 'source' | 'target', to: Point): Point[] {
-  const points = clonePath(waypoints);
+  const points = copyPoints(waypoints);
   if (points.length < 2) return points;
   moveTerminal(points, end, to);
   return roundPath(dropRedundant(simplify(points)));
 }
 
-/**
- * Re-dock `end` onto `shape` where it was dropped: walk from the drop point toward
- * the neighbouring joint and dock where that walk leaves the outline. The other
- * end is re-cropped against the run that now reaches it.
- */
+/** Docks where a walk from the drop point toward the neighbouring joint leaves the outline; the other end is re-cropped. */
 export function redockEnd(
   waypoints: readonly Point[],
   end: 'source' | 'target',
@@ -132,7 +115,7 @@ export function redockEnd(
   at: Point,
   shapes: EndShapes = {},
 ): Point[] {
-  const points = clonePath(waypoints);
+  const points = copyPoints(waypoints);
   if (points.length < 2) return points;
   const last = points.length - 1;
   const j = end === 'source' ? 1 : last - 1;

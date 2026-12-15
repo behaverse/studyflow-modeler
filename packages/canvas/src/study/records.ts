@@ -1,8 +1,4 @@
-/**
- * An element as plain data, as a study's reads return it: what it is, where it sits and how it connects, by id.
- * JSON through and through, so a host, a spec and an AI read it alike; the element as the study model holds it is
- * `study.element(id)`.
- */
+/** JSON through and through, so a host, a spec and an AI read a record alike. */
 
 import { BPMN } from '@core/constants.ts';
 import type { Element, StudyModel } from '@core/model/index.ts';
@@ -49,7 +45,6 @@ export interface ElementRecord {
   readonly font?: Font;
 }
 
-/** `element` as data. */
 export function recordOf(model: StudyModel, element: SceneElement | RootElement): ElementRecord {
   if (isRootElement(element)) return { id: element.id, kind: 'root', type: element.type, ...describe(model, element.element) };
   const box = (bounds: Bounds): Bounds => ({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
@@ -89,7 +84,6 @@ export function recordOf(model: StudyModel, element: SceneElement | RootElement)
   };
 }
 
-/** The look `element`'s drawing sets. */
 function styleOf(element: SceneNode | SceneEdge): Pick<ElementRecord, 'fill' | 'stroke' | 'font'> {
   const fill = element.kind === 'node' ? element.fill : undefined;
   return {
@@ -99,7 +93,6 @@ function styleOf(element: SceneNode | SceneEdge): Pick<ElementRecord, 'fill' | '
   };
 }
 
-/** An element's own description: the schema type extending it, and its name. */
 function describe(model: StudyModel, element: Element): Pick<ElementRecord, 'extension' | 'name'> {
   const extension = model.extensionType(element);
   const name = nameOf(element);

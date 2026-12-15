@@ -1,4 +1,4 @@
-/** Pan and zoom, expressed as the root `viewBox`; screen ↔ diagram transforms. */
+/** The camera is the root's `viewBox`. */
 
 import type { Bounds, Point, SceneElement } from '@canvas/study/scene.ts';
 import { DURATION, easeOut, moves } from '@canvas/view/motion.ts';
@@ -38,11 +38,10 @@ export class Viewport {
   /** Where a glide is taking the camera, while one is under way. */
   private goal?: Bounds;
   private frame?: number;
-  /** Tells the glide under way's caller whether it landed (true) or another move stopped it (false). */
+  /** False when another move stopped the glide. */
   private landed?: (arrived: boolean) => void;
   /** Told after every move of the camera, once constructed. */
   private onChange?: () => void;
-  /** The insets the host's UI covers now, asked at each fit and reveal. */
   private readonly insets?: () => Insets;
 
   constructor(root: SVGSVGElement, container: HTMLElement, onChange?: () => void, insets?: () => Insets) {
@@ -68,10 +67,7 @@ export class Viewport {
     this.onChange?.();
   }
 
-  /**
-   * Show `box`: at once, or with `glide` travelling there, its centre in a line and its scale evenly. Any other move
-   * of the camera stops a glide where it is and goes on from there.
-   */
+  /** A glide moves the centre in a line and the scale evenly; any other camera move stops it where it is. */
   private moveTo(box: Bounds, glide = false, ms: number = DURATION.camera): Promise<boolean> {
     const view = this.root.ownerDocument?.defaultView;
     if (this.frame !== undefined) view?.cancelAnimationFrame(this.frame);
@@ -111,7 +107,7 @@ export class Viewport {
     return new Promise((resolve) => { this.landed = resolve; });
   }
 
-  /** Glide to `box` over `ms`: whether it landed there, once it does, or false once another move stops it. */
+  /** True once it lands, false if another move stops it. */
   glideTo(box: Bounds, ms?: number): Promise<boolean> {
     return this.moveTo(box, true, ms);
   }
@@ -160,7 +156,6 @@ export class Viewport {
   /** A fit asked for while the container had no size yet, re-applied once it does. */
   private pendingFit?: { bounds: Bounds; padding: number };
 
-  /** Re-run a fit that happened before the container was laid out. */
   refitIfPending(): void {
     const pending = this.pendingFit;
     if (!pending || this.container.clientWidth <= 0 || this.container.clientHeight <= 0) return;
@@ -168,10 +163,7 @@ export class Viewport {
     this.fitBounds(pending.bounds, pending.padding);
   }
 
-  /**
-   * The part of the view the host's UI leaves free, in CSS pixels from the view's top left. Insets that would leave
-   * nothing along an axis are ignored along it.
-   */
+  /** What the host's UI leaves free, from the view's top left; insets that would leave nothing along an axis are ignored there. */
   private free(): { left: number; top: number; width: number; height: number } {
     const width = this.clientWidth();
     const height = this.clientHeight();
@@ -186,10 +178,7 @@ export class Viewport {
     };
   }
 
-  /**
-   * Fit `bounds` with `padding` in the part of the view the host's UI leaves free, never magnifying past the UI scale;
-   * the scale it lands on.
-   */
+  /** In the free part of the view, never magnifying past the UI scale; returns the scale it lands on. */
   fitBounds(bounds: Bounds, padding = 40, glide = false): number {
     this.pendingFit = this.container.clientWidth > 0 && this.container.clientHeight > 0 ? undefined : { bounds, padding };
     const width = Math.max(1, bounds.width);

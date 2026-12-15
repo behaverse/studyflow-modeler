@@ -1,10 +1,4 @@
-/**
- * Every committed edit of the study: writes the scene and the study model,
- * and ends in one commit per edit, or per `batch` of edits: the revision goes up once
- * and the owner hears what the commit did (the Study, which tells its views). The
- * drawing is never written here; the study's layout is rewritten from the scene on each
- * commit (`study/di.ts`).
- */
+/** The one committed writer. It never writes the DI: `di.ts` rewrites that from the scene on each commit. */
 
 import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
@@ -29,7 +23,7 @@ import { IdGenerator } from '@canvas/study/ids.ts';
 import { syncLabel } from '@canvas/study/labels.ts';
 import { addRef, dropRef, idsIn, listOf, mint, refOf, setRef } from '@canvas/study/elements.ts';
 import { defaultSizeFor, mintTyped } from '@canvas/study/prototype.ts';
-import { deleteElements as removeFromScene, type DeleteResult } from '@canvas/study/remove.ts';
+import { deleteElements as removeFromScene } from '@canvas/study/remove.ts';
 import type {
   Bounds,
   Drawable,
@@ -58,6 +52,7 @@ import {
 } from '@canvas/study/tree.ts';
 import { cropPoint, isExpandable } from '@core/document/outline.ts';
 import { samePoints } from '@canvas/study/edit.ts';
+import { copyPoints } from '@canvas/study/geometry.ts';
 import { orthogonalize, rerouteEdge } from '@canvas/study/orthogonal.ts';
 import { containerFor } from '@canvas/study/rules.ts';
 
@@ -72,16 +67,10 @@ export interface PartialBounds {
 export interface FlowContainer {
   /** The element that files the element (`bpmn:Process`, `bpmn:SubProcess`, `bpmn:Collaboration`). */
   owner: Element;
-  /** The lane the element sits in, when the pool is divided into lanes. */
   lane?: Element;
 }
 
-/**
- * Where a shape dropped on `parent` is filed: a group hands over to its own
- * container, a lane claims by reference and hands over to the pool, a pool files
- * into its process (the pool itself when it depicts none, which a drop gives one:
- * `Mutator.holderFor`), and nothing at all means the diagram root.
- */
+/** A group defers to its container; a lane lists by reference and defers to its pool; a pool files into its process. */
 function flowContainerOf(scene: Scene, parent: SceneNode | undefined): FlowContainer {
   let lane: Element | undefined;
   let node = containerFor(parent) as SceneNode | undefined;
@@ -128,12 +117,12 @@ function collaborationOf(scene: Scene, ...ends: (SceneNode | SceneEdge)[]): Elem
   return undefined;
 }
 
-/** Where a sequence flow or an association from `source` to `target` is filed: with its source, or its target when the source is at the top. */
+/** Filed with its source, or with its target when the source is at the top level. */
 function flowHolderOf(scene: Scene, source: SceneNode | SceneEdge | undefined, target: SceneNode | undefined): Element {
   return flowContainerOf(scene, source?.parent ?? target?.parent).owner;
 }
 
-/** Take `element` off every lane that lists it but those `kept`: a step is listed by the lane it is drawn in alone. */
+/** A step is listed only by the lane it is drawn in. */
 function unlist(model: StudyModel, element: Element, kept: ReadonlySet<Element> = new Set()): void {
   for (const lane of model.all()) if (model.host(lane) === BPMN.Lane && !kept.has(lane)) dropRef(lane, 'flowNodeRef', element);
 }
@@ -151,35 +140,28 @@ function laneContentsOf(node: SceneNode): SceneNode[] {
   return node.children.flatMap((child) => (child.kind !== 'node' ? [] : child.type === BPMN.Lane ? laneContentsOf(child) : [child]));
 }
 
-/** Shift the docking waypoints of every edge on `node` by `(dx, dy)`. */
 function dockConnectedEdges(node: SceneNode, dx: number, dy: number): SceneEdge[] {
   if (dx === 0 && dy === 0) return [];
   const affected = new Set<SceneEdge>();
-  for (const edge of node.outgoing) {
-    if (edge.waypoints.length === 0) continue;
-    const w = edge.waypoints[0];
-    edge.waypoints[0] = { x: w.x + dx, y: w.y + dy };
+  const shift = (edge: SceneEdge, i: number): void => {
+    const w = edge.waypoints[i];
+    edge.waypoints[i] = { x: w.x + dx, y: w.y + dy };
     affected.add(edge);
-  }
-  for (const edge of node.incoming) {
-    const n = edge.waypoints.length;
-    if (n === 0) continue;
-    const w = edge.waypoints[n - 1];
-    edge.waypoints[n - 1] = { x: w.x + dx, y: w.y + dy };
-    affected.add(edge);
-  }
+  };
+  for (const edge of node.outgoing) if (edge.waypoints.length > 0) shift(edge, 0);
+  for (const edge of node.incoming) if (edge.waypoints.length > 0) shift(edge, edge.waypoints.length - 1);
   return [...affected];
 }
 
-/** Re-dock every edge on `node` against its new outline; bent routes keep their bends. */
+/** Bent routes keep their bends; a straight one is routed afresh. */
 function redockToOutline(node: SceneNode): SceneEdge[] {
   const changed: SceneEdge[] = [];
   for (const edge of incidentEdgesOf(node)) {
-    const before = edge.waypoints.map((p) => ({ x: p.x, y: p.y }));
+    const before = copyPoints(edge.waypoints);
     if (edge.waypoints.length <= 2) {
       rerouteEdge(edge);
     } else {
-      const points = edge.waypoints.map((p) => ({ x: p.x, y: p.y }));
+      const points = copyPoints(edge.waypoints);
       const last = points.length - 1;
       if (edge.source === node) points[0] = cropPoint(node, points[1]);
       if (edge.target === node) points[last] = cropPoint(node, points[last - 1]);
@@ -190,7 +172,7 @@ function redockToOutline(node: SceneNode): SceneEdge[] {
   return changed;
 }
 
-/** Move nodes, edges and pinned labels by `(dx, dy)`. */
+/** Pinned captions move too; the rest follow their owners at commit. */
 function translateElements(elements: Iterable<SceneElement>, dx: number, dy: number): void {
   if (dx === 0 && dy === 0) return;
   for (const element of elements) {
@@ -244,8 +226,6 @@ export interface AddConnectionSpec {
   target: SceneNode;
   waypoints?: Point[];
   element?: Element;
-  attrs?: Record<string, unknown>;
-  extensionType?: string;
   id?: string;
 }
 
@@ -254,13 +234,11 @@ export interface ReconnectEnds {
   target?: SceneNode;
 }
 
-/** The result of one commit on the scene: what a view draws, and what a listener hears. */
+/** What a view draws and a listener hears. */
 export interface Commit {
-  /** Nodes and edges new to the scene. */
   added: Drawable[];
-  /** The other elements the commit wrote, or changed the drawing of; the root element when the diagram's own properties changed. */
+  /** The root element too when the diagram's own properties changed. */
   changed: (SceneElement | RootElement)[];
-  /** Nodes and edges gone from the scene. */
   removed: Drawable[];
 }
 
@@ -283,10 +261,7 @@ export class Mutator {
     for (const id of scene.elementsById.keys()) this.ids.claim(id);
   }
 
-  /**
-   * Make every edit `edit` makes one commit: one revision, one drawing pass, one change announced, one undo
-   * step. A batch inside a batch joins it. What `edit` wrote before it threw is committed all the same.
-   */
+  /** One revision, drawing pass, announcement and undo step; a nested batch joins it, and what was written before a throw commits. */
   batch<T>(edit: () => T): T {
     if (this.open) return edit();
     const open: OpenCommit = { added: new Set(), changed: new Set(), removed: new Set() };
@@ -299,7 +274,8 @@ export class Mutator {
     }
   }
 
-  private finish(changed: Iterable<SceneElement | RootElement>, added: Iterable<Drawable> = [], removed: Iterable<Drawable> = []): void {
+  /** Joins the open commit, or is a commit of its own. */
+  commit(changed: Iterable<SceneElement | RootElement>, added: Iterable<Drawable> = [], removed: Iterable<Drawable> = []): void {
     this.batch(() => {
       const open = this.open!;
       for (const element of added) open.added.add(element);
@@ -324,13 +300,11 @@ export class Mutator {
 
   // --- geometry ---------------------------------------------------------------
 
-  setNodeBounds(node: SceneNode, bounds: PartialBounds): SceneElement[] {
-    const changed: SceneElement[] = [node, ...this.applyBounds(node, bounds)];
-    this.finish(changed);
-    return changed;
+  setNodeBounds(node: SceneNode, bounds: PartialBounds): void {
+    this.commit([node, ...this.applyBounds(node, bounds)]);
   }
 
-  /** Write the bounds, carry a pinned label and the docking waypoints along. */
+  /** A pinned caption and the docking waypoints move along. */
   private applyBounds(node: SceneNode, bounds: PartialBounds): SceneEdge[] {
     const oldX = node.x;
     const oldY = node.y;
@@ -349,25 +323,16 @@ export class Mutator {
   }
 
   setEdgeWaypoints(edge: SceneEdge, points: Point[]): void {
-    edge.waypoints = points.map((p) => ({ x: p.x, y: p.y }));
-    this.finish([edge]);
-  }
-
-  /** Commit geometry the caller already wrote into the scene (a drag drop). */
-  commit(elements: SceneElement[]): void {
-    if (elements.length > 0) this.finish(elements);
+    edge.waypoints = copyPoints(points);
+    this.commit([edge]);
   }
 
   // --- expand / collapse ------------------------------------------------------
 
-  /**
-   * Collapse to the plain activity box, or expand around the contents it then shows, moving
-   * them into the frame first when they sit elsewhere (placed while it was collapsed).
-   * Incident and crossing edges re-dock to the new outline.
-   */
-  setExpanded(node: SceneNode, expanded: boolean): { changed: SceneElement[]; contents: SceneElement[] } {
+  /** Expanding first moves contents placed while it was closed into the frame; incident and crossing edges re-dock. */
+  setExpanded(node: SceneNode, expanded: boolean): void {
     if (node.type === BPMN.Participant) return this.setPoolExpanded(node, expanded);
-    if (!isExpandable(node.type) || (node.isExpanded !== false) === expanded) return { changed: [], contents: [] };
+    if (!isExpandable(node.type) || (node.isExpanded !== false) === expanded) return;
     node.isExpanded = expanded;
     const contents = contentsOf(node);
     let bounds: Bounds = { x: node.x, y: node.y, ...COLLAPSED_SIZE };
@@ -389,20 +354,13 @@ export class Mutator {
     const moved = this.applyBounds(node, bounds);
     const redocked = [...redockToOutline(node)];
     for (const edge of crossingEdgesOf(node)) if (rerouteEdge(edge)) redocked.push(edge);
-    const edges = [...new Set([...moved, ...redocked])];
-    const changed: SceneElement[] = [node, ...edges];
     // The contents change too: they are shown or hidden, and may have moved into the frame.
-    this.finish([...changed, ...contents]);
-    return { changed, contents };
+    this.commit([node, ...new Set([...moved, ...redocked]), ...contents]);
   }
 
-  /**
-   * A pool drawn open holds its actor's flow, so it is given a process when it depicts none and grows to a pool's
-   * size; drawn closed it is BPMN's black box, a strip for its name, and an empty process goes with it (study/actors.ts
-   * keeps every actor drawn one way or the other). Incident flows re-dock to the new outline.
-   */
-  private setPoolExpanded(node: SceneNode, expanded: boolean): { changed: SceneElement[]; contents: SceneElement[] } {
-    if ((node.isExpanded !== false) === expanded) return { changed: [], contents: [] };
+  /** Open, a pool holds its actor's flow and so gets a process; closed, it is BPMN's black box and an empty process goes. */
+  private setPoolExpanded(node: SceneNode, expanded: boolean): void {
+    if ((node.isExpanded !== false) === expanded) return;
     node.isExpanded = expanded;
     if (expanded) this.processOf(node.element);
     else this.releaseEmptyProcess(node.element);
@@ -410,10 +368,7 @@ export class Mutator {
     const bounds = expanded
       ? { x: node.x, y: node.y, width: Math.max(node.width, size.width), height: size.height }
       : { x: node.x, y: node.y, width: node.width, height: COLLAPSED_POOL_HEIGHT };
-    const edges = [...new Set([...this.applyBounds(node, bounds), ...redockToOutline(node)])];
-    const changed: SceneElement[] = [node, ...edges];
-    this.finish(changed);
-    return { changed, contents: [] };
+    this.commit([node, ...new Set([...this.applyBounds(node, bounds), ...redockToOutline(node)])]);
   }
 
   /** Stop `pool` depicting its process when that holds nothing; the process goes too unless another pool depicts it. */
@@ -429,42 +384,27 @@ export class Mutator {
 
   // --- names and choreography bands -------------------------------------------
 
-  /** Write `name` on `element`'s element; a no-op edit writes nothing. An empty name clears it. */
-  setName(element: Drawable, name: string): boolean {
+  /** An unchanged name commits nothing; an empty one clears it. */
+  setName(element: Drawable, name: string): void {
     const target = element.element;
     const current = target.name;
-    if ((typeof current === 'string' ? current : '') === name) return false;
+    if ((typeof current === 'string' ? current : '') === name) return;
     if (name) target.name = name;
     else delete target.name;
     syncLabel(this.scene, element);
-    this.finish([element]);
-    return true;
+    this.commit([element]);
   }
 
-  /** Record a change made through another path (the inspector writing a property): `elements` are what it changes the drawing of. */
-  touch(elements: readonly Drawable[]): void {
-    for (const element of elements) syncLabel(this.scene, element);
-    this.finish(elements);
-  }
-
-  /** Record an edit of the diagram's own properties, on the root. */
-  record(root: RootElement): void {
-    this.finish([root]);
-  }
-
-  setBandName(node: SceneNode, band: ParticipantBand, name: string): SceneElement[] {
-    if (!isChoreographyTask(node)) return [];
+  setBandName(node: SceneNode, band: ParticipantBand, name: string): void {
+    if (!isChoreographyTask(node)) return;
     const write = applyBandName(this.scene.model, node, band, name, this.ids);
-    if (!write || (!write.renamed && !write.minted)) return [];
-    const affected = tasksReferencing(this.scene, write.participant, node);
-    this.finish(affected);
-    return affected;
+    if (write && (write.renamed || write.minted)) this.commit(tasksReferencing(this.scene, write.participant, node));
   }
 
   // --- colour -------------------------------------------------------------------
 
   /** An omitted field is left alone, a falsy one clears; a connection takes a stroke only. */
-  setColor(elements: readonly SceneElement[], colors: ElementColors): SceneElement[] {
+  setColor(elements: readonly SceneElement[], colors: ElementColors): void {
     const patch = normalizeColors(colors);
     const changed: SceneElement[] = [];
     for (const element of elements) {
@@ -481,12 +421,11 @@ export class Mutator {
       }
       if (touched) changed.push(target);
     }
-    if (changed.length > 0) this.finish(changed);
-    return changed;
+    this.commit(changed);
   }
 
-  /** Restyle captions; a label restyles the element it names. An omitted field is left alone, a falsy one clears. */
-  setFont(elements: readonly SceneElement[], patch: FontPatch): SceneElement[] {
+  /** A label restyles its owner; an omitted field is left alone, a falsy one clears. */
+  setFont(elements: readonly SceneElement[], patch: FontPatch): void {
     const changed: SceneElement[] = [];
     for (const element of elements) {
       const target = element.kind === 'label' ? element.owner : element;
@@ -496,22 +435,20 @@ export class Mutator {
       target.font = next;
       changed.push(target);
     }
-    if (changed.length > 0) this.finish(changed);
-    return changed;
+    this.commit(changed);
   }
 
   // --- deletion -----------------------------------------------------------------
 
-  deleteElements(elements: readonly SceneElement[]): DeleteResult {
+  deleteElements(elements: readonly SceneElement[]): void {
     const result = removeFromScene(this.scene, elements, this.ids);
-    this.finish(result.rootChanged ? [...result.changed, this.scene.rootElement] : result.changed, [], result.removed);
-    return result;
+    this.commit(result.rootChanged ? [...result.changed, this.scene.rootElement] : result.changed, [], result.removed);
   }
 
   // --- containment --------------------------------------------------------------
 
-  /** Re-home `nodes` (contents come along) under `parent`, `undefined` meaning the root. */
-  reparent(nodes: readonly SceneNode[], parent?: SceneNode): SceneElement[] {
+  /** Contents come along; `undefined` means the root. */
+  reparent(nodes: readonly SceneNode[], parent?: SceneNode): void {
     const scene = this.scene;
     const changed: Drawable[] = [];
     for (const node of nodes) {
@@ -538,13 +475,13 @@ export class Mutator {
         changed.push(content);
       }
     }
-    if (changed.length === 0) return [];
+    if (changed.length === 0) return;
     // Data moved, in a shape that moves or by itself, names a data object it sees where it lands.
     const moved = withDescendants(changed.filter((el): el is SceneNode => el.kind === 'node'));
     this.carryData(moved.filter((node) => node.type === BPMN.DataObjectReference).map((node) => node.element));
 
-    // An edge is drawn in the container both ends share, else at the root; a sequence flow or an association is
-    // filed where connecting its ends would file it, so one between two lanes of a pool stays in the pool's process.
+    // Drawn in the container both ends share, else at the root; filed as connecting its ends would file it, so a
+    // flow between two lanes stays in the pool's process.
     const edges = new Set<SceneEdge>();
     for (const el of changed) if (el.kind === 'node') for (const edge of incidentEdgesOf(el)) edges.add(edge);
     for (const edge of edges) {
@@ -564,14 +501,10 @@ export class Mutator {
       }
       changed.push(edge);
     }
-    this.finish(changed);
-    return changed;
+    this.commit(changed);
   }
 
-  /**
-   * Let each of `references`, data object references just moved, name a data object it sees where it is now: the one
-   * it names goes along when nothing left behind names it, else it gets one of its own, a copy.
-   */
+  /** A moved reference must see its data object: the object moves along if nothing left behind names it, else is copied. */
   private carryData(references: readonly Element[]): void {
     const { model } = this.scene;
     const unseen = new Map<Element, Element[]>();
@@ -596,7 +529,7 @@ export class Mutator {
 
   // --- creation -----------------------------------------------------------------
 
-  /** The element for a new shape or flow: the one `spec` hands in, or one minted from it; its id claimed, its extension typing it. */
+  /** Minted from `spec` unless it hands one in; its id claimed. */
   private elementFor(spec: Pick<AddShapeSpec, 'type' | 'element' | 'attrs' | 'extensionType' | 'id'>): { element: Element; type: string; id: string } {
     const { model } = this.scene;
     const element = spec.element ?? mintTyped(model, spec.type, { ...(spec.attrs ?? {}) }, spec.extensionType);
@@ -649,15 +582,11 @@ export class Mutator {
     }
     scene.elementsById.set(id, node);
     syncLabel(scene, node);
-    this.finish(promotion ? [scene.rootElement, ...promotion.adopt] : [], [node]);
+    this.commit(promotion ? [scene.rootElement, ...promotion.adopt] : [], [node]);
     return node;
   }
 
-  /**
-   * Draw `fragment`, a study drawn on its own (a paste), into `parent` (the root when none), moved `by`: what it
-   * holds at its top is filed there, the rest stays in what holds it; what else it brings (a group's category)
-   * becomes the study's.
-   */
+  /** A paste: its top level is filed in `parent`, the rest where it was; its other roots (a group's category) join the study. */
   graft(fragment: Scene, parent: SceneNode | undefined, by: Point): void {
     const scene = this.scene;
     const { model } = scene;
@@ -694,7 +623,7 @@ export class Mutator {
       model.file(root, undefined);
     }
     for (const element of added) element.element = model.get(element.id) ?? element.element;
-    this.finish([], added);
+    this.commit([], added);
   }
 
   addConnection(spec: AddConnectionSpec): SceneEdge {
@@ -726,7 +655,7 @@ export class Mutator {
       kind: 'edge',
       type,
       element,
-      waypoints: (spec.waypoints ?? []).map((p) => ({ x: p.x, y: p.y })),
+      waypoints: copyPoints(spec.waypoints ?? []),
       ...(spec.source.kind === 'node' ? { source: spec.source } : {}),
       target: spec.target,
     };
@@ -736,57 +665,40 @@ export class Mutator {
     linkIntoTree(scene, edge, parentNode);
     scene.elementsById.set(id, edge);
     syncLabel(scene, edge);
-    this.finish([spec.source, spec.target], [edge]);
+    this.commit([spec.source, spec.target], [edge]);
     return edge;
   }
 
-  /** Move one or both ends of `edge`, rewriting the references; `waypoints` replaces the route. */
-  reconnect(edge: SceneEdge, ends: ReconnectEnds, waypoints?: Point[]): SceneElement[] {
-    const changed: SceneElement[] = [edge];
+  /** Rewrites the references; `waypoints` replaces the route. */
+  reconnect(edge: SceneEdge, ends: ReconnectEnds, waypoints?: Point[]): void {
+    const changed = new Set<SceneElement>([edge]);
     const isSequenceFlow = isBpmnSubtypeOf(edge.type, BPMN.SequenceFlow);
     // A data association's references are its wiring on the activity, not its two drawn ends.
     const isDataAssociation = isDataAssociationType(edge.type);
-    const track = (node: SceneNode | undefined): void => {
-      if (node && !changed.includes(node)) changed.push(node);
-    };
     const moves = (ends.source && ends.source !== edge.source) || (ends.target && ends.target !== edge.target);
     if (isDataAssociation && moves) this.rewireDataAssociation(edge, ends.source ?? edge.source, ends.target ?? edge.target);
     const { model } = this.scene;
-    if (ends.source && ends.source !== edge.source) {
-      const previous = edge.source;
+    for (const [end, list, ref] of [['source', 'outgoing', 'sourceRef'], ['target', 'incoming', 'targetRef']] as const) {
+      const next = ends[end];
+      const previous = edge[end];
+      if (!next || next === previous) continue;
       if (previous) {
-        previous.outgoing = previous.outgoing.filter((e) => e !== edge);
-        if (isSequenceFlow) delete previous.element.outgoing;
+        previous[list] = previous[list].filter((e) => e !== edge);
+        if (isSequenceFlow) delete previous.element[list];
       }
-      edge.source = ends.source;
-      if (!ends.source.outgoing.includes(edge)) ends.source.outgoing.push(edge);
-      if (!isDataAssociation) setRef(model, edge.element, 'sourceRef', ends.source.element);
-      if (isSequenceFlow) delete ends.source.element.outgoing;
-      track(previous);
-      track(ends.source);
+      edge[end] = next;
+      if (!next[list].includes(edge)) next[list].push(edge);
+      if (!isDataAssociation) setRef(model, edge.element, ref, next.element);
+      if (isSequenceFlow) delete next.element[list];
+      if (previous) changed.add(previous);
+      changed.add(next);
     }
-    if (ends.target && ends.target !== edge.target) {
-      const previous = edge.target;
-      if (previous) {
-        previous.incoming = previous.incoming.filter((e) => e !== edge);
-        if (isSequenceFlow) delete previous.element.incoming;
-      }
-      edge.target = ends.target;
-      if (!ends.target.incoming.includes(edge)) ends.target.incoming.push(edge);
-      if (!isDataAssociation) setRef(model, edge.element, 'targetRef', ends.target.element);
-      if (isSequenceFlow) delete ends.target.element.incoming;
-      track(previous);
-      track(ends.target);
-    }
-    if (waypoints) edge.waypoints = waypoints.map((p) => ({ x: p.x, y: p.y }));
-    this.finish(changed);
-    return changed;
+    if (waypoints) edge.waypoints = copyPoints(waypoints);
+    this.commit(changed);
   }
 
-  /**
-   * Move a data association onto new ends: it gives back its slot in the old activity's `ioSpecification` and
-   * leaves that activity, as a removal does, and is wired to the new ends as {@link addConnection} wires one.
-   */
+
+  /** Free its slot in the old activity's `ioSpecification`, as a removal does, then wire it as {@link addConnection} would. */
   private rewireDataAssociation(edge: SceneEdge, source: SceneNode | undefined, target: SceneNode | undefined): void {
     const { model } = this.scene;
     const next = dataAssociationEnds(model, source, target);
@@ -823,20 +735,14 @@ export class Mutator {
     return process;
   }
 
-  /** Where a shape dropped on `parent` is filed ({@link flowContainerOf}): a pool that depicts no process is given one to hold it. */
+  /** As {@link flowContainerOf}, but a pool that depicts no process is given one. */
   private holderFor(parent: SceneNode | undefined): FlowContainer {
     const container = flowContainerOf(this.scene, parent);
     if (this.scene.model.host(container.owner) !== BPMN.Participant) return container;
     return { ...container, owner: this.processOf(container.owner) };
   }
 
-  /**
-   * Turn a process root into a collaboration so a pool can hold it: the collaboration (the one holding the study's
-   * actors, when a band declared some before any pool was drawn, else a new one) becomes the root and takes the study
-   * over (`study/root.ts`), the process stays a root element under a fresh id, and the new pool depicts it and adopts
-   * what is drawn of its flow; a pool drawn beside it (an actor's) stays at the top level. Deleting the last pool
-   * undoes it (`study/remove.ts`).
-   */
+  /** The collaboration becomes the root (`root.ts`) and the new pool depicts the process; removing the last pool undoes it. */
   private promoteRootToCollaboration(participant: Element, dropped: Bounds): { bounds: Bounds; adopt: Drawable[] } | undefined {
     const scene = this.scene;
     const { model } = scene;
@@ -852,7 +758,7 @@ export class Mutator {
     return { bounds: participantBoundsAround(dropped, adopt), adopt };
   }
 
-  /** The lane set a lane dropped on `holder` joins: a lane's own (the new one divides it), else the process's first; made when there is none. */
+  /** A lane dropped on a lane divides it, in its child lane set; else it joins the process's first. Made when missing. */
   private laneSetIn(holder: Element): Element {
     const { model } = this.scene;
     const divided = model.host(holder) === BPMN.Lane;

@@ -1,28 +1,22 @@
-/**
- * Connect and reconnect: one state machine, a rubber band that turns into the
- * routed flow over an accepted target, a drop that has the study connect the two,
- * or rewires the edge.
- */
+/** Connect and reconnect share one state machine: a rubber band that turns into the routed flow over a target the rules accept. */
 
 import { freeMoveEnd, redockEnd } from '@canvas/study/edit.ts';
-import type { Point, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
-import { markerEndFor, markerStartFor, previewEdge } from '@canvas/render/renderer.ts';
+import type { Point, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
+import { copyPoints } from '@canvas/study/geometry.ts';
+import { markerEndFor, markerStartFor, previewEdge } from '@canvas/render/edges.ts';
 import { append, create as svgCreate, remove } from '@canvas/render/svg.ts';
 import { cropPoint } from '@core/document/outline.ts';
 import { routeFor } from '@canvas/study/orthogonal.ts';
-import { CONNECTION, type ConnectionSpec, type Rules } from '@canvas/study/rules.ts';
+import { CONNECTION, type ConnectionSpec } from '@canvas/study/rules.ts';
+import type { ViewContext } from '@canvas/view/context.ts';
 
 export type ConnectionEnd = 'source' | 'target';
 
-export interface ConnectOptions {
-  /** Move `end` of `edge` onto `node` through the study, routed through `waypoints`; whether it did. */
+export interface ConnectOptions extends ViewContext {
+  /** Through the study; whether it did. */
   reconnect: (edge: SceneEdge, end: ConnectionEnd, node: SceneNode, waypoints?: Point[]) => boolean;
-  rules: Rules;
-  hitTest: (point: Point) => SceneElement | undefined;
-  layer: SVGGElement;
   markTarget: (target: SceneNode | undefined, allowed: boolean) => void;
-  snap: (point: Point) => Point;
-  /** Connect `source` to `target`: the edge made, or nothing when refused. */
+  /** The edge made, or nothing when refused. */
   link: (source: SceneNode, target: SceneNode) => SceneEdge | undefined;
 }
 
@@ -110,16 +104,13 @@ export class Connect {
     this.clearPreview();
   }
 
-  /**
-   * Move `end` of `edge` onto `node`, docking it where it was dropped (`at`); a bent
-   * route dropped back on the shape it already named keeps its bends.
-   */
+  /** Dock `end` where it was dropped; a bent route dropped back on the shape it already named keeps its bends. */
   private reconnect(edge: SceneEdge, end: ConnectionEnd, node: SceneNode, at: Point): boolean {
     if (!this.reconnectVerdict(edge, end, node)) return false;
     const source = end === 'source' ? node : edge.source;
     const target = end === 'target' ? node : edge.target;
     let waypoints = isRedock(edge, end, node)
-      ? edge.waypoints.map((p) => ({ x: p.x, y: p.y }))
+      ? copyPoints(edge.waypoints)
       : source && target ? routeFor(edge.type, source, target) : undefined;
     if (waypoints) waypoints = redockEnd(waypoints, end, node, at, { source, target });
     return this.options.reconnect(edge, end, node, waypoints);
@@ -162,16 +153,16 @@ export class Connect {
   private drawPreview(points: readonly Point[], status: Status, type?: string): void {
     remove(this.preview);
     this.preview = undefined;
-    const line = previewEdge(this.options.layer.ownerDocument, points, 'sf-connect-preview-line', {
+    const line = previewEdge(this.options.overlays.ownerDocument, points, 'sf-connect-preview-line', {
       dash: status === 'ok' ? null : '4,3',
       markerEnd: status === 'ok' ? markerEndFor(type ?? CONNECTION.sequenceFlow) : null,
       markerStart: status === 'ok' ? markerStartFor(type ?? CONNECTION.sequenceFlow) : null,
     });
     this.setRootStatus(status);
     if (!line) return;
-    this.preview = svgCreate(this.options.layer.ownerDocument, 'g', { class: 'sf-preview sf-connect-preview', 'data-status': status }) as SVGGElement;
+    this.preview = svgCreate(this.options.overlays.ownerDocument, 'g', { class: 'sf-preview sf-connect-preview', 'data-status': status }) as SVGGElement;
     append(this.preview, line);
-    append(this.options.layer, this.preview);
+    append(this.options.overlays, this.preview);
   }
 
   private clearPreview(): void {
@@ -183,7 +174,7 @@ export class Connect {
 
   /** The verdict on the root, where the stylesheet hangs the cursor. */
   private setRootStatus(status?: Status): void {
-    const root = this.options.layer.ownerSVGElement;
+    const root = this.options.overlays.ownerSVGElement;
     if (!root) return;
     if (status) root.setAttribute('data-connect-status', status);
     else root.removeAttribute('data-connect-status');

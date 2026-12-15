@@ -1,8 +1,4 @@
-/**
- * {@link Scene} → the study's drawing. Rewrites the layout map from the scene: an entry per shape and per edge, its
- * box or route, colours, caption style, the box of a pinned caption, and what a shape shows (expanded, a marker). An
- * element a draft placed and no edit has touched keeps only its look.
- */
+/** Rewrites the whole layout map from the scene; an element a draft placed and no edit has touched keeps only its look. */
 
 import { formatFont } from '@canvas/study/font.ts';
 import type { Scene, SceneEdge, SceneNode } from '@canvas/study/scene.ts';
@@ -10,7 +6,8 @@ import { BPMN, BPMNDI } from '@core/constants.ts';
 import { isExpandable } from '@core/document/outline.ts';
 import type { Drawing, Value } from '@core/model/index.ts';
 import { boxToText, pointsToText } from '@core/model/spelling.ts';
-import { canonicalDrawing, inferredRoot } from '@core/model/yaml.ts';
+import { canonicalDrawing } from '@core/model/yaml/read.ts';
+import { inferredRoot } from '@core/model/root.ts';
 import { drawablesOf } from '@canvas/study/tree.ts';
 
 export function writeLayout(scene: Scene, drafted: ReadonlySet<string> = new Set()): void {

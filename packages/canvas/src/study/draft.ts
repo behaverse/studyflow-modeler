@@ -1,12 +1,4 @@
-/**
- * A drawing for what a study leaves undrawn, written into its layout for the import to read. A study with no
- * drawing at all gets one, for the study to lay out as it reads it: each shape at its default size at the origin, a
- * boundary event on its activity's lower edge, a note above and right of what it annotates, a sub-process closed over
- * its contents, a group empty (the layout draws it round the shapes its category names), and each flow. A drawn
- * study gets the same for what a sub-process it draws closed holds, when it leaves any of that out, for the study to
- * lay out on that sub-process's own plane; and a route for each flow it leaves out both of whose ends are drawn, in
- * the look the study gives it.
- */
+/** A draft is written into the study's layout, so the import reads it as if the file held it. */
 
 import { BPMN } from '@core/constants.ts';
 import { isDataAssociationType } from '@core/element/index.ts';
@@ -14,28 +6,31 @@ import type { Drawing, Element, StudyModel } from '@core/model/index.ts';
 import { boxToText, pointsToText } from '@core/model/spelling.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
-import { lookOf } from '@canvas/study/di.ts';
+import { drawActors } from '@canvas/study/actors.ts';
+import { drawingOf, lookOf, writeLayout } from '@canvas/study/di.ts';
 import { listOf, refOf } from '@canvas/study/elements.ts';
-import { boxOf } from '@canvas/study/import.ts';
+import { importStudy, readBox, type ImportOptions } from '@canvas/study/import.ts';
+import { syncLabel } from '@canvas/study/labels.ts';
+import { autoLayout } from '@canvas/study/layout/index.ts';
+import { Mutator } from '@canvas/study/mutator.ts';
 import { routeFor } from '@canvas/study/orthogonal.ts';
 import { defaultSizeFor } from '@canvas/study/prototype.ts';
-import type { Bounds } from '@canvas/study/scene.ts';
+import type { Bounds, Scene, SceneNode } from '@canvas/study/scene.ts';
+import { contentsOf } from '@canvas/study/tree.ts';
 
 const DATA_ASSOCIATIONS = ['dataInputAssociations', 'dataOutputAssociations'];
 /** How far a drafted note stands from what it annotates. */
 const NOTE_GAP = 20;
 
-/** The elements a draft draws: the shapes, and the flows between them. */
 interface Draft {
   shapes: Element[];
   edges: Element[];
 }
 
 /** Draft a drawing for `model` when it holds none; whether it did. */
-export function draftDrawing(model: StudyModel): boolean {
+function draftDrawing(model: StudyModel): boolean {
   if (Object.keys(model.study.layout).length > 0) return false;
-  // A collaboration is drawn when a pool of it holds a process; one whose pools hold none (a study's actors, a
-  // choreography's participants) only declares them, and the drawing stands on the process.
+  // A collaboration whose pools hold no process (a study's actors) only declares them: the drawing stands on the process.
   const { roots } = model.study;
   const root = roots.find((element) => model.host(element) === BPMN.Collaboration && listOf(element, 'participants').some((pool) => pool.processRef))
     ?? roots.find((element) => model.host(element) === BPMN.Process);
@@ -61,14 +56,8 @@ export function draftDrawing(model: StudyModel): boolean {
   return true;
 }
 
-/**
- * Draft what each sub-process the drawing draws closed holds, when it leaves any of that out and no further diagram
- * draws its plane (as another tool draws a closed sub-process's contents). All of it is drafted, as if the drawing
- * placed none of it, so what the drawing leaves out is drafted where it was the last time; what it places is set
- * aside, for the study to put back. A sub-process inside one drafted is drafted with it. Answers the sub-processes
- * drafted, and what was set aside.
- */
-export function draftClosedContents(model: StudyModel): { planes: string[]; placed: Record<string, Drawing> } {
+/** A closed sub-process's contents are drafted whole when the drawing leaves some out; what it did place is set aside to put back. */
+function draftClosedContents(model: StudyModel): { planes: string[]; placed: Record<string, Drawing> } {
   const { layout } = model.study;
   const drawn = (element: Element): boolean => ['bounds', 'waypoint'].some((key) => key in (layout[element.id!] ?? {}));
   const further = new Set((model.study.diagram ?? []).map((diagram) => ((diagram as Element).plane as Element | undefined)?.bpmnElement));
@@ -95,7 +84,7 @@ export function draftClosedContents(model: StudyModel): { planes: string[]; plac
   return { planes, placed };
 }
 
-/** Add what `container` holds to `draft`, however deep: its flow, the data it reads and writes, its notes and lanes. */
+/** However deep, with the data it reads and writes, its notes and its lanes. */
 function drawContents(model: StudyModel, container: Element, draft: Draft): void {
   for (const element of listOf(container, 'flowElements')) {
     if (isBpmnSubtypeOf(model.host(element), BPMN.SequenceFlow)) draft.edges.push(element);
@@ -113,15 +102,11 @@ function drawContents(model: StudyModel, container: Element, draft: Draft): void
   for (const laneSet of listOf(container, 'laneSets')) drawLanes(laneSet);
 }
 
-/** Add `container`'s notes and groups to `draft`, and the links from its notes. */
 function drawArtifacts(model: StudyModel, container: Element, draft: Draft): void {
   for (const artifact of listOf(container, 'artifacts')) (isBpmnSubtypeOf(model.host(artifact), BPMN.Association) ? draft.edges : draft.shapes).push(artifact);
 }
 
-/**
- * Write `draft` into the layout, with the look the layout gives any of it: each shape at the origin, each flow a stub,
- * in the order drafted, so the same draft is laid out the same way.
- */
+/** Each shape at the origin and each flow a stub, in drafted order so a draft always lays out alike; a look given is kept. */
 function place(model: StudyModel, { shapes, edges }: Draft): void {
   const typeOf = (element: Element): string => model.host(element);
   const boxes = new Map<Element, Bounds>(shapes.map((shape) => [shape, { x: 0, y: 0, ...(typeOf(shape) === BPMN.Group ? { width: 0, height: 0 } : defaultSizeFor(typeOf(shape))) }] as const));
@@ -155,16 +140,15 @@ function place(model: StudyModel, { shapes, edges }: Draft): void {
   for (const edge of edges) write(edge, { waypoint: pointsToText([{ x: 0, y: 0 }, { x: 0, y: 0 }]) });
 }
 
-/** The flows a route is drawn for: what a study's sequence and message flows, notes' links and data run along. */
 const ROUTED = [BPMN.SequenceFlow, BPMN.MessageFlow, BPMN.Association];
 
 /** Route each flow the drawing leaves out, or draws only the look of, both of whose ends it draws. */
-export function drawFlows(model: StudyModel): void {
+function drawFlows(model: StudyModel): void {
   const { layout } = model.study;
   const boxes = new Map<Element, Bounds>();
   for (const [id, drawing] of Object.entries(layout)) {
     const element = model.get(id);
-    const at = 'bounds' in drawing ? boxOf(drawing.bounds) : undefined;
+    const at = 'bounds' in drawing ? readBox(drawing.bounds) : undefined;
     if (element && at) boxes.set(element, { x: at.x ?? 0, y: at.y ?? 0, width: at.width ?? 0, height: at.height ?? 0 });
   }
   const undrawn = (flow: Element): boolean => !!flow.id && !('waypoint' in (layout[flow.id] ?? {}));
@@ -201,4 +185,45 @@ function dataEndOf(model: StudyModel, association: Element): Element | undefined
   const type = model.host(association);
   if (!isDataAssociationType(type)) return undefined;
   return refOf(model, association, type === BPMN.DataInputAssociation ? 'sourceRef' : 'targetRef');
+}
+
+/** An undrawn study's draft becomes its drawing; any other draft is drawn but kept out of the layout until an edit touches it. */
+export function sceneOf(model: StudyModel, options: ImportOptions): { scene: Scene; drafted: Set<string> } {
+  const whole = draftDrawing(model);
+  const drafted = new Set(whole ? [] : draftPlanes(model, options));
+  if (!whole) drawFlows(model);
+  let scene = importStudy(model, options);
+  // An actor the drawing leaves out gets its collapsed pool now, so the flows that reach it can be routed; then read again.
+  if (drawActors(new Mutator(scene, () => {}), scene).length > 0) {
+    writeLayout(scene);
+    drawFlows(model);
+    scene = importStudy(model, options);
+  }
+  if (whole) {
+    for (const element of autoLayout(scene)) if (element.kind !== 'label') syncLabel(scene, element);
+    writeLayout(scene);
+  }
+  const { layout } = model.study;
+  for (const id of drafted) {
+    const look = lookOf(layout[id]);
+    if (look) layout[id] = look;
+    else delete layout[id];
+  }
+  return { scene, drafted };
+}
+
+/** Lays the drafted planes out whole, then keeps what the drawing placed and the draft only for the rest; returns the drafted ids. */
+function draftPlanes(model: StudyModel, options: ImportOptions): string[] {
+  const { planes, placed } = draftClosedContents(model);
+  if (planes.length === 0) return [];
+  const scene = importStudy(model, options);
+  const nodes = planes.map((id) => scene.elementsById.get(id) as SceneNode);
+  for (const element of autoLayout(scene, { planes: nodes })) if (element.kind !== 'label') syncLabel(scene, element);
+  const drafted: string[] = [];
+  for (const element of nodes.flatMap(contentsOf)) {
+    if (element.kind === 'label') continue;
+    if (!(element.id in placed)) drafted.push(element.id);
+    model.study.layout[element.id] = placed[element.id] ?? drawingOf(scene, element);
+  }
+  return drafted;
 }

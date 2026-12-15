@@ -1,8 +1,3 @@
-/**
- * A study: the study model and the scene drawn from it, the one place it is edited, its undo history, and the news
- * of each change. It needs no DOM: a canvas is one view of a study, and several views may share one.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { parseStudy, studyToXml } from '@core/document/index.ts';
 import { categoryOf, isDataShape, isExpandable } from '@core/document/outline.ts';
@@ -15,22 +10,23 @@ import { participantKinds, setBandsIn, type BandChange } from '@core/model/chore
 import { setItemSubjectIn, setMessageItemIn, type Ids } from '@core/model/items.ts';
 import type { Metamodel } from '@core/model/metamodel.ts';
 import { attributeOf, patchDoc } from '@core/model/patch.ts';
-import { readStudy, studyText, writeStudy, type YamlDoc } from '@core/model/yaml.ts';
+import type { YamlDoc } from '@core/model/yaml/read.ts';
+import { writeStudy } from '@core/model/yaml/write.ts';
+import { readStudy, studyText } from '@core/model/yaml/text.ts';
 import { toLocalName } from '@core/naming.ts';
-import { drawActors, namedActors, settleActors } from '@canvas/study/actors.ts';
+import { namedActors, settleActors } from '@canvas/study/actors.ts';
 import { attributesOf, type AttributeRecord } from '@canvas/study/attributes.ts';
 import { APPEND_DISTANCE, appendSpot, freeSpot } from '@canvas/study/autoplace.ts';
 import { declares, describeType, extensionMisfit, NOTHING, refused, runRead, runStep, shapeFor } from '@canvas/study/calls.ts';
 import { installedCatalog, type Catalog } from '@canvas/study/catalog.ts';
 import { tasksReferencing } from '@canvas/study/choreography.ts';
-import { drawingOf, lookOf, writeLayout } from '@canvas/study/di.ts';
-import { draftClosedContents, draftDrawing, drawFlows } from '@canvas/study/draft.ts';
-import { Drag, type Movable } from '@canvas/study/drag.ts';
+import { writeLayout } from '@canvas/study/di.ts';
+import { sceneOf } from '@canvas/study/draft.ts';
+import { moveBy, type Movable } from '@canvas/study/drag.ts';
 import { idsIn, listOf } from '@canvas/study/elements.ts';
 import { containerOf, hitTest, obstaclesIn } from '@canvas/study/hit.ts';
 import { History } from '@canvas/study/history.ts';
-import { importStudy, type ImportOptions } from '@canvas/study/import.ts';
-import { syncLabel } from '@canvas/study/labels.ts';
+import type { ImportOptions } from '@canvas/study/import.ts';
 import { Mutator, type AddShapeSpec, type Commit } from '@canvas/study/mutator.ts';
 import { autoLayout, type LayoutFormat } from '@canvas/study/layout/index.ts';
 import { rerouteEdges, routableEnd, routeFor } from '@canvas/study/orthogonal.ts';
@@ -40,38 +36,30 @@ import { flowMiddle } from '@canvas/study/text.ts';
 import type { Bounds, Drawable, ElementColors, FontPatch, Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { recordOf, type ElementRecord } from '@canvas/study/records.ts';
 import { buildTemplate, findTemplate, layOutTemplate } from '@canvas/study/templates.ts';
+import { idsOf, revisedIds, sceneIds, textsOf, versionIds } from '@canvas/study/changes.ts';
 import { copyOf, fragmentOf } from '@canvas/study/clipboard.ts';
 import { ASKABLE_TOOLS, isStepTool, misfitOf, STUDY_TOOLS, type StepTool, type StudyTool, type ToolResult } from '@canvas/study/tools.ts';
-import { attachedTo, boundsOf, contentsOf, edgesAffectedBy, hostOf, isDescendantOf, planeOf } from '@canvas/study/tree.ts';
+import { attachedTo, boundsOf, edgesAffectedBy, hostOf, isDescendantOf, planeOf } from '@canvas/study/tree.ts';
 
-/** The ids of the nodes and flows a change added, changed (the root's, when the diagram's own properties changed) and removed. */
+/** `changed` holds the root's id when the diagram's own properties changed. */
 export interface ChangedIds {
   readonly added: readonly string[];
   readonly changed: readonly string[];
   readonly removed: readonly string[];
 }
 
-/**
- * One change to the study, and its cause. An 'edit' is one commit: the ids it added, changed and removed. A
- * 'load', an 'undo' and a 'redo' put another document in place: what only the old one held is removed, what only
- * the new one holds added, and everything else changed, the root among it.
- */
+/** An 'edit' is one commit; a 'load', 'undo' or 'redo' swaps the document, so every id both hold, the root's too, is changed. */
 export interface StudyChange extends ChangedIds {
   readonly cause: 'edit' | 'load' | 'undo' | 'redo';
 }
 
-/** Who takes a choreography task's bands, as `bands` changes them. */
 export type BandsChange = { top?: BandChange; bottom?: BandChange; initiator?: 'top' | 'bottom'; kinds?: { top?: string; bottom?: string } };
 
 export interface OpenOptions extends ImportOptions {
-  /** The metamodel the text is read with: that of the schemas the study uses. */
   metamodel: Metamodel;
 }
 
-/**
- * The result of one verb, as data a host or an AI reads alike: the ids of the elements it added, changed and removed,
- * or, when `ok` is false, why it wrote nothing.
- */
+/** One verb's outcome, read alike by a host and an AI: when `ok` is false, `reason` says why nothing was written. */
 export interface StudyResult extends ChangedIds {
   readonly ok: boolean;
   readonly reason?: string;
@@ -87,28 +75,21 @@ export interface Verdict {
 
 type ChangeListener = (change: StudyChange) => void;
 
-/** The internals the canvas's views read behind a study's public surface. They write only through the study: its verbs, and
- * `settle` for what a gesture moved in place. */
+/** For the canvas's views, which write only through the verbs and `settle` (ESLint holds them to it). */
 export interface StudyInternals {
   readonly scene: Scene;
-  /** The rules for what may connect, contain or resize what; the study's verbs and every view's gestures ask the same ones. */
+  /** Shared by the verbs and every view's gestures, so both refuse alike. */
   readonly rules: Rules;
-  /**
-   * Commit, as one edit, the geometry a gesture has already moved in the scene (`changed`), and the change of
-   * container its drop makes (`rehome`): how a drag, a resize or a bend lands in the history.
-   */
+  /** Commit as one edit what a gesture already moved in the scene, and the container its drop changes. */
   settle(changed: readonly SceneElement[], rehome?: { nodes: readonly SceneNode[]; into?: SceneNode }): StudyResult;
-  /**
-   * Make the edits `edit` commits part of the run `key`: edits under one key, each within `RUN_WINDOW_MS` of the last,
-   * are one undo step (a run of arrow-key nudges of one selection).
-   */
+  /** Edits under one key, each within `RUN_WINDOW_MS` of the last, are one undo step (a run of arrow-key nudges). */
   runAs(key: string, edit: () => void): void;
 }
 
-/** How far right and down a paste with no place lands from where its document draws it: beside what it copied. */
+/** A paste with no place lands this far right and down of where its document draws it, beside what it copied. */
 const PASTE_STEP = 20;
 
-/** The study's own: its internals, the mutator behind every write, and what a draft placed that no edit has touched. */
+/** `drafted`: the ids a draft placed that no edit has touched yet. */
 interface Own extends StudyInternals {
   readonly mutator: Mutator;
   readonly drafted: Set<string>;
@@ -116,7 +97,7 @@ interface Own extends StudyInternals {
 
 const internals = new WeakMap<Study, Own>();
 
-/** The scene, rules and `settle` behind `study`, for the canvas's views and gestures. The package index does not export it. */
+/** For the canvas's views and gestures; the package index does not export it. */
 export function studyInternals(study: Study): StudyInternals {
   return internals.get(study)!;
 }
@@ -130,10 +111,7 @@ function own(study: Study): Own {
   return internals.get(study)!;
 }
 
-/**
- * The study as an undo snapshot: its `.studyflow.yaml` tree as JSON rather than YAML text, which holds the same and
- * is written and read back several times faster.
- */
+/** The `.studyflow.yaml` tree as JSON, not YAML text: the same content, written and read back several times faster. */
 function snapshotOf(model: StudyModel): string {
   return JSON.stringify(writeStudy(model.study, model.metamodel));
 }
@@ -141,13 +119,12 @@ function snapshotOf(model: StudyModel): string {
 /** The longest side a pasted image takes, in the drawing's units: a screenshot comes in smaller than the diagram. */
 const PASTED_IMAGE_SIDE = 640;
 
-/** A study model of a snapshot. */
 function modelOfSnapshot(snapshot: string, metamodel: Metamodel, onWarning: (message: string) => void = () => {}): StudyModel {
   return new StudyModel(readStudy(JSON.parse(snapshot) as YamlDoc, metamodel, onWarning), metamodel);
 }
 
 export class Study {
-  /** The tools an AI drives a study with, as MCP lists them: each a name, a description, the JSON Schema of its argument, hints. */
+  /** The tools an AI drives a study with, in the shape MCP lists them. */
   static readonly tools: readonly StudyTool[] = STUDY_TOOLS;
 
   private readonly listeners = new Set<ChangeListener>();
@@ -155,14 +132,11 @@ export class Study {
   private holding: StudyChange[] | undefined;
   private readonly options: ImportOptions;
   private readonly rules = new Rules(() => this.model.metamodel.catalog);
-  /** The study after each edit, as its `.studyflow.yaml` tree in JSON ({@link snapshotOf}); undo and redo step through these. */
+  /** A snapshot ({@link snapshotOf}) after each edit; undo and redo step through them. */
   private readonly history: History<string>;
   /** The last commit, for the verb that made it to report. */
   private committed?: Commit;
-  /**
-   * The images pasted on the study, by the id each names, as data URLs: beside the document rather than in it, so
-   * neither its file's text nor each undo step holds an image. Undoing a paste leaves its image here for a redo.
-   */
+  /** Pasted images as data URLs, beside the document so no undo step holds one; an undone paste's image stays for a redo. */
   private readonly imageUrls = new Map<string, string>();
 
   private constructor(model: StudyModel, options: ImportOptions) {
@@ -172,20 +146,17 @@ export class Study {
     this.history = new History(snapshotOf(model), options.clock ?? MACHINE.clock);
   }
 
-  /** A study of `text`, a `.studyflow.yaml` or BPMN XML file. */
+  /** `text` is a `.studyflow.yaml` or BPMN XML file. */
   static async open(text: string, options: OpenOptions): Promise<Study> {
     return new Study(await parseStudy(text, options.metamodel, options), options);
   }
 
-  /** A study of `model`, which it edits in place from here on. */
+  /** Edits `model` in place from here on. */
   static of(model: StudyModel, options: ImportOptions = {}): Study {
     return new Study(model, options);
   }
 
-  /**
-   * Replace the study with `source`, file text or a study model, as one change: a 'load', which the history starts
-   * over from. `pastedImages` are the bytes of the images it names, which a `.studyflow.png` keeps beside its text.
-   */
+  /** A 'load', which starts the history over; `pastedImages` are the bytes a `.studyflow.png` keeps beside its text. */
   async load(source: string | StudyModel, pastedImages: ReadonlyMap<string, Uint8Array> = new Map()): Promise<void> {
     const model = typeof source === 'string' ? await parseStudy(source, this.model.metamodel, this.options) : source;
     this.imageUrls.clear();
@@ -193,12 +164,7 @@ export class Study {
     this.swap(model, 'load');
   }
 
-  /**
-   * Take `source`, file text or a study model, as the study's next version: one edit and one undo step, where a load
-   * starts the history over. A version another tool wrote into the file comes in this way, as an edit the user can take
-   * back. Answers what it added, changed (an element's own text or its drawing) and removed, by id; a version that
-   * differs in nothing changes nothing.
-   */
+  /** Take `source` as the next version, one undo step where `load` starts over: how another tool's write to the file arrives. */
   async adopt(source: string | StudyModel): Promise<StudyResult> {
     const model = typeof source === 'string' ? await parseStudy(source, this.model.metamodel, this.options) : source;
     const ids = versionIds(this.model, model);
@@ -206,24 +172,24 @@ export class Study {
     const before = own(this).scene;
     const after = this.read(model, before.revision + 1);
     this.history.push(snapshotOf(model));
-    // Every view reads the new version afresh, as after an undo; the caller is told what it brought.
-    this.announce({ cause: 'edit', ...idsOf(byId(before, after)) });
+    // Views redraw it whole, as after an undo; the caller gets only what the version changed.
+    this.announce({ cause: 'edit', ...sceneIds(before, after) });
     return { ok: true, ...ids };
   }
 
-  /** The study as a `.studyflow.yaml` file holds it, without its pasted images but for the text a `.studyflow.png` keeps. */
+  /** Without pasted images, unless for the text a `.studyflow.png` keeps. */
   toYaml({ pastedImages = false }: { pastedImages?: boolean } = {}): string {
     const { model } = own(this).scene;
     const { study, metamodel } = pastedImages ? model : withoutPastedImages(model);
     return studyText(study, metamodel);
   }
 
-  /** The study as a BPMN XML file holds it: an exchange as the BPMN task it is, and no pasted image. */
+  /** Plain BPMN: an exchange as the task it is, and no pasted image. */
   toXml(): Promise<string> {
     return studyToXml(withoutPastedImages(own(this).scene.model));
   }
 
-  /** The bytes of the images the study still draws, by the id each names: what a `.studyflow.png` keeps. */
+  /** The images the study still draws: what a `.studyflow.png` keeps. */
   pastedImages(): Map<string, Uint8Array> {
     const images = new Map<string, Uint8Array>();
     for (const id of pastedImageIds(this.model)) {
@@ -233,10 +199,7 @@ export class Study {
     return images;
   }
 
-  /**
-   * The study model the study edits: another one after a load, an undo or a redo. Readers of the study read this
-   * model; edits go through the verbs, `revise` among them.
-   */
+  /** Another object after a load, an undo or a redo; write through the verbs, `revise` among them. */
   get model(): StudyModel {
     return own(this).scene.model;
   }
@@ -246,13 +209,13 @@ export class Study {
     return this.model.get(id);
   }
 
-  /** The study's root, a process or a collaboration, as data: always the study's, whatever a view shows. */
+  /** Always the study's root, whatever a view shows. */
   get root(): ElementRecord {
     const { scene } = own(this);
     return recordOf(scene.model, scene.rootElement);
   }
 
-  /** The element `id` names, as data: a shape, a flow, a caption, or the root. */
+  /** A shape, a flow, a caption, or the root. */
   get(id: string): ElementRecord | undefined {
     const { scene } = own(this);
     if (id === scene.rootElement.id) return this.root;
@@ -260,10 +223,7 @@ export class Study {
     return element && recordOf(scene.model, element);
   }
 
-  /**
-   * The shapes and flows, as data, in the order the document holds them: those of `kind` (captions too, with
-   * 'label'), of `type` (a BPMN type or the schema type extending it), `within` a container however deep.
-   */
+  /** In document order; captions only with `kind: 'label'`; `type` is a BPMN type or a schema type; `within` reaches any depth. */
   list(filter: { kind?: 'node' | 'edge' | 'label'; type?: string; within?: string } = {}): ElementRecord[] {
     const { scene } = own(this);
     const within = filter.within === undefined ? undefined : scene.elementsById.get(filter.within);
@@ -275,36 +235,28 @@ export class Study {
       .filter((record) => !filter.type || record.type === filter.type || record.extension === filter.type);
   }
 
-  /** The attributes the element `id` takes, as data: by the names `set` takes, with what each holds now. */
+  /** By the names `set` takes, with what each holds now. */
   attributes(id: string): AttributeRecord[] | undefined {
     const found = this.find(id);
     return found && attributesOf(this.model, found.element);
   }
 
-  /** The things `add`, `append` and `replace` can make, as data: the BPMN shape types, the schema types extending them, the templates. */
+  /** What `add`, `append` and `replace` can make: the BPMN shape types, the schema types extending them, the templates. */
   catalog(): Catalog {
     return installedCatalog(this.model.metamodel.catalog);
   }
 
-  /**
-   * Run the tool `name` on `args`, parsed JSON, as an MCP client calls one: the argument checked against the tool's
-   * schema, a write all or nothing. Answers with one JSON object; `ok` false, and why, when the tool did nothing.
-   */
+  /** Run a tool as an MCP client calls one: `args` checked against its schema, a write all or nothing. */
   call(name: string, args: unknown = {}): ToolResult {
     if (isStepTool(name)) return this.atomic(() => runStep(this, name, args));
     const misfit = misfitOf(name, args);
     return misfit ? refused(misfit) : runRead(this, name, args);
   }
 
-  /**
-   * Whether the rules let `append`, `connect` or `replace` run on `args`, without writing, and why not. A menu asks this
-   * before it offers an entry. Leave out what is not decided yet to ask about any: `can('append', { from })` asks
-   * whether anything may follow `from`, `can('connect', { from })` whether a flow may leave it, `can('replace', { id })`
-   * whether it may be retyped at all.
-   */
+  /** Writes nothing. Leave out what is undecided to ask about any: `can('append', { from })` asks whether anything may follow. */
   can(tool: StepTool, args: Record<string, unknown>): Verdict {
     if (!(ASKABLE_TOOLS as readonly string[]).includes(tool)) {
-      // Any other write is asked by running it on a copy of the study, which is then let go.
+      // The rules answer only for these three: any other write runs on a throwaway copy.
       const copy = Study.of(modelOfSnapshot(this.history.now, this.model.metamodel), this.options);
       const outcome = copy.call(tool, args);
       return outcome.ok ? { ok: true } : { ok: false, reason: (outcome as Verdict).reason };
@@ -314,21 +266,12 @@ export class Study {
     return typeof checked === 'string' ? { ok: false, reason: checked } : { ok: true };
   }
 
-  /**
-   * The attributes an element of `type` takes, before one exists: its schema's (with `extension`, that schema
-   * type's too), and the properties BPMN gives it, which `set` takes as the file spells them.
-   */
+  /** What an element of `type` (and `extension`) would take, before one exists, as `set` takes it. */
   describe(args: { type: string; extension?: string }): ToolResult {
     return describeType(this.model, args);
   }
 
-  /**
-   * Say who takes the choreography task `id`'s bands (core's `setBandsIn`): a band's actor by its id, a name its actor
-   * takes, or `null` for none; `initiator`, the band that starts the exchange; `kinds`, the kind of actor on a band
-   * (`''` for none). Actors the task lacks are minted, and each one a band names anew is drawn as a collapsed pool
-   * under the rest, the study's own flow in a pool of the collaboration first; one no band names any more goes with
-   * its pool, unless the pool holds a flow or a message flow reaches it (`study/actors.ts`).
-   */
+  /** Who takes a choreography task's bands (core's `setBandsIn`); an actor a band names anew gets a collapsed pool (`actors.ts`). */
   bands({ id, ...change }: { id: string } & BandsChange): StudyResult {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
@@ -345,10 +288,7 @@ export class Study {
     return this.revise(id, (task, held, ids) => setBandsIn(held, task, ids, change));
   }
 
-  /**
-   * Say what the message flow `id` carries, or what the property or data object `id` holds: the item definition of
-   * `structure`, which the document keeps one of, made on first use. An empty `structure` unsets it.
-   */
+  /** The item definition of `structure`, one per document, is made on first use; an empty `structure` unsets it. */
   item({ id, structure }: { id: string; structure: string }): StudyResult {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
@@ -365,12 +305,7 @@ export class Study {
     return own(this).scene.revision;
   }
 
-  /**
-   * Set `attribute` on the element `id` names, where its schema keeps it (core's `setAttribute`); 'name' renames. An
-   * attribute neither a schema nor BPMN gives the element is refused, never written as a stray. A structured value
-   * (a loop marker, an event's definitions, a scope's properties, the data a step reads) or a reference (a gateway's
-   * `default`) is given as the `.studyflow.yaml` file spells it, and read as the file is.
-   */
+  /** Refuses an attribute neither a schema nor BPMN gives; a structured value or a reference is spelled as in `.studyflow.yaml`. */
   set({ id, attribute, value }: { id: string; attribute: string; value: unknown }): StudyResult {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
@@ -384,13 +319,11 @@ export class Study {
     // An event's kind, and the loop marker (`true` a bare standard loop), are written as the file spells them.
     const kind = !!named && (named.name === 'loopCharacteristics' || (named.name === 'eventDefinitions' && named.key !== named.name));
     const property = model.property(element, local);
-    // A value BPMN keeps as an element or a reference is written as the file spells it, and cleared by taking it out;
-    // text kept in an element of its own (an expression, the documentation) is written in place, as it is typed.
+    // An element or a reference is written as the file spells it; text held in an element (an expression) is written in place.
     const held = [element[local]].flat()[0];
     const text = typeof held === 'string' || (isElement(held) && (model.isA(held, BPMN.Expression) || model.isA(held, BPMN.Documentation)));
     const structured = !!property?.isReference || (isElement(held) && !text);
-    // A list of text, numbers or literals (a study's authors, a recording's modalities) is no structure: it is written
-    // in place as one of them is, in the schema entry that keeps it when the element has one.
+    // A list of plain values (a study's authors) is no structure: it is written in place, in the schema entry if there is one.
     const extension = model.extensionType(element);
     const declared = property ?? (extension ? model.metamodel.property(extension, local) : undefined);
     const plainList = Array.isArray(value) && value.every((item) => typeof item !== 'object') && !model.metamodel.has(declared?.type ?? '');
@@ -407,11 +340,7 @@ export class Study {
     }));
   }
 
-  /**
-   * Write `attribute` of `element` as the file spells `value`: the study's tree with that one key changed, read
-   * back whole, so what the value names (a flow, a property, a data object) is what the study holds. One undo
-   * step, reported on `about`. Refused, and nothing changed, when the reader cannot place something in it.
-   */
+  /** Patch that one key of the study's tree and read it all back, so what `value` names must exist; a new warning refuses it. */
   private spell(element: Element, attribute: string, value: unknown, about: string): StudyResult {
     const { model } = this;
     const read = (doc: YamlDoc): { model: StudyModel; warnings: string[] } => {
@@ -431,15 +360,12 @@ export class Study {
     if (misread) return refused(misread);
     this.read(patched.model, own(this).scene.revision + 1);
     this.history.push(snapshotOf(patched.model));
-    // Another study model in place of the one it held, which every view reads afresh; the caller is told what it wrote.
+    // Views redraw the new model whole; the caller gets only what was written.
     this.announce({ cause: 'edit', ...revisedIds(model, patched.model) });
     return { ok: true, added: [], changed: [about], removed: [] };
   }
 
-  /**
-   * Rename the element `id` names, as its caption reads; `band` renames instead the participant a choreography task's
-   * `top` or `bottom` band shows. One edit; an empty name clears it.
-   */
+  /** `band` renames instead the participant a choreography task's band shows; an empty name clears it. */
   rename(args: { id: string; name: string; band?: 'top' | 'bottom' }): StudyResult {
     const { scene, mutator } = own(this);
     const element = scene.elementsById.get(args.id);
@@ -452,11 +378,7 @@ export class Study {
     });
   }
 
-  /**
-   * Change the element `id` names, and whatever else of the study `write` reaches through the model, as one commit:
-   * what the write changed is found by comparing the study before and after, and redrawn. Edits naming the same `run`
-   * (a field being typed into) one after another are one undo step. In-process only, not a tool.
-   */
+  /** One commit of what `write` changes, found by comparing texts; edits of one `run` in a row are one undo step. Not a tool. */
   revise(id: string, write: (element: Element, model: StudyModel, ids: Ids) => void, run?: string): StudyResult {
     const found = this.find(id);
     if (!found) return refused(`no element '${id}'`);
@@ -474,10 +396,7 @@ export class Study {
     return run === undefined ? edit() : this.within(`revise:${id}:${run}`, edit);
   }
 
-  /**
-   * `revise`, as part of the last undo step rather than a step of its own, for what is written beside the edits (a
-   * save's provenance stamp): one undo takes it back with the last of them. In-process only, not a tool.
-   */
+  /** `revise` folded into the last undo step, for what is written beside the edits (a save's provenance stamp). Not a tool. */
   amend(id: string, write: (element: Element, model: StudyModel, ids: Ids) => void): StudyResult {
     let result: StudyResult | undefined;
     this.history.amend(() => {
@@ -486,23 +405,27 @@ export class Study {
     return result!;
   }
 
-  /**
-   * Add `what` centred on `at` (without it, beside the shapes it joins), into the container `into` names (the root's
-   * id for the top level; without one, whatever is under `at`). `id` names it, when free; a template keeps its own.
-   */
+  /** A container named by id takes what fits however it is drawn; one found under `at` only when drawn open. */
+  private target(into: string | undefined, at: Point | undefined): string | { container?: SceneNode; context: RuleElement } {
+    const { scene } = own(this);
+    if (into === undefined || into === scene.rootElement.id) {
+      const container = into === undefined && at ? containerOf(hitTest(scene, at)) : undefined;
+      return { container, context: container ?? scene.rootElement };
+    }
+    const named = scene.elementsById.get(into);
+    return named?.kind === 'node' ? { container: named, context: openForDrop(named)! } : `no container '${into}'`;
+  }
+
+  /** Without `into` (the root's id for the top level) it lands in what is under `at`; without `at`, right of the rightmost shape. */
   add(args: NewElement & { id?: string; at?: Point; into?: string }): StudyResult {
     const { scene, rules } = own(this);
     const shape = shapeFor(scene.model.metamodel.catalog, args);
     if (typeof shape === 'string') return refused(shape);
     if (this.taken(args.id)) return refused(`the id '${args.id}' is taken`);
-    const top = args.into === undefined || args.into === scene.rootElement.id;
-    const named = top ? undefined : scene.elementsById.get(args.into!);
-    if (!top && named?.kind !== 'node') return refused(`no container '${args.into}'`);
-    const container = named?.kind === 'node' ? named : args.into === undefined && args.at ? containerOf(hitTest(scene, args.at)) : undefined;
+    const target = this.target(args.into, args.at);
+    if (typeof target === 'string') return refused(target);
+    const { container, context } = target;
     const prototype = prototypeOf(shape);
-    // A container named by id takes what fits in it however it is drawn (a pool drawn closed, a black box, takes
-    // nothing); one found under `at` only when drawn open.
-    const context = named?.kind === 'node' ? openForDrop(named) : container ?? scene.rootElement;
     const verdict = rules.canCreate(prototype, context, { root: scene.rootElement });
     if (!verdict) return refused(`a ${shape.type} cannot go ${container ? `into '${container.id}'` : 'at the top level'}`);
     const at = args.at ?? freeSpot(scene, container, prototype, prototype.type);
@@ -510,7 +433,7 @@ export class Study {
     return this.commit(() => this.drop(args, prototype, at, place));
   }
 
-  /** Add `what` beside `from` and connect the two, as one edit: one gap to its right, clear of what shares its plane. */
+  /** One gap right of `from`, clear of what shares its plane. */
   append(args: NewElement & { from: string; id?: string }): StudyResult {
     const { scene } = own(this);
     const checked = this.appending(args);
@@ -527,11 +450,7 @@ export class Study {
     });
   }
 
-  /**
-   * Put `what` on the sequence flow `into`, between its ends, as one edit: the flow now ends at it, keeping its name and
-   * condition, and a new flow leaves it for the old end. When the ends sit closer than it needs, what lies past it, in
-   * the flow's direction and its container, moves along to make room.
-   */
+  /** The flow keeps its name and condition and ends at the new step; what lies past moves on when the ends sit too close. */
   insert(args: NewElement & { into: string; id?: string }): StudyResult {
     const { scene, rules } = own(this);
     const { into, ...what } = args;
@@ -571,7 +490,7 @@ export class Study {
     });
   }
 
-  /** Connect `from` to `to` with what the rules allow between them: a sequence or message flow, a data or plain association. */
+  /** The rules pick the kind: a sequence or message flow, a data or plain association. */
   connect(args: { from: string; to: string; id?: string }): StudyResult {
     const checked = this.connecting(args);
     if (typeof checked === 'string') return refused(checked);
@@ -581,7 +500,7 @@ export class Study {
     return this.commit(() => this.link(source, target, args.id));
   }
 
-  /** Retype `id` in place as `what`: a new shape in its stead, keeping its name, its centre and its flows, as one edit. */
+  /** A new shape in its stead, keeping its name, its centre and its flows. */
   replace(args: NewShape & { id: string }): StudyResult {
     const { scene, mutator } = own(this);
     const checked = this.replacing(args);
@@ -612,11 +531,7 @@ export class Study {
     });
   }
 
-  /**
-   * Move the shapes and captions `ids` names by `by`, in diagram units, their contents and flows along, the flows
-   * routed afresh; into the container `into` names (the root's id for the top level) when given, as the rules allow.
-   * One edit.
-   */
+  /** Contents and flows go along, the flows routed afresh; `into` (the root's id for the top level) rehomes them. */
   move(args: { ids: string[]; by: Point; into?: string }): StudyResult {
     const { scene, mutator, rules } = own(this);
     const found = this.elements(args.ids);
@@ -628,35 +543,20 @@ export class Study {
     // The shapes that move by themselves: not those inside another that moves; the boundary events on them go along.
     const roots = nodes.filter((node) => !nodes.some((other) => other !== node && isDescendantOf(node, other)));
     const moving = [...roots, ...attachedTo(scene, roots)];
-    const top = args.into === scene.rootElement.id;
-    const named = args.into === undefined || top ? undefined : scene.elementsById.get(args.into);
-    if (args.into !== undefined && !top && named?.kind !== 'node') return refused(`no container '${args.into}'`);
-    const into = named?.kind === 'node' ? named : undefined;
-    // A container named by id takes what fits in it however it is drawn, as with `add`.
+    const target = this.target(args.into, undefined);
+    if (typeof target === 'string') return refused(target);
+    const into = target.container;
     if (args.into !== undefined && !rules.canMove(moving, into ?? scene.rootElement)) {
       return refused(`${roots.map((node) => `'${node.id}'`).join(', ')} cannot go ${into ? `into '${into.id}'` : 'to the top level'}`);
     }
-    const drag = new Drag({
-      settle: (changed) => {
-        mutator.commit([...changed]);
-        return { ok: true, added: [], changed: [], removed: [] };
-      },
-      rules,
-      redraw: () => {},
-      getScene: () => scene,
-      getScope: () => undefined,
-      hitTest: () => undefined,
-      obstacles: (moving) => obstaclesIn(scene, moving[0] && planeOf(moving[0]), moving),
-    });
     return this.commit(() => {
-      if (!drag.startMove(movable, { x: 0, y: 0 }, { snapToGrid: false })) return;
-      drag.end(args.by);
+      mutator.commit(moveBy(scene, movable, args.by, (shapes) => obstaclesIn(scene, shapes[0] && planeOf(shapes[0]), shapes)));
       const rehomed = args.into === undefined ? [] : moving.filter((node) => node.parent !== into);
       if (rehomed.length > 0) mutator.reparent(rehomed, into);
     });
   }
 
-  /** Move the ends of the flow `id` onto other shapes, `from` and `to`, as the rules allow its kind of flow; routed afresh, one edit. */
+  /** As the rules allow its kind of flow; routed afresh unless `waypoints` are given. */
   reconnect(args: { id: string; from?: string; to?: string; waypoints?: Point[] }): StudyResult {
     const { scene, mutator, rules } = own(this);
     const edge = scene.elementsById.get(args.id);
@@ -672,7 +572,6 @@ export class Study {
     });
   }
 
-  /** Give the shape `id` new bounds, as one edit. */
   resize(args: { id: string; bounds: Bounds }): StudyResult {
     const { scene, mutator, rules } = own(this);
     const node = scene.elementsById.get(args.id);
@@ -683,7 +582,7 @@ export class Study {
     });
   }
 
-  /** Route the flow `id` through `waypoints`, or squarely between its ends without them, as one edit. */
+  /** Without `waypoints`, routed squarely between its ends. */
   reroute(args: { id: string; waypoints?: Point[] }): StudyResult {
     const { scene, mutator } = own(this);
     const edge = scene.elementsById.get(args.id);
@@ -696,21 +595,13 @@ export class Study {
     });
   }
 
-  /**
-   * Lay the whole diagram out afresh (`study/layout/index.ts`) in `format`: the flow across the page (`horizontal`),
-   * down it (`vertical`: pools and lanes side by side as columns), or the study and each open sub-process whichever
-   * way reads best, a long flow on several lines (`mixed`); without one, as the drawing runs. Lanes are bands, pools stacked, data under its steps, groups
-   * round what they hold. Shapes keep their sizes, and every flow is routed anew. One edit.
-   */
+  /** The README describes each `format`; without one, as the drawing runs. Shapes keep their sizes, every flow is routed anew. */
   layout(args: { format?: LayoutFormat } = {}): StudyResult {
     const { scene, mutator } = own(this);
     return this.commit(() => mutator.commit(autoLayout(scene, { format: args.format })));
   }
 
-  /**
-   * The shapes `ids` name, with what they hold, the boundary events on them and the flows between them, as a
-   * `.studyflow.yaml` document of their own, which `paste` takes. A read.
-   */
+  /** A read: the shapes with their contents, boundary events and the flows between them, as a document `paste` takes. */
   copy(args: { ids: string[] }): { ok: true; yaml: string } | { ok: false; reason: string } {
     const found = this.elements(args.ids);
     if (typeof found === 'string') return { ok: false, reason: `no element '${found}'` };
@@ -718,22 +609,15 @@ export class Study {
     return yaml === undefined ? { ok: false, reason: 'nothing to copy: pools, lanes and a flow without its ends stay behind' } : { ok: true, yaml };
   }
 
-  /**
-   * Draw the shapes and flows of `yaml`, a `.studyflow.yaml` document's process (what `copy` gives), as one edit:
-   * centred on `at`, or without it a step right of and below where the document draws them; into the container
-   * `into` names (the root's id for the top level; without one, whatever is under `at`). An id the study holds is
-   * swapped for a fresh one, and code naming it follows.
-   */
+  /** Without `at`, a step right of and below the original; a taken id is swapped for a fresh one, and code naming it follows. */
   paste(args: { yaml: string; at?: Point; into?: string }): StudyResult {
     const { scene, rules, mutator } = own(this);
-    const top = args.into === undefined || args.into === scene.rootElement.id;
-    const named = top ? undefined : scene.elementsById.get(args.into!);
-    if (!top && named?.kind !== 'node') return refused(`no container '${args.into}'`);
-    const container = named?.kind === 'node' ? named : args.into === undefined && args.at ? containerOf(hitTest(scene, args.at)) : undefined;
+    const target = this.target(args.into, args.at);
+    if (typeof target === 'string') return refused(target);
+    const { container, context } = target;
     const fragment = fragmentOf(args.yaml, scene.model, mutator.ids);
     if (typeof fragment === 'string') return refused(fragment);
     const shapes = fragment.rootElement.children.filter((element): element is SceneNode => element.kind === 'node');
-    const context = named?.kind === 'node' ? openForDrop(named) : container ?? scene.rootElement;
     const misfit = shapes.find((shape) => !hostOf(fragment, shape) && !rules.canCreate(shape, context, { root: scene.rootElement }));
     if (misfit) return refused(`a ${misfit.type} cannot go ${container ? `into '${container.id}'` : 'at the top level'}`);
     const box = boundsOf(shapes)!;
@@ -743,10 +627,7 @@ export class Study {
     return this.commit(() => mutator.graft(fragment, container, by));
   }
 
-  /**
-   * Draw `png`, a PNG file's bytes, as a pasted image, as one edit: centred on `at`, into what `add` would put it in or
-   * else at the top level, a unit for each of its pixels but no side over {@link PASTED_IMAGE_SIDE}. In-process only, not a tool.
-   */
+  /** A unit per pixel, no side over {@link PASTED_IMAGE_SIDE}; where `add` would put it, else at the top level. Not a tool. */
   async pasteImage({ png, ...place }: { png: Uint8Array; at?: Point; into?: string }): Promise<StudyResult> {
     if (!isPng(png)) return refused('not a PNG');
     const image = await pastedImageId(png);
@@ -767,7 +648,7 @@ export class Study {
     });
   }
 
-  /** Remove `ids` and all that goes with them (contents, flows), as one edit; a caption's id clears the name it shows. */
+  /** Contents and flows go too; a caption's id clears the name it shows. */
   remove(args: { ids: string[] }): StudyResult {
     const { mutator } = own(this);
     const found = this.elements(args.ids);
@@ -781,10 +662,7 @@ export class Study {
     });
   }
 
-  /**
-   * Colour and letter `ids`, as one edit: `fill` and `stroke` a CSS colour, `null` for the stock one; `font` the
-   * caption's look (`bold`, `italic`, `align`, `color`). What is left out stays as it is; a caption styles what it captions.
-   */
+  /** `null` restores the stock colour and what is left out stays; a caption's id styles what it captions. */
   style(args: { ids: string[]; fill?: string | null; stroke?: string | null; font?: FontPatch }): StudyResult {
     const { mutator } = own(this);
     const found = this.elements(args.ids);
@@ -798,22 +676,17 @@ export class Study {
     });
   }
 
-  /** Draw the container `id` open, its contents framed inside it, as one edit; a pool drawn open holds its actor's
-   * flow, and is given a process when it depicts none. */
+  /** A pool drawn open holds its actor's flow, and is given a process when it has none. */
   expand(args: { id: string }): StudyResult {
     return this.open(args.id, true);
   }
 
-  /** Draw the container `id` closed, its contents hidden until a view drills in, as one edit; a pool with no flow
-   * drawn closed is BPMN's black box, and an empty process goes with it. */
+  /** A pool with no flow drawn closed is BPMN's black box, and its empty process goes. */
   collapse(args: { id: string }): StudyResult {
     return this.open(args.id, false);
   }
 
-  /**
-   * Run `steps`, each a verb by name and its argument, as one edit and one undo step, all or nothing: a refused step
-   * takes back those before it, and the result says which step, and why.
-   */
+  /** One edit and one undo step, all or nothing: a refused step takes back those before it and says which it was, and why. */
   batch(args: { steps: { tool: string; args: unknown }[] }): StudyResult {
     return this.atomic(() => {
       for (const [index, step] of args.steps.entries()) {
@@ -824,12 +697,10 @@ export class Study {
     });
   }
 
-  /** Go back to the document before the last edit, as one change of the whole, by id. */
   undo(): StudyResult {
     return this.travel(-1) ?? refused('nothing to undo');
   }
 
-  /** Go forward to the edit the last undo went back from, as one change of the whole, by id. */
   redo(): StudyResult {
     return this.travel(1) ?? refused('nothing to redo');
   }
@@ -850,31 +721,7 @@ export class Study {
 
   /** Edit `model` from here on, and return its scene. */
   private read(model: StudyModel, revision: number): Scene {
-    // A study with no drawing is drawn as it is read, laid out, and its drawing is the study's. A drawn one gets the
-    // data flow it leaves out, and what a sub-process it draws closed holds when it leaves that out, laid out on that
-    // sub-process's plane: drawn, but kept out of the layout (its look aside) until an edit touches it.
-    const whole = draftDrawing(model);
-    const drafted = new Set(whole ? [] : draftPlanes(model, this.options));
-    if (!whole) drawFlows(model);
-    let scene = importStudy(model, this.options);
-    // An actor the drawing leaves out (a band named it in a file saved before the canvas drew one) is drawn as the
-    // study is read, a collapsed pool, the flow in a pool first (`study/actors.ts`); the flows that reach it can then
-    // be routed, and the study is read again with all of it.
-    if (drawActors(new Mutator(scene, () => {}), scene).length > 0) {
-      writeLayout(scene);
-      drawFlows(model);
-      scene = importStudy(model, this.options);
-    }
-    if (whole) {
-      for (const element of autoLayout(scene)) if (element.kind !== 'label') syncLabel(scene, element);
-      writeLayout(scene);
-    }
-    const { layout } = model.study;
-    for (const id of drafted) {
-      const look = lookOf(layout[id]);
-      if (look) layout[id] = look;
-      else delete layout[id];
-    }
+    const { scene, drafted } = sceneOf(model, this.options);
     scene.revision = revision;
     scene.pastedImages = this.imageUrls;
     const mutator = new Mutator(scene, (commit) => this.edited(commit));
@@ -885,17 +732,14 @@ export class Study {
       rules: this.rules,
       runAs: (key, edit) => this.history.runAs(key, edit),
       settle: (changed, rehome) => this.commit(() => {
-        mutator.commit([...changed]);
+        mutator.commit(changed);
         if (rehome && rehome.nodes.length > 0) mutator.reparent([...rehome.nodes], rehome.into);
       }),
     });
     return scene;
   }
 
-  /**
-   * The element `id` names: a drawn one (a caption stands for what it captions), the root, or anything else the study
-   * holds, which is not drawn.
-   */
+  /** A caption stands for what it captions; an element no view draws comes without `drawn`. */
   private find(id: string): { drawn?: Drawable; element: Element } | undefined {
     const { scene } = own(this);
     if (id === scene.rootElement.id) return { element: scene.rootElement.element };
@@ -919,15 +763,10 @@ export class Study {
       else if (scene.model.host(element) === BPMN.DataStore) for (const shown of referencesTo(scene, element)) drawn.add(shown);
       else if (about) drawn.add(about);
     }
-    if (drawn.size > 0) mutator.touch([...drawn]);
-    else mutator.record(scene.rootElement);
+    mutator.commit(drawn.size > 0 ? [...drawn] : [scene.rootElement]);
   }
 
-  /**
-   * Run `edit` as one commit, and say what it did by id: `id` is the element it made, when it returns one. The commit
-   * leaves every actor drawn: what the edit declared and drew nowhere gets its collapsed pool, and a black box it left
-   * no band naming goes (`study/actors.ts`).
-   */
+  /** One commit, which leaves every actor drawn (`actors.ts`); `id` is the element `edit` returns, if any. */
   private commit(edit: () => Drawable | undefined | void): StudyResult {
     const { mutator, scene } = own(this);
     this.takeCommitted();
@@ -964,7 +803,7 @@ export class Study {
     });
   }
 
-  /** The elements `append` would join, or why it would refuse; without a shape or a template, whether anything may follow `from`. */
+  /** Or why `append` would refuse; without a shape or a template, whether anything may follow `from`. */
   private appending(args: { from: string } & Partial<NewShape> & { template?: string }): { source: Drawable; shape?: NewShape } | string {
     const { scene, rules } = own(this);
     const source = scene.elementsById.get(args.from);
@@ -975,7 +814,7 @@ export class Study {
     return { source, ...(shape ? { shape } : {}) };
   }
 
-  /** The elements `connect` would join, or why it would refuse; without `to`, whether any flow may leave `from`. */
+  /** Or why `connect` would refuse; without `to`, whether any flow may leave `from`. */
   private connecting(args: { from: string; to?: string }): { source: Drawable; target?: SceneNode } | string {
     const { scene, rules } = own(this);
     const source = scene.elementsById.get(args.from);
@@ -986,7 +825,7 @@ export class Study {
     return rules.canConnect(source, target) ? { source, target } : `nothing connects '${args.from}' to '${args.to}'`;
   }
 
-  /** The node `replace` would retype, and into what, or why it would refuse; without `type`, whether `id` may be retyped at all. */
+  /** Or why `replace` would refuse; without `type`, whether `id` may be retyped at all. */
   private replacing(args: { id: string } & Partial<NewShape>): { node: SceneNode; prototype?: CreatePrototype } | string {
     const { scene, rules } = own(this);
     const node = scene.elementsById.get(args.id);
@@ -998,12 +837,11 @@ export class Study {
     return rules.canReplace(node, prototype.type) ? { node, prototype } : `'${args.id}' cannot become a ${args.type}`;
   }
 
-  /** Run `run` as one commit, all or nothing: when it is refused, what it wrote first is taken back. */
+  /** All or nothing: a refused run takes back what it wrote first. */
   private atomic(run: () => StudyResult): StudyResult {
     const before = this.history.now;
     let outcome = refused('nothing ran');
-    // Held while the steps run: listeners hear the edit once it stands, or, when a step is refused, only that the
-    // study went back to where it was, so a refused batch draws once.
+    // Held so listeners hear the edit once it stands, or only the step back when refused: a refused batch draws once.
     const held: StudyChange[] = [];
     this.holding = held;
     let result: StudyResult;
@@ -1025,12 +863,11 @@ export class Study {
     return outcome;
   }
 
-  /** Whether `id` names an element the document already holds. */
   private taken(id: string | undefined): boolean {
     return id !== undefined && (this.element(id) !== undefined || own(this).scene.elementsById.has(id));
   }
 
-  /** Mint `what`, whose prototype is `prototype`, centred on `at` in `place`: a template lays its elements out inside. */
+  /** A template lays its elements out inside the new shape. */
   private drop(what: NewElement & { id?: string }, prototype: CreatePrototype, at: Point, place: Pick<AddShapeSpec, 'parent' | 'attachTo'>): SceneNode {
     const { scene, mutator, rules } = own(this);
     const template = 'template' in what ? findTemplate(scene.model.metamodel.catalog, what.template) : undefined;
@@ -1041,7 +878,7 @@ export class Study {
     return node;
   }
 
-  /** Connect `source` to `target`, routed, as the rules allow; nothing when they refuse. */
+  /** Nothing when the rules refuse. */
   private link(source: SceneNode | SceneEdge, target: SceneNode, id?: string): SceneEdge | undefined {
     const { mutator, rules } = own(this);
     const spec = rules.canConnect(source, target);
@@ -1056,7 +893,6 @@ export class Study {
     return commit;
   }
 
-  /** `edit` as part of the run `key`, answering what it did. */
   private within(key: string, edit: () => StudyResult): StudyResult {
     let result: StudyResult | undefined;
     this.history.runAs(key, () => {
@@ -1065,7 +901,7 @@ export class Study {
     return result!;
   }
 
-  /** A commit: the document as it now stands goes into the history; what it touched of a draft is drawn as it stands. */
+  /** What a commit touched leaves the draft, so its drawing is written to the DI; then the document goes into the history. */
   private edited(commit: Commit): void {
     this.committed = commit;
     const { scene, drafted } = own(this);
@@ -1075,7 +911,7 @@ export class Study {
     this.announce({ cause: 'edit', ...idsOf(commit) });
   }
 
-  /** Step through the history: what the step changed, or nothing past either end. */
+  /** Nothing past either end of the history. */
   private travel(step: -1 | 1): StudyResult | undefined {
     const snapshot = this.history.travel(step);
     if (snapshot === undefined) return undefined;
@@ -1083,12 +919,12 @@ export class Study {
     return { ok: true, ...this.swap(model, step < 0 ? 'undo' : 'redo') };
   }
 
-  /** Put `model` in place of the study, as one change; a load starts the history over. */
+  /** A load starts the history over. */
   private swap(model: StudyModel, cause: 'load' | 'undo' | 'redo'): ChangedIds {
     const before = own(this).scene;
     const after = this.read(model, before.revision + 1);
     if (cause === 'load') this.history.reset(snapshotOf(model));
-    const change = idsOf(byId(before, after));
+    const change = sceneIds(before, after);
     this.announce({ cause, ...change });
     return change;
   }
@@ -1102,18 +938,13 @@ export class Study {
   }
 }
 
-function idsOf({ added, changed, removed }: Commit): ChangedIds {
-  const ids = (elements: readonly { id: string }[]): string[] => elements.map((element) => element.id);
-  return { added: ids(added), changed: ids(changed), removed: ids(removed) };
-}
-
 /** The references drawn for a data store, which an unnamed one draws the name of. */
 function referencesTo(scene: Scene, store: Element): SceneNode[] {
   return [...scene.elementsById.values()].filter((element): element is SceneNode => element.kind === 'node'
     && scene.model.host(element.element) === BPMN.DataStoreReference && idsIn(element.element.dataStoreRef).includes(store.id!));
 }
 
-/** The drawables to redraw once `node`'s element changes: `node`, and whatever else draws it. */
+/** `node`, and whatever else draws its element. */
 function redrawn(scene: Scene, node: Drawable): Drawable[] {
   // A participant's name is drawn on every choreography task it takes a band of.
   if (node.kind === 'node' && node.type === BPMN.Participant) return tasksReferencing(scene, node.element, node);
@@ -1130,86 +961,3 @@ function redrawn(scene: Scene, node: Drawable): Drawable[] {
   return [...drawn];
 }
 
-/** Each element of `model` by id, as text, with what it holds that has an id of its own named by that id; and the
- * study's own (`''`): its definitions and its run state. */
-function textsOf(model: StudyModel): Map<string, string> {
-  const texts = new Map<string, string>([['', JSON.stringify([model.study.definitions, model.study.state ?? null])]]);
-  for (const element of model.elements()) {
-    texts.set(element.id!, JSON.stringify(element, (key, value) => (key !== '' && isElement(value) && typeof value.id === 'string' ? `#${value.id}` : value)));
-  }
-  return texts;
-}
-
-/**
- * Draft what closed sub-processes hold and the drawing leaves out (`draftClosedContents`), lay out their planes as if
- * the drawing placed none of it, and write the layout that draft gives what the drawing leaves out beside what it
- * places, for the study to read; the ids of what it drafted.
- */
-function draftPlanes(model: StudyModel, options: ImportOptions): string[] {
-  const { planes, placed } = draftClosedContents(model);
-  if (planes.length === 0) return [];
-  const scene = importStudy(model, options);
-  const nodes = planes.map((id) => scene.elementsById.get(id) as SceneNode);
-  for (const element of autoLayout(scene, { planes: nodes })) if (element.kind !== 'label') syncLabel(scene, element);
-  const drafted: string[] = [];
-  for (const element of nodes.flatMap(contentsOf)) {
-    if (element.kind === 'label') continue;
-    if (!(element.id in placed)) drafted.push(element.id);
-    model.study.layout[element.id] = placed[element.id] ?? drawingOf(scene, element);
-  }
-  return drafted;
-}
-
-/** A revision's changes, by id: the elements only `after` holds, those it holds otherwise, and those it no longer holds. */
-function revisedIds(before: StudyModel, after: StudyModel): ChangedIds {
-  const spelled = (model: StudyModel): Map<string, string> => new Map([...model.elements()].map((element) => [element.id!, JSON.stringify(element)]));
-  const was = spelled(before);
-  const is = spelled(after);
-  const changed = [...is].filter(([id, text]) => was.has(id) && was.get(id) !== text).map(([id]) => id);
-  const root = after.primaryRoot()?.id;
-  return {
-    added: [...is.keys()].filter((id) => !was.has(id)),
-    changed: root && !changed.includes(root) && JSON.stringify(before.study.state) !== JSON.stringify(after.study.state) ? [...changed, root] : changed,
-    removed: [...was.keys()].filter((id) => !is.has(id)),
-  };
-}
-
-/** A value's text with every object's keys in order, so two spellings of one version read the same. */
-function canonical(value: unknown, self?: Element): string {
-  return JSON.stringify(value, (_key, held: unknown) => {
-    // What an element holds is spelled on its own: a change inside a container is the change of what changed, not the
-    // container's. One it names is its id; a list of what it contains is left out, each one read where it stands.
-    if (held !== self && isElement(held) && typeof held.id === 'string') return `#${held.id}`;
-    if (Array.isArray(held) && held.length > 0 && held.every((item) => isElement(item) && typeof item.id === 'string')) return undefined;
-    if (!held || typeof held !== 'object' || Array.isArray(held)) return held;
-    return Object.fromEntries(Object.entries(held).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-  });
-}
-
-/** What `after` adds, changes and removes of `before`, by id: an element changes when its own text or its drawing does. */
-function versionIds(before: StudyModel, after: StudyModel): ChangedIds {
-  const spelled = (model: StudyModel): Map<string, string> => new Map([...model.elements()]
-    .filter((element) => typeof element.id === 'string')
-    .map((element) => [element.id!, `${canonical(element, element)} ${canonical(model.study.layout[element.id!] ?? null)}`]));
-  const was = spelled(before);
-  const is = spelled(after);
-  const changed = [...is].filter(([id, text]) => was.has(id) && was.get(id) !== text).map(([id]) => id);
-  const root = after.primaryRoot()?.id;
-  const stateMoved = canonical(before.study.state ?? {}) !== canonical(after.study.state ?? {});
-  return {
-    added: [...is.keys()].filter((id) => !was.has(id)),
-    changed: root && stateMoved && !changed.includes(root) ? [...changed, root] : changed,
-    removed: [...was.keys()].filter((id) => !is.has(id)),
-  };
-}
-
-/** One scene in place of another, by id: the nodes and edges only `before` held, those only `after` holds, and the rest. */
-function byId(before: Scene, after: Scene): Commit {
-  const drawables = (scene: Scene): Drawable[] => [...scene.elementsById.values()].filter((element): element is Drawable => element.kind !== 'label');
-  const kept = drawables(after).filter((element) => before.elementsById.has(element.id));
-  return {
-    added: drawables(after).filter((element) => !before.elementsById.has(element.id)),
-    changed: [after.rootElement, ...kept],
-    removed: drawables(before).filter((element) => !after.elementsById.has(element.id)),
-  };
-}

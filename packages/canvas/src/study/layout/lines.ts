@@ -1,9 +1,3 @@
-/**
- * A long flow on several lines, as text wraps (the mixed format, `index.ts`): cut where one flow alone carries
- * on, each line laid out from the left edge as a flow of its own, and that one flow led back round the lines to the
- * start of the next.
- */
-
 import { BPMN } from '@core/constants.ts';
 import { isBpmnSubtypeOf } from '@core/notation/bpmn.ts';
 
@@ -16,7 +10,7 @@ export const LINE_GAP = 60;
 export const RETURN_MARGIN = 30;
 export const RETURN_CLEAR = 20;
 
-/** A flow that carries on along the next line, and its way there as its flow was laid out: `turned` a quarter, or as the page has it. */
+/** A flow that carries on along the next line, and its path there, `turned` a quarter when its flow was. */
 export interface LineReturn {
   edge: SceneEdge;
   turned: boolean;
@@ -35,11 +29,7 @@ export interface Cut {
   edge: SceneEdge;
 }
 
-/**
- * Where a flow longer than `width` is cut into lines of about one length: after a layer no shape spans, which one
- * sequence flow alone crosses, from a shape in that layer to one in the next. A line with no such place near its end
- * runs on.
- */
+/** Cut after a layer no shape spans and one sequence flow alone crosses, near each line's ideal length; else the line runs on. */
 export function cutsOf(
   placed: readonly SceneNode[], flow: Flow, layer: ReadonlyMap<SceneNode, number>, spanOf: (node: SceneNode) => number,
   roomWidth: (node: SceneNode) => number, width: number,

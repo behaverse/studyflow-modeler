@@ -1,9 +1,6 @@
-/**
- * The canvas's motion: short and eased, only ever showing what a change did (the camera moving, an element moving,
- * coming or going), and none at all where the person asked for reduced motion or the page cannot animate.
- */
+/** Motion only ever shows what a change did, and none where reduced motion is asked for or the page cannot animate. */
 
-/** How long each kind of change takes to show, in milliseconds. */
+/** In milliseconds. */
 export const DURATION = { camera: 240, move: 220, enter: 160, leave: 140 } as const;
 
 /** Quick to start, soft to land: CSS's form, for the Web Animations the elements run. */
@@ -14,7 +11,6 @@ export function easeOut(t: number): number {
   return 1 - (1 - t) ** 3;
 }
 
-/** Whether `node`'s page animates: a browser that can, where the person has not asked for reduced motion. */
 export function moves(node: Node): boolean {
   const view = node.ownerDocument?.defaultView;
   return !!view
@@ -27,7 +23,7 @@ function animates(el: Element): boolean {
   return typeof (el as Partial<Animatable>).animate === 'function' && moves(el);
 }
 
-/** Show `g`, drawn at `to`, travelling there from `from`: the translations its `transform` holds. */
+/** `from` and `to` are the translations its `transform` holds. */
 export function slide(g: SVGGElement, from: { x: number; y: number }, to: { x: number; y: number }): void {
   if (!animates(g) || (from.x === to.x && from.y === to.y)) return;
   g.animate(
@@ -36,20 +32,20 @@ export function slide(g: SVGGElement, from: { x: number; y: number }, to: { x: n
   );
 }
 
-/** Show `el` arriving: from the faintness a ghost is drawn with to its own ink. */
+/** From the faintness a ghost is drawn with to its own ink. */
 export function enter(el: Element): void {
   if (!animates(el)) return;
   el.animate([{ opacity: 0.55 }, { opacity: 1 }], { duration: DURATION.enter, easing: EASING });
 }
 
-/** Show `el`, redrawn where the shapes it joins are travelling to, once they are there. */
+/** Hidden until the shapes it joins have arrived. */
 export function follow(el: Element): void {
   if (!animates(el)) return;
   const arrive = DURATION.move / (DURATION.move + DURATION.enter);
   el.animate([{ opacity: 0 }, { opacity: 0, offset: arrive }, { opacity: 1 }], { duration: DURATION.move + DURATION.enter, easing: EASING });
 }
 
-/** Show `el` leaving, then remove it; a page that does not animate removes it at once. */
+/** Fades, then removes it; at once where the page does not animate. */
 export function leave(el: Element): void {
   if (!animates(el)) {
     el.remove();

@@ -1,7 +1,4 @@
-/**
- * The selection set and its chrome: an outline inside each selected element's
- * `<g>`, corner handles and bendpoints in the selection layer, marker classes.
- */
+/** An outline sits inside each selected element's `<g>`; handles and bendpoints are in the selection layer. */
 
 import type { Point, SceneEdge, SceneElement, SceneLabel, SceneNode } from '@canvas/study/scene.ts';
 import { append, appendNew, clear, create } from '@canvas/render/svg.ts';
@@ -14,12 +11,11 @@ export type Resizable = SceneNode | SceneLabel;
 export interface SelectionOptions {
   layer: SVGGElement;
   getGraphics: (id: string) => SVGGElement | undefined;
-  /** The selection changed, to these ids. */
   onChange: (ids: readonly string[]) => void;
   canResize: (target: Resizable) => boolean;
-  /** Whether a step may be inserted on this flow: the hovered one shows a + at its middle when it may. */
+  /** Whether a hovered flow shows a + at its middle, to insert a step. */
   canInsert: (edge: SceneEdge) => boolean;
-  /** Turns whatever a caller names an element by (an id, a stale copy) into the element as the scene now holds it; none when it holds none. */
+  /** An id or a stale copy, as the scene now holds it. */
   resolve: (value: SceneElement | string) => SceneElement | undefined;
 }
 
@@ -74,7 +70,6 @@ export class Selection {
     return this.selected.slice();
   }
 
-  /** The ids of the selected elements, the same array until the selection changes. */
   get ids(): readonly string[] {
     return this.selectedIds;
   }

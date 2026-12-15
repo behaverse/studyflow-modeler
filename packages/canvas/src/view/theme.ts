@@ -1,5 +1,3 @@
-/** The look: the ink the renderer paints with, and the stylesheet for editor chrome. */
-
 /** Colours drawn as attributes, so an exported SVG carries its own paint. */
 export const INK = {
   stroke: '#44403c',

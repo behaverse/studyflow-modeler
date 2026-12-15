@@ -16,6 +16,7 @@
     "**/node_modules/**",
     "**/dist/**",
     "packages/electron/**",
+    "**/packages/canvas/src/view/context.ts",
     "**/packages/modeler/src/app/editor/port.ts",
     "**/packages/modeler/src/app/feature.ts",
     "**/packages/runtime-browser/src/jobs.ts",

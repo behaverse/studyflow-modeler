@@ -1,7 +1,4 @@
-/**
- * Shape silhouettes, drawn in the element's local frame (origin `0,0`). Each drawer
- * appends to `parent` and returns the primary outline element.
- */
+/** Drawn in the element's local frame (origin `0,0`); each drawer returns its main outline. */
 
 import { BPMN } from '@core/constants.ts';
 import { extensionTypeOf, heldAttribute } from '@core/model/index.ts';
@@ -14,8 +11,7 @@ import type { SceneNode } from '@canvas/study/scene.ts';
 import { isCollapsed } from '@canvas/study/tree.ts';
 import { appendNew } from '@canvas/render/svg.ts';
 
-/** The bottom-centre markers an activity draws, in BPMN's order; `catalog` says which schema types are instruments, which a
- * function marker leaves alone. A pool's own marker is `participantInstances`. */
+/** In BPMN's order; `catalog` says which schema types are instruments, which get no function marker. */
 export function activityMarkers(catalog: TypeCatalog, node: SceneNode): string[] {
   if (categoryOf(node.type) !== 'task') return [];
   const element = node.element;
@@ -33,10 +29,7 @@ export function activityMarkers(catalog: TypeCatalog, node: SceneNode): string[]
   return markers;
 }
 
-/**
- * How many instances of a pool's process run: BPMN's `participantMultiplicity/@maximum`, 1 by default.
- * More than one is marked like a parallel multi-instance activity, but in the pool's title band.
- */
+/** BPMN's `participantMultiplicity/@maximum`, 1 by default. */
 export function participantInstances(element: Element | undefined): number {
   const multiplicity = element?.participantMultiplicity;
   const maximum = isElement(multiplicity) ? multiplicity.maximum : undefined;
@@ -57,8 +50,7 @@ function eventRadius(w: number, h: number): number {
   return Math.max(0, Math.round((w + h) / 4));
 }
 
-/** Start: a ring. End: a ring with a filled centre. Intermediate/boundary: a double ring, `dashed` for a boundary
- * event that leaves its activity running, as BPMN draws one that does not interrupt. */
+/** `dashed`: a boundary event that leaves its activity running, as BPMN draws a non-interrupting one. */
 export function drawEvent(parent: SVGElement, w: number, h: number, style: ShapeStyle, kind: EventKind, dashed = false): SVGElement {
   const cx = w / 2;
   const cy = h / 2;

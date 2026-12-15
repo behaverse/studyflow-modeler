@@ -1,14 +1,4 @@
-/**
- * The links a view draws that the file does not hold, worked out from what the view shows. A data association between
- * data the view draws and a step it does not, because a sub-process drawn closed holds the step, is drawn to that
- * sub-process: once per data element, sub-process and direction, however many steps inside it the link stands for,
- * and not at all when an association of the sub-process's own already joins the two. And an element whose `schema`
- * names a schema the view draws is joined to it, as a note is joined to what it annotates.
- *
- * Neither is an element. Neither has an id, a record or a drawing in the file, and nothing hits, selects, moves or
- * removes one. Each runs straight between its ends, as the router draws an association the file gives no route
- * (`routeFor`), and follows what the view shows: once the sub-process is open, its steps' own associations are drawn.
- */
+/** Links a view draws that the file does not hold (the README says which); no element, so nothing hits, selects or keeps one. */
 
 import { BPMN, STUDYFLOW } from '@core/constants.ts';
 import { isDataShape } from '@core/document/outline.ts';
@@ -51,11 +41,7 @@ export function impliedLinks(scene: Scene, scope?: SceneNode): ImpliedLink[] {
   return [...links.values()];
 }
 
-/**
- * For a data association between data the view draws and a step it does not: the data, and the closed sub-process
- * the view draws for the step; nothing when it draws no such sub-process, or when that sub-process holds an
- * association of the same kind with that data itself.
- */
+/** The data and the closed sub-process drawn for the hidden step; nothing when that sub-process has its own such association. */
 function standIn(
   association: SceneEdge, scope: SceneNode | undefined, shown: (element: SceneElement) => boolean,
 ): { data: SceneNode; container: SceneNode } | undefined {

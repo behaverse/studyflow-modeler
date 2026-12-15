@@ -7,10 +7,7 @@ import type { Bounds, SceneNode } from '@canvas/study/scene.ts';
 
 import { freshMetamodel, studyModel } from '@tests/schemas';
 
-/**
- * The Study: a document, its edits and its undo history, with no DOM. This spec installs no document, so
- * anything here that reached for one would fail.
- */
+/** This spec installs no document, so anything that reached for one would fail. */
 
 const YAML = `id: Defs_1
 definitions:
@@ -65,7 +62,7 @@ Dyad:
 
 const open = (): Study => Study.of(studyModel(YAML));
 
-/** The study's one writer. An undo swaps in another scene and another mutator, so a spec asks for both each time. */
+/** An undo swaps in another scene and another mutator, so a spec asks for both each time. */
 const mutatorOf = (study: Study): Mutator => studyMutator(study);
 const nodeOf = (study: Study, id: string): SceneNode => studyInternals(study).scene.elementsById.get(id) as SceneNode;
 const rename = (study: Study, name: string): unknown => mutatorOf(study).setName(nodeOf(study, 'Task_1'), name);
@@ -132,8 +129,8 @@ test('a study writes its file as a file holds it, XML or YAML, without touching 
   const xml = await study.toXml();
   const yaml = study.toYaml();
 
-  // A choreography is read as the process a study is, and written as one: its exchange is a task in the XML. Its
-  // participants are drawn as pools, so the process sits in a pool of their collaboration, which keeps the study's id.
+  // A choreography is read and written as a process, its exchange a task; its participants are pools of a
+  // collaboration that keeps the study's id.
   expect(xml).toContain('<bpmn:collaboration id="Dyad"');
   expect(xml).toContain('<bpmn:task id="Consent" name="Give consent" studyflow:exchange="true"');
   expect(xml).toContain('<bpmn:participant id="Subject" name="Subject" />');
@@ -204,7 +201,7 @@ test('an undo and a redo each put the document back as one change, by id, and ar
 test('the history holds what edits changed: nothing for a no-op, no redo past a new edit, and fifty edits back', () => {
   const study = open();
   expect([study.canUndo, study.canRedo], 'a study opens with nothing to undo').toEqual([false, false]);
-  mutatorOf(study).touch([nodeOf(study, 'Task_1')]);
+  mutatorOf(study).commit([nodeOf(study, 'Task_1')]);
   expect(study.canUndo, 'a commit that changed nothing is no step').toBe(false);
 
   rename(study, 'One');
@@ -1272,8 +1269,7 @@ test('what the catalog lists, add makes: every BPMN shape type, every schema typ
     expect(call(open(), 'add', { ...what, ...into }), JSON.stringify(what)).toMatchObject({ ok: true });
   }
 
-  // A schema type comes with its defaults, and is the type the element is, as the file spells it; an event type
-  // with the event it is (a rest is a timer).
+  // A schema type comes with its defaults, as the file spells it; an event type with its event (a rest is a timer).
   const study = open();
   const { id } = call(study, 'add', { type: 'bpmn:IntermediateCatchEvent', extension: 'cognitive:Rest' });
   expect(study.element(id)).toMatchObject({ type: 'cognitive:Rest', eyes: 'open', eventDefinitions: [{ type: 'bpmn:TimerEventDefinition', timeDuration: 'PT1M' }] });

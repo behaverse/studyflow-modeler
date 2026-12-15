@@ -1,8 +1,4 @@
-/**
- * Line jumps: where an edge crosses another, the flatter run hops over the steeper one with a
- * small semicircle, so a crossing never reads as a junction. Pure geometry; the renderer cuts the
- * arcs into the path.
- */
+/** Where flows cross, the flatter run hops the steeper with a semicircle, so a crossing never reads as a junction. */
 
 import type { Point } from '@canvas/study/scene.ts';
 
@@ -18,7 +14,7 @@ export interface Box {
   bottom: number;
 }
 
-export function boxOf(points: readonly Point[]): Box {
+export function extentOf(points: readonly Point[]): Box {
   const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (const { x, y } of points) {
     if (x < box.left) box.left = x;
@@ -36,10 +32,7 @@ export function boxesMeet(a: Box, b: Box): boolean {
 /** `[from, to]`: distances along a segment from its first waypoint that one jump arc spans. */
 export type Span = readonly [number, number];
 
-/**
- * The jump spans of each segment of `waypoints` (index `i` runs from waypoint `i` to `i + 1`). At a crossing the
- * flatter segment jumps; between two as flat, the edge drawn later does (`waypoints` over `below`, never over `above`).
- */
+/** Per segment `i` (waypoint `i` to `i + 1`); between two as flat, the edge drawn later jumps (over `below`, never `above`). */
 export function lineJumps(
   waypoints: readonly Point[], below: readonly (readonly Point[])[], above: readonly (readonly Point[])[],
 ): Span[][] {

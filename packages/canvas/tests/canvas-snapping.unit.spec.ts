@@ -4,23 +4,9 @@ import type { Canvas } from '@canvas/index.ts';
 
 import { boundsOf, loadYaml, node, pointerDown, pointerMove, pointerUp, savedDrawing, svgOf } from './canvasHarness';
 
-/**
- * The two snaps a move runs under, and how they compose, axis by axis:
- *
- * - within the 7-unit tolerance the dragged shape's centre lands exactly on a
- *   neighbour's, on the grid or off it, and a guide is drawn along that alignment;
- * - beyond it the axis falls through to the 10-unit grid, and no guide is drawn;
- * - the two verdicts are independent, so one axis can align while the other steps.
- *
- * Under jsdom the viewport maps screen to diagram 1:1, so a pointer event's client
- * coordinates round-trip exactly.
- */
+/** Within 7 units a centre aligns with a neighbour's, with a guide; beyond, the 10-unit grid takes that axis. Each axis is judged alone. */
 
-/**
- * Two shapes far enough apart that a drag between them is unambiguous, and an end
- * event whose centre sits at (418, 123), off the 10-unit grid on `y`: a shape pulled
- * onto that centre shows alignment beat the grid rather than agreeing with it.
- */
+/** `End_1`'s centre (418, 123) is off the grid on `y`, so a shape pulled onto it shows alignment beating the grid. */
 const FIXTURE_YAML = `id: Defs_1
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

@@ -5,7 +5,7 @@ import { INK } from '@canvas/view/theme.ts';
 import { BPMN } from '@core/constants.ts';
 import { xmlToStudy } from '@core/document';
 import { CHROME } from '@canvas/render/labels.ts';
-import { edgeDashArray } from '@canvas/render/renderer.ts';
+import { edgeDashArray } from '@canvas/render/edges.ts';
 import { LINE_HEIGHT } from '@canvas/study/text.ts';
 import { choreographyBandHeight, PARTICIPANT_BAND } from '@core/document/outline.ts';
 
@@ -13,12 +13,7 @@ import { boundsOf, canvasOn, edge, graphicsOf, hitAt, loadCanvas, loadYaml, node
 import { freshMetamodel, studyModel } from '@tests/schemas';
 import { exampleNames, exampleXml } from '@tests/utils';
 
-/**
- * The drawing, read back out of the SVG. Every shipped example imports one to one:
- * one `<g class="sf-shape">` per `BPMNShape`, translated to its `dc:Bounds`, and one
- * connection path per `BPMNEdge` through its `di:waypoint`. The tests after that pin
- * what a type draws that its DI does not say.
- */
+/** After the loop over the shipped examples, the specs pin what a type draws that its DI does not say. */
 
 /** The point a path's opening `M` names. */
 function pathStart(d: string): { x: number; y: number } {
@@ -27,10 +22,7 @@ function pathStart(d: string): { x: number; y: number } {
   return { x: Number(m[1]), y: Number(m[2]) };
 }
 
-/**
- * Where a path's arcs sit: the midpoint of each `A` command's chord (the point before
- * it and its endpoint). A crossing jump is an arc centred on the crossing.
- */
+/** The midpoint of each `A` command's chord; a crossing jump's sits on the crossing. */
 function arcMidpoints(d: string): { x: number; y: number }[] {
   const points: { x: number; y: number }[] = [];
   let at = { x: 0, y: 0 };
@@ -92,8 +84,7 @@ for (const name of exampleNames) {
       expect(line, `${name}: edge ${id} draws a connection path`).toBeTruthy();
       const waypoints = waypointsOf(drawing)!;
       expect(line!.getAttribute('data-waypoints')).toBe(waypoints.map((wp) => `${wp.x},${wp.y}`).join(' '));
-      // The drawn geometry still starts at the first waypoint, whatever the
-      // corners in between do (arcs are cut out of a corner, never added around it).
+      // Arcs are cut out of corners, never added around them, so the path starts at the first waypoint.
       const first = waypoints[0];
       expect(pathStart(line!.getAttribute('d')!), `${name}: edge ${id} starts at its first waypoint`).toEqual({ x: first.x, y: first.y });
     }
@@ -107,7 +98,6 @@ for (const name of exampleNames) {
 
 // --- artifact captions -------------------------------------------------------
 
-/** Render one example and hand back its canvas. */
 async function render(name: string): Promise<Canvas> {
   return (await loadCanvas(await exampleXml(name))).canvas;
 }
@@ -127,8 +117,7 @@ function textAt(canvas: Canvas, id: string, content: string): SVGTextElement {
 
 test('a group is captioned from its categoryValue, centred across the frame', async () => {
   const canvas = await render('kitchensink');
-  // The caption is not the group's `name` (it has none): BPMN keeps it on the
-  // referenced `bpmn:CategoryValue`.
+  // BPMN keeps a group's caption on its `bpmn:CategoryValue`, not in a `name`.
   for (const id of ['Group_BpmnEvents', 'Group_BpmnGateways', 'Group_Exec']) {
     const { model } = canvas.study;
     const caption = model.get(String(node(canvas, id).element.categoryValueRef))?.value as string | undefined;
@@ -148,8 +137,7 @@ test('a text annotation draws its `text`, wrapped — not its `name`', async () 
   const lines = textsOf(canvas, 'Bd_Annotation');
   const note = node(canvas, 'Bd_Annotation').element;
   expect(lines.length).toBeGreaterThan(1);
-  // The text, the whole text, and nothing else: a `name` is a placeholder BPMN does
-  // not display, so it is not drawn.
+  // The whole text and nothing else: BPMN does not display a note's `name`.
   expect(lines.join(' ')).toBe(note.text);
   // A note reads left by default, and says so: its `font` may align it otherwise.
   expect(graphicsOf(canvas, 'Bd_Annotation')!.querySelector('text')!.getAttribute('text-anchor')).toBe('start');
@@ -185,12 +173,7 @@ test('a wrapped name never runs into the marker row of a task that draws a marke
   }
 });
 
-/**
- * Every type the rules call a data shape must also draw as one. `bpmn:DataStore`
- * is in the rules' set (so associations can be drawn to it); left out of the
- * renderer's, it would fall through to the unknown-vocabulary rect, and the cropper's
- * data-store branch, which lives under the `'data'` category, would be unreachable.
- */
+/** The rules call `bpmn:DataStore` a data shape, so it must draw as one rather than fall through to the unknown-type rect. */
 const DATA_YAML = `id: Defs_Data
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -231,12 +214,10 @@ test('a choreography task draws its name in the MIDDLE band, and shades the band
   const task = node(canvas, 'Consent');
   const g = graphicsOf(canvas, 'Consent')!;
   const name = Array.from(g.querySelectorAll('text')).find((t) => t.textContent === 'Give consent')!;
-  // The name is drawn inside a nested group translated down by one band height, so
-  // its effective y is the local y plus that shift.
+  // The name's group is shifted down one band.
   const shift = translateOf(name.parentElement as Element).y;
   expect(shift).toBeCloseTo(choreographyBandHeight(task.height), 6);
-  // Dead centre of the 20…70 middle band, where `labelBounds` opens the editor,
-  // rather than sitting on the top divider, where an un-nested draw would put it.
+  // Dead centre of the middle band, where `labelBounds` opens the editor.
   expect(shift + Number(name.getAttribute('y'))).toBeCloseTo(task.height / 2, 6);
 
   // The initiating participant's band has the task's plain fill; the other is shaded.
@@ -304,8 +285,7 @@ test('a routed edge renders as a path whose corners are quarter-arcs', async () 
 
   const line = graphicsOf(canvas, 'Flow_1')!.querySelector('path.sf-connection-line')!;
   const d = line.getAttribute('d')!;
-  // One arc per corner, cut out of the waypoints rather than added around them.
-  // The raw list is still on the element for anything that reads geometry.
+  // One arc per corner; `data-waypoints` keeps the raw list.
   expect(d.startsWith('M ')).toBe(true);
   expect((d.match(/ A /g) ?? []).length).toBe(flow1.waypoints.length - 2);
   expect(line.getAttribute('data-waypoints'))
@@ -354,15 +334,13 @@ test('the flatter run jumps over the steeper edge it crosses, on either side of 
     return edge(canvas, id!);
   };
 
-  // The vertical flow lands after the horizontal one was drawn: the crossing still cuts a
-  // semicircle into the horizontal path, centred on x=300, and leaves the vertical one straight.
+  // Drawn after the horizontal flow, the vertical one still makes the horizontal jump, at x=300.
   const down = connectThrough([{ x: 300, y: -20 }, { x: 300, y: 300 }]);
   expect(jumpsIn('Flow_Across')).toEqual([{ x: 300, y: 120 }]);
   expect(jumpsIn(down.id)).toEqual([]);
   expect(across.getAttribute('data-waypoints')).toBe('200,120 400,120');
 
-  // A slant across both: flatter than the vertical, so it jumps that; steeper than the
-  // horizontal, so the horizontal jumps it (at x=275, its own arc apart from the first).
+  // Flatter than the vertical, the slant jumps it; steeper than the horizontal, the horizontal jumps it, at x=275.
   const slant = connectThrough([{ x: 100, y: -20 }, { x: 500, y: 300 }]);
   expect(jumpsIn('Flow_Across')).toEqual([{ x: 275, y: 120 }, { x: 300, y: 120 }]);
   expect(jumpsIn(slant.id)).toHaveLength(1);
@@ -375,12 +353,7 @@ test('the flatter run jumps over the steeper edge it crosses, on either side of 
   expect(jumpsIn('Flow_Across')).toEqual([]);
 });
 
-/**
- * Two pools and the message flow between them. No shipped example carries one, and
- * BPMN gives it a notation of its own: "a dashed line with an open circle at the
- * start and an open arrowhead at the end". The circle is what tells it apart from an
- * association, which is dashed too.
- */
+/** BPMN draws a message flow dashed, from an open circle to an open arrowhead; the circle tells it from a dashed association. */
 const MESSAGE_YAML = `id: Defs_Msg
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -418,8 +391,7 @@ Process_B:
       bounds: 200 335 100 80
 `;
 
-/** A task with three boundary events: one that ends it, one that leaves it running, and an error event that says
- * it leaves the task running and ends it all the same. */
+/** Boundary events that end the task, that leave it running, and an error event that says it leaves it running yet ends it. */
 const BOUNDARY_YAML = `id: Defs_Boundary
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -475,20 +447,14 @@ test('a message flow is dashed AND starts with the open circle BPMN gives it', a
   expect(markerAt('end').querySelector('path, polygon')).not.toBeNull();
   expect(markerAt('start')).not.toBe(markerAt('end'));
 
-  // The marker is a real hollow circle: filled with the ink's fill so the line does not
-  // show through its middle, as an attribute so an exported SVG (no stylesheet, no CSS
-  // variables) paints it white rather than black.
+  // Filled with the ink's fill, as an attribute: an exported SVG has no stylesheet, so a CSS variable would paint it black.
   const marker = markerAt('start').querySelector('circle')!;
   expect(marker, 'an open circle').not.toBeNull();
   expect(marker.getAttribute('fill')).toBe(INK.fill);
   expect(marker.getAttribute('stroke')).toBe('context-stroke');
 });
 
-/**
- * `{count}` in a name draws its run-state value (docs/reference.qmd, "Run state"), in the internal
- * caption and the external label element alike, on the canvas and in a picture; the model keeps the raw name.
- * A data store reference with no name draws its store's.
- */
+/** A name's placeholders draw run-state values (docs/reference.qmd, "Run state") in every caption, on the canvas and in a picture. */
 const STATE_YAML = `id: Defs_State
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -593,10 +559,7 @@ test('a cognitive task shows its presenter and the pool it names, and renaming t
 
 // --- sub-processes -------------------------------------------------------------------
 
-/**
- * An expanded sub-process with a flow between its children, and a collapsed one with a
- * child of its own and a data output association to a data object beside it.
- */
+/** An expanded sub-process with a flow inside, and a collapsed one holding a child and writing a data object beside it. */
 const SUBPROCESS_YAML = `id: Defs_Sub
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -649,8 +612,7 @@ Process_Sub:
 `;
 
 test('an expanded sub-process draws the flows between its children over its frame', async () => {
-  // Paint order is the one element layer's. A flow inside a container once sat in a layer
-  // under every shape, where the container's opaque frame painted over it.
+  // Paint order is the one element layer's, so the container's opaque frame does not hide a flow inside it.
   const { canvas } = loadYaml(SUBPROCESS_YAML);
   const order = Array.from(svgOf(canvas).querySelectorAll('[data-layer="elements"] > g'))
     .map((g) => g.getAttribute('data-element-id'));
@@ -692,7 +654,7 @@ Process_Lanes:
 `;
 
 test('a lane paints under what its depth draws on it: a note\'s link in a process\'s own lanes shows', async () => {
-  // A lane's fill is opaque. The link once ranked with the edges at the lane's depth, under the lane.
+  // A lane's fill is opaque, so what stands on it must paint over it.
   const { canvas } = loadYaml(LANES_YAML);
   const order = Array.from(svgOf(canvas).querySelectorAll('[data-layer="elements"] > g'))
     .map((g) => g.getAttribute('data-element-id'));
@@ -700,8 +662,7 @@ test('a lane paints under what its depth draws on it: a note\'s link in a proces
 });
 
 test('a collapsed sub-process hides its contents but draws its own data associations', async () => {
-  // A data association is held by its activity, but it sits beside it: it once
-  // counted as the collapsed container's content and went hidden with it.
+  // A data association is held by its activity but sits beside it, so it is not hidden as the container's content.
   const { canvas } = loadYaml(SUBPROCESS_YAML);
   expect(graphicsOf(canvas, 'Hidden')!.getAttribute('display')).toBe('none');
   expect(graphicsOf(canvas, 'Writes')!.getAttribute('display')).toBeNull();
@@ -778,8 +739,8 @@ test('a sub-process divided into lanes draws them inside its frame, as a pool dr
   // A node the lane claims by `flowNodeRef` is a child of it, and so of the sub-process.
   expect(node(canvas, 'S0').parent).toBe(node(canvas, 'Lane_Screen'));
 
-  // A sub-process captions its top strip, not a title band, so its own multi-instance marker has nowhere
-  // else to go and stays in the foot row, where its filled bottom lane must still stop above it.
+  // A sub-process has no title band, so its multi-instance marker stays in the foot row, which its filled bottom lane
+  // must stop above.
   const mi = loadYaml(DIVIDED_YAML
     .replace('      name: Session\n', '      name: Session\n      loopCharacteristics:\n        type: MultiInstanceLoopCharacteristics\n        isSequential: false\n')
     .replace('              name: Model\n', '              name: Model\n              fill: "#e8eef5"\n'), ICONS).canvas;
@@ -823,10 +784,8 @@ P:
 const BARE_POOL_YAML = MARKED_POOL_YAML.replace(/  laneSets:[\s\S]*?  flowElements:/, '  flowElements:');
 
 test('a pool of several participant instances marks them at the foot of its title band, not under its lanes', async () => {
-  // BPMN's participant multiplicity: N instances of the pool's process, marked as a parallel multi-instance
-  // activity is. At the pool's bottom centre that marker would sit immediately under the bottom lane and read as
-  // that lane's, and a filled lane, painted after the pool it divides, would cover it outright. The title band
-  // is the pool's own and no lane reaches into it, so the marker goes at its foot, upright, under the name.
+  // At the pool's bottom centre, where BPMN puts it, the marker would read as the bottom lane's, and a filled lane
+  // would cover it; the title band is the pool's own.
   const { canvas } = loadYaml(MARKED_POOL_YAML, ICONS);
   const pool = node(canvas, 'Pool_Subjects');
   const lane = node(canvas, 'Lane_Screen');
@@ -891,10 +850,7 @@ function linkLine(canvas: Canvas, from: string, to: string): SVGPathElement {
   return line as SVGPathElement;
 }
 
-/**
- * Settings at the process, read by both steps of a battery drawn closed, and the trials one of them writes. The view
- * draws neither step, so it draws their associations to the battery: one in, however many steps read, and one out.
- */
+/** Settings both steps of a closed battery read, and trials one writes: the view draws one link in and one out. */
 const CLOSED_YAML = `id: Defs_Closed
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

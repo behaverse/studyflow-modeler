@@ -1,20 +1,6 @@
 /**
- * The preamble of every canvas unit spec.
- *
- * A canvas spec needs the same three things before it can assert anything: the
- * metamodel of the shipped schemas (`@tests/schemas`), a
- * DOM to mint SVG into (jsdom: a canvas draws in its container's document, and a
- * picture in the document it is handed, {@link installDocument}'s through {@link pictureOf}), and a
- * pointer shim, because a `Canvas` listens for real `pointerdown`/`pointermove`/`pointerup`
- * events in screen coordinates while a test only knows diagram coordinates. Then it
- * reads what it did: a scene element by id, a drawing in the layout the study writes,
- * the document as XML.
- *
- * All of it lives here once. A spec that drives the editor calls {@link loadCanvas}
- * or {@link loadYaml}, which install the document for it.
- *
- * Keep this file free of assertions and fixtures: a fixture belongs to the spec that
- * reads it, so a fixture change never moves another suite.
+ * Every canvas spec's preamble: the shipped metamodel, a jsdom document, and pointer events in diagram coordinates. No
+ * assertions or fixtures here: a fixture belongs to the spec that reads it, so changing it moves no other suite.
  */
 
 import { JSDOM } from 'jsdom';
@@ -74,14 +60,12 @@ export interface Pt {
   y: number;
 }
 
-/** Where a diagram point lands on screen: jsdom lays the view out at the page's origin, drawing its viewbox from there. */
-/** A diagram point on screen, where a host's events and `addAt` speak. */
+/** Where a host's events and `addAt` speak; jsdom lays the view out at the page's origin. */
 export function toScreen(canvas: Canvas, at: Pt): Pt {
   const { x, y, scale } = canvas.viewbox;
   return { x: (at.x - x) * scale, y: (at.y - y) * scale };
 }
 
-/** Dispatch one mouse event at a diagram point, converted to screen coordinates. */
 function firePointer(
   canvas: Canvas,
   target: EventTarget,
@@ -121,20 +105,12 @@ export function pointerUp(canvas: Canvas, at: Pt, init: MouseEventInit = {}): vo
   firePointer(canvas, svgOf(canvas).ownerDocument!, 'pointerup', at, init);
 }
 
-/**
- * The window that owns {@link installDocument}'s document. Needed wherever a spec
- * mints an event class of its own (`dblclick`, `input`, `blur`): jsdom's listeners
- * only recognize events built by their own window, never Node's globals.
- */
+/** jsdom's listeners only recognise events their own window built, never Node's globals. */
 export function jsdomWindow(): Window & typeof globalThis {
   return installDocument().defaultView!;
 }
 
-/**
- * A `KeyboardEvent` built by the jsdom window. Node's global `KeyboardEvent` is a
- * different class from the one jsdom's listeners see, so a spec must mint keystrokes
- * through the window that owns the document.
- */
+/** Built by the jsdom window, whose listeners do not recognise Node's global `KeyboardEvent`. */
 export function keyEvent(type: string, init: KeyboardEventInit = {}): KeyboardEvent {
   const view = installDocument().defaultView!;
   return new view.KeyboardEvent(type, { bubbles: true, cancelable: true, ...init });
@@ -211,7 +187,6 @@ export function label(canvas: Canvas, id: string): SceneLabel {
   return element;
 }
 
-/** The centre of a box. */
 export function centre(box: Bounds): Pt {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

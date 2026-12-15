@@ -8,11 +8,7 @@ import { freshMetamodel } from '@tests/schemas';
 
 import { centre, doubleClick, graphicsOf, installDocument, keyEvent, labelEditingOf, loadYaml, node, sceneOf, svgOf } from './canvasHarness';
 
-/**
- * Who takes a choreography task's bands, said with the study's `bands` tool, as the inspector says it too, and on the
- * canvas, where a double click on a band edits it. Every actor a band names is drawn (`study/actors.ts`): as a
- * collapsed pool, BPMN's black box, under the rest, the study's own flow in a pool of the collaboration first.
- */
+/** Every actor a band names is drawn as a closed pool, BPMN's black box, under the rest; the study's own flow is in a pool first. */
 
 const HEAD = 'definitions:\n  targetNamespace: http://bpmn.io/schema/bpmn\n';
 
