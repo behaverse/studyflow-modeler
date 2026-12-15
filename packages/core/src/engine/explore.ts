@@ -1,23 +1,10 @@
 import { dryHost } from '@core/engine/dry';
 import { Graph } from '@core/engine/graph';
-import type { Host } from '@core/engine/host';
+import { Stuck, type Host } from '@core/engine/host';
 import { STILL } from '@core/engine/machine';
 import type { Plan } from '@core/engine/plan';
 import { Walk } from '@core/engine/walk';
 
-/**
- * Every way a study can go, walked: soundness, the property of workflow nets that every run can end and ends properly,
- * checked by exploring the runs rather than read off the graph. Each decision the walk would make by data or by chance
- * is a free choice ({@link Host.choose}): a gateway's flow (at an event-based gateway, a timer or a condition coming
- * before the first message), another pass of a repeating activity or round of an ad-hoc sub-process, a conditional or
- * timer boundary event, the failure of a step an error boundary event on it or around it catches. A conditional catch
- * event passes. The runs are walked dry, one instance of each pool, depth first over the choices, so what a study's
- * data decides is not what is checked: a path its conditions never take may still be reported.
- *
- * It finds three things: a run in which a pool waits for a message none will send (the pools wait for each other, or the
- * sender has ended), a parallel join one of whose tokens can never come, and a message sent that nothing takes. Each
- * comes with the choices that lead to it.
- */
 export type Finding = { message: string; path: string[] };
 
 export type Exploration = {
@@ -31,16 +18,14 @@ export type Exploration = {
 export type ExploreOptions = {
   /** The runs to walk at most: the choices multiply. */
   maxRuns?: number;
-  /** The passes a repeating activity takes at most in one run: two show what repeating does. */
+  /** Two passes of a repeating activity show what repeating does. */
   maxPasses?: number;
 };
 
-const STUCK = /waits along|wait for each other|waits for a message|a parallel join waits/;
-
+/** Soundness by walking: each decision made by data or chance is a free choice, so a path the data never takes may still be reported. */
 export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: ExploreOptions = {}): Promise<Exploration> {
   const graph = new Graph(plan);
-  // A step may fail where an error boundary event catches the failure: one on the step itself, or one on an activity
-  // around it, where the first step to run inside that activity in a run stands for every step in it.
+  // A step may fail only where an error boundary event catches it; in a caught activity, its first step stands for all.
   const catching = new Set([...graph.boundaries].filter(([, boundaries]) => boundaries.some((boundary) => (boundary.events ?? []).includes('errorEventDefinition'))).map(([id]) => id));
   const around = new Map([...graph.walked].map((id) => [id, graph.enclosing(id).find((activity) => catching.has(activity))]));
   const findings = new Map<string, Finding>();
@@ -52,7 +37,6 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
     const path: string[] = [];
     const passes = new Map<string, number>();
     const choose = (at: string, options: string[]): string => {
-      // A repeating activity goes round at most `maxPasses` times: past that it is done, and no choice is made.
       if (at.endsWith(':again') && (passes.get(at) ?? 1) >= maxPasses) return 'done';
       const k = widths.length;
       widths.push(options.length);
@@ -62,7 +46,7 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
       path.push(describe(at, chosen));
       return chosen;
     };
-    // The activities around a step whose first step has had its chance to fail this run.
+    // Caught activities whose first step has had its chance to fail this run.
     const tried = new Set<string>();
     const fails = (id: string): boolean => {
       const outer = catching.has(id) ? undefined : around.get(id);
@@ -75,7 +59,7 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
       ...dry,
       choose,
       perform: async (id, values, step) => {
-        // A step fails itself, or because the pool it asked could not answer: either way the step is what fails.
+        // A pool that could not answer fails the step that asked it.
         const failing = graph.walked.has(id) ? id : step.asker?.step;
         if (failing && graph.walked.has(failing) && fails(failing)) throw new Error(`${failing} failed`);
         return dry.perform(id, values, step);
@@ -89,8 +73,7 @@ export async function explore(plan: Plan, { maxRuns = 2000, maxPasses = 2 }: Exp
       await walk.run();
       for (const flow of walk.untaken()) note(`a message along ${flow} is sent and nothing takes it`, path);
     } catch (error) {
-      const message = (error as Error)?.message ?? String(error);
-      if (STUCK.test(message)) note(message, path);
+      if (error instanceof Stuck) note(error.message, path);
     }
     // The next sequence: the last choice with an option left takes it, and what follows starts over.
     script = script.slice(0, widths.length);

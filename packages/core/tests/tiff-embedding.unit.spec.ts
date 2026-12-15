@@ -6,17 +6,11 @@ import { expect, test } from '@playwright/test';
 import {
   embedPastedImagesIntoTiff,
   embedStudyflowIntoTiff,
-  encodeTiff,
   extractPastedImagesFromTiff,
   extractStudyflowFromTiff,
-  isTiff,
-  tiffResolution,
-  tiffSize,
   tiffXmp,
-  type Raster,
 } from '@core/document/tiff';
-
-/** Tag-level coverage of the TIFF round-trip contract, and of the writer, whose strips are decoded here. */
+import { encodeTiff, isTiff, tiffResolution, tiffSize, type Raster } from '@core/document/tiff-codec';
 
 const ABOUT = { id: 'etude', name: 'Étude', digest: 'sha256:0123456789abcdef', creatorTool: 'studyflow-modeler/test' };
 
@@ -92,7 +86,6 @@ function lzwDecode(data: Uint8Array): Uint8Array {
   return out.subarray(0, length);
 }
 
-/** The pixels a TIFF's strips hold, decoded: what the writer put in. */
 function pixelsOf(tiff: Uint8Array): Uint8Array {
   const { tags } = directoryOf(tiff);
   const offsets = tags.get(273)!.numbers;
@@ -155,7 +148,7 @@ function tinyTiff(little: boolean, extra: Array<{ tag: number; type: number; dat
 
 const ascii = (tiff: Uint8Array, tag: number): string => new TextDecoder().decode(directoryOf(tiff).tags.get(tag)?.value ?? new Uint8Array()).replace(/\0$/, '');
 
-/** A raster of `width` by `height`, its pixels from a seeded generator, so a run is the same as the last. */
+/** Seeded, so a run is the same as the last. */
 function noise(width: number, height: number, channels: Raster['channels'], seed = 7): Raster {
   const pixels = new Uint8Array(width * height * channels);
   let state = seed;
@@ -294,7 +287,7 @@ test.describe('TIFF studyflow embedding', () => {
     for (const little of [true, false]) {
       expect(extractStudyflowFromTiff(tinyTiff(little, [{ tag: 700, type: 7, data: element }])), String(little)).toBe('id: element\nname: a & b\n');
       expect(extractStudyflowFromTiff(tinyTiff(little, [{ tag: 700, type: 1, data: attribute }])), String(little)).toBe('id: attribute\nname: "q" <>\n');
-      // A study this module writes into a file of either order reads back, and the file keeps its order.
+      // Written into a file of either order, a study reads back and the file keeps its order.
       const tiff = embedStudyflowIntoTiff(tinyTiff(little), 'id: tiny\n', ABOUT);
       expect(tiff[0]).toBe(little ? 0x49 : 0x4d);
       expect(directoryOf(tiff).little).toBe(little);

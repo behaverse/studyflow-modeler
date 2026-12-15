@@ -3,50 +3,38 @@ import type { RunEvent } from '@core/engine/record';
 import type { Entry } from '@core/engine/steps';
 import type { StateTree } from '@core/model/state';
 
-/* The interface a host of the walk provides, and the types the walk's parts share: a pool's thread, the interrupt
-   that leaves an activity for its boundary event, the log at a step's depth. */
-
 export type { StateTree };
 
-/** A message along a message flow. */
 export type Message = { id: string; flow: string; content: unknown; inReplyTo?: string };
 
-/** Which conversation a message to a pool that remembers belongs to: the pool and the instance of the pool asking it,
- * and how many exchanges of it came before (`turn`, from 0). Under `memory: window`, `window` is how many of the latest
- * exchanges the pool remembers beside the instructions. */
+/** For a pool that remembers: `turn` counts earlier exchanges from 0; under `memory: window`, `window` is how many it keeps. */
 export type Conversation = { id: string; turn: number; window?: number };
 
-/** Who asks a pool a runner plays, whatever the pool remembers: the instance of the pool asking it (`id`, as its
- * conversation would name it), how many messages that instance had sent the pool before this one (`n`, from 0), and
- * the step whose exchange sent it (`step`, the element's id). A runner that draws keys its draw by it, so a
- * participant's draws repeat on a re-run whatever ids its messages carry. */
+/** A runner keys its draws by this, not by message ids, so a participant's draws repeat on a re-run; `n` counts from 0. */
 export type Asker = { id: string; n: number; step?: string };
 
-/** The messages a claimed element's runner exchanges while it runs: one out along one of its flows, and those that came in. */
+/** The messages a claimed element's runner exchanges while it runs. */
 export type Talk = {
   send(line: { flow?: unknown; content?: unknown; id?: string; inReplyTo?: string }): void;
-  /** The messages that have arrived along the flows into it since the last take. */
+  /** The messages that arrived since the last take. */
   take(): Message[];
   /** Resolves when a message may have arrived: the time to take again. */
   arrived(): Promise<void>;
 };
 
-/** The values a runner hands back from one hand-off, each binding stated explicitly. */
 export type Handback = {
-  /** The step's result, bound under its element's id; a pool's answer; at a gateway, what its conditions read. */
+  /** Bound under the element's id: a step's result, a pool's answer, or what a gateway's conditions read. */
   result?: unknown;
-  /** Values later steps read, by the id they are bound under: a data edge's target. */
+  /** By the id a data edge targets. */
   values?: Record<string, unknown>;
   /** Properties it wrote, scope by scope. */
   state?: Record<string, Record<string, unknown>>;
-  /** The things it ran with (a package version, a model digest, the request as sent): kept for the record, never read as a value. */
+  /** What it ran with (a package version, a model digest): kept for the record, never read as a value. */
   record?: Record<string, unknown>;
   durationMs?: number;
-  /** A pool's runner leaves the message unanswered: nothing goes back, and the step that asked waits on, as it would
-   * for a participant who never replies, until a boundary event of an activity around it ends the wait (its timer). */
+  /** Nothing goes back: the step that asked waits, as for a participant who never replies, until a boundary event ends the wait. */
   noReply?: boolean;
-  /** The BPMN error a failed hand-off throws: an error boundary event naming an error of this `errorCode` catches it,
-   * and so does one naming none. */
+  /** Caught by an error boundary event naming this `errorCode`, or naming none (BPMN). */
   errorCode?: string;
 };
 
@@ -68,10 +56,9 @@ export type Note = (event: string, message: string, detail?: { level?: Level }) 
 
 /** How a re-run reuses an earlier run's records; a host without one runs every step. */
 export type Reuse = {
-  /** Before an activity runs: `skipped` when its record stands, else what to say about the record it supersedes. A
-   * `live` activity never skips. Its notes are logged under the step's own line. */
+  /** `skipped` when its record stands; a `live` activity never skips. Notes are logged under the step's own line. */
   activity(id: string, live: boolean, note: Note): { skipped: boolean; run?: string; superseded?: string };
-  /** A gateway's recorded decision, when it may be replayed: the flow it took, and the run that took it. */
+  /** A gateway's recorded decision, when it may be replayed. */
   decision(id: string): { flow: string; run: string } | undefined;
   /** An activity ran: what it made is re-made, so what reads it runs again. */
   ran(id: string): void;
@@ -80,52 +67,40 @@ export type Reuse = {
 };
 
 export type Host = {
-  /** The runner that claims an element, by name, and whether its claim is live: a live element never skips or replays. */
+  /** A live element never skips or replays. */
   claim(id: string): { name: string; live: boolean } | undefined;
-  /** Hands a claimed element, or one `message` to a pool a runner plays (with its `conversation`, when the pool
-   * remembers), to its runner: the run's values in, what the
-   * runner hands back out, and the element's `attributes` with their placeholders resolved. A failure rejects, with a
-   * {@link HandoffError} when something had been bound first. `signal` aborts when a timer at a boundary event ends
-   * the activity the hand-off is in: the host stops it. */
+  /** `signal` aborts when an interrupting boundary event, the scope's end or a failed pool stops the step. */
   perform(id: string, values: Record<string, unknown>, step: { attributes: Record<string, unknown>; message?: Message; conversation?: Conversation; asker?: Asker; talk?: Talk; note: Note; signal?: AbortSignal }): Promise<Handback>;
   /** Resolves `ms` from now, for the timer event `at`, unless `signal` aborts first. */
   wait(ms: number, signal: AbortSignal, at: string): Promise<void>;
-  /** The time by the host's clock, in milliseconds since the epoch: what a timer's date is read against, and when a
-   * step's record says it began. A host whose `wait` runs ahead of the machine's clock (a virtual one) says its time
-   * here, so the two agree. The machine's own are `MACHINE` (./machine.ts). */
+  /** Milliseconds since the epoch; a host whose `wait` runs ahead of the machine (a virtual clock) says its time here. */
   clock(): number;
-  /** A reading in milliseconds that only moves forward: a step's duration is the difference of two. The machine's is
-   * finer than its clock and is never set back; a host with a clock of its own reads that. */
+  /** Milliseconds that only move forward: a step's duration is the difference of two. */
   stopwatch(): number;
-  /** A number from 0 up to 1, for a draw no seed decides: an unseeded random gateway's, the order of an unseeded block. */
+  /** From 0 up to 1, for a draw no seed decides. */
   random(): number;
   log: Note;
   /** A timestamp for a record, as the host writes them. */
   now(): string;
   reuse?: Reuse;
-  /** Receives each event as it happens: the run's record, which the host keeps (packages/core/src/engine/record.ts). */
+  /** Each event as it happens: the run's record, which the host keeps. */
   record?(event: RunEvent): void;
   /** An activity's data outputs, once it is done: the host notes what it made. */
   outputs?(id: string, targets: string[], entry: Entry, note: Note): void;
   /** The walk is about to leave an element. */
   passed?(id: string): void;
-  /** A pool's token moves into `to`: along a sequence flow when it took one, else it starts there, or leaves an
-   * activity for its boundary event. The walk waits for it, so a host may show the move. `pool` names whose token. */
+  /** A pool's token moves into `to`; the walk waits for it, so a host may show the move. */
   moved?(to: string, along: string | undefined, pool: string): void | Promise<void>;
-  /** A gateway the walk could not decide, because a condition could not be evaluated or a participant lacks the value
-   * its allocation is stratified on: a dry run, where no step ran to bind what it reads, names the flow to take. A
-   * conditional event whose condition does not hold asks too, with its own id as the one option: named, it passes. */
+  /** A gateway whose condition or stratum could not be read; a conditional event that does not hold asks with its
+   * own id, and passes if named. */
   decide?(gateway: string, flows: string[], error: Error): string | undefined;
-  /** Free choice, for exploring every way a study can go: each decision the walk would make by data or by chance is
-   * the host's instead, one of `options` at `at`. A gateway's flow (`<gateway>`, the flow ids; at an event-based
-   * gateway, a timer or conditional branch's flow, or `message` for the first message), another pass of an activity
-   * or another round of an ad-hoc sub-process (`<activity>:again`, `again` or `done`), the conditional boundary event a
-   * finished activity takes (`<activity>:ends`, `none` or a boundary id). */
+  /** Exploring: each decision by data or chance is the host's, at `<gateway>`, `<activity>:again` or `<activity>:ends`
+   * (`message` for an event-based gateway's first message). */
   choose?(at: string, options: string[]): string;
 };
 
 export type WalkOptions = {
-  /** The run's seed: the study's, unless the run was given another; `null` runs unseeded whatever the study says. */
+  /** Defaults to the study's; `null` runs unseeded whatever the study says. */
   seed?: string | number | null;
   /** The `state` tree the study carries from earlier runs. */
   state?: StateTree;
@@ -134,17 +109,16 @@ export type WalkOptions = {
   oneInstance?: boolean;
   /** Which instance of its pool that one is, 1-based (the browser's `?participant=`): a random gateway draws for it. */
   participant?: number;
-  /** How many instances of a pool of several walk at once (1, one after another, by default). A run option, not the
-   * protocol's: the instances, their draws and what each is sent are the same at any concurrency; the order they
-   * arrive at a gateway, and so a block's places, is the run's, and its record keeps it. */
+  /** Draws and messages are the same at any concurrency; only arrival order, and so a block's places, is the run's to record. */
   concurrency?: number;
-  /** The seeds of the random gateways that conceal their allocation (`seedDigest`), by gateway id, checked against
-   * their digests beforehand (`concealedSeeds`). Such a gateway draws from its own seed instead of the run's. */
+  /** By gateway id, checked against each `seedDigest` beforehand; such a gateway draws from its own seed, not the run's. */
   concealed?: Record<string, string>;
 };
 
-/** A path stopped because another path of its scope ended the scope: it failed, left at a boundary event, or ended
- * the scope at a terminate end event. */
+/** A deadlock: the run can go no further. Its name stays `Error`, as the run record writes it. */
+export class Stuck extends Error {}
+
+/** Another path ended the scope: it failed, left at a boundary event, or reached a terminate end event. */
 export class Cancelled extends Error {
   constructor() {
     super('stopped: another path ended its scope');
@@ -152,12 +126,10 @@ export class Cancelled extends Error {
   }
 }
 
-/** A boundary event that interrupts its activity has happened: a timer ran out, a message came (`message`), an error
- * was thrown inside it, or a step in it failed. */
+/** An interrupting boundary event that happened, with the message it caught. */
 export type Due = { boundary: PlanElement; message?: Message };
 
-/** An interrupting boundary event of a running activity happened: the walk leaves the activity for the event, with
- * the message the event caught (`caught`), if one did. */
+/** The walk leaves the activity for its interrupting boundary event. */
 export class Interrupted extends Error {
   readonly activity: string;
   readonly boundary: PlanElement;
@@ -172,34 +144,29 @@ export class Interrupted extends Error {
   }
 }
 
-/** One path of a pool's walk: a token, where it is, what it watches, what its pool last heard. A pool walks one path
- * until a split gives it more, each walking on its own until a join takes them back. */
+/** One path of a pool's walk: a token. A split gives a pool more, each walking on its own until a join takes them back. */
 export type Thread = {
   /** The process it walks. */
   pool: string;
-  /** Which path it is, unique in the run; a pool's own thread, before any path starts, is ''. */
+  /** Unique in the run; '' for a pool's own thread, before any split. */
   path: string;
   depth: number;
-  /** The activities it is inside, outermost first, each with the message flows into its interrupting boundary events
-   * and those events, the interrupting events that have happened, and what stops the hand-offs inside it once one has. */
+  /** The activities it is inside, outermost first; `stop` aborts the hand-offs inside once an interrupting event is due. */
   watching: { activity: string; flows: Map<string, PlanElement>; due: Due[]; stop: AbortController }[];
-  /** The scopes it walks in, outermost first: one aborts when another path of it failed, left it at a boundary event,
-   * or ended it at a terminate end event, and every path still in it stops. */
+  /** The scopes it walks in, outermost first; one aborting stops every path still in it. */
   cancels: AbortSignal[];
   /** The message this pool last took from each other pool: what it sends back answers it. */
   heard: Map<string, string>;
-  /** Which instance of the pool it walks, 1-based, and how often that instance has reached each random gateway. */
+  /** 1-based; `visits` counts how often this instance reached each random gateway. */
   participant: number;
   visits: Map<string, number>;
 };
 
-/** A line for the log, indented to the depth a pool's walk is at. */
 export function logAt(host: Host, thread: Thread, event: string, message: string, detail?: Parameters<Note>[2]): void {
   host.log(event, `${'  '.repeat(thread.depth + 1)}${message}`, detail);
 }
 
-/** A hand-off's `record`, what the runner ran with (a package version, a model digest, the request as sent), merged
- * into its step's record entry and never read as a value; the walk's own keys stand. */
+/** Merged into the step's entry, never read as a value; the walk's own keys win. */
 export function keepRecord(entry: Entry, handed: Handback): void {
   entry._runnerMs = handed.durationMs;
   const { record } = handed;

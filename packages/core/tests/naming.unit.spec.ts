@@ -16,8 +16,6 @@ test('a qualified name splits at its first colon; one without a colon has no pre
   }
 });
 
-/** The one-line blurb a settings row or a gallery card shows. */
-
 test('firstSentence takes the first sentence, on one line', () => {
   const CASES: [input: string, expected: string][] = [
     ['', ''],

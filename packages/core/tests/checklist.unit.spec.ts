@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 
 import { xmlOf, yamlOf } from '@tests/schemas';
 
-/** The checklist is an attribute of its element, `studyflow:checklist`, beside the prose of its documentation. */
-
 const DOC = `id: checklist_probe
 schemas:
   studyflow: https://w3id.org/studyflow/core

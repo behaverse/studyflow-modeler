@@ -6,8 +6,6 @@ import { BPMN_ANCESTORS, buildCatalog } from '@core/notation';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { connectsToFixture, freshMetamodel } from '@tests/schemas';
 
-/** The catalog's own tables: the BPMN hierarchy it walks, what a type inherits, and the connection rules a schema declares. */
-
 /** Two small schemas, the second building on the first. */
 const CORE = fromModdleYaml(`
 name: Core
@@ -66,9 +64,8 @@ test('BPMN_ANCESTORS gives every type of BPMN\'s packages the ancestors bpmn-mod
     });
   }
 
-  // Where a type has two super types the order is the table's to say: equally near ones as BPMN writes them, but what a
-  // data element holds after where it sits, whichever way round BPMN writes the two. A trait on each reaches the
-  // type in this order, so an attribute list depends on it.
+  // Equally near super types keep BPMN's order, but what a data element holds follows where it sits; attribute lists
+  // follow this order.
   const CHAINS: Record<string, string[]> = {
     'bpmn:SubProcess': ['bpmn:Activity', 'bpmn:FlowElementsContainer', 'bpmn:InteractionNode', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],
     'bpmn:UserTask': ['bpmn:Task', 'bpmn:Activity', 'bpmn:InteractionNode', 'bpmn:FlowNode', 'bpmn:FlowElement', 'bpmn:BaseElement'],

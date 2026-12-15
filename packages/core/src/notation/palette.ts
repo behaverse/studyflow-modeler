@@ -38,7 +38,7 @@ export function isHiddenFromPalette(
   return false;
 }
 
-/** An icon given as an image URL rather than an iconify class (`data:image/...` or `https://...`). */
+/** An image URL rather than an iconify class. */
 export function isImageIcon(icon: string): boolean {
   return /^(https?:\/\/|data:image\/)/i.test(icon);
 }
@@ -63,7 +63,6 @@ export function humanizeLabel(typeName: string): string {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2');
 }
 
-/** A type's group in the tools: the one its schema names (`meta.paletteGroup`), else its BPMN ancestor's. */
 export function paletteGroup(meta: TypeMeta, bpmnType: string | null): string | undefined {
   if (typeof meta?.paletteGroup === 'string' && meta.paletteGroup) return meta.paletteGroup;
   if (!bpmnType) return undefined;

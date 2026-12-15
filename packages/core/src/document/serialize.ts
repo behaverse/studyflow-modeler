@@ -1,22 +1,15 @@
 import { BPMN } from '@core/constants';
 import { isModdleElement } from '@core/document/moddle';
 import { literal, PROPERTY_VALUE } from '@core/engine/graph';
-import type { YamlDoc } from '@core/model/yaml';
+import type { YamlDoc } from '@core/model/yaml/read';
 import { toLocalName } from '@core/naming';
 
-/*
- * moddle's tree as the long form of a `.studyflow.yaml` document, for the study model's reader (`readStudy`), whose
- * every short form, drawing and root rule then applies as it does to a file: each element its type (left out where the
- * property holding it declares that type), each property under its local name, a list as a list, a reference as the id
- * it names, a property's value as the literal its text is, the drawing as the diagram it is, and the run state as the
- * XML keeps it, a JSON text on the Study.
- */
+/* moddle's tree as a `.studyflow.yaml`'s long form, so every rule of `readStudy` applies to XML as to a file. */
 
 /** Recorded by moddle's reader on an `xsi:type`d element, whose type already says it; moddle's writer writes it again. */
 const XSI_TYPE = 'xsi:type';
 
-/** An element of a namespace no loaded schema declares: its attributes, then its child elements' texts by local name,
- * always a list, so a child reads back as a child and an attribute as an attribute. */
+/** Child texts are always a list, so a child reads back as a child and an attribute as an attribute. */
 function foreign(el: any): Record<string, unknown> {
   const out: Record<string, unknown> = { type: el.$type };
   for (const [key, value] of Object.entries(el)) if (!key.startsWith('$') && typeof value !== 'object') out[key] = value;
@@ -49,7 +42,6 @@ function element(el: any, declaredType?: string): Record<string, unknown> {
   return out;
 }
 
-/** The document moddle's `definitions` spell, in the long form. */
 export function definitionsToYamlDoc(definitions: any): YamlDoc {
   const { id, rootElements, diagrams, ...rest } = element(definitions, BPMN.Definitions);
   const doc: YamlDoc = { definitions: rest };

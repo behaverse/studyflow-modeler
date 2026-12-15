@@ -1,8 +1,4 @@
-/**
- * BPMN XML in and out of a study model, the one place moddle reads and writes. The tree moddle reads is put in the form
- * a study holds (an exchange, compact data inputs) and read as a study model from its long form, as a file is read;
- * a study is written by building moddle's tree from the study as its file holds it.
- */
+/** The one place moddle reads and writes. */
 import { BpmnModdle } from 'bpmn-moddle';
 
 import { BPMN } from '@core/constants';
@@ -17,18 +13,18 @@ import { StudyModel } from '@core/model/index';
 import { choreographyToProcessIn, headlessPlaneToProcessIn } from '@core/model/choreography';
 import type { Metamodel } from '@core/model/metamodel';
 import { bpmnPackages } from '@core/notation/bpmn';
-import { readStudy, writtenStudy } from '@core/model/yaml';
+import { writtenStudy } from '@core/model/yaml/write';
+import { readStudy } from '@core/model/yaml/text';
 
 const BPMN_PREFIXES = new Set(bpmnPackages().map((pkg) => pkg.prefix));
 
 const moddles = new WeakMap<Metamodel, Moddle>();
 
-/** Whether file text is XML rather than YAML. */
 export function looksLikeXml(text: string): boolean {
   return /^﻿?\s*</.test(text);
 }
 
-/** The moddle over the schemas `metamodel` reads: one per metamodel, given its own copy of their packages. */
+/** One per metamodel, each with its own copy of the packages, since moddle rewrites what it registers. */
 export function moddleOf(metamodel: Metamodel): Moddle {
   let moddle = moddles.get(metamodel);
   if (!moddle) {
@@ -39,16 +35,15 @@ export function moddleOf(metamodel: Metamodel): Moddle {
   return moddle;
 }
 
-/** A moddle reader warning as text, led by the id of the element it is about: "unknown attribute <name>" alone points nowhere. */
+/** Led by the element's id: "unknown attribute <name>" alone points nowhere. */
 function readerWarning(warning: any): string {
   const message = warning?.message ?? String(warning);
   return warning?.element?.id ? `${warning.element.id}: ${message}` : message;
 }
 
 /**
- * The study model of BPMN XML. Its data inputs are read into the compact form the YAML writes, so a study checks and
- * digests alike in either spelling; `asWritten` keeps the ones the XML declares, as a run hands them on. `onWarning`
- * hears what the reader could not place, content it drops included.
+ * Data inputs are read into the YAML's compact form, so a study digests alike in either spelling; `asWritten` keeps
+ * them as declared, for a run to hand on.
  */
 export async function xmlToStudy(xml: string, metamodel: Metamodel, { asWritten = false, onWarning }: { asWritten?: boolean; onWarning?: (message: string) => void } = {}): Promise<StudyModel> {
   const { rootElement: definitions, warnings } = await moddleOf(metamodel).fromXML(xml);
@@ -64,7 +59,7 @@ export async function xmlToStudy(xml: string, metamodel: Metamodel, { asWritten 
   return model;
 }
 
-/** The study model of file text, a `.studyflow.yaml` or BPMN XML (read as {@link xmlToStudy} reads it). */
+/** A `.studyflow.yaml` or BPMN XML. */
 export async function parseStudy(text: string, metamodel: Metamodel, options: { asWritten?: boolean; onWarning?: (message: string) => void } = {}): Promise<StudyModel> {
   if (looksLikeXml(text)) return xmlToStudy(text, metamodel, options);
   const model = new StudyModel(readStudy(text, metamodel, options.onWarning), metamodel);
@@ -72,8 +67,7 @@ export async function parseStudy(text: string, metamodel: Metamodel, options: { 
   return model;
 }
 
-/** The study as BPMN XML, written from the study its file holds: the run state on its Study, an exchange written as
- * the BPMN task it is, a compact data input with the data input it stands for. */
+/** Written from the study as its file holds it, so the XML says what the YAML says. */
 export async function studyToXml(model: StudyModel): Promise<string> {
   const moddle = moddleOf(model.metamodel);
   const written = new StudyModel(writtenStudy(model.study, model.metamodel), model.metamodel);
@@ -85,10 +79,8 @@ export async function studyToXml(model: StudyModel): Promise<string> {
   return declareStructurePrefixes(xml, written);
 }
 
-/** The XML with the namespace declared of each plugin an item definition's `structureRef` names by its prefix
- * (`cognitive:Trial`), when nothing else the study writes uses that plugin. moddle declares only the packages whose
- * elements or attributes it writes, and a QName in an attribute's value is neither, so without this a study that names
- * a plugin's message, and no element of that plugin, would not be BPMN 2.0 (`structureRef` is an `xs:QName`). */
+/** moddle declares only the namespaces of what it writes, not of a QName in a value, so a `structureRef` (an
+ * `xs:QName`) naming an otherwise unused plugin needs its prefix declared here. */
 function declareStructurePrefixes(xml: string, model: StudyModel): string {
   const root = /<([\w.-]+:)?definitions\b[^>]*>/.exec(xml);
   if (!root) return xml;

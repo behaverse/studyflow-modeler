@@ -1,18 +1,12 @@
-/**
- * Words read from a language file: JSON with the English text as the key, `"Last saved {when}": "Zuletzt gespeichert
- * {when}"`, a value written into a text by a placeholder as a study's texts write one (`{name}`, `{share:%}`;
- * core/placeholder.ts), and a count's forms as keys of their own (`{count} changes_one`, `{count} changes_other`),
- * picked by the language's plural rules (`Intl.PluralRules`). No library: a translation lists the texts it has, and
- * one it lacks is read in the next language, English last.
- */
+/** A text a translation lacks is read in the next language, English last; `Intl.PluralRules` picks a count's form. */
 import { DRAWN_PLACEHOLDER, drawnValue } from '@core/placeholder';
 
-/** A language file: a text for each English text, and sections (an app's attribute labels) beside them. */
+/** Sections (an app's attribute labels) sit beside the texts. */
 export type Messages = { readonly [key: string]: string | Messages };
 
 type PluralForm = 'zero' | 'one' | 'two' | 'few' | 'many' | 'other';
 
-/** The texts of a language file, a count's forms as one (`{count} changes_one` is `{count} changes`); a section is none. */
+/** A count's forms are one key (`{count} changes_one` is `{count} changes`); a section is none. */
 export type MessageKey<M> = {
   [K in keyof M & string]: M[K] extends string ? (K extends `${infer Base}_${PluralForm}` ? Base : K) : never;
 }[keyof M & string];
@@ -22,17 +16,14 @@ function lookup(messages: Messages | undefined, key: string): string | undefined
   return typeof text === 'string' ? text : undefined;
 }
 
-/** The first of `tags` (a browser's languages, `fr-CA`) there is a file for, by its language alone; else `fallback`. */
+/** By language alone: `fr-CA` takes `fr`. */
 export function languageOf(tags: readonly string[], available: readonly string[], fallback = 'en'): string {
   return tags.map((tag) => tag.split('-')[0].toLowerCase()).find((tag) => available.includes(tag)) ?? fallback;
 }
 
 /**
- * The text `key` names, in the first of `languages` that has it, with `values` drawn into its placeholders as a view
- * draws a study's (a number after `:%` as a percentage); a key with a count's forms takes the one `values.count` calls
- * for in `locale`. A value that is no text, number or truth (an element the caller draws) comes back in its place among
- * the text's parts; with none, the text comes back whole. A key no language has comes back as itself, and a placeholder
- * no value fills stays as written, so either shows where it is.
+ * A value that is an object (an element the caller draws) makes the result a list of parts. A missing key or an
+ * unfilled placeholder stays as written, so it shows.
  */
 export function translate(
   languages: readonly (Messages | undefined)[],

@@ -7,9 +7,6 @@ import { HandoffError, MACHINE, MINIMIZATION_PROBABILITY, Walk, allocationOf, al
 import { studyModel, xmlOf } from '@tests/schemas';
 import { exampleText } from '@tests/utils';
 
-/** The walk (packages/core/src/engine): what every runtime runs. Each case walks a study written inline with runners
- * scripted here, and reads what the walk leaves: the visit counts, the state tree, its log. */
-
 type Runner = (values: Record<string, any>, talk?: Talk) => Handback | Promise<Handback>;
 
 const HEAD = 'definitions:\n  targetNamespace: http://bpmn.io/schema/bpmn\n';
@@ -213,8 +210,8 @@ test('a random gateway allocates as it says, and what it cannot apply stops the 
   // Alternation deals the arms in turn, each for its share of the ratio.
   expect([1, 2, 3, 4, 5, 6].map((n) => [alternated(n, [1, 1]), alternated(n, [2, 1])])).toEqual([[0, 0], [1, 0], [0, 1], [1, 0], [0, 0], [1, 1]]);
 
-  // Minimization: the counts at this participant's level of each factor, the draw, and the arm taken. The arm of least
-  // imbalance is taken four times in five; the others share the fifth.
+  // `counts` are at this participant's level of each factor. The arm of least imbalance is taken four times in five;
+  // the others share the fifth.
   const MINIMIZED: [counts: number[][], u: number, arm: number][] = [
     [[[0, 0]], 0.3, 0], [[[0, 0]], 0.7, 1], // nobody before: every arm ties, and the draw picks among them all
     [[[2, 1]], 0.79, 1], [[[2, 1]], 0.8, 0], // B evens the factor; A only from MINIMIZATION_PROBABILITY up
@@ -231,7 +228,6 @@ test('a random gateway allocates as it says, and what it cannot apply stops the 
   expect(allocationOf(gateway(), 2)).toEqual({ algorithm: 'simple', weights: [1, 1], size: 4, factors: [] });
   expect(allocationOf(gateway({ algorithm: 'block', allocationRatio: '2:1', blockSize: '6' }), 2)).toMatchObject({ algorithm: 'block', weights: [2, 1], size: 6 });
   expect(allocationOf(gateway({ algorithm: 'minimization', stratifyBy: 'age_band, sex' }), 2)).toMatchObject({ algorithm: 'minimization', factors: ['age_band', 'sex'] });
-  // An allocation the walk cannot apply as written stops it before it starts.
   const REFUSED: [Record<string, string>, number, RegExp][] = [
     [{ algorithm: 'block', allocationRatio: '2:1' }, 2, /blocks of 4/], [{ algorithm: 'block' }, 3, /blocks of 4/],
     [{ allocationRatio: '1:1' }, 3, /allocationRatio '1:1'/], [{ allocationRatio: '1:x' }, 2, /allocationRatio '1:x'/],
@@ -245,9 +241,7 @@ test('a random gateway allocates as it says, and what it cannot apply stops the 
   }
 });
 
-// The cohort is walked whole, so a gateway can allocate in permuted blocks. Counterbalancing is such an allocation: the
-// shipped example's arms are its two task orders, dealt in blocks of two, so its four participants take each order
-// twice, whatever the seed, or none.
+// Counterbalancing is a permuted-block allocation: the example's arms are its two task orders, dealt in blocks of two.
 for (const seed of [undefined, null]) {
   test(`the counterbalanced example gives each task order to two of its four participants${seed === null ? ', unseeded' : ''}`, async () => {
     const plan = planOf(studyModel(exampleText('counterbalanced_order')));
@@ -257,9 +251,8 @@ for (const seed of [undefined, null]) {
   });
 }
 
-// A participant draws for itself: the k-th instance of a pool of six takes the arm that a session walked as
-// participant k takes (the browser's `?participant=k`), and a re-run takes the same arms again, drawn alone, in
-// blocks, or in turn.
+// The k-th instance of a pool of six takes the arm a session walked as participant k takes (the browser's
+// `?participant=k`).
 for (const algorithm of ['simple', 'block', 'alternation']) {
   test(`participant k draws the same arm in its cohort, alone, and on a re-run (${algorithm})`, async () => {
     const cohort = `C:
@@ -309,9 +302,7 @@ S:
   });
 }
 
-// Blocks and alternation deal by arrival at the gateway: a participant excluded before it takes no place, so those
-// allocated still fill whole blocks, each in the ratio. Eleven subjects, of whom the 2nd, 5th and 7th are excluded at
-// screening: the eight allocated take two complete blocks of four, in the order they arrive.
+// Blocks and alternation deal by arrival at the gateway, so the eight of eleven allocated still fill two whole blocks.
 for (const algorithm of ['block', 'alternation']) {
   test(`a participant excluded before the gateway takes no place in its sequence (${algorithm})`, async () => {
     const excluded = [2, 5, 7];
@@ -365,10 +356,7 @@ S:
   });
 }
 
-// Strata and minimization deal by the participants before: eight subjects, screened into a band and a sex, reach the
-// gateway in turn. Within strata, the k-th subject of a stratum takes place k of the stratum's own sequence
-// (`Allocate@1/band=young,sex=f`); minimization takes the counts of the subjects before at each of its levels, and its
-// own draw.
+// Within strata, the k-th subject of a stratum takes place k of the stratum's own sequence (`Allocate@1/band=young,sex=f`).
 const BANDS = ['young', 'old', 'young', 'young', 'old', 'old', 'young', 'old'];
 const SEXES = ['f', 'f', 'm', 'f', 'm', 'f', 'm', 'm'];
 for (const [algorithm, refusal] of [['block', /deals its arms within each stratum of 'band', 'sex'/], ['alternation', /deals its arms within/], ['minimization', /minimizes imbalance on 'band', 'sex'/]] as const) {
@@ -429,15 +417,13 @@ S:
     if (algorithm !== 'minimization') expect(new Set(['young,f', 'old,f', 'young,m', 'old,m'].map((stratum) => expected.filter((_arm, j) => `${BANDS[j]},${SEXES[j]}` === stratum).sort().join()))).toEqual(new Set(['0,1']));
     expect(arms((await walked(cohort, { Screen: screen }, { state: first.state })).log)).toEqual(arms(first.log));
 
-    // A session of one subject cannot know the subjects before it, so it is refused before its first step; exploring
-    // every way the study can go draws nothing, and is not.
+    // A session of one subject cannot know the subjects before it, so is refused; exploring draws nothing, so is not.
     const plan = planOf(studyModel(`id: study\n${HEAD}${cohort}`));
     expect(() => new Walk(plan, dryHost(plan, MACHINE), { oneInstance: true, participant: 2 })).toThrow(refusal);
     expect(() => new Walk(plan, dryHost(plan, MACHINE), { oneInstance: true, participant: 2 })).toThrow(/a session of one participant does not know/);
     expect((await explore(plan)).complete).toBe(true);
 
-    // A subject that reaches the gateway without its levels stops the run there; a dry run, where no step wrote them,
-    // takes a flow at random instead.
+    // A dry run, where no step wrote the levels, takes a flow at random instead.
     expect((await walked(cohort)).error?.message).toMatch(/^'Allocate' balances its arms on 'band', which participant 1 does not have on reaching it/);
     const dry = new Walk(plan, dryHost(plan, MACHINE), { seed: null });
     await dry.run();
@@ -479,8 +465,8 @@ test('each sequence flow taken is counted, so a node is reached as often as its 
 });
 
 test('a failing step takes its error boundary event, and an error end event ends its sub-process at that one', async () => {
-  // Discontinuation, drawn: the trial task fails, its boundary event leads to an error end event, and the sub-process
-  // around it ends at its own error boundary instead of ending normally. The run itself is not failed.
+  // Discontinuation: the failing task's boundary event leads to an error end event, which ends the sub-process at its
+  // own error boundary.
   const { reached, walk, error, log } = await walked(`S:
   type: Process
   flowElements:
@@ -525,8 +511,7 @@ test('a failing step takes its error boundary event, and an error end event ends
   expect(walk.steps.entries.find((entry) => entry.node === 'Play')).toMatchObject({ status: 'error', interruptedBy: 'Missed' });
 });
 
-// The other way off a finished step: a conditional boundary event, whose `condition` the walk reads once the step's
-// result is in. Quality control the study states itself.
+// A conditional boundary event's `condition` is read once the step's result is in: quality control the study states itself.
 const RATES: [label: string, rate: number, reached: Record<string, number>][] = [
   ['above it, the boundary takes the walk on', 0.4, { Start: 1, F1: 1, Measure: 1, Noisy: 1, F3: 1, Excluded: 1 }],
   ['below it, the step\'s own flow carries on', 0.1, { Start: 1, F1: 1, Measure: 1, F2: 1, Completed: 1 }],
@@ -559,9 +544,7 @@ for (const [label, rate, expected] of RATES) {
   });
 }
 
-// A value a study reuses is a property. The walk writes a claimed step's result into the properties its data edges
-// target, narrowed by FEEL over `result` and the properties in scope, whichever runner ran it (this one binds nothing);
-// a condition reads them by name. The scored blocks are named once, and the practice block's misses never count.
+// The walk writes a step's result into the properties its data edges target, narrowed by FEEL, whichever runner ran it.
 const UNANSWERED: [label: string, missed: number, reached: Record<string, number>][] = [
   ['too many scored trials unanswered, the boundary takes the walk on', 3, { Start: 1, F1: 1, Play: 1, Quit: 1, F3: 1, Excluded: 1 }],
   ['few enough, the step\'s own flow carries on', 2, { Start: 1, F1: 1, Play: 1, F2: 1, Completed: 1 }],
@@ -635,6 +618,26 @@ test('a property a sub-process declares with no initial value starts each pass u
   expect(reached.Leaked).toBeUndefined();
 });
 
+test('a property cleared as a pass starts is cleared in the record too, when no later pass writes it', async () => {
+  let passes = 0;
+  const { state, events } = await walked(`S:
+  type: Process
+  flowElements:
+    Loop:
+      type: SubProcess
+      loopCharacteristics: { type: StandardLoopCharacteristics, loopMaximum: 2 }
+      properties:
+        P_X: { name: x }
+      flowElements:
+        Write:
+          type: ServiceTask
+          dataOutputAssociations:
+            Out_X: { targetRef: P_X }
+`, { Write: () => ((passes += 1) === 1 ? { result: 1 } : {}) });
+  expect([passes, state.Loop]).toEqual([2, {}]);
+  expect(events.filter((event) => event.event === 'wrote')).toMatchObject([{ scope: 'Loop', name: 'x', value: 1 }, { scope: 'Loop', name: 'x' }]);
+});
+
 test('a gateway a runner claims decides on what the runner samples, and its record keeps the sample as bindings', async () => {
   // A robot looks before it greets: the conditions read the face count it samples, which no step binds.
   const study = `S:
@@ -659,8 +662,7 @@ test('a gateway a runner claims decides on what the runner samples, and its reco
   }
 });
 
-// Three passes over the cohort, drawn two ways: BPMN's standard loop marker, and the multi-instance marker a cohort
-// of independent subjects carries (`loopCardinality` instances, run in order).
+// Three passes over the cohort, under a standard loop or a sequential multi-instance marker.
 const COHORT_MARKERS: [label: string, marker: string][] = [
   ['a standard loop marker, to its loopMaximum', 'type: StandardLoopCharacteristics\n        loopMaximum: 3'],
   ['a multi-instance marker, loopCardinality times', 'type: MultiInstanceLoopCharacteristics\n        loopCardinality: "3"'],
@@ -703,8 +705,7 @@ for (const [label, marker] of COHORT_MARKERS) {
     F2: Subject -> Done
 `;
     const seen: unknown[] = [];
-    // One runner for Check: it records the property its scope holds on entry, then binds the property by its id, the
-    // way a runner hands a data edge's value back.
+    // Check records the property its scope holds on entry, then binds it by its id, as a runner hands a data edge's value back.
     const runners = {
       Check: (values: Record<string, any>) => {
         seen.push([values.state.Subject.arm, values.state._meta.instance.Subject]);
@@ -714,12 +715,10 @@ for (const [label, marker] of COHORT_MARKERS) {
     const drawn = (log: string[]) => log.flatMap((line) => line.match(/drawn → EF_([AB])/)?.[1] ?? []);
 
     const first = await walked(study, runners);
-    // Three passes over the sub-process, three visits to every step inside it; the sub-process itself was reached once.
     expect(first.reached).toMatchObject({ Subject: 1, S0: 3, Draw: 3, Check: 3, E9: 3 });
     // A data edge into a declared property writes its scope's state, whoever bound it.
     expect(first.state.Subject).toEqual({ arm: 'cautious' });
-    // A pass re-enters the scope, so a property with a `value` starts each pass at it, whatever the pass before wrote;
-    // and `_meta.instance` says which pass it is.
+    // Each pass re-enters the scope, so a property with a `value` starts it there; `_meta.instance` says which pass it is.
     expect(seen).toEqual([['none', 1], ['none', 2], ['none', 3]]);
     // Seeded on the visit, so the arms differ from pass to pass instead of repeating the first draw.
     expect(drawn(first.log)).toEqual(['B', 'A', 'A']);
@@ -733,9 +732,7 @@ for (const [label, marker] of COHORT_MARKERS) {
 }
 
 test('a multi-instance marker over a list runs once per item, binds each in its scope, and collects the outputs', async () => {
-  // BPMN's `loopDataInputRef`/`inputDataItem` and `loopDataOutputRef`/`outputDataItem`: the list decides the passes,
-  // not `loopCardinality`. A condition reads the item as `word`, and the pass that writes no `shout` leaves a gap in
-  // the list rather than the pass before's value. A list the file writes as YAML reaches the walk as that list.
+  // The list decides the passes, not `loopCardinality`; a pass that writes no `shout` leaves a gap, not the pass before's value.
   const { state, reached } = await walked(`S:
   type: Process
   properties:
@@ -877,8 +874,7 @@ ${cancel}      eventDefinitions:
 });
 
 test('a message at a boundary event of a step a runner performs stops the hand-off, and the walk goes on from the event', async () => {
-  // The supervisor stops the session: the step's runner is told to stop, and the walk leaves by the boundary event,
-  // which holds what the message carried. One that does not interrupt starts a path for each message, the step going on.
+  // The supervisor stops the session; the boundary event holds what the message carried.
   const study = (cancel: string) => `C:
   type: Collaboration
   participants:
@@ -1081,8 +1077,7 @@ ${boundaries}    Done: { type: EndEvent }
                   errorRef: Err_Quit
             IF1: I0 -> Quit
 `;
-  // The error end event's error, two scopes in, goes out past Inner, which catches nothing, to Visit's boundary event
-  // naming another error of its code; the one naming another code does not catch it.
+  // Two scopes in, the error passes Inner, which catches nothing, to Visit's boundary event naming another error of its code.
   const coded = await walked(study(quits, on('Other', 'Err_Other') + on('Also', 'Err_Quit_Too')));
   expect(coded.error).toBeUndefined();
   expect([coded.reached.Other, coded.reached.Also, coded.reached.Caught, coded.reached.Done, coded.reached.V9]).toEqual([undefined, 1, 1, undefined, undefined]);
@@ -1091,8 +1086,7 @@ ${boundaries}    Done: { type: EndEvent }
   const uncaught = await walked(study(quits, on('Other', 'Err_Other')));
   expect([uncaught.error, uncaught.reached.Other, uncaught.reached.Done]).toEqual([undefined, undefined, 1]);
 
-  // A step that fails two scopes in is caught by Visit's boundary event that names no error; its record keeps the
-  // failure, and the run is not failed.
+  // A step failing two scopes in is caught by Visit's boundary event that names no error; its record keeps the failure.
   const fails = '            Play: { type: Task }\n            I9: { type: EndEvent }\n            IF1: I0 -> Play\n            IF2: Play -> I9\n';
   const failed = await walked(study(fails, on('Other', 'Err_Other') + on('Any')), { Play: () => { throw new Error('missed'); } });
   expect([failed.error, failed.reached.Any, failed.reached.Other, failed.walk.steps.status]).toEqual([undefined, 1, undefined, 'ok']);
@@ -1101,16 +1095,14 @@ ${boundaries}    Done: { type: EndEvent }
   const named = await walked(study(fails, on('Other', 'Err_Other') + on('Also', 'Err_Quit_Too')), { Play: () => { throw new HandoffError('no time left', { errorCode: 'quit' }); } });
   expect([named.error, named.reached.Also, named.reached.Other]).toEqual([undefined, 1, undefined]);
   expect((await walked(study(fails, on('Other', 'Err_Other')), { Play: () => { throw new Error('missed'); } })).error?.message).toBe('missed');
-  // An event that fails goes the same way: a catch event its runner fails, two scopes in, is caught by Visit's
-  // boundary event, and with none to catch it the run fails.
+  // A catch event its runner fails goes the same way: Visit's boundary event catches it, else the run fails.
   const senses = '            Sense: { type: IntermediateCatchEvent }\n            I9: { type: EndEvent }\n            IF1: I0 -> Sense\n            IF2: Sense -> I9\n';
   const deaf: Record<string, Runner> = { Sense: () => { throw new Error('nothing sensed'); } };
   const sensed = await walked(study(senses, on('Any')), deaf);
   expect([sensed.error, sensed.reached.Any, sensed.reached.Caught, sensed.walk.steps.status]).toEqual([undefined, 1, 1, 'ok']);
   expect(sensed.walk.steps.entries.find((entry) => entry.node === 'Sense')).toMatchObject({ status: 'error', interruptedBy: 'Any' });
   expect((await walked(study(senses, on('Other', 'Err_Other')), deaf)).error?.message).toBe('nothing sensed');
-  // A gateway that fails goes the same way: one its runner cannot sample for, and one none of whose conditions holds,
-  // which with nothing to catch it stays where the run got stuck.
+  // So does a gateway its runner cannot sample for, or none of whose conditions holds; uncaught, the second is stuck.
   const gate = `            Gate: { type: ExclusiveGateway }
             IA: { type: EndEvent }
             IB: { type: EndEvent }
@@ -1129,8 +1121,7 @@ ${boundaries}    Done: { type: EndEvent }
   const stuck = await walked(study(gate, on('Other', 'Err_Other')), neither);
   expect(stuck.error?.message).toMatch(/Gate: no condition held/);
   expect(stuck.walk.steps.entries.find((entry) => entry.node === 'Gate')).toMatchObject({ status: 'stuck' });
-  // Once the run is ending, because another pool failed, a wait that fails for it is no error of its step: nothing
-  // catches it, and the path does not go on from the boundary event.
+  // A wait that fails because another pool failed the run is no error of its step: no boundary event takes it.
   const resting = `C:
   type: Collaboration
   participants:
@@ -1177,8 +1168,7 @@ H:
 });
 
 test('an ad-hoc sub-process runs its activities round after round until its completion condition holds', async () => {
-  // An agent loop: the model is asked, and a gateway after it runs the tool it named; the loop is done once the model
-  // says so. One after another (Sequential), the steps of a round run in the order drawn.
+  // An agent loop: a gateway runs the tool the model named, until the model says it is done.
   const study = (ordering: string, completion: string) => `S:
   type: Process
   properties:
@@ -1314,8 +1304,7 @@ async function answers(talk: Talk, count: number): Promise<any[]> {
   return taken;
 }
 
-// The robot's side of one exchange, drawn two ways: a loop that "over" ends at its boundary event, and a cycle an
-// event-based gateway leaves when "over" comes before the next trial. Either way `Stop` takes "over".
+// The robot's side of one exchange, drawn two ways; either way `Stop` takes "over".
 const ROBOTS: [label: string, robot: string, reached: Record<string, number>][] = [
   ['a loop a message ends', `R:
   type: Process
@@ -1387,10 +1376,7 @@ const ROBOTS: [label: string, robot: string, reached: Record<string, number>][] 
 
 for (const [label, robot, reachedToo] of ROBOTS) {
   test(`the walk carries the messages between pools: a runner mid-run, a pool a runner plays, ${label}`, async () => {
-    // The screen waits for the robot's "ready", then its task (a runner) sends three trials mid-run. The robot takes
-    // each, asks the model (a pool with no process, which a runner plays), and sends the answer back; the task's end
-    // sends "over", which ends the robot's trials. Look asks the same model first: each answer goes back along the
-    // flow to the step that asked.
+    // The robot asks the model, a pool a runner plays, for each trial; Look asks it too, so each answer must find its asker.
     const heard: unknown[] = [];
     const { reached, error } = await walked(`C:
   type: Collaboration
@@ -1533,8 +1519,7 @@ S:
 });
 
 test('a pool of two participant instances runs its process twice, one instance after another', async () => {
-  // BPMN's `participantMultiplicity`: N instances of the pool's process, run one after another, and the model pool
-  // answers each instance in turn.
+  // BPMN's `participantMultiplicity` sets the instances; the model pool answers each in turn.
   const asked: unknown[] = [];
   const { reached } = await walked(`C:
   type: Collaboration
@@ -1570,15 +1555,13 @@ S:
       return { result: `answer ${instance}` };
     },
   });
-  // Asked twice, once per instance: `_meta.instance.<pool id>` says which, and each instance re-enters the pool's
-  // scope, so `seen` starts at its declared value again instead of carrying the first answer over.
+  // `_meta.instance.<pool id>` says which instance asks; each re-enters the pool's scope, so `seen` starts at its value again.
   expect(asked).toEqual([[1, 'none'], [2, 'none']]);
   expect(reached).toMatchObject({ S0: 2, Ask: 2, S9: 2 });
 });
 
 test('each instance of a pool holds its own values over the study\'s, and the run ends with the last instance\'s', async () => {
-  // The result of one instance's step is that instance's: the next instance finds none before its own step runs.
-  // A data object and the counts stay the study's, shared by every instance.
+  // The next instance finds no result before its own step runs; a data object and the counts stay the study's.
   const seen: unknown[] = [];
   const { state, walk } = await walked(`C:
   type: Collaboration
@@ -1668,8 +1651,7 @@ S:
   expect(seen).toEqual([[1, 3, 'fresh', null], [2, 4, 'fresh', null], [3, 5, 'fresh', null]]);
   expect([second.state.Tally, second.reached.Big]).toEqual([6, 4]);
 
-  // A study without pools: its one walk is one instance, the next run starts its properties again, and each pass of
-  // a step finds the step's own property unset.
+  // Without pools the walk is one instance: the next run starts its properties again, and each pass finds the step's own unset.
   const visits: unknown[] = [];
   const once = `S:
   type: Process
@@ -1695,8 +1677,7 @@ S:
   expect([looped.error, visits]).toEqual([undefined, [['fresh', null], ['used', null], ['fresh', null], ['used', null]]]);
 });
 
-// `concurrency`: the instances of a pool start in order, up to that many walking at once. Each keeps its own values
-// and takes only the answers to what it sent, whichever instance asked first or reads its mail last.
+// Each instance takes only the answers to what it sent, whichever asked first or reads its mail last.
 const CONCURRENT = `C:
   type: Collaboration
   extensionElements:
@@ -1766,8 +1747,7 @@ for (const concurrency of [1, 2]) {
     const drawn = events.flatMap((event) => (event.event === 'executed' && event.id === 'Allocate' ? [event.entry!.taken as Record<string, unknown>] : []));
     expect(drawn.map(({ place }) => place)).toEqual([1, 2, 3, 4]);
     expect(drawn.map(({ participant }) => participant).sort()).toEqual([1, 2, 3, 4]);
-    // Every event an instance's steps record names it, however the instances interleave: each step and decision, the
-    // trial it sent, the model's answer and the answer's message back.
+    // Every event an instance's steps record names it, however the instances interleave.
     const named = (n: number): RunEvent[] => events.filter((event) => event.participant === `Subjects#${n}`);
     for (const n of [1, 2, 3, 4]) {
       expect(named(n).map((event) => (event.event === 'sent' ? `sent ${event.message.inReplyTo ?? event.message.id}` : `${event.event} ${'id' in event ? event.id : ''}`)))
@@ -1777,9 +1757,7 @@ for (const concurrency of [1, 2]) {
   });
 }
 
-// A collapsed sub-process is the only place BPMN can draw a message flow to a step inside it, and a pool's message
-// flows belong to everything drawn in it: either way the step inside is what talks, out along that flow and back in.
-// Each is divided into a lane too, which the walk reads through.
+// BPMN draws a message flow into a sub-process only to its collapsed shape, and a pool's flows belong to all it holds.
 const TALKERS: [label: string, ends: string, process: string][] = [
   ['its sub-process\'s message flows', 'Subject', `S:
   type: Process
@@ -1833,10 +1811,8 @@ ${process}`, { Play: asks('M_Trial', heard), Model: (values) => ({ result: `saw 
 }
 
 test('an unclaimed step with something to send asks along its pool\'s flows, never along the pool\'s once-only message', async () => {
-  // A plain task no runner claims, a prompt wired into it, and the exchange with the model drawn once on the pool. It
-  // sends its input along the pool's flow to the model and takes the answer as its result, which the gateway reads;
-  // the debrief after it has nothing to send and asks nothing; and the flow from the pool to the analysis pool's
-  // start is the pool's own message, sent once when the pool is done.
+  // The exchange with the model is drawn once, on the pool; the flow to the analysis pool's start is the pool's own
+  // message, sent once.
   const asked: string[] = [];
   const { reached, log } = await walked(`C:
   type: Collaboration
@@ -1936,8 +1912,7 @@ test('a typed choreography task exchanges with the pool its band names, as a pai
     Model: () => { throw new Error('asked'); },
   });
   expect([silent.error, silent.reached.Back]).toEqual([undefined, 2]);
-  // A pool that names the program playing it is one too, whatever its kind; a person on the band is no such pool, and
-  // neither is a task with message flows of its own, which it exchanges along whatever its band says.
+  // A pool naming its program is one too, a person is not, and a task with message flows of its own talks along them.
   expect(planOf(studyModel(`id: study\n${HEAD}${BANDED('implementation: ollama://some-model')}`)).elements.Screen_to_Model).toBeDefined();
   expect(planOf(studyModel(`id: study\n${HEAD}${BANDED('actorType: human')}`)).elements.Screen_to_Model).toBeUndefined();
   const own = BANDED('actorType: software').replace('    Model: { type: studyflow:Actor', '    Other: { name: Other }\n    Model: { type: studyflow:Actor')
@@ -1946,8 +1921,7 @@ test('a typed choreography task exchanges with the pool its band names, as a pai
 });
 
 test('a message a pool\'s runner leaves unanswered is waited for, until a timer at a boundary event ends the wait', async () => {
-  // The second subject never replies: its questionnaire waits until its timer runs out, and it leaves by the boundary
-  // event; the first, answered, goes on. Neither fails, and the run is not stuck while the timer runs.
+  // The second subject gets no reply and leaves by its timer; the run is not stuck while the timer runs.
   const model: Runner = (values) => (values.asker.id.endsWith('#2') ? { noReply: true } : { result: 'READY' });
   const timers: string[] = [];
   const wait = (_ms: number, signal: AbortSignal, at: string): Promise<void> => new Promise((resolve) => {
@@ -1979,8 +1953,7 @@ const BROKE = `    Broke:
 `;
 
 test('a pool whose runner fails a message fails the step that asked, which an error boundary event on it catches', async () => {
-  // The model cannot answer the second subject: that subject's questionnaire fails with the model's failure and leaves
-  // by the boundary event; the first, answered, goes on. The run is not failed, and the model's record keeps the error.
+  // The model fails the second subject, whose questionnaire leaves by its boundary event; the model's record keeps the error.
   const model: Runner = (values) => {
     if (values.asker.id.endsWith('#2')) throw new Error('no such model');
     return { result: 'READY' };
@@ -2001,8 +1974,7 @@ test('a pool whose runner fails a message fails the step that asked, which an er
   }));
   const run = await walked(BANDED('actorType: software'), { Model: () => ({}), Screen: () => ({}) }, {}, { perform });
   expect([run.error?.message, stopped, run.walk.values.get('Check')]).toEqual(['Model could not answer t1: no such model', ['Screen'], 'seen']);
-  // An event that asks is no different: a throw event whose message the model cannot take fails, and the error
-  // boundary event of the sub-process around it catches that.
+  // So does a throw event whose message the model cannot take: the sub-process's error boundary event catches it.
   const told = await walked(`C:
   type: Collaboration
   participants:
@@ -2037,8 +2009,7 @@ S:
 });
 
 test('a pool of many instances sends its outgoing message once, after the last instance', async () => {
-  // The whole pool is one sender: the flow out of the participant is the cohort's own, not each instance's, so the
-  // analysis pool's message start event ("All subjects complete") starts once, when the third subject is done.
+  // The flow out of the pool is the cohort's, not each instance's.
   const analysed: unknown[] = [];
   const { reached, events } = await walked(`C:
   type: Collaboration
@@ -2068,8 +2039,7 @@ A:
     AF1: A0 -> Analyze
     AF2: Analyze -> A9
 `, { Analyze: (values) => { analysed.push([values.state._meta.instance.Subjects, values.state._meta.reached]); return { result: 'ok' }; } });
-  // Once, and only after the cohort's third instance ran every step: the analysis pool waited on the message instead
-  // of failing as a wait with nothing left to send it while the sender's instances were still running.
+  // The analysis pool waited while the sender's instances ran, rather than fail as a wait nothing could end.
   expect(analysed).toEqual([[3, { S0: 3, SF1: 3, Play: 3, SF2: 3, S9: 3, A0: 1, AF1: 1, Analyze: 1 }]]);
   expect(reached).toEqual({ S0: 3, SF1: 3, Play: 3, SF2: 3, S9: 3, A0: 1, AF1: 1, Analyze: 1, AF2: 1, A9: 1 });
   // The message is the pool's, and the analysis pool is one: neither names a participant.

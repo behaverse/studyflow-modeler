@@ -1,10 +1,6 @@
 import type { Host } from '@core/engine/host';
 
-/**
- * The machine's own time and chance, the one place the engine names them: a walk reads no clock and draws no number its
- * host did not hand it. A host that keeps none of its own spreads this into itself (`{ ...MACHINE, claim, perform, … }`).
- * The canvas names neither: a study opened with no clock tells the time by this one.
- */
+/** The one place the engine names the machine's time and chance; a host with none of its own spreads this into itself. */
 export const MACHINE: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'> = {
   clock: () => Date.now(),
   stopwatch: () => performance.now(),
@@ -15,8 +11,7 @@ export const MACHINE: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'> = {
   }),
 };
 
-/** No time passes and nothing is left to chance: a clock that stands at the epoch and a draw that is always the first,
- * for a walk whose every decision is made for it (`explore`), so the same choices walk the same run. */
+/** A clock at the epoch and a draw that is always the first, so the same choices walk the same run (`explore`). */
 export const STILL: Pick<Host, 'clock' | 'stopwatch' | 'random'> = {
   clock: () => 0,
   stopwatch: () => 0,

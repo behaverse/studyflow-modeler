@@ -1,12 +1,10 @@
 /**
- * The names a `.studyflow.yaml` file gives BPMN's keys, per element type, the kinds an event's definition is written
- * under, and how an activity's marker is (docs/format.qmd, "Elements and their keys"). A file's key is the BPMN
- * property's name made shorter by three rules (a reference drops its `Ref`, a true-or-false its `is`, a key what the
- * element holding it already says), or a name of its own; a rule never gives a key a name its element already holds for
- * another property, so each key stands for one property of each type and reads back as it.
+ * A file key is BPMN's property name shortened (docs/format.qmd); a shortening that clashes with another of the type's
+ * properties is dropped, so each key reads back.
  */
 import { BPMN } from '@core/constants';
-import { BUILTIN_TYPES, type Metamodel, type PropertyDef } from '@core/model/metamodel';
+import type { Metamodel, PropertyDef } from '@core/model/metamodel';
+import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 
 /** Keys named for what they hold in a study. */
 const OWN: Readonly<Record<string, string>> = {
@@ -21,12 +19,10 @@ const OWN: Readonly<Record<string, string>> = {
   participantMultiplicity: 'multiplicity',
 };
 
-/** An activity's marker, written under `loopCharacteristics` holding its settings: a standard loop names no type
- * (`true` when it holds nothing), a multi-instance marker names its own. Their keys drop the `loop` their holder
- * already says; a standard loop's condition reads `while`. */
+/** In the file a standard loop names no type (`true` when it holds nothing); a multi-instance marker names its own. */
 export const LOOP_MARKERS: ReadonlySet<string> = new Set([BPMN.StandardLoopCharacteristics, BPMN.MultiInstanceLoopCharacteristics]);
 
-/** An event's one definition, written under the key of its kind, holding its main attribute. */
+/** An event's one definition is written under its kind's key, holding its main attribute. */
 export const EVENT_KINDS: Readonly<Record<string, { key: string; main?: string }>> = {
   [BPMN.TimerEventDefinition]: { key: 'timer', main: 'timeDuration' },
   [BPMN.MessageEventDefinition]: { key: 'message', main: 'messageRef' },
@@ -59,7 +55,6 @@ function shortened(type: string, p: PropertyDef): string {
 type Names = { file: Map<string, string>; model: Map<string, string> };
 const cache = new WeakMap<Metamodel, Map<string, Names>>();
 
-/** A type's keys both ways: each property's name to its file key, and back. */
 function namesOf(metamodel: Metamodel, type: string): Names {
   let byType = cache.get(metamodel);
   if (!byType) cache.set(metamodel, (byType = new Map()));
@@ -83,32 +78,30 @@ function namesOf(metamodel: Metamodel, type: string): Names {
   return names;
 }
 
-/** The key a file writes `type`'s property `name` (its local name) under; a name the type does not hold is returned as it is. */
+/** `name` is local; one the type does not hold comes back as it is. */
 export function fileKey(metamodel: Metamodel, type: string, name: string): string {
   return namesOf(metamodel, type).file.get(name) ?? name;
 }
 
-/** The property a file's `key` on a `type` element names, by its local name; a key the type does not know is returned as it is. */
+/** A key the type does not know comes back as it is. */
 export function modelKey(metamodel: Metamodel, type: string, key: string): string {
   return namesOf(metamodel, type).model.get(key) ?? key;
 }
 
-/** Whether `p` names another element of the file, which the file writes as `$id`: BPMN's references, and an attribute
- * typed by an element (a dataset's `schema`). */
+/** Written as `$id`: BPMN's references, and an attribute typed by an element (a dataset's `schema`). */
 export function isRefLike(metamodel: Metamodel, p: PropertyDef): boolean {
-  return !!p.isReference || (!!p.isAttr && !BUILTIN_TYPES.has(p.type) && metamodel.has(p.type));
+  return !!p.isReference || (!!p.isAttr && !MODDLE_BUILTIN_TYPES.has(p.type) && metamodel.has(p.type));
 }
 
-/** The marker a reference carries in the file. An id never holds it, since a BPMN id is an XML name. */
+/** An id never holds it, since a BPMN id is an XML name. */
 export const REF = '$';
 
-/** A reference as the file writes it: `$id`; a list of one as its one id. */
+/** A list of one is written as its one id. */
 export function refValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.length === 1 ? refValue(value[0]) : value.map(refValue);
   return typeof value === 'string' ? `${REF}${value}` : value;
 }
 
-/** A reference as the study holds it: the id, its `$` taken off. */
 export function refId(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(refId);
   return typeof value === 'string' && value.startsWith(REF) ? value.slice(REF.length) : value;

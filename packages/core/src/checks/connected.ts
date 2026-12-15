@@ -1,36 +1,14 @@
 import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
-import { containers, graphOf, quoted, type GraphNode } from '@core/checks/graph';
-import { idOf, type Element, type StudyModel } from '@core/model/index';
+import { containers, graphOf, quoted, reach, type GraphNode } from '@core/checks/graph';
+import type { StudyModel } from '@core/model/index';
 
-/** The nodes `from` reaches along its `side` flows, `from` included. Backwards, a boundary event reaches the activity
- * it sits on, which leaves through it: a loop with no flow out of it ends at the event a message ends it by. */
-function reach(model: StudyModel, nodes: Map<Element, GraphNode>, from: GraphNode[], side: 'incoming' | 'outgoing'): Set<GraphNode> {
-  const end = side === 'outgoing' ? 'targetRef' : 'sourceRef';
-  const seen = new Set(from);
-  const queue = [...from];
-  for (let current = queue.pop(); current; current = queue.pop()) {
-    const host = side === 'incoming' ? [current.node.attachedToRef] : [];
-    for (const next of [...current[side].map((flow) => flow[end]), ...host].map((ref) => nodes.get(model.get(idOf(ref) ?? undefined)!))) {
-      if (next && !seen.has(next)) {
-        seen.add(next);
-        queue.push(next);
-      }
-    }
-  }
-  return seen;
-}
-
-/**
- * Well-formedness condition 3: a process or sub-process with sequence flows has a start event and an end event, and
- * each of its flow nodes lies on a path from a start event, or from a boundary event on one of its activities, to an
- * end event. An ad-hoc sub-process, which BPMN gives no start or end event, starts its paths at the nodes nothing
- * flows into and ends them where no flow leads on: each of its nodes lies on such a path.
- */
+/** Well-formedness condition 3: each node lies on a start-to-end path. An ad-hoc sub-process has neither event: its
+ * paths run from no flow in to no flow out. */
 export function checkConnected(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   for (const container of containers(model)) {
-    const { flows, nodes } = graphOf(model, container);
+    const { flows, nodes, at } = graphOf(model, container);
     if (flows.length === 0) continue;
     const all = [...nodes.values()];
     const adHoc = model.isA(container, BPMN.AdHocSubProcess);
@@ -51,8 +29,9 @@ export function checkConnected(model: StudyModel): Issue[] {
     }
     if (!adHoc && (starts.length === 0 || ends.length === 0)) continue;
 
-    const started = reach(model, nodes, [...starts, ...all.filter(boundary)], 'outgoing');
-    const ending = reach(model, nodes, ends, 'incoming');
+    const started = reach([...starts, ...all.filter(boundary)], (current) => current.outgoing.map((flow) => at(flow.targetRef)));
+    // Backwards, a boundary event reaches its activity: a loop with no flow out ends through the event that interrupts it.
+    const ending = reach(ends, (current) => [...current.incoming.map((flow) => at(flow.sourceRef)), at(current.node.attachedToRef)]);
     for (const graphNode of all) {
       if (started.has(graphNode) && ending.has(graphNode)) continue;
       const name = quoted(graphNode.node);

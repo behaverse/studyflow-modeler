@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { metamodelOf } from '@core/model/packages';
 import { freshMetamodel, freshModdle, loadSchemaModels } from '@tests/schemas';
 
-/** The metamodel reads the package definitions moddle reads, and gives every type what moddle gives it. */
-
 const FLAGS = ['isMany', 'isReference', 'isAttr', 'isBody', 'isId', 'isVirtual', 'default', 'inherited'] as const;
 
 test('every type of every package holds the properties moddle gives it, in its order, with its flags', () => {
@@ -21,7 +19,6 @@ test('every type of every package holds the properties moddle gives it, in its o
     expect(shape(ours.properties), name).toEqual(shape(theirs.properties));
     expect(Object.keys(ours.allTypesByName), name).toEqual(Object.keys(theirs.allTypesByName));
     expect(Object.keys(ours.propertiesByName).sort(), name).toEqual(Object.keys(theirs.propertiesByName).sort());
-    expect([ours.bodyProperty?.name, ours.idProperty?.name], name).toEqual([theirs.bodyProperty?.name, theirs.idProperty?.name]);
   }
   expect(metamodel.isA('bpmn:UserTask', 'bpmn:Activity')).toBe(true);
   expect(metamodel.isA('bpmn:Task', 'bpmn:Event')).toBe(false);

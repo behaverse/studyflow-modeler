@@ -1,23 +1,15 @@
 import type { Issue } from '@core/checks';
 import { containers, graphOf } from '@core/checks/graph';
 import { cited } from '@core/expression/feel';
-import { expressionOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { elementsIn, expressionOf, type StudyModel } from '@core/model/index';
 import { toPrefix } from '@core/naming';
 
-const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value : [value]).filter(isElement);
-
-/** `result.<field>`, with what a filter or an index picks of it, and the field read from that: `result.blocks[…].trials`. */
+/** `result.<field>`, any filters or indices, then an inner field: `result.blocks[…].trials`. */
 const PATH = /\bresult\.([A-Za-z_]\w*)(?:\[[^\]]*\])*(?:\.([A-Za-z_]\w*))?/g;
 
-/** A type a schema names, qualified by the prefix of the type that names it when it has none (`TaskResult`). */
 const qualified = (name: string, by: string): string => (name.includes(':') ? name : `${toPrefix(by)}:${name}`);
 
-/**
- * A data edge's `transformation` reads its step's result as `result`. Where the step's type declares what that result
- * holds (its schema's `meta.returns`, a type of that schema), a field the result does not carry would only read as null
- * once the study runs, so it is reported before: `result.blocks[block in scored_blocks].trials` against a
- * `behaverse:TaskResult`, its `blocks` a list of `BlockCounts`. A type that declares no result is not checked.
- */
+/** A `result` field the step type's `meta.returns` does not declare would only read as null at run time. */
 export function checkResults(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const holds = (type: string): string => model.metamodel.descriptor(type).properties.map((p) => p.ns.localName).join(', ');
@@ -28,7 +20,7 @@ export function checkResults(model: StudyModel): Issue[] {
       if (!type || typeof declared !== 'string' || typeof node.id !== 'string') continue;
       const result = qualified(declared, type);
       if (!model.metamodel.has(result)) continue;
-      for (const edge of list(node.dataOutputAssociations)) {
+      for (const edge of elementsIn(node.dataOutputAssociations)) {
         const body = expressionOf(edge.transformation)?.body;
         if (!body) continue;
         const code = cited(body).replace(/"(?:[^"\\]|\\.)*"/g, '""');

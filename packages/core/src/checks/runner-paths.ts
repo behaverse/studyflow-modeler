@@ -3,27 +3,16 @@ import type { Issue } from '@core/checks';
 import { containers, graphOf, quoted } from '@core/checks/graph';
 import { Graph } from '@core/engine/graph';
 import { planOf } from '@core/engine/plan';
-import { expressionOf, idOf, isElement, type Element, type StudyModel } from '@core/model/index';
+import { elementsIn, expressionOf, idOf, isElement, type Element, type StudyModel } from '@core/model/index';
 import { toLocalName } from '@core/naming';
 
-/** The event definitions the walk reads: a message (along the message flows), a timer, an error, a condition, a terminate. */
 const READ_EVENTS = [BPMN.MessageEventDefinition, BPMN.TimerEventDefinition, BPMN.ErrorEventDefinition, BPMN.ConditionalEventDefinition, BPMN.TerminateEventDefinition];
 
 /** An event definition's kind as a sentence names it, where `a` and its local name do not. */
 const KINDS: Record<string, string> = { Escalation: 'an escalation', Compensate: 'a compensation' };
 
-/**
- * Where the walk departs from BPMN (packages/core/src/engine/walk.ts, packages/runtime-local/WALK.md): a complex
- * gateway, whose activation rule it does not read, stops a run where it splits and passes each token where it joins;
- * a scope's second start event never starts it; and an event of a kind it does not read (a signal, an escalation, a
- * compensation, a link, a cancel), each reaching beyond where it is drawn, would pass as a plain event, so it is
- * refused. Parallel and inclusive splits and joins are walked as BPMN says, and a join one of whose tokens can never
- * come is the soundness check's to find. A standard loop with neither a condition nor a maximum, and no boundary event
- * to end it, repeats until the walk gives up on it, so it is refused too. So is an event-based gateway branch with no
- * event to wait for, where the run would stop, and a call activity that calls a process it is inside, which would call
- * itself without end; one naming no process of the study passes as a task, and an error boundary event marked as not
- * interrupting interrupts all the same, as BPMN has it (warnings).
- */
+/** Where the walk departs from BPMN (packages/runtime-local/WALK.md): what would stop, loop or misread a run is an error,
+ * what it runs another way a warning. */
 export function checkRunnerPaths(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const processes = new Map(model.study.roots.filter((root) => model.isA(root, BPMN.Process)).map((root) => [root.id, root]));
@@ -75,7 +64,7 @@ export function checkRunnerPaths(model: StudyModel): Issue[] {
           message: `${quoted(node)} repeats with neither a loopCondition nor a loopMaximum, and no boundary event to end it, so it never ends; give it a loopCondition or a loopMaximum`,
         });
       }
-      const definitions = Array.isArray(node.eventDefinitions) ? node.eventDefinitions.filter(isElement) : [];
+      const definitions = elementsIn(node.eventDefinitions);
       if (model.isA(node, BPMN.BoundaryEvent) && (node.cancelActivity === false || node.cancelActivity === 'false')
         && definitions.some((definition) => model.isA(definition, BPMN.ErrorEventDefinition))) {
         issues.push({
@@ -132,9 +121,8 @@ export function checkRunnerPaths(model: StudyModel): Issue[] {
   return [...issues, ...checkEventGateways(model)];
 }
 
-/** An event-based gateway takes the branch whose event happens first: a message along a flow into it, its timer
- * running out, or its condition holding. A branch with none of them stops the run. Read off the plan, whose message
- * flows include the ones a task's band stands for. */
+/** A branch with no message, timer or condition to wait for stops the run; the plan's message flows include those a band
+ * stands for. */
 function checkEventGateways(model: StudyModel): Issue[] {
   let graph: Graph;
   try {
@@ -160,14 +148,13 @@ function checkEventGateways(model: StudyModel): Issue[] {
   return issues;
 }
 
-/** Whether `node` carries a standard loop marker only a boundary event could end, and has none that can: an
- * interrupting message, timer or error ends it between passes, while a condition is read once it is done, which it
- * never is, and an event that does not interrupt ends nothing. */
+/** A conditional boundary event is read once the activity is done, which a loop never is, and a non-interrupting one ends
+ * nothing. */
 function repeatsForever(model: StudyModel, node: Element, boundaries: Element[]): boolean {
   const loop = node.loopCharacteristics;
   if (!isElement(loop) || loop.type !== BPMN.StandardLoopCharacteristics) return false;
   if (typeof loop.loopMaximum === 'number' || expressionOf(loop.loopCondition)) return false;
-  const definitions = (boundary: Element): Element[] => (Array.isArray(boundary.eventDefinitions) ? boundary.eventDefinitions.filter(isElement) : []);
+  const definitions = (boundary: Element): Element[] => elementsIn(boundary.eventDefinitions);
   const ends = (boundary: Element): boolean => {
     const error = definitions(boundary).some((definition) => model.isA(definition, BPMN.ErrorEventDefinition));
     const conditional = definitions(boundary).some((definition) => model.isA(definition, BPMN.ConditionalEventDefinition));

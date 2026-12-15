@@ -2,7 +2,7 @@ import { BPMN, DATA_TYPES as DRAWN_DATA_TYPES, GATEWAY_TYPES as EVERY_GATEWAY, S
 import type { Plan, PlanElement } from '@core/engine/plan';
 import { toLocalName } from '@core/naming';
 
-/** A BPMN type as a plan spells it, which is its XML tag: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
+/** A plan spells a type as its XML tag: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
 const planType = (type: string): string => {
   const local = toLocalName(type);
   return local.charAt(0).toLowerCase() + local.slice(1);
@@ -10,7 +10,7 @@ const planType = (type: string): string => {
 
 /** The data a scope holds: what a diagram draws, and a property. */
 export const DATA_TYPES = new Set([...DRAWN_DATA_TYPES, BPMN.Property].map(planType));
-/** The gateways that choose among their flows: every one but the parallel gateway, which takes them all. */
+/** The gateways that choose among their flows. */
 export const GATEWAY_TYPES = new Set([...EVERY_GATEWAY].filter((type) => type !== BPMN.ParallelGateway).map(planType));
 export const CONTAINER_TYPES = new Set([...SUB_PROCESS_TYPES].map(planType));
 export const PASSTHROUGH_TYPES = new Set(['startEvent', 'intermediateCatchEvent', 'intermediateThrowEvent']);
@@ -31,21 +31,15 @@ export function literal(text: unknown): unknown {
   }
 }
 
-/** How the XML holds a property's value, the text {@link literal} reads back as it: a text JSON does not parse as it is,
- * anything else as its JSON (a number, a truth value, a list, a mapping, and a text such as `"0.2"` that JSON would read
- * as a number). */
+/** The inverse of {@link literal}: a text such as `"0.2"`, which JSON would read as a number, is written as JSON. */
 export function literalText(value: unknown): string {
   return typeof value === 'string' && literal(value) === value ? value : JSON.stringify(value);
 }
 
-/** A property a scope declares: its initial value (`undefined` when it declares none), and its element's id. */
+/** `value` is `undefined` when the property declares none. */
 export type Declared = { value: unknown; id?: string };
 
-/**
- * A plan as the walk reads it: each element's container and sequence flows, the properties each scope declares, the
- * data stores, the message flows by the element or participant at each end, and the boundary events by the activity
- * each sits on.
- */
+/** A plan as the walk reads it. */
 export class Graph {
   readonly elements: Record<string, PlanElement>;
   readonly outgoing = new Map<string, PlanElement[]>();
@@ -53,7 +47,7 @@ export class Graph {
   readonly children = new Map<string, PlanElement[]>();
   /** Lexical scopes: the properties each declares, by name. */
   readonly properties = new Map<string, Map<string, Declared>>();
-  /** The data stores, by name to id: each one value for the whole study, under its id in the state. */
+  /** By name to id: each is one value for the whole study, under its id in the state. */
   readonly stores = new Map<string, string>();
   /** The properties the Parameters wired into a sub-process set: nothing inside it writes them. */
   readonly readonly = new Map<string, Set<string>>();
@@ -63,7 +57,7 @@ export class Graph {
   readonly boundaries = new Map<string, PlanElement[]>();
   /** The elements of the walked processes: what a name may cite and a scope may hold. */
   readonly walked = new Set<string>();
-  /** The processes call activities call, each with the call activities that call it, in the order drawn. */
+  /** Each called process's call activities, in the order drawn. */
   readonly callers = new Map<string, PlanElement[]>();
 
   readonly plan: Plan;
@@ -130,7 +124,7 @@ export class Graph {
     return this.elements[id]?.name || id;
   }
 
-  /** Whether a token at `from` may still come to `to` along sequence flows, an activity's boundary events included. */
+  /** Along sequence flows, an activity's boundary events included. */
   reaches(from: string, to: string): boolean {
     const key = `${from}>${to}`;
     let known = this.reach.get(key);
@@ -154,7 +148,6 @@ export class Graph {
 
   private readonly reach = new Map<string, boolean>();
 
-  /** Whether `element` joins paths: a parallel or inclusive gateway more than one sequence flow comes into. */
   joins(element: PlanElement): boolean {
     return (element.type === 'parallelGateway' || element.type === 'inclusiveGateway') && (this.incoming.get(element.id) ?? []).length > 1;
   }
@@ -166,13 +159,15 @@ export class Graph {
     return chain;
   }
 
-  /** The participant whose pool depicts a process, if one does. */
+  inLoop(id: string): boolean {
+    return this.scopeChain(id).some((scope) => this.elements[scope]?.loop);
+  }
+
   participantOf(process: string): string | undefined {
     return [...this.participants.values()].find((participant) => participant.attributes.processRef === process)?.id;
   }
 
-  /** The process an element belongs to, or that a participant depicts; a participant with none is its own pool. An
-   * element of a process a call activity calls belongs to the pool of the first activity calling it. */
+  /** A participant with no process is its own pool; a called process belongs to the pool of the first activity calling it. */
   poolOf(end: string): string {
     const participant = this.participants.get(end);
     if (participant) return participant.attributes.processRef || end;
@@ -200,8 +195,7 @@ export class Graph {
     return this.plan.processes.includes(process) ? undefined : this.callers.get(process)?.[0]?.id;
   }
 
-  /** The activities a step may run inside, innermost first: its containers, and out of a process a call activity
-   * calls, that activity and what is around it. */
+  /** Innermost first, out of a called process through the call activities that call it. */
   enclosing(id: string): string[] {
     const around: string[] = [];
     const seen = new Set<string>();
@@ -220,7 +214,7 @@ export class Graph {
     return around;
   }
 
-  /** The pool depicting a process and how many instances of it run: BPMN's `participantMultiplicity/@maximum`. */
+  /** Instances are BPMN's `participantMultiplicity/@maximum`. */
   instancesOf(process: string): { participant: string; instances: number } {
     const pool = this.get(this.participantOf(process));
     return { participant: pool?.id ?? process, instances: Math.max(1, pool?.multiplicity ?? 1) };
@@ -230,9 +224,8 @@ export class Graph {
     return (this.children.get(container) ?? []).find((element) => element.type === 'startEvent');
   }
 
-  /** Where a process or sub-process starts (BPMN 2.0 §10.5.2): at its start event, the first when it has several; one
-   * that has none starts at every flow node nothing flows into, in the order drawn, but for an event sub-process and
-   * an activity drawn for compensation. A scope with nothing inside it starts nowhere, and so ends at once. */
+  /** BPMN 2.0 §10.5.2: without a start event, a scope starts at every flow node nothing flows into, but for event
+   * sub-processes and compensation activities. */
   entriesOf(container: string): PlanElement[] {
     const start = this.startEvent(container);
     if (start) return [start];
@@ -241,7 +234,7 @@ export class Graph {
       && element.attributes.triggeredByEvent !== 'true' && element.attributes.isForCompensation !== 'true');
   }
 
-  /** A data element's `uri`, if it is one and has one; a data store reference without one has its data store's. */
+  /** A data store reference without a `uri` has its data store's. */
   uriOf(id: string): string | undefined {
     const element = this.elements[id];
     if (!element || !DATA_TYPES.has(element.type)) return undefined;
@@ -283,12 +276,8 @@ export class Graph {
     return literal(this.elements[id]?.attributes.value);
   }
 
-  /**
-   * Whose message flows a step exchanges along: its own, else the nearest enclosing sub-process that has some, else
-   * its pool's. A collapsed sub-process is the only place BPMN can draw a message flow to a step inside it, and a
-   * pool's flows are the whole pool's, lanes and all, so a step inside one talks along them. A step with flows of its
-   * own inherits none.
-   */
+  /** A step talks along its own message flows, else its nearest sub-process's, else its pool's: BPMN draws a flow to a
+   * step inside only through a collapsed sub-process. */
   messageScope(id: string): string {
     const talks = (scope: string): boolean => this.flowsIn.has(scope) || this.flowsOut.has(scope);
     let scope = id;
@@ -305,12 +294,7 @@ export class Graph {
     return scope;
   }
 
-  /**
-   * Where an activity no runner claims talks, and along which flows out and in: its own drawn ones; else, when it has
-   * data inputs to send, those its band stands for (plan.ts, `bandExchanges`), or its sub-process's or pool's
-   * ({@link messageScope}), but only their talk with other pools, never a pool's once-only message to a step
-   * elsewhere. A step with nothing to send asks nothing.
-   */
+  /** An unclaimed step with nothing to send asks nothing; flows it inherits count only their talk with other pools. */
   exchange(element: PlanElement): { scope: string; outgoing: PlanElement[]; incoming: PlanElement[] } {
     const scope = this.messageScope(element.id);
     const outgoing = this.flowsOut.get(scope) ?? [];

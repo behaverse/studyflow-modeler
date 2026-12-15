@@ -1,13 +1,9 @@
 import { BPMN } from '@core/constants';
-import { splitBinding } from '@core/model/spelling';
+import { dataInputId, splitBinding } from '@core/model/spelling';
 
 function combineBinding(slot: string | undefined, selection: string | undefined): string | undefined {
   if (slot && selection) return `${slot} = ${selection}`;
   return slot || selection || undefined;
-}
-
-function idSlug(name: string): string {
-  return name.replace(/[^A-Za-z0-9_]+/g, '_');
 }
 
 function forEachActivity(container: any, visit: (activity: any) => void): void {
@@ -41,10 +37,9 @@ function lowerSelection(assoc: any): void {
   else assoc.set('transformation', undefined);
 }
 
-export function expandIoSpecification(definitions: any): boolean {
+export function expandIoSpecification(definitions: any): void {
   const model = definitions?.$model;
-  if (!model) return false;
-  let changed = false;
+  if (!model) return;
 
   forEachProcess(definitions, (process) => forEachActivity(process, (activity) => {
     if (activity.ioSpecification) return;
@@ -55,11 +50,10 @@ export function expandIoSpecification(definitions: any): boolean {
     const dataInputs: any[] = [];
     const usedIds = new Set<string>();
     for (const assoc of inputs) {
-      // An authored target (a `bpmn:Property`) is the diagram's own fact, not ours to rewire.
+      // An authored target (a `bpmn:Property`) is the diagram's own fact, left as it is.
       if (assoc.targetRef) continue;
       const name = effectiveSlot(assoc);
-      let id = `${activity.id}_in_${idSlug(name)}`;
-      for (let n = 2; usedIds.has(id); n += 1) id = `${activity.id}_in_${idSlug(name)}_${n}`;
+      const id = dataInputId(activity.id, name, (taken) => usedIds.has(taken));
       usedIds.add(id);
       const dataInput = model.create(BPMN.DataInput, { id, name });
       dataInputs.push(dataInput);
@@ -97,15 +91,10 @@ export function expandIoSpecification(definitions: any): boolean {
     for (const child of [...dataInputs, ...dataOutputs, inputSet, outputSet]) child.$parent = ioSpecification;
     ioSpecification.$parent = activity;
     activity.set('ioSpecification', ioSpecification);
-    changed = true;
   }));
-
-  return changed;
 }
 
-export function inlineIoSpecification(definitions: any): boolean {
-  let changed = false;
-
+export function inlineIoSpecification(definitions: any): void {
   const model = definitions?.$model;
 
   forEachProcess(definitions, (process) => forEachActivity(process, (activity) => {
@@ -153,8 +142,5 @@ export function inlineIoSpecification(definitions: any): boolean {
       if (remaining.length !== (assoc.sourceRef ?? []).length) assoc.set('sourceRef', remaining);
     }
     activity.set('ioSpecification', undefined);
-    changed = true;
   }));
-
-  return changed;
 }

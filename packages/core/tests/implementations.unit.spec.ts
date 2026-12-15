@@ -3,7 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkImplementations } from '@core/checks/implementations';
 import { studyModel } from '@tests/schemas';
 
-/** An implementation no loaded plugin runs is reported before a run: a scheme the plugins declare passes. */
 test('an implementation names a scheme some loaded plugin declares', () => {
   const definitions = studyModel(`id: schemes
 definitions:

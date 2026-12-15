@@ -1,50 +1,40 @@
 import type { Message, StateTree } from '@core/engine/host';
 import type { Entry } from '@core/engine/steps';
 
-/**
- * The events of a run, in order: its one record. The walk tells its host each event as it happens, and the host
- * keeps them (the local runtime's `events.jsonl`, a browser session's record); every other account of the run is read
- * off them: the counts, properties and data stores in the state the study keeps ({@link stateOf}), the records stamped on its
- * elements ({@link recordOf}), a run repository's commits.
- */
+/** A run's one record: its state, the stamps on its elements and a repository's commits are all read off these events. */
 export type RunEvent = {
   at: string;
-  /** The participant it happened for, `<pool>#<instance>`, when a step, message or answer of one instance of a pool of
-   * several recorded it: instances that walk at once interleave their events, and each still names its own. */
+  /** `<pool>#<instance>`, for a pool of several instances, whose events interleave. */
   participant?: string;
 } & (
-  /** A run began, from `state`; `stamp` is the record it adds to the study's root, the run's own. The host's. */
+  /** `stamp` is the run's own record on the study's root. The host's, not the walk's. */
   | { event: 'started'; run: string; state: StateTree; stamp: Record<string, unknown> }
-  /** A token reached a node, or took a sequence flow: one more in `_meta.reached.<id>`. */
+  /** A token reached a node or took a sequence flow: one more in `_meta.reached.<id>`. */
   | { event: 'reached'; id: string }
   /** A pool's instance, or a repeating activity's pass, began: `_meta.instance.<id>`. */
   | { event: 'instance'; id: string; instance: number }
-  /** A property of a scope was written, or cleared when there is no `value`. */
+  /** No `value` clears the property. */
   | { event: 'wrote'; scope: string; name: string; value?: unknown }
-  /** A data store was written, or cleared when there is no `value`: `state.<store>`. */
+  /** No `value` clears `state.<store>`. */
   | { event: 'wrote'; store: string; value?: unknown }
-  /** A step ran, an event was passed, or a gateway took `flow`; `entry` is its record entry. */
+  /** A step ran, an event was passed, or a gateway took `flow`. */
   | { event: 'executed'; id: string; flow?: string; entry?: Entry }
   | { event: 'failed'; id: string; entry: Entry }
   /** A step was skipped, or a gateway's decision replayed, on the record of run `run` (made at `trusted`). */
   | { event: 'reused'; id: string; run: string; flow?: string; trusted?: string }
-  /** A message went along a flow. */
   | { event: 'sent'; message: Message }
   /** A pool a runner plays answered a message, or could not (`entry.status`). */
   | { event: 'answered'; id: string; entry: Entry }
-  /** An artifact a step made, or one staged in from outside for it. The host's. */
+  /** An artifact a step made, or one staged in for it. The host's. */
   | { event: 'created' | 'imported'; id: string; uri: string }
-  /** The run ended. The host's. */
+  /** The host's. */
   | { event: 'finished'; status: 'ok' | 'error' }
 );
 
 /** A run's events without the time the host adds to each. */
 export type Happening = RunEvent extends infer Event ? (Event extends RunEvent ? Omit<Event, 'at'> : never) : never;
 
-/**
- * The state a run leaves: from its `started` event's state (else `start`), each count, pass and property as its
- * events say. The walk holds this state at the end, so a run's record is enough to recover it.
- */
+/** The state the walk holds at its end, so a run's record is enough to recover it. */
 export function stateOf(events: readonly RunEvent[], start: StateTree = {}): StateTree {
   let state: StateTree = structuredClone(start);
   const meta = (quantity: string): Record<string, any> => ((state._meta ??= {})[quantity] ??= {});
@@ -90,7 +80,6 @@ export type Stamping = {
   imported: Map<string, string>;
 };
 
-/** The records a run's events put on each element of the study: {@link Stamping}. */
 export function recordOf(events: readonly RunEvent[]): Stamping {
   const record: Stamping = { executed: new Map(), decided: new Map(), reused: new Map(), created: new Map(), imported: new Map() };
   for (const happened of events) {

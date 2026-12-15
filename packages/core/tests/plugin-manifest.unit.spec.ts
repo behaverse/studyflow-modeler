@@ -34,7 +34,7 @@ test('plugins are read with the schemas they declare, and what does not read is 
     { lab: plugin('lab', 'lab.moddle.yaml'), kit: plugin('kit', 'kit.moddle.yaml, gone.moddle.yaml'), shell: SHELL, misnamed: plugin('other') },
     (folder, file) => files[`${folder}/${file}`],
   );
-  // In the order of their names; a plugin whose manifest does not read is left out, and so is a schema that does not.
+  // Sorted by name; a manifest or a schema that does not read is left out.
   expect(plugins.map(({ manifest, schemas }) => [manifest.name, schemas.map((schema) => schema.prefix)])).toEqual([['kit', []], ['lab', ['lab']], ['shell', []]]);
   expect(failures.map(({ sourceName }) => sourceName)).toEqual(['kit/kit.moddle.yaml', 'kit/gone.moddle.yaml', 'misnamed/SKILL.md']);
   expect(failures[1].message).toMatch(/no such file/);

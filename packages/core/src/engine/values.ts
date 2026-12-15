@@ -5,28 +5,28 @@ import type { Note, StateTree } from '@core/engine/host';
 import type { Expression, PlanElement } from '@core/engine/plan';
 import type { Happening } from '@core/engine/record';
 
-/** One pool instance's own part of the values: which pool, the study's values it sits on, and what it holds itself. */
+/** A pool instance's own values, over the study's. */
 type Own = { pool: string; study: Values; state: StateTree; held: Map<string, unknown> };
 
-/**
- * The values a run holds: the `state` tree (`state.<scope>.<property>`, `state.<data store>`, and `state._meta`, the walk's
- * own), what each element produced this run, and the order the walk reached them in. Every expression reads from here.
- */
+/** `state.<scope>.<property>`, `state.<data store>` and the walk's own `state._meta`; every expression reads from here. */
 export class Values {
   readonly state: StateTree;
   readonly trace: string[];
   /** The value each element produced this run, by id. */
   readonly held: Map<string, unknown>;
   private readonly graph: Graph;
-  /** Every change to the state is an event of the run's record, which the state can be recovered from. */
+  /** Every change to the state is an event of the record, so the state can be recovered from it. */
   private readonly record: (happened: Happening) => void;
-  /** A pool instance's own state and values, under the study's (`forInstance`); none for the study's own. */
+  /** A pool instance's own values; none for the study's. */
   private readonly own?: Own;
+  /** The reserved names warned about, each once a run however often its scope starts. */
+  private readonly warned: Set<string>;
 
   constructor(graph: Graph, state: StateTree, record: (happened: Happening) => void = () => undefined, own?: Own) {
     this.graph = graph;
     this.record = record;
     this.own = own;
+    this.warned = own?.study.warned ?? new Set();
     if (own) {
       this.state = overlay(own.study.state, own.state, (scope) => this.owns(scope));
       this.held = new InstanceHeld(own.study.held, own.held, (id) => this.holds(id));
@@ -38,18 +38,12 @@ export class Values {
     }
   }
 
-  /**
-   * The values one instance of a pool of several reads and writes: the properties of its pool's process and of every
-   * element inside it, its passes (`state._meta.instance`), and what its elements produced are its own; the rest is
-   * the study's, shared with every instance (the counts, the data stores and data objects, the other pools). So
-   * instances that run at once do not read each other's arm or properties. A value an instance writes of its own reaches
-   * the study's too, as it is written, so the study's state is always what the record replays to.
-   */
+  /** An instance owns its pool's properties, passes and values, so concurrent instances never read each other's arm;
+   * counts and data stores are shared. */
   forInstance(pool: string): Values {
     return new Values(this.graph, {}, this.record, { pool, study: this, state: {}, held: new Map() });
   }
 
-  /** Whether a scope is an instance's own: its pool's process, or an element in it. A data store is the study's. */
   private owns(scope: string): boolean {
     const { pool } = this.own!;
     if (scope === pool) return true;
@@ -57,8 +51,6 @@ export class Values {
     return !!element && !DATA_TYPES.has(element.type) && this.graph.poolOf(scope) === pool;
   }
 
-  /** Whether a value under an id is an instance's own: what an element of its pool produced, or a property of a scope
-   * it owns; a data element's is the study's. */
   private holds(id: string): boolean {
     const declared = this.graph.propertyScope(id);
     if (declared) return this.owns(declared.scope);
@@ -66,7 +58,7 @@ export class Values {
     return !!element && !DATA_TYPES.has(element.type) && this.graph.poolOf(id) === this.own!.pool;
   }
 
-  /** One more token at an element, or along a sequence flow: `state._meta.reached.<id>`, kept in the study's state. */
+  /** `state._meta.reached.<id>`, kept in the study's state. */
   count(id: string): void {
     const reached = this.meta('reached');
     reached[id] = (reached[id] ?? 0) + 1;
@@ -80,14 +72,14 @@ export class Values {
     this.record({ event: 'instance', id, instance: pass });
   }
 
-  /** A property of `scope` written, or cleared with no `value`. */
+  /** No `value` clears the property. */
   set(scope: string, name: string, ...value: [unknown?]): void {
     put(this.state, scope, name, value);
     if (this.own && this.owns(scope)) put(this.own.study.state, scope, name, value);
     this.record(value.length > 0 ? { event: 'wrote', scope, name, value: value[0] } : { event: 'wrote', scope, name });
   }
 
-  /** A data store written, or cleared with no `value`: `state.<store id>`, the study's whichever instance writes it. */
+  /** The study's, whichever instance writes it; no `value` clears it. */
   setStore(store: string, ...value: [unknown?]): void {
     if (value.length > 0) this.state[store] = value[0];
     else delete this.state[store];
@@ -110,9 +102,7 @@ export class Values {
     return ((this.state._meta ??= {})[quantity] ??= {});
   }
 
-  /** A value under an element's id. A data edge into a declared property writes the study state too,
-   * `state.<scope>.<name>`, and one into a data store or a reference to one writes `state.<store id>`, wherever the
-   * value came from. */
+  /** A data store, or a reference to one, is written in the state alone; a declared property in both. */
   store(id: string, value: unknown): void {
     const store = this.graph.storeOf(id);
     if (store) {
@@ -124,12 +114,8 @@ export class Values {
     if (declared) this.set(declared.scope, declared.name, value);
   }
 
-  /**
-   * A value written under a property's name by whatever runs `from` (a runner in the walk's own process has no state
-   * file to hand back): into the innermost scope around `from` that declares the name, else the data store of that
-   * name; the scope or store is returned, or nothing when none declares it. A property the Parameters wired into a
-   * sub-process set is not written.
-   */
+  /** For a runner in the walk's own process, which hands back no state file: the innermost declaring scope, else the
+   * data store of that name. */
   write(name: string, value: unknown, from: string): string | undefined {
     const scope = this.graph.scopeChain(from).find((candidate) => this.graph.properties.get(candidate)?.has(name));
     const store = this.graph.stores.get(name);
@@ -177,8 +163,7 @@ export class Values {
     return space;
   }
 
-  /** A FEEL expression's value. `language` is BPMN's per-expression attribute: unset or FEEL, else refused. `scope` is
-   * the evaluating element: the properties declared on it and its containers are bound by name. */
+  /** BPMN's per-expression `language` must be unset or FEEL. */
   evaluate(expression: Expression, scope?: string, extra: Record<string, unknown> = {}): unknown {
     if (expression.language && !expression.language.toLowerCase().includes('feel')) {
       throw new Error(`a ${expression.language} expression — every Studyflow expression is FEEL`);
@@ -189,40 +174,22 @@ export class Values {
     return value;
   }
 
-  /** A process's properties as a run starts it: each from its `value`, and one with none cleared of what the last run
-   * left, each change recorded. */
-  restartScope(id: string, note: Note): void {
+  /** Each property from its `value`, one with none cleared, so no pass reads what the one before wrote. */
+  startScope(id: string, note: Note): void {
+    const loop = this.graph.get(id)?.loop;
     for (const [name, declared] of this.graph.properties.get(id) ?? []) {
-      if (name.startsWith('_')) {
+      const reserved = name.startsWith('_');
+      if (reserved && !this.warned.has(`${id}.${name}`)) {
+        this.warned.add(`${id}.${name}`);
         note('state.reserved', `    ${id}.${name}: names starting with _ are reserved`, { level: 'warning' });
-      } else if (declared.value !== undefined) {
-        this.set(id, name, structuredClone(declared.value));
-        if (declared.id) this.held.set(declared.id, this.state[id][name]);
-      } else if (name in (this.state[id] ?? {})) {
-        this.set(id, name);
       }
-    }
-  }
-
-  /** Initialise the scope's properties from `value`; `reset` re-initialises ones the tree already holds. */
-  startScope(id: string, reset: boolean, note: Note): void {
-    for (const [name, declared] of this.graph.properties.get(id) ?? []) {
       if (declared.value === undefined) {
-        // A property with no initial value starts each pass of its scope unset, so nothing a pass before wrote leaks
-        // in; a list pass's item and output, which the loop sets before the pass, are the loop's.
-        const loop = this.graph.get(id)?.loop;
+        // A list pass's item and output are the loop's, which sets them before the pass.
         const bound = loop?.kind === 'multiInstance' && (name === loop.inputItem || name === loop.outputItem);
-        if (reset && declared.id && !bound && name in (this.state[id] ?? {})) {
-          delete this.state[id][name];
-          this.held.delete(declared.id);
-        }
-        continue;
-      }
-      if (name.startsWith('_')) {
-        note('state.reserved', `    ${id}.${name}: names starting with _ are reserved`, { level: 'warning' });
-        continue;
-      }
-      if (reset || !(name in (this.state[id] ?? {}))) {
+        if (bound || !(name in (this.state[id] ?? {}))) continue;
+        this.set(id, name);
+        if (declared.id) this.held.delete(declared.id);
+      } else if (!reserved) {
         this.set(id, name, structuredClone(declared.value));
         // The value space reads the same, so a hand-off cannot echo the pass before back into a reset scope.
         if (declared.id) this.held.set(declared.id, this.state[id][name]);
@@ -230,12 +197,7 @@ export class Values {
     }
   }
 
-  /**
-   * The value `{path}` cites at `scope` (docs/reference.qmd, "Placeholders"): `state` from its root; then, from the element
-   * outward, what each scope holds under the name; then the data store of that name; then an element's value, by id
-   * or name; then, for a lone `{reached}`, the element's own counter, 0 when no run reached it. Undefined when nothing
-   * holds it.
-   */
+  /** In the order docs/reference.qmd gives ("Placeholders"); a lone `{reached}` falls back to the element's own counter. */
   cite(path: string, scope: string): unknown {
     const [head, ...fields] = path.split('.');
     if (head === 'state') return dig(this.state, fields);
@@ -255,10 +217,8 @@ export class Values {
     return found ?? undefined;
   }
 
-  /** An element's attributes with its placeholders resolved, as a runner is handed them beside the plan's: its own,
-   * and those of the type that types it (a `behaverse:Task`'s `timeline`), the element's winning a name both hold. An
-   * attribute that is one placeholder alone is what it cites, as held (a number stays a number), any other has each
-   * placeholder that resolves filled in, and one that resolves to nothing stays as written. */
+  /** An attribute that is one placeholder alone takes the value as held (a number stays a number); one that resolves
+   * to nothing stays as written. */
   resolved(element: PlanElement): Record<string, unknown> {
     const cited = (path: string): unknown => this.cite(path, element.id);
     const typed = Object.entries(element.extensions.find((extension) => extension.typed)?.attributes ?? {})
@@ -269,8 +229,7 @@ export class Values {
     }));
   }
 
-  /** The JSON-able shadow of the run's values, for a runner's placeholders and intents, with the state tree under the
-   * one key no element may take: a data store's value under its id and each reference's to it. */
+  /** The state tree goes under `state`, a key no element may take; a data store's value under its id and each reference's. */
   json(): Record<string, unknown> {
     const shadow: Record<string, unknown> = {};
     for (const [id, value] of this.held) {
@@ -287,14 +246,13 @@ export class Values {
     return shadow;
   }
 
-  /** The content an activity sends: its data inputs by source id; one without a value this run gives its `uri`, else null. */
+  /** By source id; one without a value this run gives its `uri`, else null. */
   inputsOf(element: PlanElement): Record<string, unknown> | null {
     const sources = element.inputs.map((input) => input.source);
     return sources.length === 0 ? null : Object.fromEntries(sources.map((source) => [source, this.inputValue(source)]));
   }
 
-  /** A data input's value: a data store's from the state, a declared property's from its scope (a list pass's item),
-   * else what the element holds this run, else its `uri`. */
+  /** A declared property not held this run, such as a list pass's item, is read from its scope. */
   private inputValue(source: string): unknown {
     const store = this.graph.storeOf(source);
     if (store) return store in this.state ? this.state[store] : this.graph.uriOf(store) ?? this.graph.uriOf(source) ?? null;
@@ -303,25 +261,12 @@ export class Values {
     return this.held.has(source) ? this.held.get(source) : this.graph.uriOf(source) ?? null;
   }
 
-  /** A claimed step's result into the properties and data stores its data edges target, narrowed by each edge's
-   * `transformation` (FEEL over `result` and the names in scope), where its runner bound none itself: they are the
-   * study's state, written the same way whichever runner ran the step. Data objects stay the runner's to fill. */
-  bindProperties(element: PlanElement, value: unknown, bound: ReadonlySet<string>): void {
-    for (const { target, transformation, language } of element.outputs) {
-      if (!target || bound.has(target) || (!this.graph.propertyScope(target) && !this.graph.storeOf(target))) continue;
-      const narrowed = value !== null && value !== undefined && transformation
-        ? this.evaluate({ body: transformation, language }, element.id, { result: value })
-        : value;
-      this.store(target, narrowed);
-    }
-  }
-
-  /** A result the walk took itself (a message's content): under the element's id, and into each data output,
-   * narrowed by that edge's `transformation` (`upper case(result)`); a null result stays null. */
-  bind(element: PlanElement, value: unknown): void {
+  /** Data objects are the runner's to fill: given `bound`, only properties and stores it left take the result. */
+  bind(element: PlanElement, value: unknown, bound?: ReadonlySet<string>): void {
     this.store(element.id, value);
     for (const { target, transformation, language } of element.outputs) {
       if (!target) continue;
+      if (bound && (bound.has(target) || (!this.graph.propertyScope(target) && !this.graph.storeOf(target)))) continue;
       const narrowed = value !== null && value !== undefined && transformation
         ? this.evaluate({ body: transformation, language }, element.id, { result: value })
         : value;
@@ -330,10 +275,7 @@ export class Values {
   }
 }
 
-/**
- * A state tree that reads and writes the scopes `owns` names (and `_meta.instance`) in `own`, every other in `study`:
- * what one pool instance sees. It reads as a plain tree, to expressions, to a spread and to JSON.
- */
+/** What one pool instance sees, read as a plain tree by expressions, spreads and JSON. */
 function overlay(study: StateTree, own: StateTree, owns: (scope: string) => boolean): StateTree {
   const passes = (): Record<string, any> => ((own._meta ??= {}).instance ??= {});
   const meta: Record<string, any> = new Proxy({}, {
@@ -348,7 +290,6 @@ function overlay(study: StateTree, own: StateTree, owns: (scope: string) => bool
     getOwnPropertyDescriptor: (_target, key): PropertyDescriptor | undefined =>
       (typeof key === 'string' && key in meta ? { value: meta[key], writable: true, enumerable: true, configurable: true } : undefined),
   });
-  // Which tree holds a top-level key: the instance's for a scope it owns, the study's for any other.
   const at = (key: string): StateTree => (owns(key) ? own : study);
   const tree: StateTree = new Proxy({}, {
     get: (_target, key) => (key === '_meta' ? meta : typeof key === 'string' ? at(key)[key] : undefined),
@@ -366,7 +307,7 @@ function overlay(study: StateTree, own: StateTree, owns: (scope: string) => bool
   return tree;
 }
 
-/** The values one pool instance holds: the ids `holds` names in `own`, every other in `study`'s. */
+/** One pool instance's `held`, over the study's. */
 class InstanceHeld extends Map<string, unknown> {
   private readonly study: Map<string, unknown>;
   private readonly own: Map<string, unknown>;
@@ -412,14 +353,12 @@ class InstanceHeld extends Map<string, unknown> {
   }
 }
 
-/** A property of `scope` in `state` written, or cleared with no `value`. */
 function put(state: StateTree, scope: string, name: string, value: [unknown?]): void {
   const held = (state[scope] ??= {});
   if (value.length > 0) held[name] = value[0];
   else delete held[name];
 }
 
-/** The value `fields` lead to inside `value`, undefined where one is missing. */
 function dig(value: unknown, fields: string[]): unknown {
   let at = value;
   for (const field of fields) {

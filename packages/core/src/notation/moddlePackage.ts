@@ -1,8 +1,4 @@
-/**
- * A plugin's schema: a moddle package written in YAML (`<name>.moddle.yaml`), with the app's own keys beside
- * moddle's. `fromModdleYaml` reads one, the catalog compiles it (`compile.ts`), and `toModdlePackages` hands
- * it to `BpmnModdle`.
- */
+/** A plugin's schema is a moddle package in YAML, with the app's own keys beside moddle's. */
 import * as yaml from 'js-yaml';
 
 export type SchemaPropertyModel = {
@@ -24,7 +20,7 @@ export type SchemaTypeModel = {
   name: string;
   description?: string;
   isAbstract?: boolean;
-  /** Inheritance refs: a type with any is an element of its own (wrapper style, see `TypeStyle`), a trait has none. */
+  /** A type with any is an element of its own (a wrapper); a trait has none. */
   superClass?: string[];
   /** Trait refs: with no `superClass`, the attributes mix onto the referenced BPMN type and its subtypes. */
   extends?: string[];
@@ -62,7 +58,7 @@ export type SchemaModel = {
   version?: string | number;
   description?: string;
   icon?: string;
-  /** `required: true` in the file: the schema always loads, and the modeler's settings cannot switch it off. */
+  /** Always loads; the modeler's settings cannot switch it off. */
   required?: boolean;
   order?: number;
   categories?: SchemaCategoryModel[];
@@ -82,7 +78,6 @@ export type SchemaCategoryModel = {
   synthetic?: boolean;
 };
 
-/** A schema file read as it is written; a file that is no package at all (no `name`, `prefix` or `uri`) is refused. */
 export function fromModdleYaml(yamlText: string, sourceName?: string): SchemaModel {
   const where = sourceName ? ` (${sourceName})` : '';
   const parsed: any = yaml.load(yamlText);
@@ -133,9 +128,8 @@ export function toModdlePackages(model: SchemaModel, allModels: SchemaModel[] = 
   for (const type of pkg.types ?? []) {
     const isValueType = valueTypes.has(`${pkg.prefix}:${type.name}`);
 
-    // A wrapper's `superClass: [bpmn:X]` is where it attaches (the catalog's `bpmnType`), not what it is: to moddle
-    // it is an element of its own, so it carries none of X's properties (a `studyflow:Study` is no `bpmn:Process`),
-    // and a trait that extends X does not reach it. A redefinition of X's property is the catalog's to resolve.
+    // `superClass: [bpmn:X]` is where a wrapper attaches, not what it is: moddle gives it none of X's properties or
+    // traits, and the catalog resolves its redefinitions of X's.
     if (Array.isArray(type.superClass) && type.superClass.some((name: string) => name.startsWith('bpmn:'))) {
       // Where it attaches stays on the type, for the file's short form (`type: cognitive:Questionnaire`).
       type.meta = { ...type.meta, attachesTo: type.superClass.find((name: string) => name.startsWith('bpmn:')) };
@@ -156,7 +150,7 @@ export function toModdlePackages(model: SchemaModel, allModels: SchemaModel[] = 
       if (property.isAttr || !property.type) continue;
       const qualified = property.type.includes(':') ? property.type : `${pkg.prefix}:${property.type}`;
       if (!valueTypes.has(qualified)) continue;
-      // Flattening the wire type to `String` is what makes moddle escape the body; `valueType` keeps the authored type so the YAML shorthand still recognizes it.
+      // As `String`, moddle escapes the body; `valueType` keeps the authored type for the YAML short form.
       property.valueType = qualified;
       property.type = 'String';
     }

@@ -1,4 +1,4 @@
-/** The moddle model: creates elements and resolves descriptors (typed in `src/declarations.d.ts`). */
+/** Typed in `src/declarations.d.ts`. */
 export type Moddle = import('bpmn-moddle').BpmnModdle;
 
 /** Deliberately permissive: moddle is untyped upstream, and plain parsed bags flow through the same code paths. */

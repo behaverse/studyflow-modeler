@@ -1,6 +1,6 @@
 import type { Host } from '@core/engine/host';
 
-/** One step's record: what ran, when, how it ended, and whatever the walk or its runner noted about it. */
+/** One step's record, with whatever the walk or its runner noted about it. */
 export type Entry = Record<string, unknown> & {
   node: string;
   name: string;
@@ -10,7 +10,7 @@ export type Entry = Record<string, unknown> & {
   durationMs?: number;
 };
 
-/** The steps of one run, in the order they began, timed by the host's clock and stopwatch. */
+/** A run's steps, in the order they began. */
 export class Steps {
   status: 'ok' | 'error' = 'ok';
   entries: Entry[] = [];
@@ -29,7 +29,7 @@ export class Steps {
     return entry;
   }
 
-  /** Closes the entry; a duration its runner reported replaces the walk's own, which includes the hand-off. */
+  /** A duration the runner reported replaces the walk's own, which includes the hand-off. */
   end(entry: Entry): void {
     const started = this.began.get(entry);
     if (started !== undefined) entry.durationMs = Math.round((this.host.stopwatch() - started) * 10) / 10;

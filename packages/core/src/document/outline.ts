@@ -1,9 +1,4 @@
-/**
- * A shape's outline as studyflow draws it, from its type and bounds: which silhouette a type takes (circle, diamond,
- * page, cylinder, rectangle), its proportions, and endpoint cropping, which pulls an edge end from inside a shape
- * out to that outline, walking along the incident segment so an axis-aligned segment stays axis-aligned. The canvas
- * draws and docks with it; a layout pass over DI (before anything is drawn) and exporters read it too.
- */
+/** Cropping an edge end walks along its segment, so an axis-aligned segment stays axis-aligned. */
 
 import { BPMN, DATA_TYPES, FRAME_TYPES, GATEWAY_TYPES, SUB_PROCESS_TYPES } from '@core/constants';
 
@@ -40,7 +35,7 @@ export function isDataStore(type: string): boolean {
 
 const EXPANDABLE_TYPES: ReadonlySet<string> = new Set([...SUB_PROCESS_TYPES, BPMN.SubChoreography, BPMN.CallChoreography]);
 
-/** Whether `type` holds a flow of its own, which a diagram draws open or closed: a sub-process, say. */
+/** It holds a flow of its own, drawn open or closed. */
 export function isExpandable(type: string): boolean {
   return EXPANDABLE_TYPES.has(type);
 }
@@ -67,12 +62,11 @@ export function dataStoreRim(h: number): number {
   return Math.min(h * 0.12, 8);
 }
 
-/** How wide a pool's or a lane's title band is, the strip its name runs up on its left. */
+/** The strip a pool's or a lane's name runs up on its left. */
 export const PARTICIPANT_BAND = 30;
 
 const CHOREOGRAPHY_BAND_HEIGHT = 20;
 
-/** The height of each participant band of a choreography task `height` tall. */
 export function choreographyBandHeight(height: number): number {
   return Math.min(CHOREOGRAPHY_BAND_HEIGHT, Math.floor(height / 3));
 }

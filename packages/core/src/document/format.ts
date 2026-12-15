@@ -1,16 +1,10 @@
 import { BPMN } from '@core/constants';
 
-/** Rewrites parsed definitions in place and says whether it changed anything; `onWarning` hears what it drops. */
-export type XmlPass = (definitions: any, onWarning?: (message: string) => void) => boolean;
-
 /**
- * Drops every element from a namespace no loaded schema declares that YAML cannot spell: moddle keeps one as a generic
- * element, and YAML spells it by its attributes and its children's texts, so one whose children have attributes or
- * children of their own (Camunda's `camunda:inputOutput`, say) could be saved but not read back. An
- * `extensionElements` the drop empties goes too.
+ * YAML spells a foreign element by its attributes and its children's texts, so one with deeper children (Camunda's
+ * `camunda:inputOutput`) could be saved but not read back.
  */
-export const dropForeignElements: XmlPass = (definitions, onWarning) => {
-  let dropped = false;
+export function dropForeignElements(definitions: any, onWarning?: (message: string) => void): void {
   const spellable = (el: any): boolean => (el.$children ?? []).every((child: any) =>
     !child.$children?.length && Object.keys(child).every((key) => key.startsWith('$')));
   const visit = (el: any): void => {
@@ -29,10 +23,8 @@ export const dropForeignElements: XmlPass = (definitions, onWarning) => {
         if (Array.isArray(value)) value.splice(value.indexOf(child), 1);
         else el.set(p.name, undefined);
         if (el.$type === BPMN.ExtensionElements && value.length === 0) el.$parent?.set('extensionElements', undefined);
-        dropped = true;
       }
     }
   };
   visit(definitions);
-  return dropped;
-};
+}

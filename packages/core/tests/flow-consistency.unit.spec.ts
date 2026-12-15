@@ -5,8 +5,6 @@ import { YAML_DUMP_OPTIONS } from '@core/model/spelling';
 import { checkFlowConsistency } from '@core/checks/flow-consistency';
 import { studyModel } from '@tests/schemas';
 
-/** Flow consistency: at every node, the tokens that came in are the tokens that went on plus those that left by its exits. */
-
 const PLAN = `id: flows
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

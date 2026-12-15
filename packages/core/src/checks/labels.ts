@@ -2,25 +2,17 @@ import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
 import { containers, graphOf } from '@core/checks/graph';
 import { namesIn } from '@core/expression/feel';
-import { expressionOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { elementsIn, expressionOf, isElement, type Element, type StudyModel } from '@core/model/index';
 import { declaredIn } from '@core/model/state';
 import { asPercentage } from '@core/placeholder';
 
-/** Where BPMN writes the FEEL that decides an element: a flow's condition, a conditional event's, a loop's. */
+/** The properties holding the FEEL that decides an element. */
 const CONDITIONS = ['conditionExpression', 'condition', 'loopCondition', 'loopCardinality', 'completionCondition'];
 
 /** A number a name writes, `4`, `0.05`, `.05` or `20%`, and not a digit of a word or of a longer number. */
 const NUMBER = /(?<![\p{L}\p{N}_.])(\d+(?:\.\d+)?|\.\d+)(%?)/gu;
 
-const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value : [value]).filter(isElement);
-
-/**
- * A name that copies, as a number, a value its element reads: a boundary event named "> 20% unanswered" whose
- * condition reads `max_unanswered: 0.2` holds the threshold twice, and an edit to the property leaves the label
- * behind. The warning names the placeholder that shows the value instead (`{max_unanswered:%}`). An element reads
- * the names its conditions cite, and a gateway those on the flows out of it, whose question its name asks; only a
- * value the file declares counts, so a number written in the condition itself, which no placeholder can cite, does not.
- */
+/** A name copying a value its element reads ("> 20% unanswered" beside `max_unanswered: 0.2`) falls behind an edit of it. */
 export function checkLabels(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const check = (element: Element, holders: Element[]): void => {
@@ -28,7 +20,7 @@ export function checkLabels(model: StudyModel): Issue[] {
     const name = typeof element.name === 'string' ? element.name : '';
     if (typeof id !== 'string' || !/\d/.test(name)) return;
     const reads = new Map<string, number>();
-    for (const holder of holders.flatMap((each) => [each, ...list(each.eventDefinitions), ...list(each.loopCharacteristics)])) {
+    for (const holder of holders.flatMap((each) => [each, ...elementsIn(each.eventDefinitions), ...[each.loopCharacteristics].filter(isElement)])) {
       for (const key of CONDITIONS) {
         const body = expressionOf(holder[key])?.body;
         for (const read of body ? namesIn(body) : []) {

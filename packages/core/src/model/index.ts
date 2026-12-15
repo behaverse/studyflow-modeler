@@ -1,18 +1,14 @@
-/**
- * A study model with its index: each element by id, the element that holds it and under which property, and what the
- * metamodel says of it (the BPMN element it is, the schema type that extends it, its properties).
- */
 import { STUDYFLOW, NON_EXTENSION_PREFIXES } from '@core/constants';
 import type { Metamodel, PropertyDef } from '@core/model/metamodel';
 import { expandInline } from '@core/model/spelling';
-import { hostOf, inferredRoot, isHeadlessCollaboration, propertyOf } from '@core/model/yaml';
-import { isElement, isMapping, type Element, type Study, type Value } from '@core/model/types';
+import { inferredRoot, isHeadlessCollaboration } from '@core/model/root';
+import { elementsIn, isElement, isMapping, type Element, type Study, type Value } from '@core/model/types';
 import { toLocalName, toPrefix } from '@core/naming';
 
 export type { Drawing, Element, State, Study, Value } from '@core/model/types';
-export { isElement, isMapping } from '@core/model/types';
+export { elementsIn, isElement, isMapping, listIn } from '@core/model/types';
 
-/** Where an element sits: the element holding it (none for a root) and the property it is under. */
+/** `parent` is none for a root. */
 export type Holder = { parent?: Element; key: string };
 
 export class StudyModel {
@@ -27,29 +23,21 @@ export class StudyModel {
     this.reindex();
   }
 
-  /** Read the study's elements afresh, after an edit added, moved or removed some. */
+  /** Call after an edit adds, moves or removes elements. */
   reindex(): void {
     this.byId.clear();
     this.holders.clear();
-    const visit = (value: Value | undefined, holder: Holder): void => {
-      if (Array.isArray(value)) value.forEach((item) => visit(item, holder));
-      else if (isElement(value)) {
-        this.holders.set(value, holder);
-        if (typeof value.id === 'string' && value.id) this.byId.set(value.id, value);
-        for (const [key, child] of Object.entries(value)) if (key !== 'type') visit(child, { parent: value, key });
-      }
-    };
-    for (const root of this.study.roots) visit(root, { key: 'rootElements' });
+    for (const root of this.study.roots) this.indexUnder(root, { key: 'rootElements' });
   }
 
-  /** Put `element`, and all it holds, at the end of `parent`'s list `key` (the study's roots without a parent). */
+  /** Without a parent, the list is the study's roots. */
   file(element: Element, parent: Element | undefined, key = 'rootElements'): void {
     const list = parent ? (Array.isArray(parent[key]) ? parent[key] as Value[] : (parent[key] = [])) : this.study.roots;
     if (!list.includes(element)) list.push(element as never);
     this.indexUnder(element, { parent, key });
   }
 
-  /** Take `element`, and all it holds, out of the list that holds it. Returns where it was. */
+  /** Returns where `element` was. */
   unfile(element: Element): Holder | undefined {
     const holder = this.holders.get(element);
     if (!holder) return undefined;
@@ -72,7 +60,7 @@ export class StudyModel {
     return holder;
   }
 
-  /** Index `element`, and all it holds, as held at `holder`. A write that sets a property to an element calls this. */
+  /** A write that sets a property to an element calls this. */
   indexUnder(element: Element, holder: Holder): void {
     const visit = (value: Value | undefined, at: Holder): void => {
       if (Array.isArray(value)) value.forEach((item) => visit(item, at));
@@ -89,24 +77,23 @@ export class StudyModel {
     return id === undefined ? undefined : this.byId.get(id);
   }
 
-  /** Every element with an id, in the order the file writes them. */
+  /** In file order. */
   elements(): IterableIterator<Element> {
     return this.byId.values();
   }
 
-  /** Every element the study holds, ids or none, each before what it holds. */
+  /** Ids or none, each before what it holds. */
   all(): IterableIterator<Element> {
     return this.holders.keys();
   }
 
-  /** The id of `element`, else of the nearest element holding it that has one; an issue is reported against it. */
+  /** The nearest id up its holders: an issue is reported against it. */
   ownerOf(element: Element): string | undefined {
     for (let at: Element | undefined = element; at; at = this.parentOf(at)) if (typeof at.id === 'string') return at.id;
     return undefined;
   }
 
-  /** The property `key` of `element` where it sits: an extension entry is its own type; any other element its BPMN
-   * element's, then its schema type's. */
+  /** An extension entry is read as its own type. */
   propertyAt(element: Element, key: string): PropertyDef | undefined {
     if (this.holders.get(element)?.key === 'extensionElements') return this.metamodel.has(element.type) ? this.metamodel.property(element.type, key) : undefined;
     return this.property(element, key);
@@ -120,52 +107,36 @@ export class StudyModel {
     return this.holders.get(element)?.parent;
   }
 
-  /** The BPMN element `element` is: its type, or, for a schema's typed element, the one it attaches to. */
   host(element: Element): string {
-    return hostOf(this.metamodel, element.type);
+    return this.metamodel.hostOf(element.type);
   }
 
-  /** Whether `element` is a `type`: its BPMN element is one, or its schema type is. */
+  /** By its BPMN element or its schema type. */
   isA(element: Element | undefined, type: string): boolean {
     if (!element) return false;
     const host = this.host(element);
     return this.metamodel.isA(host, type) || (host !== element.type && this.metamodel.isA(element.type, type));
   }
 
-  /** The property `key` of `element`: its BPMN element's, else its schema type's. */
   property(element: Element, key: string): PropertyDef | undefined {
-    return propertyOf(this.metamodel, element.type, key);
+    return this.metamodel.propertyOf(element.type, key);
   }
 
-  /** The schema type that extends `element`: its own type when a schema types it, else the first schema entry in its
-   * `extensionElements` (a provenance record is no such entry). */
+  /** Its own type when a schema types it, else its first schema entry's; a provenance record is no such entry. */
   extensionType(element: Element): string | undefined {
-    if (this.host(element) !== element.type) return element.type;
-    return this.entries(element).find((entry) => isExtensionPrefix(toPrefix(entry.type)))?.type;
+    return extensionTypeOf(element, this.host(element) !== element.type);
   }
 
-  /** The schema type's attributes of a typed element, as the entry its BPMN XML writes: `{type, ...attributes}`. */
+  /** As the entry its BPMN XML writes: `{type, ...attributes}`. */
   typedEntry(element: Element): Element | undefined {
-    const host = this.host(element);
-    if (host === element.type) return undefined;
-    const own = this.metamodel.descriptor(host).propertiesByName;
-    const wrapper = this.metamodel.descriptor(element.type).propertiesByName;
-    const entry: Element = { type: element.type };
-    for (const [key, value] of Object.entries(element)) {
-      if (key !== 'type' && wrapper[key] && !own[key]) entry[key] = value;
-    }
-    return entry;
+    return this.metamodel.split(element)?.entry;
   }
 
-  /** The value `element` holds under `name`: its own, else its schema entry's (an entry its BPMN element keeps in
-   * `extensionElements`, when no schema types it). */
+  /** Its own value, else its schema entry's in `extensionElements`. */
   attribute(element: Element, name: string): Value | undefined {
-    if (name in element) return element[name];
-    const type = this.extensionType(element);
-    return type && type !== element.type ? this.entries(element).find((entry) => entry.type === type)?.[name] : undefined;
+    return heldAttribute(element, name, this.host(element) !== element.type);
   }
 
-  /** The value `element` holds under `name`, as {@link attribute} reads it, else the default its schema declares. */
   attributeOrDefault(element: Element, name: string): Value | undefined {
     const value = this.attribute(element, name);
     if (value !== undefined) return value;
@@ -174,8 +145,7 @@ export class StudyModel {
     return declared?.default as Value | undefined;
   }
 
-  /** Set what `element` holds under `name` where {@link attribute} reads it: the element's own value when it holds one or
-   * its type declares it, else its schema entry's. `undefined` removes it. */
+  /** On the element when it holds `name` or its type declares it, else on its schema entry; `undefined` removes it. */
   setAttribute(element: Element, name: string, value: Value | undefined): void {
     const type = this.extensionType(element);
     const entry = type && type !== element.type && !(name in element) && !this.property(element, name)
@@ -185,20 +155,17 @@ export class StudyModel {
     else holder[name] = value;
   }
 
-  /** The entries of `element`'s `extensionElements`, as the file lists them. */
   entries(element: Element): Element[] {
-    const list = element.extensionElements;
-    return Array.isArray(list) ? list.filter(isElement) : [];
+    return elementsIn(element.extensionElements);
   }
 
-  /** The `studyflow:Study` of the study: the root a schema types so, or the entry a root carries. */
+  /** The root itself when typed so, else the entry it carries. */
   studyOf(root: Element | undefined): Element | undefined {
     if (!root) return undefined;
     return root.type === STUDYFLOW.Study ? root : this.entries(root).find((entry) => entry.type === STUDYFLOW.Study);
   }
 
-  /** The root the study is: the one its drawing names, unless that is a collaboration with no pool; else the one the
-   * reader infers. */
+  /** The root the drawing names, unless that is a collaboration with no pool; else the inferred one. */
   primaryRoot(): Element | undefined {
     const plane = this.study.diagram?.[0];
     const named = isMapping(plane) && isMapping(plane.plane) ? this.get(String(plane.plane.bpmnElement ?? '')) : undefined;
@@ -206,45 +173,38 @@ export class StudyModel {
     return inferredRoot(this.study, this.metamodel);
   }
 
-  /** The runtime the study declares on its `studyflow:Study`, else `local`. */
   runtime(): string {
     const runtime = this.studyOf(this.primaryRoot())?.runtime;
     return typeof runtime === 'string' && runtime ? runtime : 'local';
   }
 }
 
-/** The schema type that extends `element`, read off the element alone: its own type when a schema types it, else its
- * first schema entry's (a provenance record is no such entry). */
-export function extensionTypeOf(element: Element | undefined): string | undefined {
+/** {@link StudyModel.extensionType} without a model: `typed` guesses from the type, one not of BPMN. */
+export function extensionTypeOf(element: Element | undefined, typed = !element?.type.startsWith('bpmn:')): string | undefined {
   if (!element) return undefined;
-  if (!element.type.startsWith('bpmn:')) return element.type;
-  const entries = Array.isArray(element.extensionElements) ? element.extensionElements.filter(isElement) : [];
-  return entries.find((entry) => isExtensionPrefix(toPrefix(entry.type)))?.type;
+  if (typed) return element.type;
+  return elementsIn(element.extensionElements).find((entry) => isExtensionPrefix(toPrefix(entry.type)))?.type;
 }
 
-/** The value `element` holds under `name`, read off the element alone: its own, else its schema entry's. */
-export function heldAttribute(element: Element | undefined, name: string): Value | undefined {
+/** {@link StudyModel.attribute} without a model. */
+export function heldAttribute(element: Element | undefined, name: string, typed = !element?.type.startsWith('bpmn:')): Value | undefined {
   if (!element) return undefined;
   if (name in element) return element[name];
-  const type = extensionTypeOf(element);
-  const entries = Array.isArray(element.extensionElements) ? element.extensionElements.filter(isElement) : [];
-  return type && type !== element.type ? entries.find((entry) => entry.type === type)?.[name] : undefined;
+  const type = extensionTypeOf(element, typed);
+  return type && type !== element.type ? elementsIn(element.extensionElements).find((entry) => entry.type === type)?.[name] : undefined;
 }
 
 export function isExtensionPrefix(prefix: string | undefined): boolean {
   return !!prefix && !NON_EXTENSION_PREFIXES.has(prefix);
 }
 
-/** A YAML-typed value as its text: the text itself, or the mapping the model holds it as, dumped. */
+/** The model holds a YAML-typed value as a mapping; this dumps it. */
 export function yamlText(value: Value | undefined): string | undefined {
   if (typeof value === 'string') return value;
   return value && typeof value === 'object' && !Array.isArray(value) && !isElement(value) ? expandInline(value) : undefined;
 }
 
-/**
- * The value `element` holds under the attribute `name` (`bpmn:name`, `studyflow:checklist`), as a field shows it: its value
- * or its schema's default, documentation as one text, a YAML-typed value as its text.
- */
+/** As a field shows it: the schema's default when unset, documentation as one text, a YAML-typed value as its text. */
 export function readAttribute(model: StudyModel, element: Element | undefined, name: string): Value | undefined {
   if (!element) return undefined;
   const local = toLocalName(name);
@@ -257,7 +217,6 @@ export function readAttribute(model: StudyModel, element: Element | undefined, n
   return value;
 }
 
-/** An element's first documentation, as its text: undefined when it has none. */
 export function documentationOf(element: Element | undefined): string | undefined {
   const documentation = element?.documentation;
   const first = Array.isArray(documentation) ? documentation[0] : documentation;
@@ -265,13 +224,13 @@ export function documentationOf(element: Element | undefined): string | undefine
   return typeof text === 'string' && text.trim() ? text.trim() : undefined;
 }
 
-/** A reference's id, whether a property holds an id or (in a long form) `{id}`. */
+/** A property holds an id, or (in a long form) `{id}`. */
 export function idOf(value: Value | undefined): string | null {
   if (typeof value === 'string') return value;
   return isElement(value) && typeof value.id === 'string' ? value.id : null;
 }
 
-/** An expression's text and language: a property holding its text, or an expression element. */
+/** A property holds its text, or an expression element. */
 export function expressionOf(value: Value | undefined): { body: string; language: string | null } | undefined {
   if (typeof value === 'string') return value.trim() ? { body: value.trim(), language: null } : undefined;
   if (!isElement(value) || typeof value.body !== 'string' || !value.body.trim()) return undefined;

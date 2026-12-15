@@ -1,12 +1,12 @@
 import { BPMN } from '@core/constants';
 import type { Graph } from '@core/engine/graph';
-import { Cancelled, HandoffError, Interrupted, keepRecord, logAt, type Asker, type Conversation, type Host, type Message, type Talk, type Thread } from '@core/engine/host';
+import { Cancelled, HandoffError, Interrupted, Stuck, keepRecord, logAt, type Asker, type Conversation, type Host, type Message, type Talk, type Thread } from '@core/engine/host';
 import type { PlanElement } from '@core/engine/plan';
 import type { Happening } from '@core/engine/record';
 import type { Steps } from '@core/engine/steps';
 import type { Values } from '@core/engine/values';
 
-/** The exchanges a pool under `memory: window` remembers when its actor names no `memoryWindow` (the schema's default). */
+/** The schema's default `memoryWindow`. */
 const WINDOW = 20;
 
 /** The result of a pool's turn when its runner left the message unanswered. */
@@ -21,28 +21,21 @@ class Unanswerable {
   }
 }
 
-/** The exchange of a claimed element, as the walk holds it while the element's runner runs. */
 export type Exchange = Talk & {
   /** Resolves once every message the element sent is delivered or answered, and rejects when a pool it asked failed. */
   delivered(): Promise<unknown>;
-  /** The failure of a pool the element asked, when one failed. */
   failed(): unknown;
   /** Calls `then` when a pool the element asked fails, or at once when one already has. */
   onFailure(then: () => void): void;
 };
 
-/** A branch of an event-based gateway: its flow, and the event it starts at (`at`), which the messages along `into`
- * reach, whose timer runs out after `ms`, or whose condition `holds`. */
+/** A branch of an event-based gateway: a message along `into`, a timer after `ms`, or a condition that `holds`. */
 export type Branch = { flow: PlanElement; at: string; into?: PlanElement[]; ms?: number; holds?: () => boolean };
 
-/** The thing a path waits at, and, for a wait a change of the run's values may end, whether it would end now. */
+/** `ready` says whether a wait that a change of values may end would end now. */
 type Waiting = { what: string; ready?: () => boolean };
 
-/**
- * The messages between pools: the walk carries every one, along the flow it names. A message waits in its flow's
- * mailbox for the step that takes it; one sent to a pool a runner plays is that runner's to answer. A wait ends when
- * its message comes, when a message reaches a boundary event of an activity around it, or when none can come.
- */
+/** A message waits in its flow's mailbox for the step that takes it; one sent to a pool a runner plays is that runner's to answer. */
 export class Post {
   private readonly mail = new Map<string, Message[]>();
   private readonly waiting = new Set<() => void>();
@@ -50,16 +43,14 @@ export class Post {
   private readonly serving = new Map<string, Promise<unknown>>();
   /** The exchanges each conversation with a pool that remembers has had this run. */
   private readonly turns = new Map<string, number>();
-  /** The messages each instance of a pool has sent each pool a runner plays this run, whatever it remembers. */
+  /** The messages each instance has sent each pool a runner plays, whatever the pool remembers. */
   private readonly asked = new Map<string, number>();
-  /** Each pool's paths walking, and those of them waiting for a message, with what each waits at: when every path of
-   * every pool still walking waits, no message will come. */
+  /** When every path of every pool still walking waits, no message will come. */
   private readonly walking = new Map<string, number>();
   private readonly blocked = new Map<string, Map<string, Waiting>>();
   /** Waits a condition ends: while there are any, a change of the run's values wakes every wait. */
   private conditions = 0;
-  /** The flows back from a pool whose runner left a message unanswered (`noReply`), by the path that sent it: a wait
-   * along one holds, though the pool has nothing more to send, until something around the waiting step ends it. */
+  /** By the path that sent it: a wait along a `noReply` flow holds, though the pool sends nothing more, until something around it ends it. */
   private readonly withheld = new Map<string, Set<string>>();
   /** Timers running: a wait none of them ends is stuck only once they have all run out or stopped. */
   private timers = 0;
@@ -71,7 +62,6 @@ export class Post {
   private readonly steps: Steps;
   /** The values a thread reads: its pool instance's. */
   private readonly valuesOf: (thread: Thread) => Values;
-  /** Tells the host what happened, on the thread it happened on. */
   private readonly record: (happened: Happening, thread?: Thread) => void;
 
   constructor(graph: Graph, host: Host, steps: Steps, valuesOf: (thread: Thread) => Values, record: (happened: Happening, thread?: Thread) => void = () => undefined) {
@@ -93,15 +83,13 @@ export class Post {
     this.walking.set(pool, (this.walking.get(pool) ?? 0) + 1);
   }
 
-  /** A path of `pool` ends, or waits for the paths of a scope inside it: what is left of the pool may all be waiting. */
+  /** A path ends, or waits for the paths of a scope inside it: the rest of the pool may all be waiting. */
   leave(pool: string): void {
     this.walking.set(pool, (this.walking.get(pool) ?? 1) - 1);
     this.checkStuck();
   }
 
-  /** When every path of every pool still walking waits for a message, or for a condition no value changed since makes
-   * hold, none will end: the run fails, saying what each waits at. A pool between its instances, with no path
-   * walking, is not waiting, and while a timer runs, its event may yet end a wait. */
+  /** A pool between its instances, with no path walking, is not waiting; while a timer runs, its event may yet end a wait. */
   private checkStuck(): void {
     const pools = this.graph.plan.processes.filter((pool) => !this.poolsDone.has(pool));
     const ready = (waiting: Waiting): boolean => {
@@ -114,7 +102,7 @@ export class Post {
     const stuck = (pool: string): boolean => (this.walking.get(pool) ?? 0) > 0
       && [...(this.blocked.get(pool)?.values() ?? [])].filter((waiting) => !ready(waiting)).length >= this.walking.get(pool)!;
     if (this.failed !== undefined || this.timers > 0 || pools.length === 0 || !pools.every(stuck)) return;
-    this.failed = new Error(`the pools wait for each other: ${pools.flatMap((pool) => [...this.blocked.get(pool)!.values()].map(({ what }) => what)).join('; ')}`);
+    this.failed = new Stuck(`the pools wait for each other: ${pools.flatMap((pool) => [...this.blocked.get(pool)!.values()].map(({ what }) => what)).join('; ')}`);
     this.notify();
   }
 
@@ -122,13 +110,11 @@ export class Post {
     for (const wake of [...this.waiting]) wake();
   }
 
-  /** The run's values changed: a wait for a condition reads it again. */
   valuesChanged(): void {
     if (this.conditions > 0) this.notify();
   }
 
-  /** Resolves when something a wait may depend on has changed: a message arrived, a pool ended or failed, a timer ran
-   * out, or, while a wait for a condition holds, a value changed. With `signal`, also once it aborts. */
+  /** Resolves when anything a wait may depend on changes, or once `signal` aborts. */
   changed(signal?: AbortSignal): Promise<void> {
     return new Promise((resolve) => {
       const wake = (): void => {
@@ -142,9 +128,7 @@ export class Post {
     });
   }
 
-  /** A message along a flow: into the flow's mailbox, or, when a runner plays the pool it ends at, to that runner,
-   * whose answer goes back along the pool's flow to the sender. When that runner fails, the send rejects with its
-   * failure. `step` is the element whose exchange sends it. */
+  /** A runner playing the target pool answers back along the pool's flow; its failure rejects the send. */
   async send(flow: PlanElement, content: unknown, thread: Thread, options: { id?: string; inReplyTo?: string; step?: string } = {}): Promise<void> {
     const { graph, host } = this;
     const target = flow.attributes.targetRef ?? '';
@@ -162,11 +146,8 @@ export class Post {
     this.notify();
   }
 
-  /** One message to a pool a runner plays, recorded as a step of its own, one at a time to each pool (a robot does one
-   * thing at a time); the instances of a pool of several asking it are each answered on a line of their own, in the
-   * order each asked, so instances walking at once are answered side by side. A pool that fails answers nothing: its
-   * record keeps the error, and the send rejects with it, carrying the `errorCode` its runner gave, so the step that
-   * asked fails. A pool whose runner leaves it unanswered (`noReply`) sends nothing back: the sender waits on. */
+  /** A step of its own, one at a time per pool (a robot does one thing at a time); each asking instance is answered
+   * on a line of its own. */
   private async serve(pool: PlanElement, flow: PlanElement, message: Message, thread: Thread, step?: string): Promise<void> {
     const { graph, host } = this;
     const name = pool.name || pool.id;
@@ -220,10 +201,8 @@ export class Post {
     if (back) await this.send(back, reply, thread, { inReplyTo: message.id });
   }
 
-  /** The conversation a message from `thread` to `pool` belongs to, when the pool remembers: one per instance of the
-   * asking pool, so a model answering one subject sees that subject's earlier messages and no other subject's. The
-   * innermost sub-process the asking path is inside that says what the pool remembers (`memory`) decides, else the
-   * pool's actor. */
+  /** One per asking instance, so a model sees only its own subject's messages; the innermost sub-process naming a
+   * `memory` overrides the actor's. */
   private conversationOf(pool: PlanElement, thread: Thread): Omit<Conversation, 'turn'> | undefined {
     const scoped = [...thread.watching].reverse().map(({ activity }) => this.graph.get(activity)?.memory).find((memory) => memory);
     const memory = scoped ?? pool.memory;
@@ -232,15 +211,14 @@ export class Post {
     return memory === 'window' ? { id, window: pool.memoryWindow ?? WINDOW } : { id };
   }
 
-  /** Who asks `pool` from `thread`: `<pool> with <asking pool> #<instance>`, one per instance of the asking pool. */
+  /** `<pool> with <asking pool> #<instance>`. */
   private askerOf(pool: PlanElement, thread: Thread): string {
     const { participant } = this.graph.instancesOf(thread.pool);
     const instance = (this.valuesOf(thread).state._meta?.instance as Record<string, number> | undefined)?.[participant];
     return `${pool.id} with ${participant}${instance ? ` #${instance}` : ''}`;
   }
 
-  /** The next message along one of `flows`, waited for. A message at a boundary event of an activity around it ends
-   * the wait, and so does a failed pool, or senders that have nothing left to send. */
+  /** A message at a boundary event around it, a failed pool, or senders with nothing left to send end the wait. */
   async receive(id: string, flows: PlanElement[], thread: Thread): Promise<Message> {
     try {
       for (;;) {
@@ -256,8 +234,7 @@ export class Post {
     }
   }
 
-  /** The first message waiting for `thread` along one of `flows`, taken: what this pool sends back to the sender's
-   * pool answers it. */
+  /** What this pool sends back to the sender's pool answers the message taken. */
   take(flows: PlanElement[], thread: Thread): Message | undefined {
     for (const flow of flows) {
       const message = this.next(flow.id, thread, (messages) => messages.shift());
@@ -269,9 +246,7 @@ export class Post {
     return undefined;
   }
 
-  /** A conditional event's wait: until `holds`, read again each time the run's values change. A boundary event of an
-   * activity around it ends the wait, and so does a failed pool; when nothing left can change a value, the run is
-   * stuck, saying `what` it waits for. */
+  /** A conditional event's wait, read again each time the run's values change. */
   async until(id: string, holds: () => boolean, thread: Thread, what: string): Promise<void> {
     this.conditions += 1;
     try {
@@ -286,8 +261,6 @@ export class Post {
     }
   }
 
-  /** A pool waits for a message, or (`ready`) for a condition to hold. When every pool still walking waits so, nothing
-   * will end the waits: the run fails, saying what each waits at. */
   private async waitFor(thread: Thread, what: string, ready?: () => boolean): Promise<void> {
     const blocked = this.blocked.get(thread.pool) ?? new Map<string, Waiting>();
     this.blocked.set(thread.pool, blocked);
@@ -302,19 +275,15 @@ export class Post {
     }
   }
 
-  /** An activity was left at a boundary event: the messages waiting along its own flows into it go unread, its
-   * instances' own mailboxes too. */
+  /** Left at a boundary event: the messages waiting along its flows go unread, its instances' mailboxes too. */
   discard(activity: string): void {
     for (const flow of this.graph.flowsIn.get(activity) ?? []) {
       for (const box of [...this.mail.keys()]) if (box === flow.id || box.startsWith(`${flow.id}@`)) this.mail.delete(box);
     }
   }
 
-  /**
-   * The mailbox a message along `flow` goes to. An answer to a pool of several instances, sent on the thread of the
-   * instance that asked, is that instance's alone (`<flow>@<instance>`), so instances walking at once never take each
-   * other's answers; any other message is the flow's, for whichever instance takes it first.
-   */
+  /** An answer to a pool of several instances is the asking instance's alone (`<flow>@<instance>`), so concurrent
+   * instances never take each other's. */
   private addressed(flow: PlanElement, thread: Thread): string {
     const target = this.graph.poolOf(flow.attributes.targetRef ?? '');
     return target === thread.pool && this.graph.instancesOf(target).instances > 1 ? `${flow.id}@${thread.participant}` : flow.id;
@@ -325,24 +294,17 @@ export class Post {
     return this.graph.instancesOf(thread.pool).instances > 1 ? [`${flow}@${thread.participant}`, flow] : [flow];
   }
 
-  /** The message `pick` takes from the first of a thread's mailboxes along a flow that holds one. */
   private next(flow: string, thread: Thread, pick: (messages: Message[]) => Message | undefined): Message | undefined {
     const box = this.boxes(flow, thread).find((candidate) => this.mail.get(candidate)?.length);
     return box === undefined ? undefined : pick(this.mail.get(box)!);
   }
 
-  /** The flows whose messages were sent and never taken. */
   untaken(): string[] {
     return [...new Set([...this.mail].filter(([, messages]) => messages.length > 0).map(([box]) => box.split('@')[0]))];
   }
 
-  /**
-   * An event-based gateway's branch: the one whose event happens first. A branch a message flow reaches is picked by
-   * its first message, which stays in its mailbox for the step to take; one at a timer catch event, when its time
-   * comes; one at a conditional catch event, once its condition holds. Messages already waiting go first, in the
-   * branches' order, then a timer that has run out, then a condition that holds. `fired` says the branch's event has
-   * happened already, so the walk passes it.
-   */
+  /** Waiting messages go first, in branch order, then a timer, then a condition. A message stays for its step to take;
+   * `fired` says the event already happened. */
   async race(gateway: string, branches: Branch[], thread: Thread): Promise<{ flow: PlanElement; fired: boolean }> {
     const messages = branches.filter((branch) => branch.into);
     const conditions = branches.filter((branch) => branch.holds);
@@ -376,13 +338,11 @@ export class Post {
     }
   }
 
-  /** Throws when no message will come along `flows`: a pool failed, or every sender has nothing left to send. */
+  /** Throws when no message will come along `flows`. */
   private expectMore(id: string, flows: PlanElement[], thread: Thread): void {
     if (this.failed !== undefined) throw new Error(`${id}: no message will come, another pool failed`);
-    // A pool no process depicts only answers what is sent to it, and that answer is already here. A pool with a
-    // process still has its own message to send until its walk ends, so a wait on it holds while it runs. So does a
-    // wait for the answer a pool's runner left unanswered: a participant who never replies is waited for, until a
-    // boundary event (a timer) ends the wait, or nothing else can happen and the run is stuck.
+    // A pool with no process only answers, and its answer is here already; one with a process may send until its walk
+    // ends; a withheld answer is waited for.
     const withheld = this.withheld.get(thread.path);
     const spent = (flow: PlanElement): boolean => {
       const source = flow.attributes.sourceRef ?? '';
@@ -390,14 +350,14 @@ export class Post {
       if (withheld?.has(flow.id)) return false;
       return this.poolsDone.has(pool) || (pool === source && this.graph.participants.has(source));
     };
-    if (flows.every(spent)) throw new Error(`${id} waits along ${flows.map((flow) => flow.id).join(', ')}, and nothing is left to send`);
+    if (flows.every(spent)) throw new Stuck(`${id} waits along ${flows.map((flow) => flow.id).join(', ')}, and nothing is left to send`);
   }
 
   answering(flow: PlanElement, thread: Thread): string | undefined {
     return thread.heard.get(this.graph.poolOf(flow.attributes.targetRef ?? ''));
   }
 
-  /** A timer: `then` once `ms` have passed by the host's clock, unless the returned controller aborts first. */
+  /** `then` once `ms` have passed by the host's clock, unless the returned controller aborts first. */
   timer(ms: number, at: string, then: () => void): AbortController {
     const stop = new AbortController();
     let running = true;
@@ -417,7 +377,7 @@ export class Post {
     return stop;
   }
 
-  /** A timer event's wait. A boundary event of an activity around it ends the wait, and so does a failed pool. */
+  /** A timer event's wait; a boundary event around it, or a failed pool, ends it early. */
   async sleep(ms: number, at: string, thread: Thread): Promise<void> {
     let due = false;
     const stop = this.timer(ms, at, () => { due = true; });
@@ -432,9 +392,8 @@ export class Post {
     }
   }
 
-  /** Throws when the path's scope was ended by another of its paths, or when an interrupting boundary event of an
-   * activity the path is inside has happened, innermost first: its timer has run out, an error or a failure inside
-   * the activity reached it, or a message came to it; unless `timersOnly`, a message waiting at it is taken here. */
+  /** Throws when another path ended the scope or an interrupting boundary event happened, innermost first; unless
+   * `timersOnly`, a message waiting at one is taken here. */
   checkInterrupt(thread: Thread, timersOnly = false): void {
     if (thread.cancels.some((signal) => signal.aborted)) throw new Cancelled();
     for (const { activity, flows, due, stop } of [...thread.watching].reverse()) {
@@ -458,8 +417,7 @@ export class Post {
     }
   }
 
-  /** The exchange a claimed element has while its runner runs, along `talking`'s flows: the element's own, or an
-   * enclosing sub-process's or pool's. */
+  /** `talking` is the element itself, or the enclosing sub-process or pool whose flows it inherits. */
   talk(id: string, talking: string, thread: Thread): Exchange {
     const sending: Promise<void>[] = [];
     let failure: unknown;

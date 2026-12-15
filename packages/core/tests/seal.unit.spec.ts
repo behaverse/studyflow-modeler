@@ -3,7 +3,7 @@ import { protocolDigest } from '@core/document';
 import { checkSeal } from '@core/checks/seal';
 import { studyModel } from '@tests/schemas';
 
-/** The seal: the protocol digest the newest run recorded, against the protocol the file holds now. */
+/** The seal: the digest the newest run recorded, against the protocol the file holds now. */
 
 const PLAN = `id: sealed
 definitions:

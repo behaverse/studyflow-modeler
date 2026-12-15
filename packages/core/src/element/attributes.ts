@@ -17,7 +17,7 @@ const BPMN_NATIVE_SPECS: Record<string, AttributeSpec> = {
   },
 };
 
-/** The spec of the attribute `name` an element of `type` takes: what `catalog`'s schemas declare, else BPMN's own id and name. */
+/** What `catalog`'s schemas declare, else BPMN's own `id` and `name`. */
 export function getAttributeSpec(catalog: TypeCatalog, type: string | undefined, name: string | undefined): AttributeSpec | undefined {
   if (!name) return undefined;
   const spec = catalog.attributeOf(type, name);

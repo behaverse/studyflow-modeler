@@ -6,9 +6,6 @@ import { bandsOf, ensureParticipantsIn } from '@core/model/choreography';
 import { documentationOf, StudyModel, type Element } from '@core/model/index';
 import { freshMetamodel, xmlOf, yamlOf } from '@tests/schemas';
 
-/** A study is a process: a `bpmn:Choreography` from another tool is read as a process of exchanges, and a process of
- * exchanges is saved as one, each exchange in its BPMN XML the task it is. */
-
 /** Another tool's choreography: the spec `bpmn:Choreography` shape, a root that carries more than its flow. */
 const CHOREOGRAPHY_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="chor_wire" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -52,7 +49,6 @@ test('a choreography is read as a process of exchanges, keeps what its root carr
   expect(model.studyOf(process)?.tags).toEqual(['Reference']);
   expect(process['studyflow:signature']).toBe('abc123');
 
-  // Saved, it stays a process, and its exchange is the BPMN task it is.
   const saved = await studyToXml(model);
   expect(saved).not.toMatch(/<bpmn2?:choreography/);
   expect(saved).toMatch(/<bpmn2?:task id="Consent" name="Give consent" studyflow:exchange="true" studyflow:participants="P_Sub P_Exp" studyflow:initiator="P_Exp">/);
@@ -65,7 +61,6 @@ test('a choreography task\'s participant pair is minted, into a headless collabo
   const ids = { next: (prefix: string) => `${prefix}${++minted}`, free: (base: string) => base };
 
   const [top, bottom] = ensureParticipantsIn(model, task, ids);
-  // Two named participants, told apart by name.
   expect(top.name).toBeTruthy();
   expect(bottom.name).toBeTruthy();
   expect(top.name).not.toBe(bottom.name);
@@ -80,7 +75,7 @@ test('a choreography task\'s participant pair is minted, into a headless collabo
   expect(collaboration.participants).toHaveLength(2);
 });
 
-/** A collaboration with no pool only holds actors for the process; a plane naming it is pointed at the process on load. */
+/** A collaboration with no pool only holds the process's actors. */
 test('a plane naming a collaboration with no pool is pointed at the process on load; one with a pool is left alone', async () => {
   const xml = (participant: string) => `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn2:definitions xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" id="Definitions_1">
@@ -95,8 +90,7 @@ test('a plane naming a collaboration with no pool is pointed at the process on l
 });
 
 test('a choreography task in a process keeps its type and its bands in the file, and its BPMN XML is the task it is, marked, with its bands and data', async () => {
-  // BPMN defines choreography tasks only in a choreography, and gives them no data: a typed one in a process, with an
-  // actor on its bands and a data edge in, is a task in the XML, so the XML stays valid BPMN; the file keeps the type.
+  // BPMN allows a choreography task only in a choreography, and with no data, so one in a process is a task in the XML.
   const study = `id: exchange
 schemas:
   cognitive: https://w3id.org/studyflow/cognitive

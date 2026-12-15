@@ -4,28 +4,28 @@ import type { SchemaModel } from '@core/notation/moddlePackage';
 import { buildManifest, sortSchemas, type SchemaInfo } from '@core/notation/manifest';
 import { readPlugins, type PluginFailure, type PluginManifest } from '@core/notation/plugin';
 
-/** Every plugin is a folder with a `SKILL.md`; its front matter says what the plugin contributes. */
+/** A plugin's `SKILL.md` front matter says what it contributes. */
 const manifestSources = import.meta.glob('@plugins/*/SKILL.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-/** Every YAML under the plugins but their examples, by path; a plugin's `schema` picks its own out of these. */
+/** A plugin's `schema` picks its own out of these. */
 const yamlSources = import.meta.glob(['@plugins/*/**/*.yaml', '!**/examples/**'], {
   query: '?raw',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
-/** The shipped plugins, read once from what Vite bundled (`readPlugins`, which a spec gives the same files from disk). */
+/** A spec hands `readPlugins` the same files from disk. */
 const shipped = readPlugins(
   Object.fromEntries(Object.entries(manifestSources).map(([path, source]) => [path.split('/').at(-2) ?? path, source])),
   (folder, file) => yamlSources[Object.keys(yamlSources).find((path) => path.endsWith(`/${folder}/${file}`)) ?? ''],
 );
 for (const { sourceName, message } of shipped.failures) console.error(`[studyflow plugin] ${sourceName} was not loaded: ${message}`);
 
-/** What of the shipped plugins did not read, which Settings and `studyflow validate` say. */
+/** Shown in Settings and by `studyflow validate`. */
 export const SCHEMA_LOAD_FAILURES: readonly PluginFailure[] = shipped.failures;
 
 export const PLUGINS: PluginManifest[] = shipped.plugins.map((plugin) => plugin.manifest);
@@ -36,16 +36,12 @@ export const SCHEMAS: SchemaInfo[] = buildManifest(SCHEMA_MODELS);
 
 export const SCHEMA_NAMES: string[] = SCHEMAS.map((schema) => schema.prefix);
 
-/** The schemas the shipped plugin `name` brings, in load order: none for a plugin that brings none. */
 export function schemasOfPlugin(name: string): SchemaModel[] {
   return sortSchemas(shipped.plugins.find((plugin) => plugin.manifest.name === name)?.schemas ?? []);
 }
 
-/** The metamodel of the shipped schemas `prefixes` names (the required ones always), with `installed`, the schemas of
- * plugins installed beside the app (`studyflow plugin add`), which load whenever given. `shipped` is the shipped
- * schemas as they are read: the packaged ones, or the same schemas fetched from elsewhere (the modeler's
- * `schemaSources.ts`). What compiling them found wrong is warned of here, and kept on the metamodel's catalog
- * (`diagnostics`). */
+/** The required schemas always load, and `installed` ones (`studyflow plugin add`) whenever given; `shipped` may be the
+ * same schemas fetched from elsewhere. */
 export function loadSchemas(prefixes: string[], installed: SchemaModel[] = [], shipped: readonly SchemaModel[] = SCHEMA_MODELS): Metamodel {
   const enabled = new Set(prefixes);
   for (const schema of SCHEMAS) if (schema.required) enabled.add(schema.prefix);
@@ -65,7 +61,6 @@ export function loadSchemas(prefixes: string[], installed: SchemaModel[] = [], s
   return metamodel;
 }
 
-/** The metamodel of every shipped schema, with `installed`. */
 export function loadAllSchemas(installed: SchemaModel[] = []): Metamodel {
   return loadSchemas(SCHEMA_NAMES, installed);
 }

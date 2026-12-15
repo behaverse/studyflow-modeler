@@ -17,20 +17,15 @@ import { checkResults } from '@core/checks/results';
 import { checkExchanges } from '@core/checks/exchanges';
 import { checkStores } from '@core/checks/stores';
 
-/* The checks `studyflow validate` applies beyond reading a file, each in a file of its own; `studyflow run` applies
-   the plan checks before it starts a study. */
-
-/** An issue a check reports, about the element `elementId` names when it is about one. */
 export type Issue = {
   severity: 'error' | 'warning';
   elementId?: string;
   message: string;
-  /** What mends it in one move, for an editor to offer: a node of the BPMN type `append` added after the node `after`,
-   * joined to it by a sequence flow. */
+  /** A one-move mend for an editor to offer: a node of BPMN type `append` after the node `after`, joined by a sequence flow. */
   fix?: { append: string; after: string };
 };
 
-/** The plan: one element an id, each data store a name, its edges between the elements they may join, sound, walkable, its expressions FEEL, its decisions exclusive, its choices listed, each exchange reaching someone, a consent form to fetch and a completion code to hand, no two paths at once writing one value, reading only the columns its schemas define and only the result fields its steps' types declare, a concealed allocation registering a digest and being one a seed can conceal, and no name copying a value its element reads. */
+/** `studyflow run` applies these before it starts a study. */
 export function planChecks(model: StudyModel): Issue[] {
   return [
     ...checkIds(model), ...checkStores(model), ...checkEndpoints(model), ...checkConnected(model), ...checkRunnerPaths(model), ...checkExpressions(model), ...checkDecisions(model),
@@ -39,8 +34,7 @@ export function planChecks(model: StudyModel): Issue[] {
   ];
 }
 
-/** Checks what a run left in the file: counts that balance, a protocol that is still the one it ran, and a concealed
- * allocation's seed that is the one it registered; `note` says what matched. */
+/** Checks what a run left in the file; `note` says what matched. */
 export async function recordChecks(model: StudyModel): Promise<{ issues: Issue[]; note?: string }> {
   const seal = await checkSeal(model);
   const revealed = await checkRevealed(model);

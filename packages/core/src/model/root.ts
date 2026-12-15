@@ -1,15 +1,17 @@
 /**
- * The study is the root, whichever kind it is: a process, or the collaboration its pools are drawn in. When the root
- * changes kind (the first pool drawn, the last one deleted), the study passes from one to the other.
+ * The study is its root, a process or the collaboration its pools sit in; drawing the first pool or deleting the last
+ * hands it over.
  */
 import { BPMN, STUDYFLOW } from '@core/constants';
-import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
-import { foldTyped } from '@core/model/yaml';
+import type { StudyModel } from '@core/model/index';
+import type { Metamodel } from '@core/model/metamodel';
+import { isElement, type Element, type Study, type Value } from '@core/model/types';
+import { foldTyped } from '@core/model/yaml/read';
 
-/** The keys a root keeps when the study passes on: its id (swapped instead), its content, and its entries except the Study. */
+/** The keys a root keeps when the study passes on; its id is swapped instead. */
 const KEPT_BY_ROOT = new Set(['id', 'artifacts', 'extensionElements']);
 
-/** Give elements other ids: each id `renames` maps, and every reference to it, and its drawing. */
+/** References and drawings follow. */
 export function renameIds(model: StudyModel, renames: ReadonlyMap<string, string>): void {
   const renamed = (value: Value): Value => (typeof value === 'string' && renames.has(value) ? renames.get(value)! : value);
   const elements = [...model.all()];
@@ -24,7 +26,7 @@ export function renameIds(model: StudyModel, renames: ReadonlyMap<string, string
   model.reindex();
 }
 
-/** Take `element`'s Study off it: the Study it is typed as, or the entry it carries. */
+/** Typed as one, or carried as an entry. */
 function takeStudy(model: StudyModel, element: Element): Element | undefined {
   if (element.type === STUDYFLOW.Study) {
     const study = model.typedEntry(element)!;
@@ -41,7 +43,7 @@ function takeStudy(model: StudyModel, element: Element): Element | undefined {
   return study;
 }
 
-/** Put `study` on `element`: as its entry, folded into the element (typed so) where the Study attaches to its kind (a process). */
+/** Folded into the element where the Study attaches to its kind (a process), else as an entry. */
 function giveStudy(model: StudyModel, element: Element, study: Element): void {
   element.extensionElements = [...(Array.isArray(element.extensionElements) ? element.extensionElements : []), study];
   const folded = foldTyped(model.metamodel, element);
@@ -51,9 +53,8 @@ function giveStudy(model: StudyModel, element: Element, study: Element): void {
 }
 
 /**
- * `to` takes the study over from `from`: its id, the properties both kinds declare (name, documentation) and the
- * Study; `from` takes `freshId`. The process's entry in the run state follows the process's id, since its properties
- * are what the entry holds.
+ * `to` takes `from`'s id, shared properties and Study; `from` takes `freshId`. The run state's process entry follows the
+ * process's id, since it holds the process's properties.
  */
 export function handOverStudyIn(model: StudyModel, from: Element, to: Element, freshId: string): void {
   const process = model.host(from) === BPMN.Process ? from : to;
@@ -76,4 +77,19 @@ export function handOverStudyIn(model: StudyModel, from: Element, to: Element, f
     model.study.state = Object.fromEntries(Object.entries(state).map(([key, value]) => [key === scope ? process.id! : key, value]));
   }
   model.reindex();
+}
+
+/** A collaboration with no pool, only actors that take bands: it holds participants for the process and draws nothing. */
+export function isHeadlessCollaboration(root: Element): boolean {
+  return root.type === BPMN.Collaboration
+    && !((root.participants as Value[] | undefined) ?? []).some((p) => isElement(p) && p.processRef !== undefined);
+}
+
+/** For a study whose drawing names none. */
+export function inferredRoot(study: Study, metamodel: Metamodel): Element | undefined {
+  for (const type of [BPMN.Collaboration, BPMN.Process, BPMN.Choreography]) {
+    const root = study.roots.find((candidate) => metamodel.isA(metamodel.hostOf(candidate.type), type) && !isHeadlessCollaboration(candidate));
+    if (root) return root;
+  }
+  return study.roots.find((root) => typeof root.id === 'string');
 }

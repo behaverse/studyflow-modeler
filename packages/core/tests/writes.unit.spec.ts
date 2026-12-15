@@ -3,13 +3,9 @@ import { expect, test } from '@playwright/test';
 import { checkWrites } from '@core/checks/writes';
 import { studyModel } from '@tests/schemas';
 
-/** Two steps on paths that run at once, writing one property or data element: the one that finishes last sets it. */
-
-/** `step`'s data output association into `target`, or none. */
 const writes = (step: string, target: string): string => (target ? `\n      dataOutputAssociations: { Out_${step}: { targetRef: ${target} } }` : '');
 
-/** Start, then `split` (of its type) to A and B, which `join` gathers before C and the end; A, B and C each write
- * what they are given: `First` and `Second` are references to one data object, `x` a property of the study. */
+/** A, B and C write what they are given: `First` and `Second` reference one data object, `x` is a property of the study. */
 const study = (split: string, a: string, b: string, c = '', join = split === 'Task' ? 'ParallelGateway' : split): string => `id: writes
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

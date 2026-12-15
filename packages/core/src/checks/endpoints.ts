@@ -1,18 +1,12 @@
 import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
-import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { elementsIn, idOf, type Element, type StudyModel, type Value } from '@core/model/index';
 
 const refs = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : value === undefined || value === null ? [] : [value]);
 
-const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value.filter(isElement) : []);
-
-/**
- * Well-formedness condition 2: edges respect type and scope. A sequence flow runs between two flow nodes of the
- * process or sub-process that holds it; a data association connects a data element to the flow node it belongs to;
- * a node reads or writes a property only where it or a scope around it declares it, and a data store through a
- * reference drawn in its process; and a data store reference names a data store, if any.
- */
+/** Well-formedness condition 2: edges respect type and scope. A node reaches a property only in its own scopes, and a
+ * data store only through a reference. */
 export function checkEndpoints(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const report = (element: Element, message: string): void => { issues.push({ severity: 'error', elementId: model.ownerOf(element), message }); };
@@ -33,8 +27,8 @@ export function checkEndpoints(model: StudyModel): Issue[] {
     const scopes = new Set<Element>();
     for (let at: Element | undefined = node; at; at = model.parentOf(at)) scopes.add(at);
     const edges = [
-      ...list(node.dataInputAssociations).flatMap((edge) => refs(edge.sourceRef).map((ref) => ({ edge, ref, verb: 'reads' }))),
-      ...list(node.dataOutputAssociations).map((edge) => ({ edge, ref: edge.targetRef, verb: 'writes' })),
+      ...elementsIn(node.dataInputAssociations).flatMap((edge) => refs(edge.sourceRef).map((ref) => ({ edge, ref, verb: 'reads' }))),
+      ...elementsIn(node.dataOutputAssociations).map((edge) => ({ edge, ref: edge.targetRef, verb: 'writes' })),
     ];
     for (const { edge, ref, verb } of edges) {
       const data = model.get(idOf(ref) ?? undefined);

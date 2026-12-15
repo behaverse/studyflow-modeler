@@ -2,11 +2,7 @@ import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
 import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 
-/**
- * Every id names one element. Two scopes may each hold an element of the same id in the file, and then a reference
- * to it reaches only one of them, and a run, which keeps its values and records by id, keeps one: an error, not the
- * reader's warning, since what is lost says nothing of itself.
- */
+/** Two scopes may hold one id; a reference then reaches one and a run keeps one, losing the other silently: an error. */
 export function checkIds(model: StudyModel): Issue[] {
   const named = new Map<string, Element[]>();
   const visit = (value: Value | undefined): void => {

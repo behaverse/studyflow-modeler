@@ -2,27 +2,20 @@ import * as yaml from 'js-yaml';
 
 import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
 
-/** A plugin's manifest, read from the YAML front matter of its `SKILL.md`. The file follows the Agent
- * Skills specification (https://agentskills.io/specification): `name`, `description`, and optional
- * `license`, `compatibility` (the runtime environment a runner needs), `metadata`, `allowed-tools`. What
- * the plugin contributes to studyflow is declared under `metadata`, whose values are strings; nothing is
- * found by file name. What can be inferred is not declared: `examples/` is always the examples folder,
- * and a plugin is listed by its name. Whether it is required is its schema's to say (`required: true`). */
+/** `SKILL.md`'s front matter, per the Agent Skills specification (https://agentskills.io/specification). What a plugin
+ * contributes is under `metadata`, as strings; nothing is found by file name. */
 export type PluginManifest = {
   /** The folder's name, and the runner's (`--runner reachy=…`, `STUDYFLOW_REACHY_PY`). */
   name: string;
   description: string;
-  /** `schema`: the BPMN extensions the plugin contributes (`*.moddle.yaml` files, comma-separated), relative to its
-   * folder; each has a prefix of its own. */
+  /** `schema`: its `*.moddle.yaml` files, comma-separated, relative to its folder. */
   schemas: string[];
-  /** `runtimes.<runtime>`: what the plugin gives each runtime (the names the study's `runtime` attribute uses) to
-   * execute its elements, in any language. For `local` a command run in the plugin's folder following the
-   * partial-runner contract; for `browser` a module the browser runtime imports. */
+  /** `runtimes.<runtime>`: for `local` a command run in the plugin's folder (the partial-runner contract), for `browser`
+   * a module the browser runtime imports. */
   runtimes?: Record<string, string>;
-  /** `modeler`: a module the modeler imports (`modeler.ts`), exporting the projections it writes and the foreign formats it opens. */
+  /** `modeler`: the module the modeler imports (`modeler.ts`). */
   modelerModule?: string;
-  /** `schemes`: the `<scheme>://` references its runners execute (`python`; `ollama, claude`), so a reference no
-   * loaded plugin runs is reported before a run rather than found at the step. */
+  /** `schemes`: the `<scheme>://` references its runners execute, so an unclaimed one is reported before a run. */
   schemes?: string[];
 };
 
@@ -30,8 +23,7 @@ const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---/;
 /** The specification's `name`: 1-64 lowercase alphanumerics and single hyphens, not at either end. */
 const NAME = /^(?!-)(?!.*--)[a-z0-9-]{1,64}(?<!-)$/;
 
-/** `folder` is the plugin's directory when the caller knows it; the specification wants `name` to match it. A
- * runtime whose own root is a plugin folder (the browser runtime) sees its manifest as `/SKILL.md` and passes none. */
+/** The specification wants `name` to match `folder`; the browser runtime, rooted in a plugin folder, passes none. */
 export function parsePluginManifest(markdown: string, folder?: string): PluginManifest {
   const match = markdown.match(FRONT_MATTER);
   if (!match) throw new Error(`SKILL.md in ${folder ?? '?'}/ has no YAML front matter`);
@@ -58,19 +50,12 @@ export function parsePluginManifest(markdown: string, folder?: string): PluginMa
   };
 }
 
-/** A plugin as it is read: its manifest, and the schemas it brings. */
 export type Plugin = { manifest: PluginManifest; schemas: SchemaModel[] };
 
-/** What of a plugin did not read: its `SKILL.md`, or a schema it declares. */
 export type PluginFailure = { sourceName: string; message: string };
 
-/**
- * The plugins whose `SKILL.md` texts `manifests` holds, each by its folder's name, read with the schemas they declare,
- * in the order of their names. `schemaText(folder, file)` gives a declared schema's text, and undefined when the plugin
- * holds no such file. What does not read is a failure rather than an exception: a plugin whose manifest does not is
- * left out, and so is a schema that does not. Wherever plugins are read (the apps' bundle, a folder of installed ones,
- * the specs' disk), this is how.
- */
+/** The one way plugins are read: the apps' bundle, installed plugins, the specs' disk. What does not read is left out
+ * as a failure, not thrown. */
 export function readPlugins(manifests: Record<string, string>, schemaText: (folder: string, file: string) => string | undefined): { plugins: Plugin[]; failures: PluginFailure[] } {
   const plugins: Plugin[] = [];
   const failures: PluginFailure[] = [];

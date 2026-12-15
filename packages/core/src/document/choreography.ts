@@ -1,8 +1,3 @@
-/**
- * The passes that put a BPMN file's choreography in the form a study holds, and back: an exchange (a choreography task
- * in a process) written as the BPMN task it is. Another tool's choreography root is read as a process on the study
- * model (`choreographyToProcessIn`).
- */
 import { BPMN } from '@core/constants';
 import type { ModdleElement } from '@core/document/moddle';
 
@@ -10,7 +5,7 @@ function isChoreographyTaskBo(el: ModdleElement | null | undefined): boolean {
   return el?.$type === BPMN.ChoreographyTask;
 }
 
-/** Every moddle element `root` holds, itself included, reached through what each contains. */
+/** Itself included; references are not followed. */
 function* contained(root: any, seen = new Set<any>()): Generator<any> {
   if (!root || typeof root !== 'object' || !root.$type || seen.has(root)) return;
   seen.add(root);
@@ -22,7 +17,7 @@ function* contained(root: any, seen = new Set<any>()): Generator<any> {
   }
 }
 
-/** Swap `from` for `to` in every reference the definitions hold, the diagram's included. */
+/** The diagram's references included. */
 function retarget(definitions: any, from: any, to: any): void {
   for (const element of contained(definitions)) {
     for (const p of element.$descriptor?.properties ?? []) {
@@ -34,7 +29,7 @@ function retarget(definitions: any, from: any, to: any): void {
   }
 }
 
-/** `to` takes what `from` holds that its type declares too, references as they are, contained elements re-parented. */
+/** Only what `to`'s type declares too. */
 function transplant(to: any, from: any, skip: Set<string>): void {
   const declared = to.$descriptor?.propertiesByName ?? {};
   for (const p of from.$descriptor?.properties ?? []) {
@@ -47,7 +42,7 @@ function transplant(to: any, from: any, skip: Set<string>): void {
   Object.assign(to.$attrs, from.$attrs);
 }
 
-/** A task that swaps its type for another, in the same place of its container and of every reference to it. */
+/** In the same place in its container and in every reference. */
 function retype(definitions: any, from: any, type: string, skip: Set<string>): any {
   const to = definitions.$model.create(type, { id: from.id });
   transplant(to, from, skip);
@@ -61,12 +56,10 @@ function retype(definitions: any, from: any, type: string, skip: Set<string>): a
 const EXCHANGE_OWN = new Set(['participantRef', 'initiatingParticipantRef', 'messageFlowRef', 'exchange', 'participants', 'initiator']);
 
 /**
- * The BPMN XML of a choreography task inside a process: BPMN defines choreography tasks only in a choreography, and
- * gives them no data. So the XML writes one as a `bpmn:task`, which may read and write data, marked
- * `studyflow:exchange`, with its bands as `studyflow:participants` and `studyflow:initiator`; {@link tasksToExchanges}
- * reverses it. Returns whether it changed any.
+ * BPMN allows a choreography task only in a choreography, and without data, so the XML writes one in a process as a
+ * `bpmn:task` marked `studyflow:exchange`.
  */
-export function exchangesToTasks(definitions: any): boolean {
+export function exchangesToTasks(definitions: any): void {
   const exchanges = [...contained(definitions)].filter((el) => isChoreographyTaskBo(el) && el.$parent?.$type !== BPMN.Choreography);
   for (const exchange of exchanges) {
     const task = retype(definitions, exchange, BPMN.Task, EXCHANGE_OWN);
@@ -75,12 +68,10 @@ export function exchangesToTasks(definitions: any): boolean {
     if (participants.length > 0) task.set('participants', participants);
     if (exchange.get('initiatingParticipantRef')) task.set('initiator', exchange.get('initiatingParticipantRef'));
   }
-  return exchanges.length > 0;
 }
 
-/** A task the BPMN XML wrote for a choreography task in a process ({@link exchangesToTasks}), known by its mark, back
- * as the choreography task the canvas edits. */
-export function tasksToExchanges(definitions: any): boolean {
+/** The inverse of {@link exchangesToTasks}. */
+export function tasksToExchanges(definitions: any): void {
   const tasks = [...contained(definitions)].filter((el) => el.$type === BPMN.Task && el.get('exchange') === true);
   for (const task of tasks) {
     const exchange = retype(definitions, task, BPMN.ChoreographyTask, EXCHANGE_OWN);
@@ -88,5 +79,4 @@ export function tasksToExchanges(definitions: any): boolean {
     if (participants.length > 0) exchange.set('participantRef', participants);
     if (task.get('initiator')) exchange.set('initiatingParticipantRef', task.get('initiator'));
   }
-  return tasks.length > 0;
 }

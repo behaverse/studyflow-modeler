@@ -3,12 +3,9 @@ import { expect, test } from '@playwright/test';
 import { explore, planOf } from '@core/engine';
 import { studyModel } from '@tests/schemas';
 
-/** Soundness by exploring every way a study can go: each decision a free choice, every run walked dry. */
-
 const plan = (study: string) => planOf(studyModel(`id: s\ndefinitions:\n  targetNamespace: http://bpmn.io/schema/bpmn\n${study}`));
 
-/** Left decides whether to tell Right; Right always waits to be told, and once told, Left also says goodbye at a
- * boundary event Right has left by then. */
+/** Left may tell Right, who always waits to be told; once told, Left also says goodbye to a boundary event Right has left. */
 const TOLD = `C:
   type: Collaboration
   participants:
@@ -58,7 +55,28 @@ test('every way a study can go is walked, and a wait no message will end, or a m
   ]);
 });
 
-/** A process of these flow elements. */
+test('a parallel join one of whose tokens can never come is found with its path', async () => {
+  const found = await explore(plan(`S:
+  type: Process
+  flowElements:
+    Start: { type: StartEvent }
+    Gate: { type: ExclusiveGateway }
+    A: { type: Task }
+    B: { type: Task }
+    Join: { type: ParallelGateway }
+    End: { type: EndEvent }
+    F0: Start -> Gate
+    F_A: { sourceRef: Gate, targetRef: A, conditionExpression: a }
+    F_B: { sourceRef: Gate, targetRef: B, conditionExpression: not(a) }
+    F1: A -> Join
+    F2: B -> Join
+    F3: Join -> End
+`));
+  expect(found).toEqual({ runs: 2, complete: true, findings: [
+    { message: 'Join: a parallel join waits for a token along each of its 2 flows, and only 1 can come', path: ['Gate → F_A'] },
+  ] });
+});
+
 const inProcess = (elements: string): string => `S:\n  type: Process\n  flowElements:\n${elements}`;
 
 // The choices the walk would decide by data, besides an exclusive gateway's flow, and the runs they make.

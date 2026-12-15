@@ -1,62 +1,38 @@
 import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
-import { containers, graphOf, quoted, type GraphNode } from '@core/checks/graph';
-import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { containers, graphOf, quoted, reach, type GraphNode } from '@core/checks/graph';
+import { elementsIn, idOf, type Element, type StudyModel } from '@core/model/index';
 
-const list = (value: Value | undefined): Element[] => (Array.isArray(value) ? value.filter(isElement) : []);
-
-/** The data element an edge writes: the data object or store a reference names, else the element itself. */
+/** A reference stands for the data object or store it names. */
 function dataOf(model: StudyModel, element: Element): Element {
   const named = model.get(idOf(element.dataObjectRef ?? element.dataStoreRef) ?? undefined);
   return named ?? element;
 }
 
-/** The data elements `node` writes along its data output associations, and, for a sub-process, those the steps inside it write. */
+/** A sub-process writes what its steps write. */
 function writesOf(model: StudyModel, node: Element): Element[] {
-  const written = list(node.dataOutputAssociations)
+  const written = elementsIn(node.dataOutputAssociations)
     .map((edge) => model.get(idOf(edge.targetRef) ?? undefined))
     .filter((data): data is Element => !!data)
     .map((data) => dataOf(model, data));
-  for (const inner of list(node.flowElements)) if (model.isA(inner, BPMN.FlowNode)) written.push(...writesOf(model, inner));
+  for (const inner of elementsIn(node.flowElements)) if (model.isA(inner, BPMN.FlowNode)) written.push(...writesOf(model, inner));
   return written;
 }
 
-/** The nodes the flow `from` leads to, and each node they lead to in turn, along flows and boundary events. */
-function reach(model: StudyModel, nodes: Map<Element, GraphNode>, from: Element): Set<GraphNode> {
-  const at = (ref: Value | undefined): GraphNode | undefined => {
-    const element = model.get(idOf(ref) ?? undefined);
-    return element ? nodes.get(element) : undefined;
-  };
-  const seen = new Set<GraphNode>();
-  const queue = [at(from.targetRef)];
-  while (queue.length > 0) {
-    const current = queue.pop();
-    if (!current || seen.has(current)) continue;
-    seen.add(current);
-    queue.push(...current.outgoing.map((flow) => at(flow.targetRef)), ...current.boundaries.map((boundary) => nodes.get(boundary)));
-  }
-  return seen;
-}
-
-/**
- * Two steps that can run at once and write the same property or data element: the walk takes a step's outputs when it
- * finishes, so the one that finishes last sets the value, and which that is depends on how long each takes
- * (packages/runtime-local/WALK.md, "State"). Paths run at once from a split that takes several of its flows (a parallel
- * or inclusive gateway, or an activity or event with several flows out), so the steps that only one of its flows
- * reaches run beside the steps that only another reaches; a step every flow reaches comes after the paths meet. This
- * reads the drawing as blocks, so a step the paths meet at inside a loop is not compared; and pools, which also run at
- * once, ordered only by their messages, are not compared at all.
- */
+/** Of two steps that run at once and write one value, the last to finish sets it. Read as blocks: loops and pools are
+ * not compared. */
 export function checkWrites(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const reported = new Set<string>();
   for (const container of containers(model)) {
-    const { nodes } = graphOf(model, container);
+    const { nodes, at } = graphOf(model, container);
+    // Along flows and boundary events.
+    const onward = (node: GraphNode): (GraphNode | undefined)[] => [...node.outgoing.map((flow) => at(flow.targetRef)), ...node.boundaries.map((boundary) => nodes.get(boundary))];
     const writes = new Map([...nodes.keys()].map((node) => [node, new Set(writesOf(model, node))]));
     for (const { node: split, outgoing } of nodes.values()) {
       const splits = model.isA(split, BPMN.ParallelGateway) || model.isA(split, BPMN.InclusiveGateway) || !model.isA(split, BPMN.Gateway);
       if (!splits || outgoing.length < 2) continue;
-      const reached = outgoing.map((flow) => reach(model, nodes, flow));
+      const reached = outgoing.map((flow) => reach([at(flow.targetRef)], onward));
       const own = reached.map((set, i) => [...set].filter((node) => reached.every((other, j) => j === i || !other.has(node))));
       for (let i = 0; i < own.length; i += 1) {
         for (let j = i + 1; j < own.length; j += 1) {

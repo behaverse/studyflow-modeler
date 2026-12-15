@@ -6,7 +6,7 @@ import { containers, graphOf, quoted } from '@core/checks/graph';
 import { expressionOf, idOf, type Element, type StudyModel } from '@core/model/index';
 import { cited } from '@core/expression/feel';
 
-/** A set of numbers: its intervals, each open or closed at either end. */
+/** `lowIn` and `highIn` say whether the interval holds its end. */
 type Interval = { low: number; high: number; lowIn: boolean; highIn: boolean };
 type Range = Interval[];
 
@@ -40,10 +40,7 @@ function spelled(range: Range): string {
   return range.map(({ low, high, lowIn, highIn }) => (low === high ? `= ${end(low)}` : `in ${lowIn ? '[' : '('}${end(low)}, ${end(high)}${highIn ? ']' : ')'}`)).join(' or ');
 }
 
-/**
- * The numbers a condition holds for, when it compares one name to numbers (`accuracy >= 0.8`, `x > 1 and x <= 3`),
- * with the name; undefined for any other condition, which is not analysed.
- */
+/** Only a condition comparing one name to numbers (`x > 1 and x <= 3`) is analysed; any other gives undefined. */
 function rangeOf(expression: string): { name: string; range: Range } | undefined {
   const text = cited(expression);
   const tree = parseExpression(text, {}, undefined);
@@ -93,12 +90,7 @@ function rangeOf(expression: string): { name: string; range: Range } | undefined
   return range && name ? { name, range } : undefined;
 }
 
-/**
- * An inclusive gateway takes every flow whose condition holds and every flow without one, and its default flow when no
- * condition holds. With a condition on every flow but the default, and either one condition and a default flow or
- * conditions on one number no two of which hold together, it never takes two flows at once: a decision, which an
- * exclusive gateway draws. It runs as drawn, so this is a warning.
- */
+/** An inclusive gateway that never takes two flows at once is a decision: a warning, since it still runs as drawn. */
 function singleFlow(
   node: Element,
   outgoing: Element[],
@@ -126,13 +118,8 @@ function singleFlow(
   return decision(`no two of the conditions on ${conditional.map(quoted).join(', ')} hold together`);
 }
 
-/**
- * An exclusive gateway's conditions, when each compares the same name to numbers: two that hold for the same value
- * leave the choice to the order of the flows, and a value none holds for, with no default flow, stops the walk. So a
- * criterion whose inequality was flipped, or moved in one branch only, is caught before any run. And a decision drawn
- * as a split: a parallel gateway with conditions on its flows, which it never reads, or an inclusive gateway that never
- * takes two flows at once.
- */
+/** Overlapping numeric conditions leave the choice to flow order, and a gap with no default flow stops the walk, so a
+ * flipped inequality shows before any run. */
 export function checkDecisions(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   for (const container of containers(model)) {

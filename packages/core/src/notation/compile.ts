@@ -28,7 +28,7 @@ import type {
   TypeTag,
 } from '@core/notation/types';
 
-/** The BPMN types a property holds as text the inspector edits: an expression's body, a documentation's. */
+/** BPMN types the inspector edits as text. */
 const TEXT_BODIES: ReadonlySet<string> = new Set([BPMN.Expression, BPMN.FormalExpression, BPMN.Documentation]);
 
 export function buildCatalog(models: SchemaModel[]): TypeCatalog {
@@ -87,12 +87,11 @@ export function buildCatalog(models: SchemaModel[]): TypeCatalog {
   return catalog;
 }
 
-/** An entry that declares an enum of its own, as opposed to one that only extends another's. */
 function isOwnEnum(rawEnum: SchemaEnumModel): rawEnum is SchemaEnumModel & { name: string } {
   return typeof rawEnum.name === 'string';
 }
 
-/** Literals a schema adds to another's enum (`extends: studyflow:ActorTypeEnum`), so a small plugin grows a shared list instead of redeclaring it. */
+/** A small plugin grows a shared enum (`extends: studyflow:ActorTypeEnum`) rather than redeclaring it. */
 function extendEnums(rawSchemas: Record<string, SchemaModel>, catalog: TypeCatalog): void {
   for (const [prefix, raw] of Object.entries(rawSchemas)) {
     for (const rawEnum of raw.enumerations) {
@@ -245,7 +244,8 @@ class Compiler {
     return targets;
   }
 
-  /** Highest precedence first, self excluded; the reverse of moddle's property-application order, so build-up folds (attributes, tags) re-reverse it while nearest-answer folds (the BPMN attach point) read it as-is. */
+  /** Highest precedence first, the reverse of moddle's application order: folds that build up (attributes, tags) re-reverse
+   * it, nearest-answer ones (the BPMN attach point) read it as is. */
   private ancestorsOf(qualified: string): string[] {
     const cached = this.ancestorCache.get(qualified);
     if (cached) return cached;
@@ -343,8 +343,7 @@ class Compiler {
     if (this.computingOwnAttrs.has(qualified)) return [];
     this.computingOwnAttrs.add(qualified);
 
-    // A property holding BPMN elements (data associations, an io specification) is structure the canvas draws,
-    // not an attribute the inspector edits; expression and documentation bodies are the inspector's to edit.
+    // A property holding BPMN elements is structure the canvas draws; only expression and documentation bodies are the inspector's.
     const structural = (p: SchemaPropertyModel): boolean => !p.isAttr && typeof p.type === 'string'
       && p.type.startsWith('bpmn:') && !TEXT_BODIES.has(p.type);
     const own = (found.raw.properties ?? []).filter((p) => !structural(p)).map((p) => this.compileAttribute(found.prefix, p));
@@ -393,7 +392,7 @@ class Compiler {
         spec.bodyType = bodyProp.type;
       }
     }
-    // BPMN's own children carry their text in a native body property, which no schema declares; fold them so they read and write as flat strings.
+    // BPMN's own text sits in a native body property no schema declares; folded, it reads and writes as a flat string.
     if (!spec.isAttr && (type === BPMN.Expression || type === BPMN.FormalExpression)) {
       spec.bodyProp = 'body';
       spec.bodyType = 'String';

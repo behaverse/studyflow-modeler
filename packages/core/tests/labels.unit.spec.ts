@@ -3,13 +3,9 @@ import { expect, test } from '@playwright/test';
 import { checkLabels } from '@core/checks/labels';
 import { studyModel } from '@tests/schemas';
 
-/** A label that copies, as a number, a value its element reads is a second copy of it, and `validate` names the
- * placeholder that shows the value instead. */
-
 type Named = 'Failed' | 'Discontinued' | 'Enough' | 'Too_Few' | 'Accurate';
 
-/** A threshold on the process that a task's exit reads, decision rules wired into a sub-process whose gateway reads
- * one, and a gateway whose condition writes its number itself; each label as written, unless `names` gives another. */
+/** Each label as written, unless `names` gives another. */
 const study = (names: Partial<Record<Named, string>>): string => {
   const name = (id: Named, written: string): string => JSON.stringify(names[id] ?? written);
   return `id: labels

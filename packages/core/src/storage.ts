@@ -1,7 +1,7 @@
-/** The `localStorage` the modeler and the browser runtime share: its keys, codecs, and the diagram hand-off from one to the other. */
+/** The `localStorage` the modeler and the browser runtime share. */
 const STORAGE_PREFIX = 'studyflow-modeler:';
 
-/** The key the app keeps `name` under; a plugin keeps what it stores under one too, so Settings' "Reset the App" reaches it. */
+/** A plugin stores under one too, so Settings' "Reset the App" reaches it. */
 export const storageKey = (name: string): string => `${STORAGE_PREFIX}${name}`;
 
 export const STORAGE_KEYS = {
@@ -147,12 +147,6 @@ export function readDiagramHandoff(id: string): string | undefined {
 
 export function clearDiagramHandoff(id: string): void {
   writeStored(diagramHandoffKey(id), undefined);
-}
-
-export function takeDiagramHandoff(id: string): string | undefined {
-  const xml = readDiagramHandoff(id);
-  clearDiagramHandoff(id);
-  return xml;
 }
 
 const HANDOFF_MAX_AGE_MS = 60 * 60 * 1000;

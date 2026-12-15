@@ -1,32 +1,28 @@
 /**
- * A choreography task's bands, read off the study model: who is on top, who is below, and which of them starts the
- * exchange. A plain task names two participants; a typed one (a cognitive task) presents itself on top, with its one
- * participant as the actor below. This module also sets who takes the bands and what kind of actor each is, and reads
- * another tool's choreography as the process a study is.
+ * A plain choreography task names two participants; a typed one (a cognitive task) presents itself on top, with its one
+ * participant as the actor below.
  */
 import { BPMN, STUDYFLOW } from '@core/constants';
-import { idOf, isElement, isMapping, type Element, type StudyModel } from '@core/model/index';
+import { elementsIn, idOf, isElement, isMapping, type Element, type StudyModel } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 import type { Ids } from '@core/model/items';
 import { wiredIn } from '@core/model/parameters';
-import { foldTyped, isHeadlessCollaboration } from '@core/model/yaml';
+import { foldTyped } from '@core/model/yaml/read';
+import { isHeadlessCollaboration } from '@core/model/root';
 
 export const DEFAULT_TOP = 'Actor A';
 export const DEFAULT_BOTTOM = 'Actor B';
 const DEFAULT_PRESENTER = 'Task software';
 
-/** A typed choreography task presents itself; its one participant reference is the actor. */
 export function isTypedChoreography(model: StudyModel, task: Element): boolean {
   return model.extensionType(task) !== undefined;
 }
 
-/** The participants the task names, in order. */
 function participantsOf(model: StudyModel, task: Element): Element[] {
   const refs = Array.isArray(task.participantRef) ? task.participantRef : [];
   return refs.map((ref) => model.get(idOf(ref) ?? undefined)).filter((participant): participant is Element => !!participant);
 }
 
-/** The actor a typed task names: its participant that does not initiate, else its first. */
 export function actorIn(model: StudyModel, task: Element): Element | undefined {
   const participants = participantsOf(model, task);
   const initiating = idOf(task.initiatingParticipantRef);
@@ -34,10 +30,8 @@ export function actorIn(model: StudyModel, task: Element): Element | undefined {
 }
 
 /**
- * The presenter of a typed task, the upper band's text: its type's `meta.choreographyBandLabel`, a template naming its
- * attributes in angle brackets (`Behaverse - <instrument>`, `<platform>`; braces are a run's placeholders), filled
- * with the values the Parameters wired into the task set, else the values as written. A type that declares none, or
- * a template that comes out empty, presents as the study's software.
+ * The upper band's text. `meta.choreographyBandLabel` names attributes in angle brackets (`Behaverse - <instrument>`),
+ * since braces are a run's placeholders; wired Parameters fill them first.
  */
 export function presenterIn(model: StudyModel, task: Element): string {
   const type = model.extensionType(task);
@@ -51,12 +45,7 @@ export function presenterIn(model: StudyModel, task: Element): string {
   return label || DEFAULT_PRESENTER;
 }
 
-/**
- * Whether a participant is a pool a program answers: one with no process, typed as an actor (`studyflow:Actor`, or a
- * kind a plugin declares on it, such as `behaverse:SimulatedActor`) that is no human (its `actorType`, or the default
- * its type declares) or names the program that plays it (`implementation`). A runner plays such a pool: each message
- * sent to it is one hand-off, and its answer comes back.
- */
+/** A runner plays such a pool: each message sent to it is one hand-off, and its answer comes back. */
 export function isAnsweringPool(model: StudyModel, participant: Element | undefined): boolean {
   if (!participant || !model.isA(participant, BPMN.Participant) || participant.processRef !== undefined) return false;
   const type = model.extensionType(participant);
@@ -66,7 +55,6 @@ export function isAnsweringPool(model: StudyModel, participant: Element | undefi
   return (typeof kind === 'string' && kind !== 'human') || (typeof implementation === 'string' && implementation.trim() !== '');
 }
 
-/** The task's bands: the top and bottom labels, and which side initiates. */
 export function bandsOf(model: StudyModel, task: Element): { top: string; bottom: string; initiator: 'top' | 'bottom' } {
   const name = (participant: Element | undefined): string | undefined => (typeof participant?.name === 'string' && participant.name ? participant.name : undefined);
   if (isTypedChoreography(model, task)) return { top: presenterIn(model, task), bottom: name(actorIn(model, task)) ?? DEFAULT_BOTTOM, initiator: 'top' };
@@ -80,9 +68,8 @@ export function bandsOf(model: StudyModel, task: Element): { top: string; bottom
 }
 
 /**
- * The element that holds a choreography task's participants: its enclosing `bpmn:Choreography` or, in a study rooted
- * on a process, a `bpmn:Collaboration` among its roots. One is made, with no drawing, when neither is there: the
- * canvas draws its actors as collapsed pools, the process in a pool of it, once it reads the study.
+ * An enclosing `bpmn:Choreography` is a collaboration in BPMN. One made here has no drawing: the canvas draws its actors
+ * as collapsed pools once it reads the study.
  */
 function participantHolderIn(model: StudyModel, task: Element, ids: Ids): Element {
   for (let at = model.parentOf(task); at; at = model.parentOf(at)) if (model.isA(at, BPMN.Collaboration)) return at;
@@ -93,7 +80,6 @@ function participantHolderIn(model: StudyModel, task: Element, ids: Ids): Elemen
   return made;
 }
 
-/** A new participant named `name`, filed with the task's other participants. */
 export function mintParticipantIn(model: StudyModel, task: Element, name: string, ids: Ids): Element {
   const holder = participantHolderIn(model, task, ids);
   const participant: Element = { type: BPMN.Participant, id: ids.next('Participant_'), name };
@@ -102,11 +88,7 @@ export function mintParticipantIn(model: StudyModel, task: Element, name: string
   return participant;
 }
 
-/**
- * The `[top, bottom]` participants of a choreography task, minting what the study lacks: a plain task gets two, the
- * top one initiating unless the task names one; a typed task gets one, the actor (both bands answer it), and no
- * initiator, since the presenting side is the task itself.
- */
+/** A typed task gets one actor for both bands and no initiator, since the presenting side is the task itself. */
 export function ensureParticipantsIn(model: StudyModel, task: Element, ids: Ids): [Element, Element] {
   const list = participantsOf(model, task);
   if (isTypedChoreography(model, task)) {
@@ -127,18 +109,14 @@ export function ensureParticipantsIn(model: StudyModel, task: Element, ids: Ids)
   return [top, bottom];
 }
 
-/** The keys of a choreography root that belong to its own kind; none of them carries over when it is read as a process. */
+/** None of these carries over when a choreography is read as a process. */
 const CHOREOGRAPHY_OWN = new Set(['type', 'id', 'participants', 'messageFlows', 'isExecutable']);
 
-/**
- * Reads a `bpmn:Choreography` root, from another tool's file, as the process a study is: its choreography tasks
- * become exchanges in a process, their participants held by a collaboration with no pool. Returns whether there was
- * one to read.
- */
-export function choreographyToProcessIn(model: StudyModel): boolean {
+/** For another tool's file: its tasks become exchanges in a process, their participants held by a poolless collaboration. */
+export function choreographyToProcessIn(model: StudyModel): void {
   const { roots } = model.study;
   const choreography = roots.find((root) => model.host(root) === BPMN.Choreography);
-  if (!choreography) return false;
+  if (!choreography) return;
 
   const declared = model.metamodel.descriptor(BPMN.Process).propertiesByName;
   const read: Element = { type: BPMN.Process, id: choreography.id, isExecutable: false };
@@ -162,39 +140,32 @@ export function choreographyToProcessIn(model: StudyModel): boolean {
     roots.push({ type: BPMN.Collaboration, id, participants });
   }
   model.reindex();
-  return true;
 }
 
 /** A plane naming a collaboration with no pool draws the process's flow, so it is made to name the root the study
- * is. Returns whether a plane named one. */
-export function headlessPlaneToProcessIn(model: StudyModel): boolean {
+ * is. */
+export function headlessPlaneToProcessIn(model: StudyModel): void {
   const diagram = model.study.diagram?.[0];
   const plane = isMapping(diagram) && isMapping(diagram.plane) ? diagram.plane : undefined;
   const named = model.get(typeof plane?.bpmnElement === 'string' ? plane.bpmnElement : undefined);
   const root = model.primaryRoot();
-  if (!plane || !named || !isHeadlessCollaboration(named) || !root?.id || root === named) return false;
+  if (!plane || !named || !isHeadlessCollaboration(named) || !root?.id || root === named) return;
   plane.bpmnElement = root.id;
-  return true;
 }
 
-/* --- Who takes a band, and what kind of actor that is --- */
-
-/** A pool on the canvas: a participant with a process, or one the study draws (a black box, a model's say, has no
- * process of its own). Every actor the canvas has read is one; an actor only a band names, in a file the canvas has
- * not drawn yet, is not. */
+/** A black box has no process but is drawn; an actor only a band names, in a file not drawn yet, is no pool. */
 export function isPool(model: StudyModel, participant: Element | undefined): boolean {
   return Boolean(participant?.processRef) || Boolean(participant?.id && participant.id in model.study.layout);
 }
 
-/** A new actor for a typed task, named as typed, put on its band in place of a drawn pool that must keep its name. */
+/** Replaces a drawn pool on the band, which must keep its name. */
 export function nameNewActor(model: StudyModel, task: Element, ids: Ids, name: string): void {
   selectBandParticipant(model, task, ids, 'bottom', mintParticipantIn(model, task, name, ids));
 }
 
 const refsOf = (element: Element): string[] => (Array.isArray(element.participantRef) ? element.participantRef.map(idOf).filter((id): id is string => !!id) : []);
 
-/** Drop a participant the canvas never drew that takes no band any more; a drawn pool is the canvas's to keep or
- * take away (packages/canvas/src/study/actors.ts). */
+/** A drawn pool is the canvas's to keep or take away. */
 function dropIfOrphan(model: StudyModel, task: Element, participant: Element | undefined): void {
   if (!participant || isPool(model, participant)) return;
   if ([...model.all()].some((element) => element !== task && refsOf(element).includes(participant.id!))) return;
@@ -211,22 +182,17 @@ export function swapChoreographyInitiator(model: StudyModel, task: Element, ids:
 
 /* --- Choosing who takes a band, and what kind of actor that is --- */
 
-/**
- * A kind an actor that only takes bands can be, from a `bpmn:Participant` type's `meta.actorKind`: the name
- * of one of its enum attributes (one kind per literal) or the label of the one kind the type itself is.
- */
+/** From a participant type's `meta.actorKind`: an enum attribute's name (a kind per literal), or the type's one kind. */
 export type ParticipantKind = {
   /** The picker's value: the literal's, or the type's name. */
   id: string;
   label: string;
-  /** The extension that types the participant. */
   type: string;
-  /** The attribute and literal that pick this kind among its type's, when the type has more than one. */
+  /** Set when the type has more than one kind. */
   attribute?: string;
   value?: string;
 };
 
-/** Every kind `catalog`'s schemas declare, in its order. */
 export function participantKinds(catalog: TypeCatalog): ParticipantKind[] {
   return catalog.allTypes().flatMap((type) => {
     const key = type.meta?.actorKind;
@@ -240,19 +206,17 @@ export function participantKinds(catalog: TypeCatalog): ParticipantKind[] {
   });
 }
 
-/** Every actor the study declares: its pools, drawn open round a flow or closed as a black box, and any a band names
- * that the canvas has not drawn yet. */
+/** Pools open or closed, and actors only a band names. */
 export function listParticipants(model: StudyModel): Element[] {
   return model.study.roots
     .filter((root) => model.isA(root, BPMN.Collaboration))
-    .flatMap((holder) => (Array.isArray(holder.participants) ? holder.participants.filter(isElement) : []));
+    .flatMap((holder) => elementsIn(holder.participants));
 }
 
-/** The elements that type a participant: itself, when a schema types it, and the entries it carries. */
 const typingsOf = (model: StudyModel, participant: Element): Element[] =>
   [...(model.host(participant) !== participant.type ? [participant] : []), ...model.entries(participant)];
 
-/** The participant's kind from its type: the type it carries and, among that type's kinds, the one its attribute picks (its default when unset). */
+/** Among its type's kinds, the one its attribute picks, by default when unset. */
 export function participantKind(model: StudyModel, participant: Element | undefined): ParticipantKind | undefined {
   if (!participant) return undefined;
   const kinds = participantKinds(model.metamodel.catalog);
@@ -267,7 +231,6 @@ export function participantKind(model: StudyModel, participant: Element | undefi
   return undefined;
 }
 
-/** The participant as the BPMN participant it is, with no schema type and no entries. */
 function untype(model: StudyModel, participant: Element): void {
   const typed = model.typedEntry(participant);
   if (typed) {
@@ -277,7 +240,7 @@ function untype(model: StudyModel, participant: Element): void {
   delete participant.extensionElements;
 }
 
-/** Type a participant as the kind `id` names, or untype it (`''`): a pool's kind, edited on the pool or by a band's `kinds`. */
+/** `''` untypes it. */
 export function setParticipantKind(model: StudyModel, participant: Element | undefined, id: string): void {
   if (!participant || (participantKind(model, participant)?.id ?? '') === id) return;
   if (!id) {
@@ -296,8 +259,8 @@ export function setParticipantKind(model: StudyModel, participant: Element | und
 }
 
 /**
- * Put an existing participant (a pool, or an actor) on a band, or clear the band with `null`: a typed task then
- * falls back to the pool it sits in, a plain task gets a fresh placeholder. The initiator follows a replaced band.
+ * `null` clears the band: a typed task falls back to the pool it sits in, a plain task gets a fresh placeholder. The
+ * initiator follows a replaced band.
  */
 export function selectBandParticipant(model: StudyModel, task: Element, ids: Ids, band: 'top' | 'bottom', participant: Element | null): void {
   if (isTypedChoreography(model, task)) {
@@ -317,15 +280,12 @@ export function selectBandParticipant(model: StudyModel, task: Element, ids: Ids
   dropIfOrphan(model, task, replaced);
 }
 
-/** A participant on a band: one the study declares, by its id; or a name, which the band's participant takes (a drawn
- * pool on a typed task keeps its own, and a new actor of that name takes the band); or none (`null`). */
+/** A `name` renames the band's participant, but a drawn pool on a typed task keeps its name: a new actor takes the band. */
 export type BandChange = { participant: string } | { name: string } | null;
 
 /**
- * Sets who takes a choreography task's bands: for each band given, the participant on it; `initiator`, the band that
- * starts the exchange; `kinds`, the kind of actor the participant on a band is (a kind's id, or `''` for none). The
- * participants the task lacks are minted, and one that took only this task's band and now takes none is dropped.
- * Throws when a participant or a kind it names does not exist.
+ * Mints the participants the task lacks and drops one that took only this band; throws on a participant or kind that
+ * does not exist.
  */
 export function setBandsIn(model: StudyModel, task: Element, ids: Ids, change: { top?: BandChange; bottom?: BandChange; initiator?: 'top' | 'bottom'; kinds?: { top?: string; bottom?: string } }): void {
   for (const band of ['top', 'bottom'] as const) {

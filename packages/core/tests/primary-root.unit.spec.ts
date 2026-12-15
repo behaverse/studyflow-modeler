@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { StudyModel, type Element, type Value } from '@core/model/index';
 import { freshMetamodel } from '@tests/schemas';
 
-/** The root a study is about, and the runtime its Study declares there (`model/index.ts`). */
-
 const metamodel = freshMetamodel();
 
 test('the primary root is the root the canvas draws: what the diagram names, else by type, never a collaboration of actors alone', () => {

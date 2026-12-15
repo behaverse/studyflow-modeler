@@ -1,4 +1,4 @@
-/** bpmn-moddle ships no types of its own; this shim is shared by every package in the program. */
+/** bpmn-moddle ships no types; every package in the program shares this shim. */
 declare module 'bpmn-moddle' {
   export class BpmnModdle {
     constructor(packages?: Record<string, any>);

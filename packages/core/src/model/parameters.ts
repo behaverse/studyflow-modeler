@@ -1,19 +1,16 @@
 /**
- * How a step reads the `studyflow:Parameters` wired into it: a key that names one of the step's attributes sets
- * that attribute, and the rest is the step's configuration. Only a wire makes a Parameters object take effect. The plan
- * a run walks applies this (`@core/engine/plan`), and so does the browser runtime, once a link's values are bound.
+ * A Parameters key that names one of the step's attributes sets it; the rest is the step's configuration. Only a wire
+ * makes a Parameters object take effect.
  */
 import * as yaml from 'js-yaml';
 
 import { STUDYFLOW } from '@core/constants';
-import { idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
+import { elementsIn, idOf, isMapping, listIn, type Element, type StudyModel } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
 
 type Mapping = Record<string, unknown>;
 
-const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
-
-/** Whether `path` (`Bot.Speed`, `Streams.0`) leads to a value inside `node`. */
+/** `path` as in `Bot.Speed` or `Streams.0`. */
 export function hasPath(node: unknown, path: string[]): boolean {
   for (const key of path) {
     if (!node || typeof node !== 'object' || !Object.hasOwn(node, key)) return false;
@@ -22,8 +19,7 @@ export function hasPath(node: unknown, path: string[]): boolean {
   return true;
 }
 
-/** The values a reader reads from several Parameters, merged. Mappings merge key by key; a value two of them set is an
- * error, since nothing drawn orders the wires. */
+/** A value two of them set is an error, since nothing drawn orders the wires. */
 export function mergeParameters(readerId: string, sources: [string, Mapping][]): Mapping {
   const into = (target: Mapping, source: Mapping, id: string, path: string[]): void => {
     for (const [key, value] of Object.entries(source)) {
@@ -43,7 +39,6 @@ export function mergeParameters(readerId: string, sources: [string, Mapping][]):
   return merged;
 }
 
-/** The mapping a `studyflow:Parameters` data object carries; undefined for any other element, or an empty one. */
 export function parametersIn(model: StudyModel, element: Element | undefined): Record<string, unknown> | undefined {
   if (!element || model.extensionType(element) !== STUDYFLOW.Parameters) return undefined;
   const entry = element.type === STUDYFLOW.Parameters ? element : model.entries(element).find((candidate) => candidate.type === STUDYFLOW.Parameters);
@@ -58,7 +53,7 @@ export function parametersIn(model: StudyModel, element: Element | undefined): R
   return values && typeof values === 'object' && !Array.isArray(values) && Object.keys(values).length > 0 ? values as Record<string, unknown> : undefined;
 }
 
-/** The attributes a Parameters key may set on `element`: the XML attributes its schema type declares. */
+/** The XML attributes its schema type declares. */
 export function overridableIn(model: StudyModel, element: Element): Set<string> {
   const type = model.extensionType(element);
   if (!type) return new Set();
@@ -67,10 +62,10 @@ export function overridableIn(model: StudyModel, element: Element): Set<string> 
     .map((p) => p.ns.localName));
 }
 
-/** The Parameters wired into `element`, by id, in the order its associations are written. */
+/** In the order its associations are written. */
 export function wiredSourcesIn(model: StudyModel, element: Element): [string, Mapping][] {
   const sources: [string, Mapping][] = [];
-  for (const association of listIn(element.dataInputAssociations).filter(isElement)) {
+  for (const association of elementsIn(element.dataInputAssociations)) {
     for (const ref of listIn(association.sourceRef)) {
       const id = idOf(ref);
       const values = parametersIn(model, model.get(id ?? undefined));
@@ -80,8 +75,7 @@ export function wiredSourcesIn(model: StudyModel, element: Element): [string, Ma
   return sources;
 }
 
-/** Splits `values`, the values `element` reads from its Parameters: a key naming one of its attributes sets it, and
- * the rest is its configuration. An attribute takes one value, never a mapping or a list. */
+/** An attribute takes one value, never a mapping or a list. */
 export function splitIn(model: StudyModel, element: Element, values: Mapping): { attributes: Mapping; rest: Mapping } {
   const names = overridableIn(model, element);
   const attributes: Mapping = {};
@@ -96,21 +90,19 @@ export function splitIn(model: StudyModel, element: Element, values: Mapping): {
   return { attributes, rest };
 }
 
-/** The Parameters wired into `element`, merged and split into the attributes they set and the rest. */
 export function wiredIn(model: StudyModel, element: Element): { attributes: Mapping; rest: Mapping } | undefined {
   const sources = wiredSourcesIn(model, element);
   return sources.length === 0 ? undefined : splitIn(model, element, mergeParameters(element.id!, sources));
 }
 
 export type AttributeOverride = {
-  /** The attribute's local name, the key that sets it. */
+  /** Its local name. */
   attribute: string;
   value: unknown;
-  /** The Parameters objects setting it: more than one is a clash a run refuses. */
+  /** More than one is a clash a run refuses. */
   sources: Element[];
 };
 
-/** Which of a step's attributes the Parameters wired into it set, by local name. */
 export function attributeOverridesIn(model: StudyModel, element: Element): Map<string, AttributeOverride> {
   const overrides = new Map<string, AttributeOverride>();
   const sources = wiredSourcesIn(model, element);
@@ -128,8 +120,7 @@ export function attributeOverridesIn(model: StudyModel, element: Element): Map<s
   return overrides;
 }
 
-/** The read-only properties a sub-process takes from the Parameters wired into it: each key that sets none of its
- * attributes, beside the properties it declares. */
+/** A sub-process reads each key that sets none of its attributes as a read-only property. */
 export function wiredPropertiesIn(model: StudyModel, element: Element): { name: string; value: unknown; source: Element }[] {
   const names = overridableIn(model, element);
   return wiredSourcesIn(model, element).flatMap(([id, values]) => Object.entries(values)
@@ -137,14 +128,12 @@ export function wiredPropertiesIn(model: StudyModel, element: Element): { name: 
     .map(([name, value]) => ({ name, value, source: model.get(id)! })));
 }
 
-/** Derived, not stored: an activity of `extensionType` that names `implementation`, unless it is an instrument; the
- * canvas marks it, and the exporters read it. */
+/** Derived, not stored: an activity that names an `implementation` and is no instrument. */
 export function isDataOperation(catalog: TypeCatalog, extensionType: string | undefined, implementation: unknown): boolean {
   if (extensionType && catalog.hasTag(extensionType, 'instrument')) return false;
   return typeof implementation === 'string' && implementation.trim() !== '';
 }
 
-/** Whether `element` is a data operation ({@link isDataOperation}). */
 export function isDataOperationIn(model: StudyModel, element: Element): boolean {
   return isDataOperation(model.metamodel.catalog, model.extensionType(element), model.attributeOrDefault(element, 'implementation'));
 }

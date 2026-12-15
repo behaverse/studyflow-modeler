@@ -2,19 +2,14 @@ import type { Issue } from '@core/checks';
 import type { StudyModel } from '@core/model/index';
 import { toPrefix } from '@core/naming';
 
-/** The schema's scalar types a value is checked against, by what reads as one. */
 const SCALARS: Record<string, { test: RegExp; is: string }> = {
   Integer: { test: /^[-+]?\d+$/, is: 'a whole number' },
   Real: { test: /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/, is: 'a number' },
   Boolean: { test: /^(true|false)$/, is: 'true or false' },
 };
 
-/**
- * An attribute holds a value of the type its schema gives it: one of an enumeration's values (`algorithm: block`,
- * never `blocks`), a whole number, a number, or true or false. A runner reads the value, and one it cannot read is a
- * setting it quietly does not apply. An enumeration whose attribute is marked `allowCustom` offers values, and takes
- * others too; a `{placeholder}` is read at run time.
- */
+/** A value a runner cannot read is a setting it quietly drops. `allowCustom` lets an enumeration take others, and a
+ * `{placeholder}` is read at run time. */
 export function checkValues(model: StudyModel): Issue[] {
   const { catalog } = model.metamodel;
   const issues: Issue[] = [];
@@ -23,8 +18,7 @@ export function checkValues(model: StudyModel): Issue[] {
     for (const [key, value] of Object.entries(element)) {
       const property = key === 'type' ? undefined : model.propertyAt(element, key);
       if (!property || property.isReference || value === undefined || value === null) continue;
-      // The type that declares it: an extension entry's own, a typed element's schema type for what its BPMN element
-      // lacks, else its BPMN element's.
+      // The declaring type: an extension entry's own, the schema type for what its BPMN element lacks, else the BPMN element's.
       const host = model.host(element);
       const entry = model.holderOf(element)?.key === 'extensionElements';
       const type = entry || (host !== element.type && !model.metamodel.property(host, key)) ? element.type : host;

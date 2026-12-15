@@ -1,45 +1,39 @@
-import { RESERVED_DOC_KEYS, type YamlDoc } from '@core/model/yaml';
-import type { Element, StudyModel } from '@core/model/index';
+import { RESERVED_DOC_KEYS, type YamlDoc } from '@core/model/yaml/read';
+import { isMapping, type Element, type StudyModel } from '@core/model/index';
 import { EVENT_KINDS, fileKey, modelKey } from '@core/model/names';
 import { expandInlineFlow, keyedMapToList } from '@core/model/spelling';
 import { toLocalName } from '@core/naming';
 
 type Node = Record<string, unknown>;
 
-const isNode = (value: unknown): value is Node => !!value && typeof value === 'object' && !Array.isArray(value);
-
-/** The mapping `doc`, a study's `.studyflow.yaml` tree, spells `element` as: found along the path from its root,
- * a flow written `A -> B` opened into a mapping on the way. Undefined where the tree spells it some other way. */
+/** Opens a flow written `A -> B` into a mapping on the way; undefined where the tree spells `element` some other way. */
 function nodeOf(doc: YamlDoc, model: StudyModel, element: Element): Node | undefined {
   const chain: Element[] = [];
   for (let at: Element | undefined = element; at; at = model.parentOf(at)) chain.unshift(at);
   const [root] = chain;
   if (!root?.id) return undefined;
-  const listed = Array.isArray(doc.elements) ? doc.elements.find((entry) => isNode(entry) && entry.id === root.id) : undefined;
-  let node: unknown = !RESERVED_DOC_KEYS.has(root.id) && isNode(doc[root.id]) ? doc[root.id] : listed;
-  for (let i = 1; i < chain.length && isNode(node); i += 1) {
+  const listed = Array.isArray(doc.elements) ? doc.elements.find((entry) => isMapping(entry) && entry.id === root.id) : undefined;
+  let node: unknown = !RESERVED_DOC_KEYS.has(root.id) && isMapping(doc[root.id]) ? doc[root.id] : listed;
+  for (let i = 1; i < chain.length && isMapping(node); i += 1) {
     const child = chain[i];
     const holder = model.holderOf(child);
     if (!holder) return undefined;
     const isMany = Array.isArray(chain[i - 1][holder.key]);
     const held: unknown = node[fileKey(model.metamodel, model.host(chain[i - 1]), holder.key)] ?? node[holder.key];
     if (!isMany) node = held;
-    else if (Array.isArray(held)) node = held.find((entry) => isNode(entry) && entry.id === child.id);
-    else if (isNode(held) && typeof child.id === 'string' && child.id in held) {
-      if (!isNode(held[child.id])) {
+    else if (Array.isArray(held)) node = held.find((entry) => isMapping(entry) && entry.id === child.id);
+    else if (isMapping(held) && typeof child.id === 'string' && child.id in held) {
+      if (!isMapping(held[child.id])) {
         const { id: _id, ...opened } = expandInlineFlow(keyedMapToList({ [child.id]: held[child.id] })[0]) as Node;
         held[child.id] = opened;
       }
       node = held[child.id];
     } else return undefined;
   }
-  return isNode(node) ? node : undefined;
+  return isMapping(node) ? node : undefined;
 }
 
-/**
- * The property `key` names on `element`, a key as the file writes it or by BPMN's name, and the key itself: an event's
- * kind names its definitions. Undefined for a key that names no property.
- */
+/** `key` as the file writes it or by BPMN's name; an event's kind names its definitions. */
 export function attributeOf(model: StudyModel, element: Element, key: string): { name: string; key: string } | undefined {
   const host = model.host(element);
   const local = toLocalName(key);
@@ -50,18 +44,14 @@ export function attributeOf(model: StudyModel, element: Element, key: string): {
   return undefined;
 }
 
-/** Every key the file may write `element`'s property `name` under: BPMN's name, the file's, and an event's kinds. */
 function spellingsOf(model: StudyModel, element: Element, name: string): string[] {
   const kinds = name === 'eventDefinitions' ? Object.values(EVENT_KINDS).map((kind) => kind.key) : [];
   return [name, fileKey(model.metamodel, model.host(element), name), ...kinds];
 }
 
 /**
- * Sets `attribute` of `element` in `doc`, the document's `.studyflow.yaml` tree, to `value` as the file spells it: a
- * loop marker, an event's definition, a condition, a default flow, the properties a scope declares, the data a step
- * reads. `attribute` is the key it goes under, the file's or BPMN's, and any other spelling of the same property is
- * taken out. `null` clears it. Returns false when the tree does not spell the element as a mapping of its own. The
- * value is checked by reading the tree back.
+ * Takes out every other spelling of the property; `null` clears it. False when the tree does not spell `element` as a
+ * mapping. Reading the tree back checks the value.
  */
 export function patchDoc(doc: YamlDoc, model: StudyModel, element: Element, attribute: string, value: unknown): boolean {
   const node = nodeOf(doc, model, element);

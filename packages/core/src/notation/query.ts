@@ -128,7 +128,7 @@ export class TypeCatalog {
     return [...merged.values()].sort((a, b) => a.order - b.order);
   }
 
-  /** The tab an attribute of this schema files under when it names none: General for the schema declaring that tab, else the schema's own. */
+  /** The tab an attribute of this schema files under when it names none. */
   defaultCategoryOf(prefix: string | undefined): string {
     const schema = this.schemaFor(prefix);
     return schema && !schema.categories.some((category) => category.name === 'General') ? schema.name : 'General';
@@ -169,7 +169,7 @@ export class TypeCatalog {
   }
 }
 
-/** Merge attribute lists; later specs replace earlier ones they redefine or shadow. */
+/** Later specs replace earlier ones they redefine or shadow. */
 export function mergeAttributeSpecs(base: readonly AttributeSpec[], incoming: readonly AttributeSpec[]): AttributeSpec[] {
   const merged = [...base];
   for (const spec of incoming) {

@@ -1,11 +1,8 @@
 import type { Issue } from '@core/checks';
 import type { StudyModel } from '@core/model/index';
 
-/**
- * Every `implementation` a study names is a `<scheme>://<ref>` some plugin runs: a plugin declares its schemes in its
- * `SKILL.md` (`metadata.schemes`). One no loaded plugin declares is reported before a run, as a warning, since
- * another machine may have the plugin that runs it.
- */
+/** A plugin declares its schemes in `SKILL.md` (`metadata.schemes`); an unknown one is a warning, since another machine
+ * may have its plugin. */
 export function checkImplementations(model: StudyModel, schemes: ReadonlySet<string>): Issue[] {
   const issues: Issue[] = [];
   for (const element of model.all()) {

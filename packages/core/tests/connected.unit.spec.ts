@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkConnected } from '@core/checks/connected';
 import { studyModel } from '@tests/schemas';
 
-/** Well-formedness condition 3: every flow node lies on a path from a start event to an end event. */
-
 const study = (elements: string): string => `id: soundness
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -14,7 +12,6 @@ Study:
   flowElements:
 ${elements}`;
 
-/** A start, a task whose error boundary event leaves for an exit, a decision, and two ends. */
 const SOUND = `    Start:
       type: StartEvent
     Play:

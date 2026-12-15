@@ -3,8 +3,7 @@ import { BpmnModdle } from 'bpmn-moddle';
 
 import { fromModdleYaml, toModdlePackages, type SchemaModel } from '@core/notation/moddlePackage';
 
-/** The moddle package a schema compiles to. moddle-xml writes a list, and escapes a text body, only when it is typed
- * as one of moddle's own simple types, so a value- or enum-typed one rides as `String`. */
+/** moddle-xml writes a list and escapes a text body only for its own simple types, so a value- or enum-typed one rides as `String`. */
 
 const BASE = `
 name: base

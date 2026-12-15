@@ -4,9 +4,8 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 /** A PNG carries the `.studyflow.yaml` text, in the iTXt chunk its MIME type keys. */
 const KEYWORD = STUDY_MIME_TYPE;
 /**
- * And each image pasted on its canvas in a chunk of its own, the image's id, a NUL, then the bytes of its PNG. The
- * letters of the name say the chunk is ancillary, private and safe to copy, so a tool that keeps what it cannot read
- * keeps it.
+ * A pasted image's chunk: id, NUL, PNG. The name's letters mark it ancillary, private and safe to copy, so other tools
+ * keep it.
  */
 const IMAGE_CHUNK = 'stIm';
 
@@ -37,7 +36,6 @@ function* pngChunks(png: Uint8Array): Generator<PngChunk> {
 /** The bytes a PNG takes to say what it is and its size. */
 const PNG_HEAD = 24;
 
-/** Whether `bytes` start as a PNG file does, as far as saying what it is and its size. */
 export function isPng(bytes: Uint8Array): boolean {
   return bytes.length >= PNG_HEAD && PNG_SIGNATURE.every((byte, i) => bytes[i] === byte);
 }
@@ -48,14 +46,14 @@ function assertPngSignature(png: Uint8Array): void {
   }
 }
 
-/** A PNG's size in pixels, from its header, the first chunk of every PNG. */
+/** From the header, the first chunk of every PNG. */
 export function pngSize(png: Uint8Array): { width: number; height: number } {
   assertPngSignature(png);
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
   return { width: view.getUint32(16), height: view.getUint32(20) };
 }
 
-/** A PNG's print size in dots per inch, from its pHYs chunk, when that gives one in pixels per metre. */
+/** In dots per inch, from pHYs when its unit is the metre. */
 export function pngResolution(png: Uint8Array): { x: number; y: number } | undefined {
   assertPngSignature(png);
   const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
@@ -70,7 +68,7 @@ export function pngResolution(png: Uint8Array): { x: number; y: number } | undef
   return undefined;
 }
 
-/** A PNG's bytes as a data URL, a stretch at a time: an argument list cannot hold a whole image. */
+/** A stretch at a time: an argument list cannot hold a whole image. */
 export function pngToDataUrl(png: Uint8Array): string {
   const STRETCH = 0x8000;
   let binary = '';
@@ -139,7 +137,6 @@ function insertChunkBefore(base: Uint8Array, chunk: Uint8Array, before: string):
   return out;
 }
 
-/** `png` carrying `studyflow`, the text of a `.studyflow.yaml`, in an iTXt chunk keyed by its MIME type. */
 export function embedStudyflowIntoPng(png: Uint8Array, studyflow: string): Uint8Array {
   assertPngSignature(png);
   const encoder = new TextEncoder();
@@ -153,7 +150,6 @@ export function embedStudyflowIntoPng(png: Uint8Array, studyflow: string): Uint8
   return insertChunkBefore(withoutChunks(png, (chunk) => chunkKeyword(png, chunk) === KEYWORD), buildChunk('iTXt', data), 'IEND');
 }
 
-/** The text {@link embedStudyflowIntoPng} put in the PNG. */
 export function extractStudyflowFromPng(content: ArrayBuffer | Uint8Array): string {
   const png = content instanceof Uint8Array ? content : new Uint8Array(content);
   assertPngSignature(png);
@@ -176,7 +172,7 @@ export function extractStudyflowFromPng(content: ArrayBuffer | Uint8Array): stri
   throw new Error('The selected PNG file does not contain embedded Studyflow.');
 }
 
-/** `png` carrying exactly `images`, each a PNG's bytes by the id its pasted image names; whatever it carried goes. */
+/** Replaces whatever images the PNG carried. */
 export function embedPastedImagesIntoPng(png: Uint8Array, images: ReadonlyMap<string, Uint8Array>): Uint8Array {
   assertPngSignature(png);
   let out = withoutChunks(png, ({ type }) => type === IMAGE_CHUNK);
@@ -190,7 +186,7 @@ export function embedPastedImagesIntoPng(png: Uint8Array, images: ReadonlyMap<st
   return out;
 }
 
-/** The images {@link embedPastedImagesIntoPng} put in the PNG, by id; a chunk that does not hold a PNG is passed over. */
+/** A chunk that holds no PNG is passed over. */
 export function extractPastedImagesFromPng(content: ArrayBuffer | Uint8Array): Map<string, Uint8Array> {
   const png = content instanceof Uint8Array ? content : new Uint8Array(content);
   assertPngSignature(png);

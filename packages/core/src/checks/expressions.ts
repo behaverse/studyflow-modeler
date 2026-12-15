@@ -8,12 +8,7 @@ import { expressionOf, isElement, type Element, type StudyModel, type Value } fr
 /** A timer's properties: ISO 8601 text (`P21D`), not FEEL. */
 const TIMER = new Set(['timeDuration', 'timeDate', 'timeCycle']);
 
-/**
- * Every expression a study writes is FEEL, in both runtimes (packages/core/src/expression/feel.ts): a flow's
- * condition, a loop's condition or cardinality, a conditional event's condition, a data edge's selection. One that
- * does not parse as FEEL, or names another language, is an error before any run. A `{placeholder}` reads as the path
- * it names, as the runtimes read it.
- */
+/** Every expression a study writes is FEEL in both runtimes; a `{placeholder}` reads as the path it names, as they read it. */
 export function checkExpressions(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const check = (element: Element, value: Value): void => {
@@ -37,8 +32,7 @@ export function checkExpressions(model: StudyModel): Issue[] {
       for (const item of Array.isArray(value) ? value : [value]) check(element, item);
     }
     if (element.type !== BPMN.TimerEventDefinition) continue;
-    // A timer's time is an ISO 8601 date, duration or cycle (`P21D`), not FEEL; one citing a `{placeholder}` is read
-    // when the walk reaches it.
+    // A timer citing a `{placeholder}` is read when the walk reaches it.
     const holder = model.parentOf(element);
     const event = holder ? model.ownerOf(holder) : model.ownerOf(element);
     const time = (name: string): string | undefined => expressionOf(element[name])?.body;

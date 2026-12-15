@@ -1,10 +1,5 @@
-/**
- * FEEL, the expression language of every condition and data-edge selection a study writes (a flow's
- * `conditionExpression`, a loop's `loopCondition`, a conditional event's `condition`, a data edge's
- * `transformation`). FEEL is the expression language of the OMG's DMN standard, BPMN's sibling; `feelin` evaluates
- * it here, for the walk in every runtime and the modeler, and packages/runtime-local/python/feel.py evaluates the same subset for
- * runners written in Python. tests/fixtures/feel.json pins the two row by row. Either reads a `{name}` citation as the name.
- */
+/** FEEL as feelin evaluates it, held to the subset packages/runtime-local/python/feel.py runs; tests/fixtures/feel.json
+ * pins the two row by row. */
 import { evaluate, parseExpression } from 'feelin';
 
 type SyntaxNode = ReturnType<typeof parseExpression>['topNode'];
@@ -13,12 +8,10 @@ import { PLACEHOLDER } from '@core/placeholder';
 
 export type FeelResult = { value: unknown; error?: string };
 
-/** The expression with each `{name}` citation as the name it cites: a study may write `{Play.trials} > 3` as its
- * labels do, and it reads as `Play.trials > 3`. */
+/** As in feel.py, `{Play.trials} > 3` reads as `Play.trials > 3`. */
 export const cited = (expression: string): string => expression.replace(PLACEHOLDER, '$1');
 
-/** The names an expression reads, a path by the name it starts from (`congruency_test` and `alpha` in
- * `congruency_test.pvalue < alpha`); the name of a function it calls is one too. */
+/** A path counts by the name it starts from; the name of a function it calls counts too. */
 export function namesIn(written: string): Set<string> {
   const expression = cited(written);
   const names = new Set<string>();
@@ -30,21 +23,17 @@ export function namesIn(written: string): Set<string> {
   return names;
 }
 
-/** Where a name an expression reads stands in it. */
 export type NameAt = {
-  /** The name it reads, a path by the name it starts from. */
+  /** A path's first name. */
   name: string;
   /** Its span in the text as written: the path that follows it, and a `{name}` citation's braces, included. */
   from: number;
   to: number;
 };
 
-/**
- * Where an expression reads each name, in reading order (`congruency_test.pvalue` and `alpha` in
- * `congruency_test.pvalue < alpha`). A function's name is not one, nor a context's key (`statistic` in `{statistic: x}`).
- */
+/** In reading order; a function's name is not one, nor a context's key (`statistic` in `{statistic: x}`). */
 export function namesAt(written: string): NameAt[] {
-  // The text feelin reads, each citation as its name, and for each of its offsets the offset in the text as written.
+  // The text feelin reads, citations unwrapped, with each offset's place in the text as written.
   let expression = '';
   const at: number[] = [];
   const citations: { name: [number, number]; whole: [number, number] }[] = [];
@@ -78,12 +67,11 @@ export function namesAt(written: string): NameAt[] {
   return found;
 }
 
-/** The FEEL functions a study may call: both evaluators have them (feelin, and packages/runtime-local/python/feel.py's
- * subset), and the docs list them (docs/reference.qmd, "Expressions"). */
+/** Both evaluators have these (feelin and feel.py); docs/reference.qmd lists them under "Expressions". */
 export const FUNCTIONS: ReadonlySet<string> = new Set(['not', 'contains', 'starts with', 'ends with', 'substring after', 'substring before', 'upper case',
   'lower case', 'string length', 'count', 'sum', 'min', 'max', 'mean', 'abs', 'is defined']);
 
-/** The syntax feelin reads and the Python subset leaves out, by the node feelin parses it to. It is refused, so a study runs the same in both runtimes. */
+/** Syntax feelin reads and feel.py leaves out, refused so a study runs the same in both. */
 const BEYOND: Record<string, string> = {
   QuantifiedExpression: 'some/every … satisfies',
   ForExpression: 'for … return',
@@ -95,7 +83,6 @@ const BEYOND: Record<string, string> = {
   between: 'between',
 };
 
-/** Whether a node sits in the condition of a filter (`xs[...]`), past its opening bracket. */
 function insideFilter(node: { node: SyntaxNode; from: number }): boolean {
   for (let up = node.node.parent; up; up = up.parent) {
     const bracket = up.type.name === 'FilterExpression' ? up.getChild('[') : null;
@@ -141,8 +128,7 @@ const ORDERED = '__ordered';
 const DEFINED = '__defined';
 const RELATIONS = new Set(['<', '<=', '>', '>=']);
 
-/** `a < b` as DMN orders it: a number with a number, a string with a string, and null for any other pair, where
- * feelin says false (so `not(1 < "b")` would hold). */
+/** DMN orders a number with a number and a string with a string, else null; feelin says false, so `not(1 < "b")` would hold. */
 function ordered(left: unknown, relation: string, right: unknown): boolean | null {
   const kind = typeof left;
   if (left === null || right === null || kind !== typeof right || (kind !== 'number' && kind !== 'string')) return null;
@@ -161,12 +147,10 @@ function rootName(node: SyntaxNode, expression: string): string | undefined {
   return root?.type.name === 'VariableName' ? expression.slice(root.from, root.to) : undefined;
 }
 
-/** The expression as feelin evaluates it: each ordering comparison a call to `ordered`, and each `is defined(x)`, which
- * feelin lacks, read as feel.py reads it: a name is defined when a scope declares it, a path when it reaches a value. */
+/** `is defined(x)`, which feelin lacks, reads as in feel.py: a name when a scope declares it, a path when it reaches a value. */
 function forFeelin(expression: string, declared: Set<string>): string {
   const spell = (node: SyntaxNode): string => {
-    // A filter's condition stays as written: feelin loses the item's scope inside a call it would become, and a filter
-    // keeps an item only where its condition is true, so a comparison DMN reads as null drops it as false does.
+    // A filter's condition stays as written: feelin loses the item's scope inside `ordered`, and null drops an item as false does.
     if (node.type.name === 'FilterExpression' && node.firstChild) {
       return spell(node.firstChild) + expression.slice(node.firstChild.to, node.to);
     }
@@ -192,7 +176,7 @@ function forFeelin(expression: string, declared: Set<string>): string {
   return spell(parseExpression(expression, {}, undefined).topNode);
 }
 
-/** The expression's value over `context`; an expression that is not FEEL, or names something no scope declares, is an error. */
+/** An expression that is not FEEL, or names something no scope declares, is an error. */
 export function evaluateFeel(written: string, context: Record<string, unknown>): FeelResult {
   const expression = cited(written);
   const syntax = feelSyntaxError(expression);

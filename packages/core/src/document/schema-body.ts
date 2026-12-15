@@ -15,7 +15,7 @@ export type ParsedSchemaBody = {
   unparseable?: boolean;
 };
 
-/** The body as data: JSON, or YAML, which is how a `.studyflow.yaml` file folds the JSON the modeler writes. */
+/** YAML too, since a `.studyflow.yaml` folds the JSON the modeler writes. */
 function load(body: string): any {
   try {
     return JSON.parse(body);

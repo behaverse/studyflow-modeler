@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkDataContract } from '@core/checks/data-contract';
 import { studyModel } from '@tests/schemas';
 
-/** The data contract: a step names, in its arguments, only columns of the schema bound to the dataset it reads. */
-
 /** CSVW, as a `.studyflow.yaml` file keeps the JSON the schema editor writes: folded into YAML. */
 const CSVW = `
             tableSchema:

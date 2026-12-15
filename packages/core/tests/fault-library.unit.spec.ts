@@ -6,11 +6,7 @@ import { YAML_DUMP_OPTIONS } from '@core/model/spelling';
 import { planChecks, recordChecks } from '@core/checks';
 import { studyModel } from '@tests/schemas';
 
-/**
- * The fault library: faults seeded one at a time into a small study, each with what `studyflow validate` says of it,
- * the caught and the missed alike. The manuscript reports this table (its fault-library table), so a row's `fault`
- * is written for its reader.
- */
+/** Faults seeded one at a time, caught and missed alike; the manuscript prints this table, so a row's `fault` is written for its reader. */
 
 const PLAN = `id: fault_library
 definitions:
@@ -132,7 +128,7 @@ const REACHED = {
   Summarize: 7, F_Summarized: 7, Accurate: 7, F_Pass: 5, F_Below: 2, Below: 2, Compare: 5, F_Compared: 5, Done: 5,
 };
 
-/** The plan as the run left it: its record on the study's root, naming the protocol it walked, and its counts. */
+/** The plan as the run left it: its record, naming the protocol it walked, and its counts. */
 const executed = async (): Promise<string> => {
   const record = { type: 'prov:Activity', action: 'executed', when: '2026-09-21T10:00:00Z', with: 'studyflow-cli/26.9', run: 'r1', seed: 7, plan: await digest(PLAN) };
   return swap('      seed: 7\n', `      seed: 7\n    - ${JSON.stringify(record)}\n`)(PLAN) + yaml.dump({ state: { _meta: { reached: REACHED } } }, YAML_DUMP_OPTIONS);
@@ -157,7 +153,7 @@ async function validate(text: string): Promise<string[]> {
   return lines;
 }
 
-/** An edit that swaps one spelling for another, and fails when the fixture no longer has it. */
+/** Fails when the fixture no longer has `from`, so no row passes by editing nothing. */
 const swap = (from: string, to: string) => (text: string): string => {
   expect(text).toContain(from);
   return text.replace(from, to);
@@ -166,7 +162,6 @@ const swap = (from: string, to: string) => (text: string): string => {
 type Fault = {
   /** The fault, in the words of the manuscript's table. */
   fault: string;
-  /** The check that reports it, or `missed`. */
   check: 'reader' | 'endpoints' | 'soundness' | 'runner paths' | 'decisions' | 'data contract' | 'flow consistency' | 'seal' | 'missed';
   /** Seeded into the deposited plan, or into the copy a run stamped. */
   into: 'plan' | 'executed copy';
@@ -223,8 +218,7 @@ const FAULTS: Fault[] = [
     fault: 'An inclusive gateway',
     check: 'decisions',
     into: 'plan',
-    // Valid BPMN the walk runs as drawn: every branch whose condition holds, which here is never more than one, since
-    // the conditions exclude each other. A decision, which an exclusive gateway draws.
+    // Valid BPMN, walked as drawn: the conditions exclude each other, so it never takes two flows, as a decision would not.
     edit: swap('      type: ExclusiveGateway\n      name: Accurate enough?', '      type: InclusiveGateway\n      name: Accurate enough?'),
     says: ['warning: "Accurate enough?" is an inclusive gateway, but no two of the conditions on "yes", "no" hold together, so it never takes more than one flow: make it an exclusive gateway'],
   },

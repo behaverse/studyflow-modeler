@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkValues } from '@core/checks/values';
 import { studyModel } from '@tests/schemas';
 
-/** A value its schema's type does not take is refused before any run: one an enumeration does not list, unless its
- * attribute takes free text too, and one that is not the number or the truth value its type is. */
-
 const study = (gateway: string, task: string): string => `id: choices
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

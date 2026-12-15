@@ -1,29 +1,15 @@
 import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
+import { DIGEST, digestOf } from '@core/digest';
 import type { Element, StudyModel } from '@core/model/index';
 
-/** `sha256:` and 64 lowercase hex digits, as {@link contentDigest} writes a digest. */
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-
-/**
- * A file a study registers by its content: a data element's `uri` that carries a `digest` (a trial list, a stimulus
- * set), or a start event's `consentFormUri` that carries a `consentFormDigest`. The digest is an attribute, so it is
- * part of the protocol digest; the content it registers is checked by {@link checkMaterials}.
- */
+/** A file registered by its content; its digest is an attribute, so the protocol digest covers it. */
 type Material = { elementId?: string; label: string; uri: string; digest: string; attributes: [uri: string, digest: string] };
 
-/** The result of reading a material: its bytes, or why there are none and whether that is an error (no such file) or a
- * warning (an address that did not answer, a scheme the reader does not read). */
+/** Its bytes, or why not: an error for no such file, a warning for an address that did not answer or an unread scheme. */
 export type MaterialContent = Uint8Array<ArrayBuffer> | { unread: string; severity: Issue['severity'] };
 
-/** The SHA-256 of `bytes`, as a study writes a material's digest. */
-export async function contentDigest(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  return `sha256:${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** The materials a study registers by their content, in file order. */
 function registeredMaterials(model: StudyModel): Material[] {
   const found: Material[] = [];
   const text = (element: Element, name: string): string => {
@@ -40,12 +26,7 @@ function registeredMaterials(model: StudyModel): Material[] {
   return found;
 }
 
-/**
- * Each registered material's content against the digest the study holds for it. `read` is how this machine gets a
- * material's bytes (the CLI reads a path beside the study, or fetches an address); this module does no I/O. A
- * mismatch is an error that names the content's digest, so an author registers a material by pasting it; `note`
- * says what matched.
- */
+/** `read` does the I/O. A mismatch names the content's digest, so an author registers a material by pasting it. */
 export async function checkMaterials(model: StudyModel, read: (uri: string) => Promise<MaterialContent>): Promise<{ issues: Issue[]; note?: string }> {
   const issues: Issue[] = [];
   let matched = 0;
@@ -65,7 +46,7 @@ export async function checkMaterials(model: StudyModel, read: (uri: string) => P
       report(content.severity, `${label} registers ${uri} by its ${digestName}, and ${content.unread}`);
       continue;
     }
-    const actual = await contentDigest(content);
+    const actual = await digestOf(content);
     if (actual === digest) {
       matched += 1;
       continue;

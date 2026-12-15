@@ -2,13 +2,7 @@ import { CONTAINER_TYPES, GATEWAY_TYPES, Graph, NOT_FLOW_NODES } from '@core/eng
 import type { Plan } from '@core/engine/plan';
 import type { Host } from '@core/engine/host';
 
-/**
- * The host of a dry run: the study is walked and nothing is executed. Every step a runner would take is done at once,
- * a pool no process depicts answers null, and a gateway whose condition reads what a step would have bound takes one
- * of its flows at random, so a dry run shows where a run may go rather than what one run found. A step that
- * exchanges messages does its own, as the walk has an unclaimed one do. Its steps are timed by `machine`, and `shown`
- * hears the token move.
- */
+/** Nothing is executed: a gateway the walk cannot decide takes a flow at random, so a dry run shows where a run may go. */
 export function dryHost(plan: Plan, machine: Pick<Host, 'clock' | 'stopwatch' | 'random'>, shown: Pick<Host, 'moved' | 'passed'> = {}): Host {
   const graph = new Graph(plan);
   const performed = new Set<string>();
@@ -27,8 +21,7 @@ export function dryHost(plan: Plan, machine: Pick<Host, 'clock' | 'stopwatch' | 
     log: () => undefined,
     now: () => new Date(machine.clock()).toISOString(),
     decide: (_gateway, flows) => flows[Math.floor(machine.random() * flows.length)],
-    // No time passes in a dry run: a timer event passes at once, and a timer at a boundary event runs out or not,
-    // at random, so both ways off its activity are shown.
+    // A timer passes at once; a boundary timer fires or not at random, so both ways off its activity are shown.
     wait: (_ms, _signal, at) => (graph.elements[at]?.type === 'boundaryEvent' && machine.random() < 0.5 ? new Promise(() => undefined) : Promise.resolve()),
     ...shown,
   };

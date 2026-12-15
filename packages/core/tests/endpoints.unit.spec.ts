@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkEndpoints } from '@core/checks/endpoints';
 import { studyModel } from '@tests/schemas';
 
-/** Well-formedness condition 2: edges respect type and scope. */
-
 const study = (elements: string): string => `id: endpoints
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

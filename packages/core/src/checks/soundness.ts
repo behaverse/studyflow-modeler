@@ -2,12 +2,7 @@ import type { Issue } from '@core/checks';
 import { explore, planOf } from '@core/engine';
 import type { StudyModel } from '@core/model/index';
 
-/**
- * Soundness: every way the study can go ends, and ends properly: no pool waits for a message the other never sends,
- * no parallel join waits for a token that can never come, and no message is sent that nothing takes. The study's runs are explored (`packages/core/src/engine/explore.ts`)
- * with every decision a free choice, so a finding may lie on a path its conditions never take: it is a warning, with
- * the choices that lead to it.
- */
+/** Every run ends with nothing left waiting. Decisions are explored as free choices, so a finding may lie on a path never taken: a warning. */
 export async function checkSoundness(model: StudyModel): Promise<{ issues: Issue[]; note?: string }> {
   let plan;
   try {

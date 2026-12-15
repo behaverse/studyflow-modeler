@@ -1,41 +1,35 @@
 import { BPMN, PROV, STUDYFLOW } from '@core/constants';
+import { digestOf } from '@core/digest';
 import { inlineYamlValue, isExpressionType, isYamlValueProperty } from '@core/model/spelling';
 import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { parseChecklistLines, serializeChecklistLines } from '@core/document/checklist';
 import { withoutPastedImages } from '@core/model/pastedImages';
 
-/** The per-element run records a run stamps on the elements it touched. */
+/** A run's stamp on each element it touched. */
 const RUN_RECORD = PROV.Activity;
 
-/**
- * Drawing that sits on semantic elements rather than in the DI: the element's own `icon`, and its lanes, which
- * partition the drawing (the canvas files a shape into the lane it is dropped in).
- */
+/** Drawing that sits on semantic elements: lanes partition the drawing, as the canvas files a shape into its lane. */
 const DRAWING = new Set(['icon', 'laneSets']);
 
-/** The attributes a run or an audit fills in rather than plans: a Schedule view's `progress`; a checklist's ticks, below. */
+/** Filled in by a run or an audit, not planned; a checklist's ticks are cleared below. */
 const RECORDED = new Set(['progress']);
 
-/** A checklist as planned: its items, every tick cleared, so ticking one off after the run is not a new protocol. */
+/** Ticking an item off after the run makes no new protocol. */
 const unticked = (markdown: string): string =>
   serializeChecklistLines(parseChecklistLines(markdown).map((line) => (line.kind === 'task' ? { ...line, checked: false } : line)));
 
-/**
- * Who answers an actor pool, left out of a digest for any actor: its kind, the program, model, or device that plays
- * it, and the pool's documentation, which describes them.
- */
+/** Who answers an actor pool, which a digest for any actor leaves out; the pool's documentation describes them. */
 const BINDING = new Set(['actorType', 'implementation', 'documentation']);
 
-/** Where a run puts what it adds to a study that had neither: the Study extension for its `state`, and its holder. */
+/** A run adds these to hold its `state` where a study had neither; empty, they hash as nothing. */
 const HOLDERS: ReadonlySet<string> = new Set([STUDYFLOW.Study, BPMN.ExtensionElements]);
 
 const sorted = (entries: [string, unknown][]): Record<string, unknown> =>
   Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /**
- * A checklist enters the digest in the form it had when it was a documentation entry rather than an attribute of its
- * element: a `bpmn:Documentation` marked `checklist: true`, after the element's other documentation, its ticks
- * cleared. Moving it to an attribute changed how BPMN holds it, not the protocol, so a run sealed before still matches.
+ * A checklist hashes as a `bpmn:Documentation` marked `checklist: true`, after the other documentation, so a run sealed
+ * when checklists were documentation still matches.
  */
 function addChecklistEntry(entries: [string, unknown][], checklist: string): void {
   const entry = sorted([['$type', BPMN.Documentation], ['checklist', true], ['text', unticked(checklist)]]);
@@ -44,13 +38,7 @@ function addChecklistEntry(entries: [string, unknown][], checklist: string): voi
   else entries.push(['documentation', [entry]]);
 }
 
-/* --- the digest of a study model --- */
-
-/**
- * An element of a study model as `canonical` reads the same element in moddle: its BPMN type, with a schema's typed
- * element's attributes in a wrapper entry under `extensionElements`, expressions and documentation as elements, a
- * YAML-typed value as its mapping. So a protocol hashes the same, whichever holds the study.
- */
+/** A value as moddle holds it, so a protocol hashes the same whether the study came from YAML or XML. */
 function canonicalIn(model: StudyModel, value: Value | undefined, declared: string | undefined, anyActor: boolean): unknown {
   if (Array.isArray(value)) return value.map((item) => canonicalIn(model, item, declared, anyActor));
   if (typeof value === 'string' && declared && model.metamodel.has(declared)) {
@@ -108,7 +96,7 @@ function canonicalElementIn(model: StudyModel, element: Element, entry: boolean,
   return entries.length === 1 && HOLDERS.has(host) ? undefined : sorted(entries);
 }
 
-/** The sequence flows into or out of `element`, those it lists first, then the rest its container holds, in order. */
+/** Those it lists first, then the rest its container holds. */
 function flowsAt(model: StudyModel, element: Element, key: 'incoming' | 'outgoing', listed: Value[] | undefined): Value[] {
   const end = key === 'incoming' ? 'targetRef' : 'sourceRef';
   const siblings = model.parentOf(element)?.flowElements;
@@ -119,17 +107,11 @@ function flowsAt(model: StudyModel, element: Element, key: 'incoming' | 'outgoin
 }
 
 /**
- * The protocol a study describes, as `sha256:<hex>` over a canonical JSON of every root element and everything under
- * it, each element as BPMN holds it (a schema's typed element as its BPMN element and its schema's entry): not the
- * drawing, not the images pasted on it, not the run `state`, not the per-element run records, not the drawing on
- * semantic elements ({@link DRAWING}), not what a run or an audit fills in ({@link RECORDED}, checklist ticks). `studyflow run` hands it to the run, which
- * records it as its `plan`, and `studyflow validate` recomputes it, so an executed copy whose protocol was edited after
- * the run no longer matches. With `anyActor`, it also leaves out who answers each actor pool ({@link BINDING}), so
- * copies of one study that differ only in the actor that takes it share that digest.
+ * Leaves out drawing, pasted images, run state and records, and what a run fills in; `anyActor` also leaves out who
+ * answers each actor pool.
  */
 export async function protocolDigest(model: StudyModel, options: { anyActor?: boolean } = {}): Promise<string> {
   const protocol = withoutPastedImages(model);
   const json = JSON.stringify(protocol.study.roots.map((root) => canonicalElementIn(protocol, root, false, options.anyActor ?? false)));
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(json)));
-  return `sha256:${Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('')}`;
+  return digestOf(json);
 }

@@ -3,11 +3,10 @@ import { expect, test } from '@playwright/test';
 import { protocolDigest } from '@core/document';
 import { executedText } from '@core/model/executed';
 import type { Element, StudyModel } from '@core/model/index';
-import { readStudy, studyText } from '@core/model/yaml';
+import { readStudy, studyText } from '@core/model/yaml/text';
 import { studyModel } from '@tests/schemas';
 
-/** The executed copy of a `.studyflow.yaml` file (packages/core/src/model/executed.ts): the text the run was given,
- * every line of it, with the run's records and its state spliced in. */
+/** The executed copy: the text the run was given, every line of it, with the run's records and state spliced in. */
 
 const REGISTERED = `# The registered plan. Its comments, its folds and its short forms stay as they are written.
 id: spliced
@@ -61,8 +60,8 @@ P:
 
 type Stamp = Record<string, string | number>;
 
-/** `text` read as a run reads it, then left as the local runtime leaves it: `state`, and on each element `stamps`
- * names a record, after taking out its records of the same action on the elements `replaced` names. */
+/** `text` as the local runtime leaves it: `state`, and a record per element of `stamps`, replacing that action's
+ * records on the elements `replaced` names. */
 function ran(text: string, state: Record<string, unknown>, stamps: Record<string, Stamp>, replaced: string[] = []): StudyModel {
   const model = studyModel(text);
   model.study.state = state;
@@ -75,12 +74,10 @@ function ran(text: string, state: Record<string, unknown>, stamps: Record<string
   return model;
 }
 
-/** How a record is placed: in `extensions` of its own, under a `prov:Activity` key added to the element's `extensions`,
- * or as a line added to its `prov:Activity` list. */
+/** In `extensions` of its own, under a `prov:Activity` key added to the element's `extensions`, or as a line of its list. */
 type Placed = 'extensions' | 'keyed' | 'line';
 
-/** A record as the file writes it, on one line, `placed` at `indent` spaces in: a moment quoted, as YAML would take it
- * for a date. */
+/** A record on one line, as the file writes it; a moment is quoted, or YAML would read it as a date. */
 function record(indent: number, { action, when, what, seed, commit }: Stamp, placed: Placed = 'extensions'): string {
   const text = (value: string | number): string => (/^\d{4}-\d{2}-\d{2}T/.test(String(value)) ? `"${value}"` : String(value));
   const fields = [`action: ${action}`, `when: ${text(when)}`, ...(what ? [`what: ${text(what)}`] : []), 'run: r1', ...(seed ? [`seed: ${seed}`] : []), ...(commit ? [`commit: ${commit}`] : [])];
@@ -90,12 +87,10 @@ function record(indent: number, { action, when, what, seed, commit }: Stamp, pla
   return placed === 'extensions' ? `${' '.repeat(indent)}extensions:\n${keyed}` : keyed;
 }
 
-/** `text` with `inserted` after the first `anchor`. */
 const after = (text: string, anchor: string, inserted: string): string => text.replace(anchor, () => `${anchor}${inserted}`);
-/** `text` with `inserted` before the first `anchor`. */
 const before = (text: string, anchor: string, inserted: string): string => text.replace(anchor, () => `${inserted}${anchor}`);
 
-/** The lines of `before` a line diff to `after` removes: none when `after` only adds lines. */
+/** The lines of `earlier` a line diff to `later` removes: none when `later` only adds lines. */
 function removed(earlier: string, later: string): string[] {
   const lines = later.split('\n');
   let at = 0;
@@ -105,7 +100,6 @@ function removed(earlier: string, later: string): string[] {
   });
 }
 
-/** The studies `a` and `b` are, read back. */
 const sameStudy = (a: string, b: string, model: StudyModel): void => {
   expect(readStudy(a, model.metamodel, () => {})).toEqual(readStudy(b, model.metamodel, () => {}));
 };
@@ -120,13 +114,12 @@ const FIRST: Record<string, Stamp> = {
   Sub: { action: 'executed', when: '2026-10-12T10:00:04.000+02:00', commit: 'c3' },
   Sub_Start: { action: 'executed', when: '2026-10-12T10:00:03.000+02:00', commit: 'c3' },
 };
-/** The state a run leaves, `work` the times it reached Work, and the file's text of it, after a blank line at its end. */
+/** The state a run leaves, `work` the times it reached Work, and its text in the file. */
 const stateOf = (work: number): Record<string, unknown> => ({ _meta: { reached: { Start: 1, Work: work } } });
 const stateText = (work: number): string => `\nstate:\n  _meta:\n    reached:\n      Start: 1\n      Work: ${work}\n`;
 
-/** The first run leaves each element's records in `extensions` after its other keys, before its documentation
- * and the elements it holds, in either spelling of a list, a step's data edge among them; the run's own added to the
- * `extensions` the study's root has; and the state at the end. */
+/** An element's records go in `extensions` after its other keys, before its documentation and children; the run's own
+ * in the root's. */
 const EXECUTED = ([
   [after, '  extensions:\n    studyflow:Study: {}\n', record(4, FIRST.P, 'keyed')],
   [after, '      name: Begin  # a comment on its line\n', record(6, FIRST.Start)],

@@ -7,11 +7,9 @@ import * as yaml from 'js-yaml';
 import { studyToXml } from '@core/document';
 import { exampleNames as examples, exampleText } from '@tests/utils';
 import { metamodelOf } from '@core/model/packages';
-import { readStudy, studyText } from '@core/model/yaml';
+import { readStudy, studyText } from '@core/model/yaml/text';
 import { fromModdleYaml } from '@core/notation/moddlePackage';
 import { freshMetamodel, loadSchemaModels, studyModel, xmlOf, yamlOf } from '@tests/schemas';
-
-/** The `.studyflow.yaml` spelling: the short forms the writer emits, every shipped file spelled that way, and the long forms the reader still takes. */
 
 const STATE_PROPERTIES_FIXTURE = path.join(process.cwd(), 'packages/core/tests/fixtures/state-properties.studyflow.yaml');
 
@@ -86,8 +84,7 @@ diagram:
     expect(doc.definitions).toBeUndefined();
     expect(doc.diagram).toBeUndefined();
     const process = doc.P;
-    // An extension entry is keyed by its type in the `extensions` of the BPMN element that holds it: the study on its
-    // process, the Parameters on its object, the task's type on its task.
+    // An extension entry is keyed by its type in the `extensions` of the BPMN element that holds it.
     expect(process).toMatchObject({ type: 'Process', extensions: { 'studyflow:Study': {} } });
     expect(process.elements.T1).toMatchObject({ type: 'Task', extensions: { 'cognitive:CognitiveTask': { platform: 'jspsych' } } });
     expect(process.elements.C1.extensions['studyflow:Parameters'].values).toEqual({ Timelines: { XCIT_NB_01: null } });
@@ -234,8 +231,7 @@ P:
     const list = await xmlOf(doc('[1, 2]'));
     expect(valuesOf(await yamlOf(list))).toBe('- 1\n- 2\n');
 
-    // Text an edit wrote is spelled as the mapping a re-read holds, in YAML and XML, so the file does not depend on
-    // whether one came between.
+    // An edit's text is spelled as the mapping a re-read holds, so the file does not depend on whether one came between.
     const edited = studyModel(doc('{ seed: 1 }'));
     edited.setAttribute(edited.get('C1')!, 'values', '{ seed: 2 }');
     const text = studyText(edited.study, edited.metamodel);
@@ -342,8 +338,7 @@ R:
   });
 
   test('a text of several lines, none longer than the width, stays a literal block however deep it sits', () => {
-    // A line that fits the width alone and not with its indentation: counted with it, as the YAML library counts, the
-    // block folds, and each line break is written as a blank line.
+    // The line fits the width only unindented; the YAML library counts indentation, so the block folds, each line break a blank line.
     const line = 'Each message is one trial and lists the answers it accepts under ResponseOptions; answer with one of them, exactly.';
     expect(line.length).toBeLessThanOrEqual(120);
     expect(line.length + 12).toBeGreaterThan(120);
@@ -439,10 +434,7 @@ Item_Count:
   });
 
   test('a conditional boundary event and the loop markers keep their spelling through a round trip', async () => {
-    // All are BPMN's own: the boundary's `condition` says when the walk leaves a finished step, and a marker's
-    // `cardinality` how many instances of it run. An expression is a string, so an integer cardinality is quoted;
-    // one that names its language is an element, which its XML types with an `xsi:type` the YAML leaves to moddle.
-    // A standard loop names no type, `true` when it holds nothing; a multi-instance marker names its own.
+    // An expression is a string, so a bare cardinality is quoted; a standard loop names no type, and is `true` when empty.
     const text = `id: cohort
 schemas:
   studyflow: https://w3id.org/studyflow/core
@@ -489,8 +481,8 @@ S:
   });
 
   test('lanes inside a sub-process, and a pool\'s participant multiplicity, keep their spelling through a round trip', async () => {
-    // Both are BPMN's own: `laneSets` sit on any FlowElementsContainer, so an expanded sub-process may be divided
-    // into lanes like a pool, and a participant's `participantMultiplicity` says how many instances of its process run.
+    // BPMN puts `laneSets` on any FlowElementsContainer, a sub-process included; `participantMultiplicity` says how many
+    // instances of a participant's process run.
     const text = `id: divided
 schemas:
   studyflow: https://w3id.org/studyflow/core

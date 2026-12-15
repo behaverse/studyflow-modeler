@@ -1,17 +1,15 @@
 import { expect, test } from '@playwright/test';
 
-import { checkMaterials, contentDigest, type MaterialContent } from '@core/checks/materials';
+import { checkMaterials, type MaterialContent } from '@core/checks/materials';
+import { digestOf } from '@core/digest';
 import { studyModel } from '@tests/schemas';
 
-/** A registered material (a data element's `uri` with a `digest`, a start event's consent form with a
- * `consentFormDigest`) is checked against its digest by what the CLI reads (`packages/cli/src/materials.ts`); here the
- * reader is a table. That the digest is part of the protocol is pinned in protocol-digest.unit.spec.ts. */
+/** The reader of a material's bytes is a table here; the CLI's is `packages/cli/src/materials.ts`. */
 
 const bytes = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text);
 const TRIALS = 'Trial,Congruency\n1,Congruent\n2,Incongruent\n';
 const CONSENT = '# Consent\n\nYou may stop at any time.\n';
 
-/** A study whose start event and trial list carry what `start` and `trials` add. */
 const study = (start: string, trials: string): string => `id: materials
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -45,8 +43,8 @@ const READS: Record<string, MaterialContent> = {
 };
 
 test('a registered material\'s content is checked against its digest, which a mismatch names so it can be pasted', async () => {
-  const trials = await contentDigest(bytes(TRIALS));
-  const consent = await contentDigest(bytes(CONSENT));
+  const trials = await digestOf(bytes(TRIALS));
+  const consent = await digestOf(bytes(CONSENT));
   const CASES: [label: string, start: string, trials: string, issues: string[], note?: string][] = [
     ['a trial list and a consent form, both as registered', '      consentFormUri: https://example.org/consent.md\n      consentFormDigest: ' + consent,
       `      uri: trials.csv\n      digest: ${trials}`, [], 'the 2 registered materials match their digests'],

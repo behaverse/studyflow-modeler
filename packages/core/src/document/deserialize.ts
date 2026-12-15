@@ -1,41 +1,27 @@
-/*
- * Builds moddle's tree from a study as its file holds it (`writtenStudy`); its BPMN XML is written from that tree, and
- * `serialize.ts` reads the tree back. Each element is created as its type (a mapping without one as the type its property declares),
- * a schema's typed element as the BPMN element it attaches to, with its schema's entry first among its extension
- * elements; a list holder from its list, an expression or documentation from its text, a YAML attribute's mapping as
- * its text, a property's value as the text that reads back as it; a reference as the element it names; the layout as
- * diagram interchange.
- */
+/* Builds moddle's tree from `writtenStudy`: the inverse of `serialize.ts`. */
 import { BPMN, BPMNDI } from '@core/constants';
 import { isModdleElement, type Moddle } from '@core/document/moddle';
 import { literalText, PROPERTY_VALUE } from '@core/engine/graph';
 import type { Metamodel } from '@core/model/metamodel';
 import { DI_NODE_TYPES, expandDiNode, expandInline, isExpressionType, isYamlValueProperty, qualifiesAsInlineValue } from '@core/model/spelling';
 import { isMapping, type Element, type Study } from '@core/model/types';
-import { attachOf, diagramElement, elementList, inferredRoot } from '@core/model/yaml';
+import { diagramElement } from '@core/model/yaml/read';
+import { inferredRoot } from '@core/model/root';
 import { toPrefix } from '@core/naming';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 
 type Mapping = Record<string, any>;
 
-/** A schema's typed element as the BPMN element `host` it attaches to: the keys only its schema declares go to its
- * schema's entry, first among the element's extension elements. */
-function unfolded(metamodel: Metamodel, element: Element, host: string): Element {
-  const localKeys = (type: string) => new Set(metamodel.descriptor(type).properties.map((p) => p.ns.localName));
-  const own = localKeys(host);
-  const schema = localKeys(element.type);
-  const entry: Element = { type: element.type };
-  const out: Element = { type: host };
-  for (const [key, value] of Object.entries(element)) {
-    if (key === 'type') continue;
-    if (schema.has(key) && !own.has(key)) entry[key] = value;
-    else out[key] = value;
-  }
-  const list = out.extensionElements;
-  out.extensionElements = Array.isArray(list) ? [entry, ...list]
+/** The schema's entry goes first among its extension elements. */
+function unfolded(metamodel: Metamodel, element: Element): Element | undefined {
+  const split = metamodel.split(element);
+  if (!split) return undefined;
+  const { bpmn, entry } = split;
+  const list = bpmn.extensionElements;
+  bpmn.extensionElements = Array.isArray(list) ? [entry, ...list]
     : isMapping(list) && Array.isArray(list.values) ? { ...list, values: [entry, ...list.values] }
     : [entry];
-  return out;
+  return bpmn;
 }
 
 class ModdleBuilder {
@@ -52,11 +38,10 @@ class ModdleBuilder {
     this.namespaces = namespaces;
   }
 
-  /** Builds `node` as an element where one of type `declared` is expected. */
   build(node: Mapping, declared: string | undefined): any {
     // Only where a BPMN element is expected: an extension entry is the schema's entry itself.
-    const host = typeof node.type === 'string' && declared?.startsWith('bpmn:') ? attachOf(this.metamodel, node.type) : undefined;
-    if (host) return this.build(unfolded(this.metamodel, node as Element, host), declared);
+    const bpmn = typeof node.type === 'string' && declared?.startsWith('bpmn:') ? unfolded(this.metamodel, node as Element) : undefined;
+    if (bpmn) return this.build(bpmn, declared);
     const { type = declared, ...props } = node;
     if (!this.moddle.getPackage(toPrefix(type))) return this.foreign(type, props);
     if (DI_NODE_TYPES.has(type)) expandDiNode(props);
@@ -84,8 +69,7 @@ class ModdleBuilder {
     return el;
   }
 
-  /** An element of a namespace no loaded schema declares, in the namespace the definitions declare for its prefix: its
-   * attributes, and a child element for each of a list's texts. */
+  /** In the namespace the definitions declare for its prefix; each of a list's texts becomes a child element. */
   private foreign(type: string, props: Mapping): any {
     const prefix = toPrefix(type);
     const uri = this.namespaces[`xmlns:${prefix}`];
@@ -96,12 +80,10 @@ class ModdleBuilder {
     return el;
   }
 
-  /** The value `raw` builds as where a `declared` value is expected: an element, a list holder of its list, an expression or
-   * documentation of its text, or itself. */
   private value(raw: unknown, declared: string): unknown {
     const elementType = !MODDLE_BUILTIN_TYPES.has(declared);
     if (Array.isArray(raw)) {
-      const list = elementType ? elementList(this.metamodel, declared) : undefined;
+      const list = elementType ? this.metamodel.elementList(declared) : undefined;
       return list ? this.build({ type: declared, [list.ns.localName]: raw }, declared) : raw;
     }
     if (isMapping(raw)) return 'type' in raw || elementType ? this.build(raw, declared) : raw;
@@ -115,8 +97,7 @@ class ModdleBuilder {
     el.set(name, value);
   }
 
-  /** The study's diagrams, and its layout on the first one's plane (a diagram made when the study has none): a shape
-   * or an edge for each drawing that has its geometry, since diagram interchange has none without. */
+  /** The layout goes on the first diagram's plane, less any drawing without geometry, which diagram interchange lacks. */
   diagrams(study: Study): any[] {
     // The element each drawing draws, found before the diagrams' own ids are.
     const drawn = Object.entries(study.layout).flatMap(([id, drawing]) => {
@@ -142,7 +123,7 @@ class ModdleBuilder {
     return diagrams;
   }
 
-  /** Each reference as the element it names; one naming no element (only a diagram can) is left out. */
+  /** One naming no element (only a diagram can) is left out. */
   resolveReferences(): void {
     for (const { element, property, ids, isMany } of this.pending) {
       const targets = ids.flatMap((id) => (this.byId.has(id) ? [this.byId.get(id)] : []));
@@ -151,7 +132,7 @@ class ModdleBuilder {
     }
   }
 
-  /** Each node's `incoming` and `outgoing` lists, with the flows that name it: the study leaves out what they say. */
+  /** A study leaves `incoming` and `outgoing` out; BPMN XML writes them. */
   linkSequenceFlows(): void {
     for (const el of this.byId.values()) {
       if (!el.$instanceOf?.(BPMN.SequenceFlow) || !el.sourceRef || !el.targetRef) continue;
@@ -163,7 +144,7 @@ class ModdleBuilder {
   }
 }
 
-/** moddle's definitions of `study`, a study as its file holds it (`writtenStudy`). */
+/** `study` as `writtenStudy` gives it. */
 export function studyToDefinitions(study: Study, metamodel: Metamodel, moddle: Moddle): any {
   const builder = new ModdleBuilder(moddle, metamodel, study.definitions);
   const id = study.id === undefined ? {} : { id: study.id };

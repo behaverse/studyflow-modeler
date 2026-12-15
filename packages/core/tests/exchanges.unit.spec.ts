@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkExchanges } from '@core/checks/exchanges';
 import { studyModel } from '@tests/schemas';
 
-/** Whom a typed choreography task exchanges with: in a study with a pool a program answers, its band, or message flows. */
-
 /** A subject's questionnaire and task, `band` on each, `flows` among the collaboration's message flows. */
 const study = (band: string, flows = '', actor = 'actorType: software'): string => `id: exchanges
 definitions:
@@ -51,7 +49,7 @@ const POOL_FLOWS = `  messageFlows:
     M_Response: { sourceRef: Agent, targetRef: Subjects }`;
 
 test('a typed choreography task with something to send names who answers it on its band, or the message flows it exchanges along; one that does neither is refused', () => {
-  // The band alone, with no message flow drawn; the pool's flows alone, as before; both.
+  // The band alone, the pool's flows alone, and both.
   expect(checkExchanges(studyModel(study(BAND)))).toEqual([]);
   expect(checkExchanges(studyModel(study('', POOL_FLOWS)))).toEqual([]);
   expect(checkExchanges(studyModel(study(BAND, POOL_FLOWS)))).toEqual([]);
@@ -59,7 +57,6 @@ test('a typed choreography task with something to send names who answers it on i
   const refused = checkExchanges(studyModel(study('')));
   expect(refused.map(({ severity, elementId }) => [severity, elementId])).toEqual([['error', 'Screen'], ['error', 'Flanker']]);
   expect(refused[0].message).toMatch(/^"Screening" exchanges with no one: .*\("Agent"\) on its band \(participantRef\)/);
-  // The debrief, with nothing to send, asks no one, band or not; and a study whose only actor is a person has no one
-  // to message: its tasks are taken at the screen.
+  // The debrief has nothing to send, so asks no one; a study whose only actor is a person takes its tasks at the screen.
   expect(checkExchanges(studyModel(study('', '', 'actorType: human')))).toEqual([]);
 });

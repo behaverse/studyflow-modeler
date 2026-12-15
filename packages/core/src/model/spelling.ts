@@ -1,11 +1,9 @@
-/**
- * The short forms of the `.studyflow.yaml` file, on plain data: each reversible, the long form always accepted.
- * Specified for authors in docs/format.qmd; pinned by packages/core/tests/studyflow-yaml.unit.spec.ts.
- */
+/** Each short form is reversible, and the long form always loads (docs/format.qmd). */
 import * as yaml from 'js-yaml';
 
 import { BPMN, BPMNDI } from '@core/constants';
 import type { Bounds, Point } from '@core/document/outline';
+import { isMapping } from '@core/model/types';
 import { toLocalName } from '@core/naming';
 
 export const YAML_DUMP_OPTIONS: yaml.DumpOptions = { noRefs: true, lineWidth: 120, quotingType: '"' };
@@ -18,19 +16,15 @@ function valueTypeOf(prop: any): string | undefined {
 
 type Mapping = Record<string, unknown>;
 
-function asMapping(parsed: unknown): Mapping | undefined {
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return undefined;
-  return parsed as Mapping;
-}
-
 /**
- * `text` as a mapping, unless it may carry a comment: the mapping keeps the data but not the comments, so
- * such text keeps its long form. A ` #` inside a quoted value also counts, which costs only the fold.
+ * Text that may carry a comment keeps its long form, since a mapping drops comments. A ` #` inside quotes counts too,
+ * which costs only the fold.
  */
 function parseMapping(text: unknown): Mapping | undefined {
   if (typeof text !== 'string' || text === '' || /(^|\s)#/.test(text)) return undefined;
   try {
-    return asMapping(yaml.load(text));
+    const parsed = yaml.load(text);
+    return isMapping(parsed) ? parsed : undefined;
   } catch {
     return undefined;
   }
@@ -51,18 +45,17 @@ export function inlineYamlValue(value: any, prop: any): Mapping | undefined {
   return parsed;
 }
 
-/** A folded mapping back to the YAML text the attribute stores. */
 export function expandInline(mapping: Mapping): string {
   return yaml.dump(mapping, YAML_DUMP_OPTIONS);
 }
 
-/** The caption's look, studyflow's `Font` trait on the shape or edge (`@canvas/model/font.ts` spells its value), read and written as `font`. */
+/** studyflow's `Font` trait on a shape or edge (`@canvas/study/font.ts` spells its value). */
 const FONT_ATTRIBUTE = 'studyflow:font';
 const FONT_KEY = 'font';
 
-/* 4. id-keyed */
+/* id-keyed */
 
-/** A list of elements with distinct ids as the file writes it: keyed by id. */
+/** The file keys a list of elements with distinct ids by id. */
 export function keyItemsById(items: unknown[]): Record<string, unknown> | undefined {
   const out: Record<string, unknown> = {};
   for (const item of items) {
@@ -86,7 +79,7 @@ export function isExpressionType(typeName: string | undefined): boolean {
   return typeName === BPMN.FormalExpression || typeName === BPMN.Expression;
 }
 
-/* 7. type names: BPMN is the default namespace, so `bpmn:StartEvent` is spelled `StartEvent` */
+/* type names: BPMN is the default namespace, so `bpmn:StartEvent` is spelled `StartEvent` */
 
 const BPMN_PREFIX = 'bpmn:';
 
@@ -100,18 +93,16 @@ export function longTypeName(name: string): string {
   return `${BPMN_PREFIX}${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
 
-/* 8. geometry, colour and font on a DI node: `bounds: x y width height`, `waypoint: x,y x,y`, `fill` / `stroke`, `font` */
+/* geometry, colour and font on a DI node: `bounds: x y width height`, `waypoint: x,y x,y`, `fill` / `stroke`, `font` */
 
 export const DI_NODE_TYPES: ReadonlySet<string> = new Set([BPMNDI.BPMNShape, BPMNDI.BPMNEdge]);
 
 export const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
-/** A box as a drawing writes it: `x y width height`. */
 export function boxToText({ x, y, width, height }: Bounds): string {
   return `${x} ${y} ${width} ${height}`;
 }
 
-/** A drawing's box, from its text: four numbers, else none. */
 export function textToBox(text: string): Bounds | undefined {
   const parts = text.trim().split(/\s+/).map(Number);
   if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
@@ -119,26 +110,24 @@ export function textToBox(text: string): Bounds | undefined {
   return { x, y, width, height };
 }
 
-/** A route as a drawing writes it: `x,y x,y …`. */
 export function pointsToText(points: readonly Point[]): string {
   return points.map(({ x, y }) => `${x},${y}`).join(' ');
 }
 
-/** A drawing's route, from its text: pairs of numbers, else none. */
 export function textToPoints(text: string): Point[] | undefined {
   const points = text.trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
   if (points.some((point) => point.length !== 2 || !point.every(Number.isFinite))) return undefined;
   return points.map(([x, y]) => ({ x, y }));
 }
 
-/** Whether `value` holds a box and nothing else, so its text says all of it. */
+/** A box and nothing else, so its text says all of it. */
 function isBox(value: unknown): value is Bounds {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const { x, y, width, height, ...rest } = value as Record<string, unknown>;
   return Object.keys(rest).length === 0 && [x, y, width, height].every(isFiniteNumber);
 }
 
-/** Whether `value` is a route of points that hold nothing else, so its text says all of it. */
+/** Points that hold nothing else, so its text says all of it. */
 function isRoute(value: unknown): value is Point[] {
   return Array.isArray(value) && value.length > 0 && value.every((point) => {
     if (!point || typeof point !== 'object') return false;
@@ -147,13 +136,13 @@ function isRoute(value: unknown): value is Point[] {
   });
 }
 
-/** Each colour role's DI property names by local name: the `color` vocabulary first, the `bioc` one second. */
+/** The `color` vocabulary's name first, `bioc`'s second. */
 const COLOR_KEYS = {
   fill: ['background-color', 'fill'],
   stroke: ['border-color', 'stroke'],
 } as const;
 
-/** Rewrite a serialized DI node in place: geometry on one line, one key per colour. */
+/** In place: geometry on one line, one key per colour. */
 export function compactDiNode(node: Record<string, unknown>): void {
   if (isBox(node.bounds)) node.bounds = boxToText(node.bounds);
   if (isRoute(node.waypoint)) node.waypoint = pointsToText(node.waypoint);
@@ -175,7 +164,7 @@ export function compactDiNode(node: Record<string, unknown>): void {
   }
 }
 
-/** The inverse, on the raw keys of a DI node: strings back to mappings, one colour into both vocabularies. */
+/** The inverse: one colour into both vocabularies. */
 export function expandDiNode(props: Record<string, unknown>): void {
   if (typeof props.bounds === 'string') {
     const box = textToBox(props.bounds);
@@ -201,11 +190,11 @@ export function expandDiNode(props: Record<string, unknown>): void {
   }
 }
 
-/* 10. a bare flow of any kind typed by hand as `Flow_1: A -> B`, which the tools read and write as its two references */
+/* a flow typed by hand as `Flow_1: A -> B`, read as its two references */
 
 const ARROW = /^\s*(\S+)\s*->\s*(\S+)\s*$/;
 
-/** The key a keyed list item carries its string body under, until {@link expandInlineFlow} reads it. */
+/** Holds a keyed item's string body until {@link expandInlineFlow} reads it. */
 export const INLINE_BODY = '$inline';
 
 export function expandInlineFlow(item: unknown): unknown {
@@ -217,10 +206,9 @@ export function expandInlineFlow(item: unknown): unknown {
   return { ...rest, sourceRef: arrow[1], targetRef: arrow[2] };
 }
 
-/* 12. types the container and the keys already imply */
+/* types the container and the keys already imply */
 
-/** Under an abstract list type, these keys settle the concrete type, so `type:` is not written: an edge's two ends, by
- * the file's names or BPMN's. */
+/** Under an abstract list type these keys settle the concrete type, so `type:` is left out. */
 const IMPLIED_TYPES: Record<string, ReadonlyArray<readonly [readonly string[], string]>> = {
   [BPMN.FlowElement]: [[['source', 'target'], BPMN.SequenceFlow], [['sourceRef', 'targetRef'], BPMN.SequenceFlow]],
   [BPMN.Artifact]: [
@@ -245,4 +233,12 @@ export function splitBinding(value: string | undefined): { slot?: string; select
   const both = /^(self|\*|[A-Za-z_]\w*)\s*=(?!=)\s*(\S.*)$/.exec(text);
   if (both) return { slot: both[1], selection: both[2].trim() };
   return { selection: text };
+}
+
+/** As the BPMN XML writes a compact input's: `Ask_in_trials`, then `Ask_in_trials_2`. */
+export function dataInputId(activity: string, slot: string, taken: (id: string) => boolean): string {
+  const stem = `${activity}_in_${slot.replace(/[^A-Za-z0-9_]+/g, '_')}`;
+  let id = stem;
+  for (let n = 2; taken(id); n += 1) id = `${stem}_${n}`;
+  return id;
 }

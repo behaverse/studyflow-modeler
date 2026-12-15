@@ -3,12 +3,7 @@ import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
 import type { Element, StudyModel } from '@core/model/index';
 
-/**
- * Checks what a participant meets on the way in and is handed on the way out: the consent form a start event links, a link
- * a page can fetch (an address, or a path from the site's root); and the completion code an end event promises, which
- * a static code must hold and a redirect carrying `{COMPLETION_CODE}` must be given. A `{placeholder}` is read at run
- * time.
- */
+/** What a participant meets on the way in and is handed on the way out; a link starting `{` is filled at run time. */
 export function checkEntryExit(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const text = (element: Element, name: string): string => {

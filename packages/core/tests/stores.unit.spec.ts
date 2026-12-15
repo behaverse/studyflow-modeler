@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkStores } from '@core/checks/stores';
 import { studyModel } from '@tests/schemas';
 
-/** The data stores a study keeps for all its participants, each cited by its name. */
-
 const study = (stores: string, property = 'arm'): string => `id: stores
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
 import { checkConcealed, checkRevealed } from '@core/checks/concealed';
+import { digestOf } from '@core/digest';
 import { protocolDigest } from '@core/document';
-import { MACHINE, Walk, concealedSeeds, draw, dryHost, permutedBlock, pick, planOf, seedDigestOf, type Host, type WalkOptions } from '@core/engine';
+import { MACHINE, Walk, concealedSeeds, draw, dryHost, permutedBlock, pick, planOf, type Host, type WalkOptions } from '@core/engine';
 import { studyModel } from '@tests/schemas';
 
-/** A concealed allocation (`seedDigest` on a random gateway): the gateway draws from a seed of its own, which the file
- * shows only as its digest until a run reveals it. */
+/** A concealed allocation: a random gateway with a seed of its own, which the file shows only as its `seedDigest`. */
 
 const SECRET = '0123456789abcdef0123456789abcdef';
 
@@ -57,7 +57,7 @@ async function arms(study: string, options: WalkOptions): Promise<string[]> {
 
 for (const algorithm of ['simple', 'block']) {
   test(`a concealed allocation draws from its own seed, which a seeded run must be given (${algorithm})`, async () => {
-    const study = cohort(algorithm, `\n          seedDigest: "${await seedDigestOf(SECRET)}"`);
+    const study = cohort(algorithm, `\n          seedDigest: "${await digestOf(SECRET)}"`);
     // The arms are the concealed seed's, as the open draw would make them from that seed: the study's seed has no say.
     const expected = Array.from({ length: 8 }, (_, k) => (algorithm === 'block'
       ? permutedBlock(SECRET, 'Allocate@1', Math.floor(k / 2), [1, 1], 2, MACHINE.random)[k % 2]
@@ -71,7 +71,7 @@ for (const algorithm of ['simple', 'block']) {
 }
 
 test('a seed given for a concealed allocation is held against its digest before the walk', async () => {
-  const plan = planOf(studyModel(cohort('block', `\n          seedDigest: "${await seedDigestOf(SECRET)}"`)));
+  const plan = planOf(studyModel(cohort('block', `\n          seedDigest: "${await digestOf(SECRET)}"`)));
   await expect(concealedSeeds(plan, { Allocate: SECRET })).resolves.toEqual({ Allocate: SECRET });
   const REFUSED: [label: string, given: Record<string, string>, message: RegExp][] = [
     ['another seed', { Allocate: SECRET.replace('0', '1') }, /is not the one its seedDigest registers/],
@@ -83,7 +83,7 @@ test('a seed given for a concealed allocation is held against its digest before 
 });
 
 test('validate holds a concealed allocation to a digest, to an algorithm a seed can conceal, and to the seed it revealed', async () => {
-  const digest = await seedDigestOf(SECRET);
+  const digest = await digestOf(SECRET);
   const record = (seed: string): string => `\n        - type: prov:Activity\n          action: executed\n          what: F_A\n          allocationSeed: "${seed}"`;
   const at = (study: string, extension: string): string => study.replace('          blockSize: 2', `          blockSize: 2${extension}`);
   const revealing = (seed: string): string => cohort('block', `\n          seedDigest: "${digest}"`).replace('      name: Allocation\n      extensionElements:', `      name: Allocation\n      extensionElements:${record(seed)}`);
@@ -100,8 +100,7 @@ test('validate holds a concealed allocation to a digest, to an algorithm a seed 
     else expect(issues, label).toEqual([]);
   }
 
-  // Revealed, the seed is checked against the digest the gateway registered; a run's record is not the protocol, so
-  // revealing the seed leaves the protocol's own digest as it was.
+  // A run's record is not the protocol, so revealing the seed leaves the protocol's digest as it was.
   expect(await checkRevealed(studyModel(revealing(SECRET)))).toEqual({ issues: [], note: 'allocation seed of \'Allocation\' matches its registered digest' });
   expect((await checkRevealed(studyModel(revealing(SECRET.replace('0', '1'))))).issues).toEqual([
     expect.objectContaining({ severity: 'error', elementId: 'Allocate', message: expect.stringMatching(/reveals a seed whose digest is not the seedDigest it registered/) }),

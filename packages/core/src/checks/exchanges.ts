@@ -2,15 +2,10 @@ import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
 import { containers, quoted } from '@core/checks/graph';
 import { isAnsweringPool, isTypedChoreography } from '@core/model/choreography';
-import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
+import { elementsIn, idOf, type Element, type StudyModel } from '@core/model/index';
 
-/**
- * Checks whom a typed choreography task (a cognitive task, a questionnaire) exchanges with. In a study with a pool a program
- * answers (a model, a simulated actor), a task names who answers it on its band (`participantRef`), or draws the
- * message flows its exchange goes along, its own or a sub-process's or its pool's: one that does neither would reach
- * no one, and a local run would stop at it, so it is refused here. A task whose band names that pool exchanges with
- * it as the message flows would carry it, and needs none drawn (packages/core/src/engine/plan.ts, `bandExchanges`).
- */
+/** A typed choreography task with no one on its band and no message flow reaches no answering pool; a local run would
+ * stop at it. */
 export function checkExchanges(model: StudyModel): Issue[] {
   const all = [...model.all()];
   const answering = all.filter((element) => model.isA(element, BPMN.Participant) && isAnsweringPool(model, element));
@@ -30,7 +25,7 @@ export function checkExchanges(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const names = answering.map(quoted).join(', ');
   for (const container of containers(model)) {
-    const elements = Array.isArray(container.flowElements) ? container.flowElements.filter(isElement) : [];
+    const elements = elementsIn(container.flowElements);
     for (const task of elements) {
       if (model.host(task) !== BPMN.ChoreographyTask || !isTypedChoreography(model, task)) continue;
       const band = Array.isArray(task.participantRef) ? task.participantRef.map(idOf).filter(Boolean) : [];

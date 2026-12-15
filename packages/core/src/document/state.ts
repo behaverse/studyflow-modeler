@@ -3,11 +3,10 @@ import { isElement, type Element, type StudyModel, type Value } from '@core/mode
 import type { StateTree } from '@core/model/state';
 
 /**
- * The retrospective `state` tree (docs/reference.qmd, "State"): keyed by element id, stored as a JSON string on
- * the `studyflow:Study` extension, lifted to the top-level `state:` mapping of a `.studyflow` file.
+ * BPMN XML keeps the run state as a JSON text on the `studyflow:Study`; a `.studyflow.yaml` keeps it as its top-level
+ * `state:`.
  */
 
-/** The tree a Study's `state` text holds; `{}` when absent or not a JSON object. */
 function parsed(raw: unknown): StateTree {
   if (typeof raw !== 'string' || !raw.trim()) return {};
   try {
@@ -18,16 +17,14 @@ function parsed(raw: unknown): StateTree {
   }
 }
 
-/** The run state of a study read from BPMN XML, lifted off its Study to the study's own: the primary root's tree,
- * and no Study's text. */
+/** The primary root's tree; every Study's text is dropped. */
 export function liftState(model: StudyModel): void {
   const tree = parsed(model.studyOf(model.primaryRoot())?.state);
   for (const element of model.all()) if (element.type === STUDYFLOW.Study) delete element.state;
   if (Object.keys(tree).length > 0) model.study.state = tree;
 }
 
-/** The run state of a study written as BPMN XML, as {@link liftState} lifts it: the study's own, a JSON text on its
- * primary root's Study, one put last among the root's extension elements when it has none. */
+/** On the primary root's Study, one added last among its extension elements when it has none. */
 export function lowerState(model: StudyModel): void {
   const tree = model.study.state;
   const root = model.primaryRoot();
@@ -38,7 +35,6 @@ export function lowerState(model: StudyModel): void {
   study.state = JSON.stringify(tree);
 }
 
-/** The list of `element`'s extension elements (its holder's, when it has one), made when it has none. */
 function extensionsOf(element: Element): Value[] {
   const holder = isElement(element.extensionElements) ? element.extensionElements : element;
   const key = holder === element ? 'extensionElements' : 'values';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
 import { studyToXml, xmlToStudy } from '@core/document';
-import { studyText } from '@core/model/yaml';
+import { studyText } from '@core/model/yaml/text';
 import { freshMetamodel, freshModdle, xmlOf, yamlOf } from '@tests/schemas';
 import { exampleNames, exampleText } from '@tests/utils';
 

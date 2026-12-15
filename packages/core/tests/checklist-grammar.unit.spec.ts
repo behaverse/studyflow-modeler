@@ -7,8 +7,6 @@ import {
   withTaskChecked,
 } from '@core/document';
 
-/** The shared checklist grammar: the inspector edits lines, the Checklist view lists items built on them and ticks them. */
-
 test('line view (inspector editor): what each line parses as, and what it serializes back to', () => {
   const CASES: [label: string, text: string, kinds: string[], serialized: string][] = [
     ['dash tasks round-trip', '- [ ] consent\n- [x] debrief', ['task', 'task'], '- [ ] consent\n- [x] debrief'],

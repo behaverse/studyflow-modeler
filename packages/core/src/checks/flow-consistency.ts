@@ -4,12 +4,7 @@ import type { Element, StudyModel } from '@core/model/index';
 import type { Issue } from '@core/checks';
 import { containers, graphOf, quoted } from '@core/checks/graph';
 
-/**
- * Flow consistency of a run's counts, `state._meta.reached`: the tokens that reached a flow node are the tokens its
- * incoming sequence flows brought (a start or boundary event starts its own), and they leave by its outgoing flows or
- * its boundary events (an end event keeps them); a parallel split sends each along every flow, and an inclusive split,
- * an activity with several flows out and a join are not counted exactly. A file whose runs counted no sequence flow is not checked.
- */
+/** A run's counts (`state._meta.reached`) balance at each node: the tokens in are the tokens out. */
 export function checkFlowConsistency(model: StudyModel): Issue[] {
   const reached = (model.study.state?.[META_KEY] as { reached?: Record<string, number> } | undefined)?.reached;
   if (!reached || typeof reached !== 'object') return [];
@@ -29,8 +24,8 @@ export function checkFlowConsistency(model: StudyModel): Issue[] {
         error(`reached ${n} != inflow ${inflow} (${Math.abs(n - inflow)} unaccounted)`);
       }
       const [outflow, attrition] = [sum(outgoing), sum(boundaries)];
-      // A parallel split sends a token along each of its flows; an inclusive split, or an activity with several flows
-      // out, along the ones it takes; a join sends one on for the tokens it gathered.
+      // An inclusive split, or an activity with several flows out, takes only some of its flows, and a join merges
+      // tokens: neither balances exactly.
       const parallel = model.isA(node, BPMN.ParallelGateway);
       const joins = incoming.length > 1 && (parallel || model.isA(node, BPMN.InclusiveGateway));
       const splits = outgoing.length > 1 && (parallel || model.isA(node, BPMN.InclusiveGateway) || !model.isA(node, BPMN.Gateway));

@@ -1,9 +1,4 @@
-/*
- * A study's files: BPMN XML in and out of the study model (`bpmn.ts`, the one place moddle is used), a study
- * embedded in a picture (`png.ts`, `svg.ts`, `tiff.ts`), its protocol digest, and the text formats some attributes hold.
- * Outside `core/document`, only this barrel, `png.ts`, `svg.ts`, `tiff.ts`, `digest.ts`, `schema-body.ts` and
- * `outline.ts` are imported.
- */
+/* Lint lets other code import only this, the picture modules, `digest`, `schema-body` and `outline`. */
 export { looksLikeXml, parseStudy, studyToXml, xmlToStudy } from '@core/document/bpmn';
 export { protocolDigest } from '@core/document/digest';
 export {
@@ -32,15 +27,11 @@ export {
   pngSize,
 } from '@core/document/png';
 export { extractStudyflowFromSvg, replaceStudyflowInSvg } from '@core/document/svg';
+export { encodeTiff, isTiff, tiffResolution, tiffSize, type Raster } from '@core/document/tiff-codec';
 export {
   embedPastedImagesIntoTiff,
   embedStudyflowIntoTiff,
-  encodeTiff,
   extractPastedImagesFromTiff,
   extractStudyflowFromTiff,
-  isTiff,
-  tiffResolution,
-  tiffSize,
-  type Raster,
   type StudyflowTiffAbout,
 } from '@core/document/tiff';

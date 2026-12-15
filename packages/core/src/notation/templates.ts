@@ -4,7 +4,7 @@ import type { TypeCatalog } from '@core/notation/query';
 import type { SchemaModel } from '@core/notation/moddlePackage';
 import type { Template } from '@core/notation/types';
 
-/** The palette's view of each template, read off its first element; the modeler builds the elements on drop. */
+/** Read off each template's first element; the modeler builds the elements on drop. */
 export function compileTemplates(prefix: string, model: SchemaModel, catalog: TypeCatalog): Template[] {
   const templates: Template[] = [];
 
@@ -16,12 +16,11 @@ export function compileTemplates(prefix: string, model: SchemaModel, catalog: Ty
       continue;
     }
 
-    // The schema type that types it, in either spelling a file takes: `extensions` keyed by type, or
-    // `extensionElements` as a list of typed entries.
+    // Either spelling a file takes: `extensions` keyed by type, or `extensionElements` as a list of typed entries.
     const keyed = isMapping(root.extensions) ? Object.keys(root.extensions) : [];
     const listed = (Array.isArray(root.extensionElements) ? root.extensionElements : []).filter(isMapping).map((entry) => String(entry.type));
     const extensionType = [...keyed, ...listed].find((type) => !!catalog.getType(type));
-    // The element's own `studyflow:icon`, on the element itself, where the canvas reads it.
+    // `studyflow:icon` sits on the element itself, where the canvas reads it.
     const ownIcon = root.icon;
 
     templates.push({

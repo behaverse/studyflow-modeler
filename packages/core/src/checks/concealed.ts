@@ -1,15 +1,11 @@
 import type { Issue } from '@core/checks';
 import { BPMN, PROV } from '@core/constants';
-import { seedDigestOf } from '@core/engine/allocation';
+import { DIGEST, digestOf } from '@core/digest';
 import { planElement } from '@core/engine/plan';
 import { isElement, type Element, type StudyModel } from '@core/model/index';
 
-/** `sha256:` and 64 hex digits, as `seedDigestOf` writes a digest. */
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-
 type Concealing = { id: string; label: string; digest: string; algorithm: string; element: Element };
 
-/** The random gateways that conceal their allocation: those with a `seedDigest`. */
 function concealing(model: StudyModel): Concealing[] {
   const found: Concealing[] = [];
   for (const element of model.all()) {
@@ -24,11 +20,7 @@ function concealing(model: StudyModel): Concealing[] {
   return found;
 }
 
-/**
- * A concealed allocation registers a digest a run can hold its seed against, and is one a seed can conceal:
- * alternation deals the arms in turn, so whoever saw the participants before can foresee the next arm whatever the
- * seed.
- */
+/** No seed conceals alternation: it deals the arms in turn, so anyone who saw the earlier participants foresees the next arm. */
 export function checkConcealed(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   for (const { id, label, digest, algorithm } of concealing(model)) {
@@ -44,7 +36,6 @@ export function checkConcealed(model: StudyModel): Issue[] {
   return issues;
 }
 
-/** The seed a run revealed on a gateway that conceals its allocation: its newest `executed` record's `allocationSeed`. */
 export function revealedSeed(element: Element): string | undefined {
   const values = Array.isArray(element.extensionElements) ? element.extensionElements : [];
   const revealed = values.filter((value): value is Element => isElement(value) && value.type === PROV.Activity
@@ -52,17 +43,14 @@ export function revealedSeed(element: Element): string | undefined {
   return revealed.length === 0 ? undefined : revealed[revealed.length - 1].allocationSeed as string;
 }
 
-/**
- * Once run, a concealed allocation shows the seed it drew from, and that seed is the one its digest registered: a
- * match is said as a note, a mismatch is an error, since then the draws are not the ones the file committed to.
- */
+/** A revealed seed off its registered digest is an error: the draws are then not the ones the file committed to. */
 export async function checkRevealed(model: StudyModel): Promise<{ issues: Issue[]; note?: string }> {
   const issues: Issue[] = [];
   const matched: string[] = [];
   for (const { id, label, digest, element } of concealing(model)) {
     const seed = revealedSeed(element);
     if (seed === undefined) continue;
-    if (await seedDigestOf(seed) === digest) matched.push(label);
+    if (await digestOf(seed) === digest) matched.push(label);
     else issues.push({ severity: 'error', elementId: id, message: `'${label}' reveals a seed whose digest is not the seedDigest it registered: `
       + 'the seed or the digest was changed after the run, so its draws are not the ones the file committed to' });
   }

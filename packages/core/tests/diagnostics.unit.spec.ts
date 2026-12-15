@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 import { buildCatalog } from '@core/notation';
 import { fromModdleYaml, type SchemaModel } from '@core/notation/moddlePackage';
 
-/** The compiler's diagnostics for an author's mistakes: a broken schema fails in words at load time. */
-
-/** A schema of prefix `lab`, the rest of its file given. */
 const lab = (rest: string, name = 'Lab') => fromModdleYaml(`name: ${name}\nprefix: lab\nuri: http://example.test/lab\n${rest}`);
 
 test('each authoring mistake gets a diagnostic that names it', () => {

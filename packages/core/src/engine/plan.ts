@@ -1,20 +1,15 @@
 import { BPMN, PROV, STUDYFLOW, SUB_PROCESS_TYPES } from '@core/constants';
 import { PROPERTY_VALUE } from '@core/engine/graph';
 import type { Timer } from '@core/engine/timer';
-import { expressionOf as modelExpression, idOf, isElement, isMapping, type Element, type StudyModel, type Value } from '@core/model/index';
+import { elementsIn, expressionOf as modelExpression, idOf, isElement, isMapping, listIn, type Element, type StudyModel, type Value } from '@core/model/index';
 import { actorIn, isAnsweringPool, isTypedChoreography } from '@core/model/choreography';
 import { wiredIn } from '@core/model/parameters';
-import { expandInline, splitBinding } from '@core/model/spelling';
+import { dataInputId, expandInline, splitBinding } from '@core/model/spelling';
 import { toLocalName, toPrefix } from '@core/naming';
 
-/**
- * The plan: a study as one JSON document, which a partial runner reads instead of the diagram (packages/runtime-local/CONTRACT.md,
- * "The plan") and which the walk walks. Everything is spelled as the XML spells it: an element by its tag's local name
- * (`task`, `sequenceFlow`), its attributes under their local names as text, a reference as the id it names. Nothing
- * is inferred: an attribute the diagram omits is absent.
- */
+/* The plan spells everything as the XML does, under local names, and infers nothing: an attribute the diagram omits is absent. */
 
-/** The version of the hand-off contract (packages/runtime-local/CONTRACT.md) a plan is written for. */
+/** The version of packages/runtime-local/CONTRACT.md a plan is written for. */
 export const PROTOCOL = 3;
 
 export type Expression = { body: string; language: string | null };
@@ -24,7 +19,6 @@ export type Binding = { target: string | null; transformation: string | null; la
 /** An extension entry; `typed` marks the one that types the element (a `behaverse:Task`'s own attributes). */
 export type Extension = { namespace: string; type: string; attributes: Record<string, string | string[]>; typed?: true };
 
-/** A loop or multi-instance marker, as the walk reads it. */
 export type Loop =
   | { kind: 'standard'; testBefore: boolean; maximum: number | null; condition: Expression | null }
   | {
@@ -68,12 +62,9 @@ export type PlanElement = {
   timer?: Timer;
   /** A participant's `participantMultiplicity/@maximum`. */
   multiplicity?: number;
-  /** A pool with no process that remembers the conversation of each instance of the pool asking it: its actor's
-   * `memory`. On a sub-process, what that pool remembers of the messages the steps inside it send, in place of the
-   * actor's own. */
+  /** An answering pool's actor's `memory`; on a sub-process, it overrides the actor's for the messages sent from inside. */
   memory?: 'conversation' | 'window' | 'none';
-  /** Under `memory: window`, how many of the latest exchanges the pool remembers beside the instructions: its actor's
-   * `memoryWindow`. */
+  /** How many of the latest exchanges the pool remembers beside its instructions. */
   memoryWindow?: number;
   /** How a gateway of its extension type picks its branch (the schema's `meta.strategy`): `random`. */
   branching?: string;
@@ -109,7 +100,7 @@ export type PlanOptions = { options?: Record<string, unknown>; sources?: string[
 
 /* --- the plan of a study model --- */
 
-/** The local name an XML tag takes for a type: `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
+/** Under a `lowerCase` tag alias, as BPMN's, `bpmn:ExclusiveGateway` is `exclusiveGateway`. */
 function tagIn(model: StudyModel, type: string): string {
   const local = toLocalName(type);
   const pkg = model.metamodel.package(toPrefix(type));
@@ -204,14 +195,8 @@ function expressionIn(value: Value | undefined): Expression | undefined {
   return modelExpression(value);
 }
 
-const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
-
-/**
- * An activity's data associations as its BPMN XML spells them. A compact input (one targeting no `bpmn:DataInput`)
- * is written to XML (`expandIoSpecification`) as targeting a data input `<activity>_in_<slot>` its slot names, with the
- * selection alone as its transformation; a compact output keeps its selection alone. An activity whose
- * `ioSpecification` is written out is read as it is.
- */
+/** As the XML spells them: a compact input targets a data input `<activity>_in_<slot>`, its selection alone the
+ * transformation (`expandIoSpecification`). */
 function dataAssociationsIn(model: StudyModel, element: Element): Pick<PlanElement, 'ioSlots' | 'inputs' | 'outputs'> {
   const ioSlots: Record<string, string> = {};
   const io = element.ioSpecification;
@@ -228,26 +213,24 @@ function dataAssociationsIn(model: StudyModel, element: Element): Pick<PlanEleme
     };
   };
   const used = new Set<string>();
-  const inputs = listIn(element.dataInputAssociations).filter(isElement).flatMap((association) => {
+  const inputs = elementsIn(element.dataInputAssociations).flatMap((association) => {
     const sources = listIn(association.sourceRef).map(idOf).filter((source): source is string => !!source);
     if (!compact || association.targetRef !== undefined) return sources.map((source) => ({ source, ...binding(association, false) }));
     const first = model.get(sources[0]);
     const store = model.get(idOf(first?.dataStoreRef) ?? undefined);
     const slot = splitBinding(expressionIn(association.transformation)?.body).slot
       || (typeof first?.name === 'string' && first.name) || (typeof store?.name === 'string' && store.name) || sources[0] || 'input';
-    const stem = `${element.id}_in_${slot.replace(/[^A-Za-z0-9_]+/g, '_')}`;
-    let target = stem;
-    for (let n = 2; used.has(target); n += 1) target = `${stem}_${n}`;
+    const target = dataInputId(String(element.id), slot, (id) => used.has(id));
     used.add(target);
     ioSlots[target] = slot;
     return sources.map((source) => ({ source, ...binding(association, true), target }));
   });
-  const outputs = listIn(element.dataOutputAssociations).filter(isElement)
+  const outputs = elementsIn(element.dataOutputAssociations)
     .map((association) => binding(association, compact && listIn(association.sourceRef).length === 0));
   return { ioSlots, inputs, outputs };
 }
 
-/** One element of a study model as a partial runner sees it: what its BPMN XML says, under local names. */
+/** What an element's BPMN XML says, under local names, as a partial runner sees it. */
 export function planElement(model: StudyModel, element: Element): PlanElement {
   const host = model.host(element);
   const { ioSlots, inputs, outputs } = dataAssociationsIn(model, element);
@@ -267,7 +250,7 @@ export function planElement(model: StudyModel, element: Element): PlanElement {
     outputs,
     participants: listIn(element.participantRef).map(idOf).filter((id): id is string => !!id),
   };
-  const definitions = listIn(element.eventDefinitions).filter(isElement);
+  const definitions = elementsIn(element.eventDefinitions);
   const condition = expressionIn(element.conditionExpression)
     ?? expressionIn(definitions.find((definition) => definition.type === BPMN.ConditionalEventDefinition)?.condition);
   if (condition) digest.condition = condition;
@@ -308,7 +291,6 @@ export type ModelIndex = {
   others: Element[];
 };
 
-/** The processes among `processes` that a call activity in one of them calls. */
 function calledIn(model: StudyModel, processes: Element[]): Set<Element> {
   const byId = new Map(processes.map((process) => [process.id, process]));
   const called = new Set<Element>();
@@ -327,17 +309,17 @@ function calledIn(model: StudyModel, processes: Element[]): Set<Element> {
   return called;
 }
 
-/** What a study defines at its root beside its processes and pools: a message, an item, a data store, an error. */
+/** What a study defines at its root beside its processes and pools. */
 const ROOT_DEFINITIONS: ReadonlySet<string> = new Set([BPMN.Message, BPMN.ItemDefinition, BPMN.DataStore, BPMN.Error]);
 
 export function modelIndexOf(model: StudyModel): ModelIndex {
   const roots = model.study.roots;
   const processes_ = roots.filter((root) => model.host(root) === BPMN.Process);
-  const flows = (root: Element): Element[] => listIn(root.flowElements).filter(isElement);
+  const flows = (root: Element): Element[] => elementsIn(root.flowElements);
   // A process a call activity calls is walked in its place, so it is no pool of its own unless one depicts it.
   const called = calledIn(model, processes_);
   const depicted = new Set(roots.filter((root) => model.host(root) === BPMN.Collaboration)
-    .flatMap((collaboration) => listIn(collaboration.participants).filter(isElement).map((participant) => idOf(participant.processRef))));
+    .flatMap((collaboration) => elementsIn(collaboration.participants).map((participant) => idOf(participant.processRef))));
   const pools = processes_.filter((root) => !called.has(root) || depicted.has(root.id ?? null) || model.studyOf(root));
   let walkable = pools.filter((root) => flows(root).some((element) => model.host(element) === BPMN.SequenceFlow));
   // A study of steps and no flow is walked from its steps, each a path of its own.
@@ -369,15 +351,8 @@ export function modelIndexOf(model: StudyModel): ModelIndex {
   return { processes, called: [...called], root, study: model.studyOf(root) ?? model.studyOf(process), walked, others };
 }
 
-/**
- * The exchange a choreography task's band stands for. A task a plugin types (a cognitive task, a questionnaire) whose
- * band names a pool a program answers ({@link isAnsweringPool}), and that has no message flow of its own, exchanges
- * with that pool as a pair of message flows would carry it: one from the task to the pool, which each message it sends
- * goes along, and one back, which each answer comes along. They are written into the plan as message flows
- * (`<task>_to_<pool>` and `<pool>_to_<task>`, their `band` attribute naming the task), so the walk and every runner
- * route the exchange as they route any other, and a band outranks the message flows a step would inherit from its
- * sub-process or pool. A task with message flows of its own exchanges along those, whatever its band says.
- */
+/** A typed task with no message flow of its own talks to its band's answering pool along two flows written here;
+ * they outrank the flows it would inherit. */
 function bandExchanges(model: StudyModel, walked: ModelIndex['walked'], elements: Record<string, PlanElement>): void {
   const ends = new Set(Object.values(elements).filter((element) => element.type === 'messageFlow')
     .flatMap((flow) => [flow.attributes.sourceRef, flow.attributes.targetRef]));
@@ -401,8 +376,6 @@ function bandExchanges(model: StudyModel, walked: ModelIndex['walked'], elements
   }
 }
 
-/** The plan of a study: every element by id (pool participants, message flows, messages, item definitions and errors
- * included), the study, the processes to walk, and those call activities call. */
 export function planOf(model: StudyModel, { options = {}, sources = [] }: PlanOptions = {}): Plan {
   const { processes, called, root, study, walked, others } = modelIndexOf(model);
   const elements: Record<string, PlanElement> = {};

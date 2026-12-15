@@ -1,16 +1,14 @@
 import { expect, test } from '@playwright/test';
 import {
+  clearDiagramHandoff,
   createDiagramHandoff,
   jsonCodec,
   numberCodec,
   readDiagramHandoff,
   sweepDiagramHandoffs,
-  takeDiagramHandoff,
   writeStored,
   type WriteResult,
 } from '@core/storage';
-
-/** Codecs, degraded-environment writes, and the hand-off envelope, against a fake `window.localStorage`. */
 
 function installFakeStorage(overrides: Partial<Storage> = {}): Map<string, string> {
   const backing = new Map<string, string>();
@@ -66,12 +64,12 @@ test('a write reports whether it landed; a full storage also drops the stale ent
 });
 
 test.describe('diagram hand-off', () => {
-  test('create -> read -> take consumes the entry', () => {
+  test('create -> read -> clear consumes the entry', () => {
     installFakeStorage();
     const { id, result } = createDiagramHandoff('<xml/>');
     expect(result).toBe('ok');
     expect(readDiagramHandoff(id)).toBe('<xml/>');
-    expect(takeDiagramHandoff(id)).toBe('<xml/>');
+    clearDiagramHandoff(id);
     expect(readDiagramHandoff(id)).toBeUndefined();
   });
 

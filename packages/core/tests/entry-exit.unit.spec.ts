@@ -3,9 +3,6 @@ import { expect, test } from '@playwright/test';
 import { checkEntryExit } from '@core/checks/entry-exit';
 import { studyModel } from '@tests/schemas';
 
-/** The consent form a participant meets on the way in and the code handed on the way out are refused before any run:
- * a form a page could not fetch, a promised code that would be blank. */
-
 const study = (start: string, end: string): string => `id: entry
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

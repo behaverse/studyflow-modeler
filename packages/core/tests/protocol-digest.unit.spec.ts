@@ -73,7 +73,7 @@ Study:
     F_Retry: Gate -> Retry
 `;
 
-/** An edit that swaps one spelling for another, and fails when the fixture no longer has it. */
+/** Fails when the fixture no longer has `from`, so no row passes by editing nothing. */
 const swap = (from: string, to: string) => (text: string): string => {
   expect(text).toContain(from);
   return text.replace(from, to);
@@ -108,8 +108,8 @@ const RUN = (text: string): string => [
 
 test('the drawing, the run state and the run records leave the digest alone; the protocol changes it', async () => {
   const base = await digest(PLAN);
-  // By value, the one release 26.9.29 gives: a run's seal compares digests made by different builds, so the digest may
-  // not move when BPMN holds the same protocol another way (since then, a checklist and arguments are XML attributes).
+  // By value: a seal compares digests made by different builds, so the digest must not move when BPMN spells the
+  // same protocol another way.
   expect(base).toBe('sha256:2c77de46c16644a1a19cad816971073baa0c2b9ea984ff1f8cc6cb47ff617102');
 
   const CASES: [label: string, edit: (text: string) => string | Promise<string>, changes: boolean][] = [
