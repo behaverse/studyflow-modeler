@@ -29,9 +29,9 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
  */
 export function shippedSchemas(pluginsDir) {
   return readdirSync(pluginsDir).sort().flatMap((folder) => {
-    const skill = join(pluginsDir, folder, 'SKILL.md');
-    if (!existsSync(skill)) return [];
-    const declared = load(readFileSync(skill, 'utf8').match(FRONT_MATTER)?.[1] ?? '')?.metadata?.schema;
+    const manifest = join(pluginsDir, folder, 'SKILL.md');
+    if (!existsSync(manifest)) return [];
+    const declared = load(readFileSync(manifest, 'utf8').match(FRONT_MATTER)?.[1] ?? '')?.metadata?.schema;
     const files = declared === undefined ? [] : String(declared).split(',').map((file) => file.trim()).filter(Boolean);
     return files.map((file) => ({ path: join(pluginsDir, folder, file), name: `${folder}/${file}`, text: readFileSync(join(pluginsDir, folder, file), 'utf8') }));
   });
