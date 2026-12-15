@@ -1,7 +1,6 @@
 import type { Editor } from '@modeler/app/editor/port';
 import { API_BASE } from '@plugins/behaverse/account';
 
-/** The study, as BPMN XML, posted to the Behaverse server under `studyName`: the link to its preview. */
 export async function publishStudy(modeler: Editor, studyName: string, apiKey: string): Promise<{ previewUrl?: string }> {
   const xml = await modeler.study.toXml();
 

@@ -2,7 +2,7 @@ export type BehaverseBotPayload = Record<string, unknown>;
 
 export const BEHAVERSE_TASK_TYPE = 'behaverse:Task';
 
-// Relative path so the iframe resolves under any Pages base; the Unity build lives inside the runner's /run/ prefix (deploy unpacks it into dist/run).
+// Relative, so the iframe resolves under any base; the build lives under the runner's /run/.
 export const BEHAVERSE_RUNTIME_URL = './assessment-unity';
 
 export function buildBehaverseIframeSrc(): string {
@@ -16,8 +16,8 @@ export const RUNNER_ONLY_BOT_KEYS = ['LLM', 'Prompt'] as const;
 /** Who answers a task is the drawing's to say: a `Bot:` entry naming one of these is refused. */
 export const WHO_ANSWERS_KEYS = ['ResponseSource', ...RUNNER_ONLY_BOT_KEYS] as const;
 
-/** `RunCognitiveTask` payload Unity receives as JSON: `scene` is the wire's name for the task's instrument (`NB`), and
- * `parameters` layers over the build's own Resources/<scene>.json. */
+/** `scene` is the wire's name for the instrument (`NB`); `parameters` layers over the build's own
+ * Resources/<scene>.json. */
 export type BehaverseTaskPayload = {
   scene: string;
   timeline: string;

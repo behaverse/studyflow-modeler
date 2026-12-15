@@ -1,6 +1,4 @@
-"""Self-check of what a jsPsych trial is to the actor and to the record (trials.py): the builds a reference plays, the
-timeline the Parameters make, what a trial offers and what each option presses, the message, the response a reply makes,
-and the record. Run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/jspsych/test_trials.py`."""
+"""Self-check of trials.py; run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/jspsych/test_trials.py`."""
 
 import importlib.util
 import json
@@ -39,9 +37,7 @@ assert trials.variable_names({"timeline_variables": [{"stimulus": "A"}, {"stimul
 assert trials.field("block", {"block": "Test"}, {"block": "Practice"}) == "Test"
 assert trials.field("task", {}, {"task": "AXCPT"}) == "AXCPT" and trials.field("condition", {}, {}) is None
 
-# A trial offers the actor the options ResponseOptions names, each pressing its key as the trial's choices spell
-# it; without it, the choices themselves. A plugin of buttons responds with the button's place. A trial that takes no
-# answer, or any key, offers nothing.
+# A plugin of buttons responds with the button's place; a trial that takes no answer, or any key, offers nothing.
 MAPPING = {"Match": "F", "NonMatch": "j"}
 assert trials.offered(["f", "j"], True, MAPPING) == {"Match": "f", "NonMatch": "j"}
 assert trials.offered(["f", "j"], True, None) == {"f": "f", "j": "j"}
@@ -60,15 +56,13 @@ assert trials.text_of("<p>Press <b>F</b></p><p>for &lt;left&gt;</p>") == "Press 
 assert trials.text_of("<style>p { color: red }</style><div>+</div>") == "+"
 assert trials.text_of("<<<<<") == "<<<<<" and trials.text_of("img/a.png") == "img/a.png" and trials.text_of(None) is None
 
-# The task settings are the Parameters' `Bot` entry, which the Behaverse builds read too: the protocol and the settings
-# reach the runner merged into one mapping, so they are told apart by key. jsPsych plays all but the runner's keys.
+# The protocol and the task settings (`Bot`) arrive merged, so they are told apart by key.
 SETTINGS = {"Bot": {"MaxExternalResponseTime": 30, "Speed": 1, "SkipInstructions": True, "AutoClickInstructions": True,
                     "SkipFocusArea": True}}
 PROTOCOL = {"choices": ["f", "j"], "trial_duration": 2500, "ResponseOptions": {"Match": "f", "NonMatch": "j"},
             "timeline_variables": [{"stimulus": "A"}]}
 assert trials.played({**PROTOCOL, **SETTINGS}) == {"choices": ["f", "j"], "trial_duration": 2500, "timeline_variables": [{"stimulus": "A"}]}
-# Its `MaxExternalResponseTime`, above 0, is the seconds the actor has for every trial; the build's own keys mean nothing
-# here, and without it (or at 0) the trial's window holds.
+# Without `MaxExternalResponseTime`, or at 0, the trial's window holds.
 assert trials.external_deadline({**PROTOCOL, **SETTINGS}, "T") == 30.0
 assert trials.external_deadline(PROTOCOL, "T") is None and trials.external_deadline({"Bot": {"Speed": 1}}, "T") is None
 assert trials.external_deadline({"Bot": {"MaxExternalResponseTime": 0}}, "T") is None
@@ -78,31 +72,25 @@ refused(lambda: trials.external_deadline({"MaxExternalResponseTime": 30}, "T"), 
 assert trials.deadline_of({"trial_duration": 2500}, None) == 2.5 and trials.deadline_of({"trial_duration": 2500}, 30.0) == 30.0
 assert trials.deadline_of({"trial_duration": None}, None) == trials.WAIT == 30.0 and trials.deadline_of({}, 12.0) == 12.0
 
-# The message holds what any task's trial message holds: its place in the block, its stimulus, its options, and the
-# deadline in seconds the actor has. What the trial is and its right answer never go with it.
+# What the trial is and its right answer never go with the message.
 asked = {"stimulus": "<p>X</p>", "choices": ["f", "j"], "trial_duration": 2500, "prompt": "<p>Press F</p>"}
 assert trials.message_of(0, asked, {"Match": "f", "NonMatch": "j"}, 2.5) == {
     "TrialIndex": 0, "Stimulus": "X", "ResponseOptions": ["Match", "NonMatch"], "MaxResponseTime": 2.5}
 assert trials.message_of(1, asked, {"f": "f"}, 30.0)["MaxResponseTime"] == 30.0
 
-# The option the answer names becomes the key it presses (or the button's place), with its time in ms; no option, or
-# none in time (the exchange's None), is no response.
+# No option, or none in time, is no response.
 OFFERED = {"Match": "f", "NonMatch": "j"}
 assert trials.answer_of("Match", OFFERED, 812.4) == {"response": "f", "rt": 812}
 assert trials.answer_of(None, OFFERED, 3000) == {"response": None, "rt": None}
 assert trials.answer_of("Maybe", OFFERED, 10) == {"response": None, "rt": None}
 assert trials.answer_of("Yes", {"Yes": 0, "No": 1}, 10) == {"response": 0, "rt": 10}
-# Given longer by the task settings, an answer later than the trial's window reaches jsPsych at the window's end, which
-# its own check keeps; one inside the window keeps its time. Without the settings it goes as it came, and jsPsych's check
-# drops it as later than the trial's `trial_duration`.
+# Given longer by the task settings, a late answer reaches jsPsych at the window's end; without them, jsPsych drops it.
 assert trials.answer_of("Match", OFFERED, 7300.2, window=2500) == {"response": "f", "rt": 2500}
 assert trials.answer_of("Match", OFFERED, 800.0, window=2500) == {"response": "f", "rt": 800}
 assert trials.answer_of("Match", OFFERED, 7300.2) == {"response": "f", "rt": 7300}
 assert trials.answer_of("Match", OFFERED, 7300.2, window=None) == {"response": "f", "rt": 7300}
 
-# The record is the battery's: jsPsych's data say what was answered (a response it dropped as later than the trial's
-# window is none), the option names the response, the right answer is compared as jsPsych compares keys, and the time is
-# the actor's real latency.
+# jsPsych's data say what was answered; the right answer is compared as jsPsych compares keys; the time is the real latency.
 TRIAL = {"task": "AXCPT", "block": "Test", "blockId": 2, "trialId": 7, "index": 2, "condition": "AX", "correct": "F",
          "options": OFFERED, "latency": 640.4}
 CONTEXT = {"subject": 4, "state": {"arm": "standard"}}

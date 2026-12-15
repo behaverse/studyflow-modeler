@@ -1,7 +1,5 @@
-"""Self-check of the simulated Behaverse build and the simulated actor (simulated.py): the trials the build presents, as
-the message the Unity build's runner sends, how it scores them, the records it writes and its block counts; and how the
-actor reads a trial and answers it by what the study plants. Run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/behaverse/test_simulated.py`;
-a scripted responder stands in for the pool that answers the build."""
+"""Self-check of simulated.py, a scripted responder standing in for the pool that answers the build. Run it with
+`PYTHONPATH=packages/runtime-local/python python3 plugins/behaverse/test_simulated.py`."""
 
 import json
 import random
@@ -115,14 +113,12 @@ assert all(record["trialContext"]["types"] == ["TaskEvent", "BlockEvent", "Trial
 assert first["context"] == {"subject": 3, "state": {"arm": "standard"}}
 assert set(first["result"]) == {"isAnswered", "isCorrect", "response", "responseTime"}
 assert ends[0]["result"] == {"isAnswered": False, "isCorrect": False, "response": None, "responseTime": None}
-# The practice block went unanswered, the test block answered throughout, two of its letters rightly; which blocks a
-# study scores is its own to say, in FEEL over these counts.
+# The practice block went unanswered, the test block answered throughout, two of its letters rightly.
 assert result == {"TaskId": "RE", "TimelineId": "T", "IsCompleted": True, "trials": 11, "events": result["events"],
                   "blocks": [{"block": "Practice", "trials": 4, "answered": 0, "unanswered": 4, "correct": 0},
                              {"block": "Test", "trials": 11, "answered": 11, "unanswered": 0, "correct": 2}]}
-# Each request is the subject's own, so two subjects' trials never share an id (which a simulated actor draws by). Its
-# block is the block of trials played (1 for the practice, the page before it aside) and its trial the 0-based
-# `TrialIndex`, as they always were, so a study run again draws the same answers.
+# Each request id is the subject's own, as a simulated actor draws by it: the block of trials played, pages aside, then
+# the 0-based `TrialIndex`.
 assert [message["id"] for message in sent[:2]] == ["Task.3.1.0", "Task.3.1.1"] and sent[4]["id"] == "Task.3.2.0"
 # A responder given a window of its own (the build's `Bot.MaxExternalResponseTime`) is sent it in every trial.
 patient = {**RE, "Bot": {"MaxExternalResponseTime": 30, "Speed": 4}}
@@ -181,8 +177,8 @@ assert len(conditions) == 20 and conditions.count("Match") == 6 and sent[5]["con
 # --- a block's course: an exit rule ends it, and a failed block is played again, up to its repeats ---
 TUTORIAL = {**NB, "Blocks": {"Two": {"Parameters": DIGITS, "ExitRules": [{"Trials": 2, "Type": "Failures", "Action": "FailBlock"}, {"Time": 300}]}}}
 records = trial_ends(played("NB", TUTORIAL, lambda content: "Match" if content["TrialIndex"] < 2 else "NonMatch")[2])
-# Two burn-in digits, then a Match it answers NonMatch, twice: failed, and played again twice more. A replay is a block
-# of its own (a new id) under the same name and the same place among the blocks; the burn-in's wrong answers never fail it.
+# Two burn-ins, then a Match answered NonMatch, twice: failed, and played twice more, each replay a new block id under the
+# same name and place; the burn-in's wrong answers never fail it.
 assert [record["trialContext"]["block"]["id"] for record in records] == [1] * 4 + [2] * 4 + [3] * 4
 assert {record["trialContext"]["block"]["gameBlockIndex"] for record in records} == {1}
 assert [record["trialContext"]["trial"]["id"] for record in records] == list(range(1, 13))
@@ -190,9 +186,7 @@ assert [record["trialContext"]["trial"]["indexInBlock"] for record in records] =
 assert len(trial_ends(played("NB", TUTORIAL, lambda content: "Match")[2])) == 6  # right throughout: once, to its end
 counted = {**NB, "Blocks": {"Two": {"Parameters": DIGITS, "ExitRules": [{"Trials": 4}]}}}
 assert len(trial_ends(played("NB", counted, lambda content: "Match")[2])) == 4
-# Every entry the timeline plays takes a block id, as in the build: a page of instructions, a break, and, before a failed
-# block is played again, the pages right before it marked ShowAgainOnNextBlockFailure. A group's blocks and another
-# timeline's are played in its place.
+# Every entry played takes a block id, as in the build, the ShowAgainOnNextBlockFailure pages again before a replay.
 PAGE = {"Instructions": [{"Content": [{"Text": "Read me"}]}]}
 paged = {**TUTORIAL, "Timelines": {
     "T": {"Blocks": [PAGE, {**PAGE, "ShowAgainOnNextBlockFailure": True}, {"Name": "Two"},
@@ -285,16 +279,14 @@ assert abs(rate("Congruent") - rate("Incongruent", ["Remember: colour."])) < 0.0
 missing = assessment.SimulatedActor({"accuracy": "default: 1", "missRate": "0.5"})
 replies = [assessment.answer(missing, 7, {"id": f"X.{i}", "content": shown("Right", "#2D50C8", i)}, {}) for i in range(400)]
 assert 0.4 < replies.count("I am not sure.") / 400 < 0.6
-# The prompt a task sends by id alone is written out from its template, its placeholders filled from the asking step's
-# scope, as a model's runner writes it out, so what it tells reaches the actor.
+# A prompt sent by id alone is written out from its template, as a model's runner writes it.
 plan = {"elements": {"Msg_Trial": {"type": "messageFlow", "attributes": {"sourceRef": "Subjects"}},
                      "Prompt_Reminder": {"extensions": [{"type": "prompt", "attributes": {"template": "{reminder}"}}]}},
         "names": {"P_Reminder": "reminder"}}
 message = {"id": "T.1.0", "flow": "Msg_Trial", "content": {"Prompt_Reminder": None, **letters("A")[0]}}
 assert assessment.written_out(message, plan, {"P_Reminder": "Remember: X after A."})["content"]["Prompt_Reminder"] == "Remember: X after A."
 
-# A jsPsych flanker trial reaches the actor as its screen's text, five arrows: Congruent when all point one way,
-# Incongruent otherwise, and its right answer is the option named for the middle arrow's side, whatever the case.
+# A jsPsych flanker trial arrives as five arrows of text: Congruent when all point one way; right is the middle arrow's side.
 flanker = {"Left": "f", "Right": "j"}
 for screen, condition, correct in (("<<<<<", "Congruent", "Left"), (">>>>>", "Congruent", "Right"),
                                    ("<<><<", "Incongruent", "Right"), (">><>>", "Incongruent", "Left"),
@@ -316,8 +308,8 @@ def flanker_rate(screen, right):
 
 assert abs(flanker_rate("<<<<<", "Left") - 0.95) < 0.04 and abs(flanker_rate(">><>>", "Left") - 0.55) < 0.06
 
-# A subject the actor is absent for at a step never answers that step: drawn once per subject and step from the run's
-# seed, the same on a re-run, and every other step is answered as usual.
+# A subject the actor is absent for at a step never answers it, drawn per subject and step from the seed; other steps
+# are answered as usual.
 away = assessment.SimulatedActor({"absent": "Return: 0.5"})
 subjects = [{"id": f"Actor with Subjects #{n}", "n": 0, "step": "Return"} for n in range(1, 201)]
 drawn = [assessment.absent(away, 7, asker) for asker in subjects]

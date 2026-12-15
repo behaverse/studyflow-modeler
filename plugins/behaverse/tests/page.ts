@@ -1,7 +1,6 @@
 import { JSDOM, type DOMWindow } from 'jsdom';
 
-/** The runner's page and the build's frame, `page` standing as the global window while `run` runs: the window the
- * page's half of the plugin listens on, and whose storage holds the account. */
+/** `page` stands as the global window while `run` runs: the plugin listens on it, and its storage holds the account. */
 export async function inPage(run: (page: DOMWindow, frame: DOMWindow) => Promise<void>): Promise<void> {
   const page = new JSDOM('', { url: 'http://127.0.0.1/run/' }).window;
   const frame = new JSDOM('', { url: 'http://127.0.0.1/run/assessment-unity/' }).window;

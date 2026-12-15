@@ -1,5 +1,4 @@
-"""One check for the python runner's arguments, pins, records, outputs, seed and codecs; run it with
-`PYTHONPATH=packages/runtime-local/python python3 plugins/python/test_local.py`."""
+"""Self-check of local.py; run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/python/test_local.py`."""
 
 import sys
 from pathlib import Path
@@ -32,8 +31,7 @@ run.values["state"]["Study"].update({"durée": 3, "sid-12": 4})
 assert resolve("{durée} {sid-12}") == "3 4"
 assert python.placeholder_of("{a} and {b}") is None
 
-# Two levels of nesting: a step in a collapsed sub-process inside another reads what an outer scope holds, and the
-# elements it cites by name, which are the study's wherever they are drawn.
+# A step two sub-processes deep reads an outer scope, and cites elements by name wherever they are drawn.
 plan.elements["Analysis"] = {"id": "Analysis", "parent": "Study"}
 plan.elements["Typed"] = {"id": "Typed", "parent": "Analysis"}
 plan.elements["Drop"] = {"id": "Drop", "parent": "Typed"}
@@ -53,8 +51,7 @@ import tempfile  # noqa: E402
 assert python.distribution("yaml") == f"PyYAML {importlib.metadata.version('PyYAML')}"
 assert python.distribution("json") == f"python {platform.python_version()}"
 assert python.distribution("no_such_package") is None
-# A pin holds for the installed version it starts, component by component: 1.2 is 1.2.3, not 1.20; and without
-# metadata there is nothing to hold it against. Either failure names what was wanted and what was found.
+# A pin matches by component (1.2 is 1.2.3, not 1.20); a failure names what was wanted and what was found.
 installed = python.distribution
 for found, error in (("fake 1.2.3", None), ("fake 1.2", None), ("fake 1.20", "pins 1.2, and fake 1.20 is installed"),
                      (None, "pins 1.2, and no installed distribution provides json")):
@@ -73,9 +70,7 @@ step = Step("Dump", {"elements": {"Dump": dump}}, {})
 assert python.claims(step.plan) == {"live": False, "elements": ["Dump"]}
 assert python.execute(step) == "[1]" and step.record == {"version": f"python {platform.python_version()}"}, step.record
 
-# A value a step makes goes where its data outputs say, each narrowed by its edge's `transformation`: into the file its
-# `uri` names, by its format; a JSON-able value back to the walk too; any other spilled to the cache, where the next
-# hand-off reads it.
+# A value goes to the file its `uri` names; a JSON-able one to the walk too; any other to the cache for the next hand-off.
 from fractions import Fraction  # noqa: E402
 
 with tempfile.TemporaryDirectory() as folder:
@@ -93,8 +88,7 @@ with tempfile.TemporaryDirectory() as folder:
         assert out.execute(divide) == Fraction(1, 3) and "Third" not in out.bound
         assert python.Run(made, Path(folder), Path(folder) / ".cache", []).value_of("Third") == Fraction(1, 3)
 
-# Two references to one data store are one value: what a step writes through one, another reads through the other,
-# which takes the store's name as its slot and the store's `uri` as its file when it gives neither.
+# Two references to one data store are one value, each taking the store's name and `uri` when it gives neither.
 with tempfile.TemporaryDirectory() as folder:
     make = {"id": "Make", "attributes": {"implementation": "python://builtins.list"}, "additionalArguments": "args: [[1, 2]]",
             "outputs": [{"target": "Write_Ref"}]}
@@ -108,8 +102,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert python.Run(shown, Path(folder), Path(folder) / ".cache", []).value_of("Read_Ref") == [1, 2]
     assert shown.name_of("Read_Ref") == "tally" and shown.written("Read_Ref")
 
-# One record, a mapping, into a `.jsonl` data store is a line more of it: a step that runs once per subject leaves a line
-# per subject. The store's value stays the file, so the record is not bound in its place.
+# One record into a `.jsonl` data store is a line more of it; the store's value stays the file.
 with tempfile.TemporaryDirectory() as folder:
     logged = python.Plan({"elements": {"Completers": {"id": "Completers", "type": "dataStoreReference",
                                                       "attributes": {"uri": "data/completers.jsonl"}}}})
@@ -121,8 +114,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert (Path(folder) / "data" / "completers.jsonl").read_text() == '{"context":{"subject":1}}\n{"context":{"subject":2}}\n'
     assert "Completers" not in out.bound and "Completers" not in out.values, out.bound
 
-# Every hand-off starts from the study's seed: `random`, and numpy's global generator when numpy is here. A seed that
-# is no number seeds nothing, and fails nothing.
+# Every hand-off seeds `random` and numpy's global generator; a seed that is no number seeds nothing, and fails nothing.
 import random  # noqa: E402
 
 firsts = {"python://random.random": random.Random(7).random()}
@@ -149,9 +141,8 @@ with tempfile.TemporaryDirectory() as folder:
     python.save_artifact(table, Path(folder) / "again.jsonl", "jsonl")
     assert list(python.load_artifact(Path(folder) / "again.jsonl", "jsonl")["context.subject"]) == [1, 2]
 
-# A `.jsonl` data store a step of the study writes holds nothing before its first line: a table with no row and the
-# columns its schema declares, so a match on them finds nothing rather than failing. One no step writes is a boundary
-# input, and missing it still fails.
+# Before its first line, a `.jsonl` store a step writes is a table with no row and its schema's columns, so a match finds
+# nothing rather than failing; a missing boundary input still fails.
 with tempfile.TemporaryDirectory() as folder:
     body = "tableSchema:\n  columns:\n    - name: context.subject\n    - name: context.state.arm\n"
     logs = python.Plan({"elements": {
@@ -170,8 +161,7 @@ with tempfile.TemporaryDirectory() as folder:
     except FileNotFoundError:
         pass
 
-# An output edge's path on a table reads its column before its attribute: `result.T` of a test's one-row table is its
-# `T` column, not the table transposed, so the edge hands the walk the numbers a decision reads.
+# A path on a table reads its column before its attribute: `result.T` is the `T` column, not the table transposed.
 with tempfile.TemporaryDirectory() as folder:
     tested = python.Run(python.Plan({"elements": {"Test": {"id": "Test", "type": "property", "attributes": {}}}}),
                         Path(folder), Path(folder) / ".cache", [])
@@ -193,8 +183,7 @@ with tempfile.TemporaryDirectory() as folder:
     trials = python.Run(listed, Path(folder), Path(folder) / ".cache", []).value_of("Trials")
     assert trials.to_dict(orient="records") == [{"Trial": 1, "ResponseOptions": ["left", "right"]}, {"Trial": 2, "ResponseOptions": []}], trials
 
-# A column the step names and its table lacks is said so, with the nearest column the table has; a KeyError pandas
-# words as a sentence is left as it is.
+# A missing column is named with the nearest the table has; a KeyError pandas words as a sentence is left as it is.
 import pandas  # noqa: E402
 
 run.values["Trials"] = pandas.DataFrame({"subject": [1, 2], "rt": [0.4, 0.5]})
@@ -211,8 +200,7 @@ for implementation, arguments, said in (
     except LookupError as failed:
         assert str(failed) == said if said else type(failed) is KeyError, failed
 
-# A path on a series indexed by labels reads the row of that label: `describe()` puts its statistics on the index, so
-# `result.accuracy.mean` is the mean over the folds, where a list of the column would have read nulls.
+# A path on a labelled series reads that row, so `result.accuracy.mean` of a `describe()` is the mean over the folds.
 run.values["Folds"] = pandas.DataFrame({"accuracy": [0.5, 1.0]})
 run.execute({"id": "Summary", "attributes": {"implementation": "python://pandas.DataFrame.describe"},
              "inputs": [{"source": "Folds", "transformation": "self"}],

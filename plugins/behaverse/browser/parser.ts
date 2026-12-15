@@ -32,10 +32,7 @@ export function readBehaverseAttribute(model: StudyModel, element: Element, attr
 /** The build the page plays, and the one a task naming none plays. */
 const UNITY_BUILD = 'assessment-unity';
 
-/**
- * The build a task's `implementation` names, before its `@` release (`behaverse://assessment-unity@26.10.1`): the
- * Unity build when it names none, and null when it names another plugin's scheme, whose task that plugin plays.
- */
+/** The Unity build when none is named; null for another plugin's scheme, whose task that plugin plays. */
 function buildOf(implementation: string | undefined): string | null {
   if (!implementation) return UNITY_BUILD;
   const parsed = parseImplementationRef(implementation);
@@ -47,7 +44,7 @@ export function getBehaverseTaskPayload(node: FlowNode): BehaverseTaskPayload | 
   if (node.extensionType !== BEHAVERSE_TASK_TYPE) return null;
   const build = buildOf(readBehaverseAttribute(node.model, node.element, 'implementation'));
   if (build === null) return null;
-  // The page plays the Unity build; another, such as the Godot one, has no web export here yet.
+  // Only the Unity build has a web export here.
   if (build !== UNITY_BUILD) {
     throw new Error(`behaverse:Task '${node.id}' names the build ${build}, which the browser runner cannot play yet. `
       + `Name behaverse://${UNITY_BUILD}, or no build, to play it on the Unity build.`);
@@ -136,18 +133,15 @@ export function getBehaverseTaskPayload(node: FlowNode): BehaverseTaskPayload | 
   return payload;
 }
 
-/** Whether the task's screen itself plays who takes it: a model, which it asks at each trial, or the build's bot. A
- * page then carries the exchange a band naming that pool stands for (packages/runtime-browser/src/nodes/README.md). */
+/** Whether the screen plays who takes the task: a model it asks at each trial, or the build's bot. */
 export function playsBand(node: FlowNode): boolean {
   return getBehaverseTaskPayload(node)?.agentType === 'bot';
 }
 
 type Actor = { kind: string; model: string };
 
-/** Who takes the task, from what the diagram draws, most explicit first: the task's receiving band; else the
- * other end of a message flow touching it (a pool, or a step's pool); else the pool the task sits in. A
- * `reachy:Robot` is a robot; a `studyflow:Actor` is what its `actorType` says, with its `implementation` as the
- * model. `kind` is empty when no one is named any of those ways. */
+/** Most explicit first: the receiving band, else a message flow's other end, else the task's own pool. `kind` is
+ * empty when none names an actor. */
 export function actorOf(model: StudyModel, task: Element): Actor {
   const initiating = idOf(task.initiatingParticipantRef);
   let candidates = listIn(task.participantRef).map(idOf).filter((id) => id && id !== initiating)
@@ -179,7 +173,7 @@ function collaborationsOf(model: StudyModel): Element[] {
   return model.study.roots.filter((root) => model.host(root) === BPMN.Collaboration);
 }
 
-/** The participants whose pool holds the element: outward to its process, then every participant naming it. */
+/** The participants whose process holds the element. */
 function poolsOf(model: StudyModel, element: Element): Element[] {
   const process = processOf(model, element);
   if (!process) return [];
@@ -192,15 +186,13 @@ function poolsOf(model: StudyModel, element: Element): Element[] {
 const TRIAL = 'cognitive:Trial';
 const RESPONSE = 'cognitive:Response';
 
-/** The structure a message flow carries: its message's item definition (`structureRef`), '' when it names none. */
 function messageStructureOf(model: StudyModel, flow: Element): string {
   const message = model.get(idOf(flow.messageRef) ?? undefined);
   return String(model.get(idOf(message?.itemRef) ?? undefined)?.structureRef ?? '');
 }
 
-/** The participants at the other end of the message flows touching the element: a pool itself, or a step's pool.
- * A flow that names its message outranks one that does not, and counts only when it carries a trial out of the
- * task or a response back into it; more than one partner left is an ambiguity to fix in the diagram, not an order to guess. */
+/** A flow naming its message outranks one that does not; two partners left is an ambiguity to fix in the diagram,
+ * not to guess. */
 function messagePartnersOf(model: StudyModel, element: Element): Element[] {
   const typed: Element[] = [];
   const untyped: Element[] = [];
@@ -239,14 +231,13 @@ function promptIn(model: StudyModel, task: Element): Element | undefined {
   return undefined;
 }
 
-/** The `agentic:Prompt` data object wired into the task, as its template text. */
+/** Its template text, '' when none is wired. */
 export function promptOf(model: StudyModel, task: Element): string {
   const prompt = promptIn(model, task);
   return prompt ? String(model.attributeOrDefault(prompt, 'template') ?? '') : '';
 }
 
-/** The data objects wired into the task that its screen reads itself, beside its Parameters: the Prompt, which a model
- * taking the task is told (packages/runtime-browser/src/nodes/README.md). */
+/** The Prompt a model taking the task is told, which the screen reads itself. */
 export function readsOf(node: FlowNode): string[] {
   const prompt = actorOf(node.model, node.element).kind === 'llm' ? promptIn(node.model, node.element) : undefined;
   return prompt?.id ? [prompt.id] : [];

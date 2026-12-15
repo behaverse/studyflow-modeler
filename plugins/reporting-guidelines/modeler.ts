@@ -1,5 +1,4 @@
-/** The reporting-guidelines plugin's contribution to the modeler: each document of each guideline it knows, which the
- * views dialog shows in a tab of its own. */
+/** Each guideline's documents, each a tab of the views dialog. */
 import type { PluginModule } from '@modeler/app/feature';
 import { GUIDELINES } from '@plugins/reporting-guidelines/modeler/guidelines';
 

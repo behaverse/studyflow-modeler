@@ -1,5 +1,3 @@
-/** The storyboard plugin's contribution to the modeler: the study as its participant's session, shown in the canvas's
- * place. Loaded when the view is first shown. */
 import { lazy } from 'react';
 import type { PluginModule } from '@modeler/app/feature';
 

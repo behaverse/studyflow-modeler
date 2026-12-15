@@ -1,7 +1,8 @@
 import { BPMN, STUDYFLOW } from '@core/constants';
 import type { Point } from '@core/document/outline';
 import { boxToText, pointsToText } from '@core/model/spelling';
-import { foldTyped, studyText } from '@core/model/yaml';
+import { foldTyped } from '@core/model/yaml/read';
+import { studyText } from '@core/model/yaml/text';
 import type { Element, Study, Value } from '@core/model/index';
 import type { Metamodel } from '@core/model/metamodel';
 
@@ -18,7 +19,7 @@ const LAYOUT = {
   dataHeight: 50,
 } as const;
 
-/** An imported timeline as a `.studyflow.yaml`: start, a task per trial, end, in a row, each task's parameters wired in from below. */
+/** Start, a task per trial and end, in a row. */
 export function buildStudyflowYaml(study: ImportedStudy, metamodel: Metamodel): string {
   const flowElements: Element[] = [];
   const layout: Study['layout'] = {};

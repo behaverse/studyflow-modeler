@@ -6,7 +6,6 @@ import { dialog as d } from '@modeler/app/ui/styles';
 import { API_DOCS, getApiKey } from '@plugins/behaverse/account';
 import { publishStudy } from '@plugins/behaverse/modeler/publish';
 
-/** "Save" to the Behaverse server: the study's name there and the key to publish with, the signed-in one to begin with. */
 export function PublishPanel() {
   const modeler = useModeler();
   const [busy, setBusy] = useState(false);

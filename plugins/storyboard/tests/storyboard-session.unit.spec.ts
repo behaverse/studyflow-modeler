@@ -3,8 +3,6 @@ import { expect, test } from '@playwright/test';
 import { sessionOf, spokenLength, spokenMinutes } from '@plugins/storyboard/modeler/session';
 import { studyModel } from '@tests/schemas';
 
-/** The session the storyboard tells: one participant's way through the study, with when each step begins. */
-
 const STUDY = `id: session
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

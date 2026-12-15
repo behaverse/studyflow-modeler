@@ -4,9 +4,6 @@ import type { NodeProps } from '@runner/nodes/types';
 import { defineNode } from '@runner/nodes/registry';
 import { timelineOf, trialOf, type JsPsychTrial } from '@plugins/jspsych/browser/trial';
 
-/* A step whose `implementation` is `jspsych://<plugin>@<version>` plays that jsPsych plugin with the Parameters wired
-   into it, and its result is the trials' data, one row a trial. */
-
 declare module '@runner/jobs' {
   interface JobsByType {
     jspsych: JsPsychJob;

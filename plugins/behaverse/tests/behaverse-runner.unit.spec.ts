@@ -9,9 +9,8 @@ import { JSDOM } from 'jsdom';
 
 import { RUNNER_SDK } from '@tests/utils';
 
-/** `plugins/behaverse/local.py`: the behaverse plugin's local runner (Unity WebGL), without Unity or the walk. The
- * stage page's script runs in jsdom for one trial and the rest of its protocol is exercised by hand, as the page would,
- * and so is the walk's (packages/runtime-local/CONTRACT.md). */
+/** Without Unity or the walk: the stage page's script runs in jsdom for one trial, and the rest of its protocol and the
+ * walk's end are played by hand. */
 
 test.skip(spawnSync('uv', ['--version']).error !== undefined, 'uv is not on PATH');
 
@@ -111,8 +110,8 @@ test('claims its tasks, serves the build and the stage, relays what the page rep
     for (const deadline = Date.now() + 10_000; Date.now() < deadline && !done();) await new Promise((r) => setTimeout(r, 50));
   };
 
-  // The page's own script, with a stand-in for the build in its frame: each trial the build awaits goes out along the
-  // trial flow as the build describes it, its stimulus with it, and the answer naming it is injected.
+  // The page's own script, with a stand-in for the build in its frame: each awaited trial goes out along the trial flow,
+  // and the answer naming it is injected.
   const stimulus = { Buttons: [{ position: 'Left', symbol: 'Circle', color: '#FF0000' }, { position: 'Right', symbol: 'Circle', color: '#0000FF' }],
     NeutralSymbol: 'Circle', NeutralColor: '#0000FF' };
   const relayed: Promise<Response>[] = [];
@@ -155,12 +154,10 @@ test('claims its tasks, serves the build and the stage, relays what the page rep
     return (await asked).json();
   };
   expect(await ask('r1', 5, { Choice: ' right.' })).toEqual({ Response: 'Right', Agent: 'Reachy Mini' });
-  // An answer that names no option, or none within the trial's window, is no answer: a miss, never a stand-in, which
-  // the page injects with no Response so the trial ends at once.
+  // An answer naming no option, or none within the window, is a miss, never a stand-in: no Response ends the trial at once.
   expect(await ask('r2', 5, 'Up')).toEqual({ Response: null, Agent: 'Reachy Mini' });
   expect(await ask('r3', 1)).toEqual({ Response: null, Agent: 'Reachy Mini' });
-  // The build's own record of each trial is what the block counts hold: three shown, one answered with a
-  // click, one with a response time, one that ended without one, however well the replies above named an option.
+  // The block counts hold the build's own record of each trial, however well the replies above named an option.
   const shown = (n: number) => ({ trialContext: { block: { id: 1 }, trial: { id: n }, types: ['TrialStart'] } });
   expect((await post('/event', shown(1))).status).toBe(204);
   await post('/event', shown(2));

@@ -8,16 +8,8 @@
 Usage:
     studyflow run <diagram> --runtime local   # the local runtime walks, this runner plays each jspsych:// step
 
-A partial runner (packages/runtime-local/CONTRACT.md): it claims every step whose `implementation` is
-`jspsych://<plugin>@<version>`, and per hand-off serves a stage page (`stage.html`) and the jsPsych builds from a local
-port and opens the page in a headless Chromium, where jsPsych plays the step's timeline in its data-only simulation
-mode. The page asks this process for each trial's response: the trial goes along the task's message flow to the actor
-and the answer comes back (CONTRACT.md, "Messages"), through the runner SDK's exchange (`exchange.py`, which also says
-where the records go and stamps them), so a study's jsPsych and Behaverse tasks have one actor, one trial schema and
-one shape of result. What a trial is to the actor and to the record is `trials.py`, beside this file.
-
-The builds come from the `node_modules` folder `--modules` names (by default `$JSPSYCH_MODULES`, else this checkout's
-own) when it holds them at the reference's versions, else from unpkg, as in the browser runtime.
+A partial runner (packages/runtime-local/CONTRACT.md): jsPsych plays each step's timeline headless, in its data-only
+simulation mode, and the actor answers each trial along the task's message flows, as for a Behaverse task.
 """
 
 from __future__ import annotations
@@ -28,22 +20,20 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import threading
 import time
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-import trials  # beside this file: a jsPsych trial as the actor is sent it and as the run records it
+import trials  # beside this file
 
-from runner import Cancelled, Step, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
+from runner import Cancelled, Step, attribute, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
 import chromium  # the SDK's Chromium, headless here
-from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # the SDK's exchange and records
+from exchange import Exchange, exchange_of, open_records, record_context  # the SDK's exchange and records
 
 SCHEME = "jspsych://"
-# The messages a trial goes out as and its response comes back as, a message flow's `structureRef`.
+# The `structureRef`s a trial goes out as and its response comes back as.
 STRUCTURES = ("cognitive:Trial", "cognitive:Response")
 REPO = Path(__file__).resolve().parents[2]  # plugins/jspsych/local.py
 PAGE = Path(__file__).with_name("stage.html")
@@ -55,14 +45,11 @@ STDERR_LINES = 5
 
 def implementation_of(element: dict[str, Any]) -> str:
     """The step's `implementation`: its own, or its extension's, as a `cognitive:CognitiveTask` holds it."""
-    held = [(element.get("attributes") or {}).get("implementation"),
-            *((ext.get("attributes") or {}).get("implementation") for ext in element.get("extensions") or [])]
-    return str(next((ref for ref in held if ref), ""))
+    return str(attribute(element, "implementation") or "")
 
 
 def claimed_steps(plan: dict[str, Any]) -> list[str]:
-    """The steps this runner plays: every one whose `implementation` is a `jspsych://` reference, each read here, so
-    one it cannot play stops the run before the walk starts."""
+    """Each reference is read here, so one it cannot play stops the run before the walk starts."""
     claimed = []
     for element_id, element in (plan.get("elements") or {}).items():
         reference = implementation_of(element)
@@ -97,9 +84,7 @@ def local_build(build: dict[str, str], modules: Path) -> Path | None:
 
 
 class Session:
-    """One timeline played: each trial the page asks about goes to the actor, and the data jsPsych records for it become
-    the trial's record, appended to the task's file. `external` is the seconds the task settings give the actor for
-    every trial (`trials.external_deadline`), None when they give none."""
+    """One timeline played; `external` is the task settings' seconds for every trial (`trials.external_deadline`)."""
 
     def __init__(self, step: Step, exchange: Exchange, options: dict[str, str] | None, context: dict[str, Any], events: Path,
                  external: float | None = None) -> None:
@@ -113,9 +98,7 @@ class Session:
         self.trial = 0    # the trials sent, from 1
 
     def respond(self, body: dict[str, Any]) -> dict[str, Any]:
-        """The response jsPsych is to record for the trial the page asks about: the actor's, when the trial offers it
-        options (`trials.offered`), within the deadline it is sent (`trials.deadline_of`), else none. What the trial is
-        (its block, condition, right answer, task) stays here, with the actor's latency, which the record keeps."""
+        """The actor's response, when the trial offers options; what the trial is stays here, for its record."""
         parameters = body.get("parameters") or {}
         variables = body.get("variables") or {}
         data = body.get("data") if isinstance(body.get("data"), dict) else {}
@@ -142,14 +125,13 @@ class Session:
         return trials.answer_of(label, options, latency, parameters.get("trial_duration") if self.external else None)
 
     def recorded(self, body: dict[str, Any]) -> None:
-        """The data jsPsych recorded for a trial the actor was asked: the trial's record. A trial that offered nothing
-        stays in jsPsych's data alone, and so does any after the walk stopped the step."""
+        """A trial that offered nothing, or came after the walk stopped the step, stays in jsPsych's data alone."""
         trial = self.asked.pop(body.get("index"), None)
         if trial is None or self.step.cancelled:
             return
         row = body.get("row") or {}
-        # A field a trial's data names by a timeline variable reaches this page's question unevaluated (jsPsych evaluates
-        # the variables nested in `data` as it writes the trial's data, after the answer): the row holds what it was.
+        # jsPsych evaluates the variables nested in `data` after the answer, so the question got them unevaluated: the row
+        # holds what they were.
         for key, column in (("task", "task"), ("block", "block"), ("condition", "condition"), ("correct", "correct_response")):
             if isinstance(trial.get(key), dict) and column in row:
                 trial[key] = row[column]
@@ -160,11 +142,7 @@ class Session:
 
 
 def counts(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """The outcome of the task's trials: `trials`, those answered, and `blocks`, block by block in the order played,
-    `{block, trials, answered, unanswered, correct}`, the block's name and how many of its trials the actor was sent,
-    answered, left unanswered and got right (null once a trial of it has no right answer). A Behaverse task's result
-    has the same shape, so a study reads both alike. Data, not policy: which blocks count, and what a study does about
-    them, it writes in FEEL over this list (`sum(result.blocks[block in scored_blocks].unanswered)`)."""
+    """A Behaverse task's result has the same shape, so a study reads both alike; which blocks count it writes in FEEL."""
     blocks: dict[Any, dict[str, Any]] = {}
     for record in records:
         name, result = record["trialContext"]["block"]["name"], record["result"]
@@ -197,18 +175,8 @@ class Stage(ThreadingHTTPServer):
         self.lock = threading.Lock()
 
 
-class StageHandler(BaseHTTPRequestHandler):
+class StageHandler(chromium.PageHandler):
     server: Stage
-
-    def log_message(self, *_: Any) -> None:  # the run log is for the run, not the access log
-        pass
-
-    def reply(self, status: int, body: bytes = b"", content_type: str = "text/plain") -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
     def do_GET(self) -> None:  # noqa: N802 - the http.server contract
         path = self.path.split("?", 1)[0]
@@ -247,29 +215,19 @@ class StageHandler(BaseHTTPRequestHandler):
 
 
 def headless_argv(binary: str, url: str, profile: str) -> list[str]:
-    """The browser's command line: no window, a throwaway profile, and none of the throttling a page nobody looks at
-    would otherwise get."""
+    """No window, a throwaway profile, and none of the throttling an unwatched page gets."""
     return [binary, "--headless=new", f"--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
             *chromium.UNTHROTTLED, url]
 
 
 def open_stage(url: str) -> subprocess.Popen | None:
-    """The stage in a headless Chromium (`chromium.find`); without one, in a tab of the default browser, which any
-    browser jsPsych runs in can play."""
-    binary = chromium.find()
-    if binary is None:
-        webbrowser.open(url)
-        return None
-    profile = tempfile.mkdtemp(prefix="studyflow-jspsych-stage-")
+    """Headless Chromium, else a tab of the default browser."""
     # Its stderr goes into its profile, so a browser that exits mid-timeline can say why (`exited_why`).
-    with open(Path(profile) / STDERR, "wb") as stderr:
-        return subprocess.Popen(  # noqa: S603 - a browser we picked, opening a page we serve
-            headless_argv(binary, url, profile), stdout=subprocess.DEVNULL, stderr=stderr)
+    return chromium.open_page(url, lambda binary, profile: headless_argv(binary, url, profile), STDERR)
 
 
 def exited_why(browser: subprocess.Popen) -> str:
-    """Why the stage's browser exited before its timeline ended: its exit code (a negative one is the signal that
-    ended it), and the last lines it wrote to stderr."""
+    """A negative exit code is the signal that ended it."""
     try:
         lines = (Path(chromium.profile_of(browser)) / STDERR).read_text(errors="replace").strip().splitlines()
     except (OSError, StopIteration):
@@ -285,13 +243,11 @@ def perform(step: Step, args: argparse.Namespace) -> dict[str, Any]:
     parameters = dict(element.get("parameters") or {})
     options = trials.response_options(parameters, element["id"])
     external = trials.external_deadline(parameters, element["id"])
-    flows = exchange_flows(element, plan, STRUCTURES)
-    if flows is None:
+    exchange = exchange_of(step, STRUCTURES)
+    if exchange is None:
         raise ValueError(f"{element['id']} plays jsPsych trials, which a local run sends along message flows: draw one "
                          "carrying each trial out of the task and one bringing the answer back (a person plays it in the "
                          "browser runtime)")
-    partner = ", ".join((plan.get(p) or {}).get("name") or p for p in message_partners(element, plan, STRUCTURES))
-    exchange = Exchange(step, flows[0], partner, data_inputs(element, state, plan))
     context = record_context(element, plan, state)
 
     played = trials.played(parameters)
@@ -309,19 +265,14 @@ def perform(step: Step, args: argparse.Namespace) -> dict[str, Any]:
             files[route] = local
         sources.append(route if local is not None else trials.unpkg(build))
 
-    # The run directory, not its `.cache`: the local runtime sweeps the cache when the run ends.
-    step.run_dir.mkdir(parents=True, exist_ok=True)
-    events = step.run_dir / records_uri(element, plan)
-    events.parent.mkdir(parents=True, exist_ok=True)
-    if not opened_this_run(step.cache, events):
-        events.unlink(missing_ok=True)
+    events = open_records(step)
     session = Session(step, exchange, options, context, events, external)
     server = Stage(args.port, stage_page(element.get("name") or element["id"], stage, sources), files, session)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{server.server_port}/"
     given = f", {external:g} s to answer it (the task settings)" if external else ""
     print(f"□ {element.get('name') or element['id']}: jsPsych {builds['version']}, {builds['plugin']}; each trial goes along "
-          f"{exchange.flow} to {partner}{given} — {url}", flush=True)
+          f"{exchange.flow} to {exchange.partner}{given} — {url}", flush=True)
     browser = None if args.no_browser else open_stage(url)
     opened = time.monotonic()
     try:
@@ -342,8 +293,7 @@ def perform(step: Step, args: argparse.Namespace) -> dict[str, Any]:
     chromium.close(server, browser)
     if server.failure:
         raise RuntimeError(f"jsPsych stopped: {server.failure}")
-    # The builds that played: jsPsych's and the plugin's versions as the builds report them (unpkg serves the latest of a major), where
-    # they came from, and the seed of jsPsych's draws.
+    # The versions as the builds report them, since unpkg serves the latest of a major.
     step.note(jspsych={"version": server.versions.get("jspsych"), "plugin": f"{builds['plugin']}@{server.versions.get('plugin')}",
                        "builds": sources, "seed": seed})
     result = {**counts(session.records), "events": str(events)}

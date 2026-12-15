@@ -10,9 +10,8 @@ import { JSDOM } from 'jsdom';
 import { evaluateFeel } from '@core/expression/feel';
 import { RUNNER_SDK } from '@tests/utils';
 
-/** `plugins/jspsych/local.py`, the jspsych plugin's local runner, without a browser or the walk: its stage page runs in
- * jsdom, where the real jsPsych and its html-keyboard-response plugin, served from node_modules, play an AX-CPT, and the
- * walk's end of the contract (packages/runtime-local/CONTRACT.md) and the actor's are played by hand. */
+/** The stage page runs in jsdom with the real jsPsych from node_modules; the walk's end of the contract and the actor's
+ * are played by hand. */
 
 test.skip(spawnSync('uv', ['--version']).error !== undefined, 'uv is not on PATH');
 
@@ -20,21 +19,17 @@ const RUNNER = path.resolve(__dirname, '../local.py');
 const MODULES = path.join(process.cwd(), 'node_modules');
 const STUDYFLOW = 'https://w3id.org/studyflow/core';
 
-// The AX-CPT, every letter a trial that takes an answer, the cue and the probe alike: Match on an X right after an A,
-// NonMatch to every other letter. A practice block of two pairs, then a test block of ten in the classic schedule:
-// seven AX, and one each of AY, BX and BY.
+// Every letter is a trial: Match on an X right after an A, NonMatch otherwise. The test block is the classic schedule.
 const BLOCKS: [string, string[]][] = [['Practice', ['AX', 'BY']], ['Test', ['AX', 'AX', 'AY', 'AX', 'BX', 'AX', 'AX', 'BY', 'AX', 'AX']]];
 const ROWS = BLOCKS.flatMap(([block, pairs]) => pairs.flatMap((pair) => [
   { block, stimulus: `<p class="letter">${pair[0]}</p>`, condition: 'Cue', correct_response: 'j' },
   { block, stimulus: `<p class="letter">${pair[1]}</p>`, condition: pair, correct_response: pair === 'AX' ? 'f' : 'j' },
 ]));
 
-// The task settings a study wires into its tasks for an actor that is not a person, as for its Behaverse tasks: the actor
-// has 3 s for each trial, longer than the protocol's 1 s window; the rest is the Behaverse build's and means nothing here.
+// As a study wires them for a non-human actor: 3 s a trial, longer than the protocol's 1 s window; the rest means nothing here.
 const SETTINGS = { Bot: { MaxExternalResponseTime: 3, Speed: 1, SkipInstructions: true, AutoClickInstructions: true, SkipFocusArea: true } };
 
-// One subject's pool, whose task inherits the pool's message flows to the actor's and writes its records to a dataset.
-// The plan hands the runner the protocol and the settings wired into the task merged into one `parameters`.
+// The task inherits its pool's message flows to the actor; the plan merges the protocol and the settings into `parameters`.
 const PLAN = {
   study: { id: 'S', seed: '7' },
   elements: {
@@ -91,9 +86,8 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
   child.stderr.on('data', (chunk) => { stderr += chunk; });
   const exited = new Promise<number>((resolve) => child.on('exit', (code) => resolve(code ?? -1)));
 
-  // The actor, played by hand: it keeps the block's last letter, as a person would, and answers right at once, but in the
-  // practice block it answers the BY probe wrong, and in the test block it answers the AY probe with no option, the
-  // fourth AX probe after 1.6 s (later than the trial's 1 s window, within the settings' 3 s) and the BX probe after 3.4 s.
+  // The actor answers right at once, but for the practice BY (wrong), the test AY (no option), the fourth test AX (after
+  // 1.6 s) and the test BX (after 3.4 s).
   const sent: any[] = [];
   const replies: Promise<void>[] = [];
   let previous = '';
@@ -140,10 +134,7 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
   await walk.request('shutdown', {});
   expect(await exited, stderr).toBe(0);
 
-  // Each trial went to the actor as the Behaverse runner sends one, along the pool's flow: the prompt wired into the task
-  // (the Parameters it reads are no message), then the trial's place in its block, its letter as text, the options, and
-  // the seconds it has, the settings' 3; nothing says what the letter is (a cue, a probe and its class) or which answer
-  // is right.
+  // Each trial goes to the actor as the Behaverse runner sends one; nothing says what the letter is or which answer is right.
   expect(sent).toHaveLength(24);
   expect(sent[0]).toEqual({ element: 'AXCPT', handoff: 'w2', flow: 'Msg_Trial', id: 'AXCPT.3.1.0',
     content: { Prompt_AXCPT: null, TrialIndex: 0, Stimulus: 'A', ResponseOptions: ['Match', 'NonMatch'], MaxResponseTime: 3 } });
@@ -152,9 +143,7 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
     ...[0, 1, 2, 3].map((n) => `AXCPT.3.1.${n}`), ...Array.from({ length: 20 }, (_, n) => `AXCPT.3.2.${n}`)]);
   expect(sent.map((message) => message.content.Stimulus).join('')).toBe(ROWS.map((row) => row.stimulus.replace(/<[^>]+>/g, '')).join(''));
 
-  // The result is the Behaverse runner's: the trials answered, and each block's counts. Two of the test block's twenty
-  // went unanswered, the AY probe answered with no option and the BX probe after the settings' deadline, which the share
-  // a study writes into its `unanswered` property, by the FEEL it writes for a Behaverse task, reads as one in ten.
+  // The result has the Behaverse runner's shape, so the FEEL a study writes for a Behaverse task reads it: one in ten unanswered.
   expect(result).toEqual({
     trials: 22, events: path.join(dir, 'data', 'trials.jsonl'),
     blocks: [{ block: 'Practice', trials: 4, answered: 4, unanswered: 0, correct: 3 }, { block: 'Test', trials: 20, answered: 18, unanswered: 2, correct: 18 }],
@@ -164,8 +153,7 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
   expect(record.jspsych).toMatchObject({ version: '8.3.0', plugin: expect.stringMatching(/^html-keyboard-response@2\./),
     builds: ['/modules/jspsych/dist/index.browser.min.js', '/modules/@jspsych/plugin-html-keyboard-response/dist/index.browser.min.js'] });
 
-  // One record per trial, in the battery's shape: the task, block and condition the timeline gives it, what jsPsych made of
-  // the answer, the option it was, jsPsych's own data, and whose trial it is.
+  // One record per trial, in the battery's shape.
   const records = fs.readFileSync(result.events, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   expect(records.map((line) => line.trialContext.condition)).toEqual(ROWS.map((row) => row.condition));
   expect(records.map((line) => line.trialContext.block)).toEqual([
@@ -179,8 +167,7 @@ test('plays an AX-CPT timeline in jsPsych, every trial answered along the pool\'
   });
   expect(records[5].result.responseTime).toBeGreaterThanOrEqual(0);
   expect(records[3].result).toMatchObject({ isAnswered: true, isCorrect: false, response: 'Match' });  // the practice BY, wrong
-  // The AX probe answered after 1.6 s, later than its 1 s window but within the settings' 3 s: answered. jsPsych holds the
-  // answer at the end of its window, which its own check keeps; the record holds the time it took.
+  // Answered after its 1 s window but within the settings' 3 s: jsPsych's data holds the window's end, the record the time taken.
   expect(records[11]).toMatchObject({ trialContext: { condition: 'AX' }, result: { isAnswered: true, isCorrect: true, response: 'Match' },
     data: { response: 'f', rt: 1000 } });
   expect(records[11].result.responseTime).toBeGreaterThanOrEqual(1.6);

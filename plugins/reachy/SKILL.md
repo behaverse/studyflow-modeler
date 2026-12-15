@@ -11,7 +11,8 @@ metadata:
 ---
 
 `reachy.moddle.yaml` maps one-to-one onto the robot daemon's REST API, and `local.py` is the partial runner that
-performs it (`studyflow run ... --option sim` for the simulator). The robot is a pool of its own steps: it speaks,
+performs it (`studyflow run ... --option sim` for the simulator), with the robot's body in `robot.py`, its camera in
+`camera.py` and the seat in `seat.py`. The robot is a pool of its own steps: it speaks,
 moves, looks, and takes pictures. Whatever decides for it is another pool, a model the steps ask along message flows
 ([agentic](../agentic/SKILL.md)), so no attribute here names a model.
 

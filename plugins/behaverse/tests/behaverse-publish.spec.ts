@@ -5,8 +5,7 @@ import { STORAGE_KEYS } from '@core/storage';
 import { gotoModeler, renameStudy } from '@tests/utils';
 import { runAppCommand } from '@tests/appCommands';
 
-/** The modeler's Behaverse account (Settings > Behaverse) and its "Save" to the Behaverse server, against a stand-in
- * for the server: its sign-in window hands the page a key, and publishing posts the study with it. */
+/** Against a stand-in for the server, whose sign-in window hands the page a key. */
 
 const SERVER = 'https://api.behaverse.org';
 const KEY = 'test-key-not-real';

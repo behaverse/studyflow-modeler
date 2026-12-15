@@ -2,8 +2,6 @@ import { expect, test } from '@tests/e2e';
 
 import { runStudyflow } from '@tests/utils';
 
-/** The cognitive plugin's screens in the browser runtime (browser/). */
-
 const NO_UNITY_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:cognitive="https://w3id.org/studyflow/cognitive" id="runner-stages-no-unity" targetNamespace="http://bpmn.io/schema/bpmn">
   <bpmn2:process id="Study_1" isExecutable="false">

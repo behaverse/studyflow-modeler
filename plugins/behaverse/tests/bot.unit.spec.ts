@@ -6,8 +6,6 @@ import type { LLMBotInput, ProviderRequest } from '@plugins/behaverse/browser/ll
 import type { BehaverseBotPayload, BehaverseTaskPayload } from '@plugins/behaverse/browser/types';
 import type { AwaitingResponseDetail } from '@plugins/behaverse/browser/unityTopics';
 
-/** A model on a task's band, in the browser runner: what it is asked for each trial, and what Unity gets of its reply. */
-
 const PROMPT = 'Answer Match or NonMatch.';
 
 test('what a model is handed for a trial: the wired Prompt, the task, its earlier trials, the trial and its options, and a screenshot as an image', () => {

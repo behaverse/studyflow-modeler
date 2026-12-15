@@ -1,15 +1,4 @@
-/**
- * SPIRIT 2025 (Chan et al., 2025): the schedule of enrolment, interventions and assessments a protocol shows, as a
- * table of what happens at each time point. It is read off the rows the Schedule view charts, so the table and the
- * chart cannot disagree about a time:
- * - a column is a visit: the onset of an element that sits directly in its process, or of the sub-process holding it
- *   (the tasks of a session are marked at the session). Allocation takes a column of its own;
- * - a study period is a lane, named as the diagram names it, over the columns of the elements in it;
- * - a row is a scheduled element: what comes before the allocation gateway under enrollment, what only one arm does
- *   under interventions, a task or a questionnaire (the `instrument` tag) under assessments, and the rest under the
- *   lane it sits in;
- * - a wait (a timer event) is no visit: it is drawn as a bar from the visit before it to where it ends.
- */
+// SPIRIT 2025 (Chan et al., 2025), read off the Schedule view's rows so table and chart agree on a time. Its rules: SKILL.md.
 import { BPMN } from '@core/constants';
 import { isExpandable } from '@core/document/outline';
 import { idOf, isElement, type Element, type StudyModel } from '@core/model/index';
@@ -28,19 +17,19 @@ const WORDS = {
   other: 'Other procedures',
 } as const;
 
-/** One line of the table: where it is marked, and from which column to which it lasts. */
+/** A line of the table; a bar runs from one column to another. */
 export type Item = { label: string; color?: string; marks: number[]; bars: [number, number][] };
 
 export type Schedule = {
   study: string;
-  /** The study periods over the columns, each as many columns wide as it holds; none when the study draws no lanes. */
+  /** Each as many columns wide as it holds; none when the study draws no lanes. */
   periods: { name: string; span: number }[];
-  /** The time points, each as the Schedule view's axis writes it (`T0`, `+5 min`). */
+  /** As the Schedule view's axis writes them (`T0`, `+5 min`). */
   columns: string[];
   sections: { title: string; items: Item[] }[];
 };
 
-/** When a column falls: before the allocation, at it, after it, or at the end of the last wait. */
+/** Before allocation, at it, after it, or at the end of the last wait. */
 type Phase = 0 | 1 | 2 | 3;
 type Column = { phase: Phase; minutes: number };
 
@@ -60,7 +49,7 @@ function placeOf(model: StudyModel, element: Element): string | undefined {
   return nameOf(model, pools.find((pool) => idOf(pool.processRef) === process!.id)) || undefined;
 }
 
-/** The schedule `rows` make, the Schedule view's own; nothing when none of them has a time. */
+/** Undefined when no row has a time. */
 export function spiritSchedule(model: StudyModel, rows: readonly Row[], flow: ParticipantFlow | undefined = participantFlowOf(model)): Schedule | undefined {
   const byId = new Map(rows.map((row) => [row.id, row]));
   const read = rows.flatMap((row) => {
@@ -68,8 +57,7 @@ export function spiritSchedule(model: StudyModel, rows: readonly Row[], flow: Pa
     if (!element) return [];
     const top = flow ? topLevelIn(model, flow.container, element) : undefined;
     const region = top?.id ? flow!.region(top.id) : undefined;
-    // A container is a visit, its rows marked there, unless it is what one arm alone does: then it is that arm's
-    // intervention, and a row of its own.
+    // A container is a visit, not a row, unless one arm alone does it: then it is that arm's intervention.
     if (row.group && !(typeof region === 'object' && top === element)) return [];
     // The visit a row belongs to: the outermost sub-process around it, else itself.
     let visit = row;
@@ -88,7 +76,7 @@ export function spiritSchedule(model: StudyModel, rows: readonly Row[], flow: Pa
   for (const { wait, phase, time } of read) if (!wait && time !== undefined && columnAt(phase, time) < 0) columns.push({ phase, minutes: time });
   if (columns.length === 0) return undefined;
   if (flow) {
-    // Allocation follows the last thing before it: where what is scheduled before the gateway ends.
+    // Allocation's column is where what is scheduled before the gateway ends.
     const ends = read.filter((entry) => entry.phase === 0 && entry.row.onsetMin !== undefined).map((entry) => entry.row.onsetMin! + (entry.row.durationMin ?? 0));
     const after = columns.filter((column) => column.phase === 2).map((column) => column.minutes);
     columns.push({ phase: 1, minutes: ends.length > 0 ? Math.max(...ends) : after.length > 0 ? Math.min(...after) : 0 });
@@ -108,7 +96,7 @@ export function spiritSchedule(model: StudyModel, rows: readonly Row[], flow: Pa
   };
   const mark = (item: Item, column: number): void => { if (!item.marks.includes(column)) item.marks.push(column); };
   const bar = (item: Item, from: number, to: number): void => { if (!item.bars.some(([a, b]) => a === from && b === to)) item.bars.push([from, to]); };
-  /** The columns each period's name is read from: the first element marked there. */
+  /** A column's period: the place of the first element marked there. */
   const periodAt = new Map<number, string | undefined>();
 
   for (const { row, wait, place, section, phase, time } of read) {
@@ -176,7 +164,6 @@ const COLUMN = 76;
 const HEAD = 22;
 const DOT = 5;
 
-/** The table as SVG. */
 export function drawSpirit(schedule: Schedule): string {
   const left = MARGIN + SECTION + LABEL;
   const width = left + schedule.columns.length * COLUMN + MARGIN;
@@ -189,7 +176,7 @@ export function drawSpirit(schedule: Schedule): string {
     body.push(`<line x1="${num(x1)}" y1="${num(y1)}" x2="${num(x2)}" y2="${num(y2)}" stroke="${stroke}" stroke-width="${num(strokeWidth)}"/>`);
   };
 
-  // The head: the study periods over the time points they hold.
+  // The head: periods over their time points.
   let y = MARGIN;
   if (schedule.periods.length > 0) {
     text(MARGIN, y + 15, WORDS.period, ` fill="${INK.muted}"`);

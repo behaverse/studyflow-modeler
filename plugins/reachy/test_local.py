@@ -44,14 +44,14 @@ class Head:
         return True
 
 
-reachy.GAZE_FILE = Path(tempfile.mkdtemp()) / "gaze.json"
+reachy.camera.GAZE_FILE = Path(tempfile.mkdtemp()) / "gaze.json"
 replies = iter(["Screen: no", "Screen: yes\nHorizontal: left\nVertical: middle", "Screen: yes\nHorizontal: middle\nVertical: middle"])
 asked = []
 head = Head()
-assert reachy.find_screen(head, lambda content: asked.append(content) or next(replies), Path("/run"), "reachy/look")
+assert reachy.camera.find_screen(head, lambda content: asked.append(content) or next(replies), Path("/run"), "reachy/look")
 assert head.aims == [(0.0, False), (45.0, False), (65.0, False), (65.0, True)], head.aims  # left of centre: turn left
-assert asked[0] == {"Question": reachy.SCREEN_QUESTION, "View": "reachy/look/view-1.jpg"} and len(asked) == 3
-assert reachy.find_screen(head, lambda content: asked.append(content), Path("/run"), "reachy/look") and len(asked) == 3
+assert asked[0] == {"Question": reachy.camera.SCREEN_QUESTION, "View": "reachy/look/view-1.jpg"} and len(asked) == 3
+assert reachy.camera.find_screen(head, lambda content: asked.append(content), Path("/run"), "reachy/look") and len(asked) == 3
 assert head.aims[-1] == (65.0, True)
 
 # A data edge lands on the property it names; a placeholder reads `state` from its root, then the nearest scope,
@@ -129,14 +129,14 @@ class Blind(Head):
 def silent(content): raise TimeoutError("no answer")
 
 
-robot = reachy.SimRobot(host="test-host", sim=True)
+robot = reachy.MiniRobot(host="test-host", sim=True)
 robot.mini, robot._pose = Dead(), lambda **pose: pose
 assert fails(lambda: robot.signal("left"), ConnectionError) and fails(lambda: robot.look_at("sound"), ConnectionError)
-robot = reachy.SimRobot(host="test-host", media_backend="default", sim=False)
+robot = reachy.MiniRobot(host="test-host", media_backend="default", sim=False)
 robot.mini, robot._pose = Still(), lambda **pose: pose
 assert fails(lambda: robot.speak("Hi", ["no-such-renderer"]), RuntimeError)
-reachy.GAZE_FILE = Path(tempfile.mkdtemp()) / "gaze.json"
-assert fails(lambda: reachy.find_screen(Head(), silent, Path("/run"), "reachy/look"), TimeoutError)
+reachy.camera.GAZE_FILE = Path(tempfile.mkdtemp()) / "gaze.json"
+assert fails(lambda: reachy.camera.find_screen(Head(), silent, Path("/run"), "reachy/look"), TimeoutError)
 blind = Blind()
-assert not reachy.find_screen(blind, silent, Path("/run"), "reachy/look") and blind.aims == [(0.0, False), (0.0, False)]
+assert not reachy.camera.find_screen(blind, silent, Path("/run"), "reachy/look") and blind.aims == [(0.0, False), (0.0, False)]
 print("ok")

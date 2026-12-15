@@ -1,11 +1,3 @@
-/**
- * The participant's storyboard, this plugin's view in the canvas's place (`modeler.ts`): the study as the session
- * someone goes through.
- * Each step is a card in the order the session takes them (`session.ts`), with when it begins and how long it lasts,
- * and the session's total. A press selects a step, whose card then opens its fields; a + between two steps puts one
- * there, on the flow that joins them.
- */
-
 import { Fragment, useMemo, type MouseEvent } from 'react';
 import { BPMN } from '@core/constants';
 import { useModeler } from '@modeler/app/useModeler';
@@ -17,7 +9,7 @@ import { unscheduledSteps } from '@modeler/app/schedule/rows';
 import { sessionOf, spokenLength, spokenMinutes, type SessionStep } from '@plugins/storyboard/modeler/session';
 import { storyboard as s } from '@plugins/storyboard/modeler/styles';
 
-/** What the storyboard offers a session with steps of no length: a length for each, to change from there. */
+/** The length offered to each step that has none, to change from there. */
 const TYPICAL = 'PT5M';
 
 const BOOKENDS = [BPMN.StartEvent, BPMN.EndEvent, BPMN.Gateway];

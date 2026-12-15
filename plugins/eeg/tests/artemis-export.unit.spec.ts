@@ -6,8 +6,6 @@ import { exportToArtemis } from '@plugins/eeg/modeler';
 import { dataInput, dataOutput, exampleExportModel, fakeExportModel, wrapperElement } from '@tests/exporterFixture';
 import { exampleNames } from '@tests/utils';
 
-/** The ARTEM-IS report, over hand-built business objects. */
-
 /** A cognitive task, an EEG recording, a cleaning step, and a summarizing step, one per report block. */
 function eegDiagram(): any {
   const task = wrapperElement('bpmn:Task', 'cognitive:CognitiveTask', {

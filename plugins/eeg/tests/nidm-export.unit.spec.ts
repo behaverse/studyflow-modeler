@@ -6,8 +6,6 @@ import { exportToNidm } from '@plugins/eeg/modeler/nidm';
 import { dataInput, dataOutput, exampleExportModel, fakeExportModel, wrapperElement } from '@tests/exporterFixture';
 import { exampleNames } from '@tests/utils';
 
-/** The NIDM-Results (Turtle) export, over hand-built business objects. */
-
 function declaredPrefixes(turtle: string): Set<string> {
   return new Set([...turtle.matchAll(/^@prefix\s+([A-Za-z][\w.-]*):/gm)].map((match) => match[1]));
 }

@@ -1,5 +1,4 @@
-/** The eeg plugin's contribution to the modeler: the ARTEM-IS export, an EEG methods report over the diagram's acquisition, signal, and instrument elements, and
- * NIDM-Results, the neuroimaging data model's provenance of the diagram's data operations. */
+// ARTEM-IS is an EEG methods report; NIDM-Results, the neuroimaging data model's provenance.
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { hasTag, type ExportedElement, type ExportModel } from '@modeler/app/export/model';
 import type { PluginModule } from '@modeler/app/feature';

@@ -1,15 +1,10 @@
-/**
- * CONSORT 2025 (Hopewell et al., 2025): the participant flow diagram of a randomised trial, worded as the statement
- * words it and drawn from the study's own participant flow (`participantFlow.ts`). Only the boxes and lines the study
- * has an element for are drawn: one column per arm while the arms keep paths of their own, one box across them once
- * their paths have joined.
- */
+// CONSORT 2025 (Hopewell et al., 2025). Only boxes the study has elements for are drawn; arms share one box once their paths join.
 import type { StudyModel } from '@core/model/index';
 import type { Guideline } from '@plugins/reporting-guidelines/modeler/guideline';
 import { nameOf, participantFlowOf, type Arm, type Attrition, type Exit, type ParticipantFlow } from '@plugins/reporting-guidelines/modeler/participantFlow';
 import { INK, escapeXml, num, svgDocument, wrap } from '@plugins/reporting-guidelines/modeler/svg';
 
-/** The statement's wording, in the spelling the tools write (`Enrollment`, `Randomized`). */
+/** The statement's wording, in its own spelling (`Randomized`). */
 const WORDS = {
   enrollment: 'Enrollment',
   allocation: 'Allocation',
@@ -31,14 +26,13 @@ const ATTRITION: Record<Exclude<Attrition, 'excluded'>, string> = {
   'excluded-from-analysis': 'Excluded from analysis',
 };
 
-/** One line of a box: a `head` in bold, a `sub` indented under the head it gives a reason for. */
+/** A `head` is bold; a `sub`, its reason, is indented under it. */
 export type Line = { text: string; style: 'head' | 'plain' | 'sub' };
 
-/** One row under the allocation: a box per arm (none where an arm has nothing to say), or one box across the arms. */
+/** A box per arm (undefined where it has nothing to say), or one box across the arms. */
 export type Row = { phase?: string; cells: (Line[] | undefined)[] } | { phase?: string; across: Line[] };
 
 export type ConsortFlow = {
-  /** The picture's subject: the study's name. */
   study: string;
   assessed: string;
   excluded?: Line[];
@@ -47,10 +41,10 @@ export type ConsortFlow = {
   rows: Row[];
 };
 
-/** A box's text with its count: `(n=12)`, or CONSORT's own blank, `(n= )`, where no run has counted. */
+/** `(n=12)`, or CONSORT's own blank `(n= )` before any run. */
 type Counted = (text: string, n: number) => string;
 
-/** The exits of one kind as CONSORT lists them: their total under the kind's name, then each reason. */
+/** As CONSORT lists exits: the kind's total, then each reason. */
 function listed(exits: Exit[], attrition: Exclude<Attrition, 'excluded'>, counted: Counted): Line[] {
   const of = exits.filter((exit) => exit.attrition === attrition);
   if (of.length === 0) return [];
@@ -60,19 +54,17 @@ function listed(exits: Exit[], attrition: Exclude<Attrition, 'excluded'>, counte
   ];
 }
 
-/** The flow in CONSORT's words, box by box. */
 export function consortFlow(model: StudyModel, flow: ParticipantFlow): ConsortFlow {
   const { arms, shared } = flow;
   const counted: Counted = (text, n) => `${text} (n=${flow.counted ? n : ' '})`;
   const all = arms.length === 2 ? 'both' : 'all';
   const rows: Row[] = [];
   const begun = new Set<string>();
-  /** A row, under its phase's name when it is the first of that phase. */
+  /** Only a phase's first row carries its name. */
   const add = (phase: string, row: { cells: (Line[] | undefined)[] } | { across: Line[] }): void => {
     rows.push(begun.has(phase) ? row : { phase, ...row });
     begun.add(phase);
   };
-  /** One box per arm, none for an arm with nothing to say. */
   const perArm = (lines: (arm: Arm) => Line[]): (Line[] | undefined)[] => arms.map((arm) => {
     const said = lines(arm);
     return said.length > 0 ? said : undefined;
@@ -125,13 +117,11 @@ const GUTTER = 16;
 const COLUMN = 240;
 const INSET = { x: 10, y: 9 };
 const INDENT = 12;
-/** The room a row leaves above it for its arrows, and for its phase's name when it starts one. */
+/** Room above a row for its arrows, and for its phase's name when it starts one. */
 const DROP = { plain: 24, phase: 36 };
 
-/** Lines as a box holds them: each where it starts, and how tall they stand together. */
 type Typeset = { lines: { text: string; x: number; bold: boolean }[]; height: number };
 
-/** `lines` set in a box `width` wide: each wrapped, a reason indented under its head. */
 function typeset(lines: Line[], width: number): Typeset {
   const out: Typeset['lines'] = [];
   for (const { text, style } of lines) {
@@ -141,7 +131,6 @@ function typeset(lines: Line[], width: number): Typeset {
   return { lines: out, height: 2 * INSET.y + out.length * LEADING };
 }
 
-/** The diagram as SVG. */
 export function drawConsort(flow: ConsortFlow): string {
   const width = 2 * MARGIN + flow.arms * COLUMN + (flow.arms - 1) * GUTTER;
   const inner = width - 2 * MARGIN;
@@ -163,7 +152,7 @@ export function drawConsort(flow: ConsortFlow): string {
     body.push(`<path d="${d}" fill="none" stroke="${INK.stroke}" stroke-width="1.2"${arrow ? ' marker-end="url(#consort-arrow)"' : ''}/>`);
   };
   const phase = (name: string, baseline: number): void => text(MARGIN, baseline, name, ' font-weight="600"');
-  /** A box of set lines at (`x`, `y`), `height` tall when it is to match its row. */
+  /** `height` matches the box to its row's tallest. */
   const lines = (x: number, y: number, w: number, content: Typeset, height = content.height): number => {
     box(x, y, w, height);
     content.lines.forEach((entry, i) => text(x + entry.x, y + INSET.y + (i + 1) * LEADING - 5, entry.text, entry.bold ? ' font-weight="600"' : ''));
@@ -178,7 +167,7 @@ export function drawConsort(flow: ConsortFlow): string {
     return y + height;
   };
 
-  // Enrollment: who was assessed, who was excluded beside the way down, who was randomized.
+  // Enrollment: assessed, excluded beside the way down, randomized.
   phase(WORDS.enrollment, MARGIN + 11);
   let y = statement(MARGIN + 20, flow.assessed);
   if (flow.excluded) {

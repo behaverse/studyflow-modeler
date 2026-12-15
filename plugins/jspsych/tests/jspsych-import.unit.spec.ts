@@ -8,8 +8,6 @@ import { parseImplementationRef } from '@core/implementation';
 import type { Element, StudyModel } from '@core/model/index';
 import { freshMetamodel, studyModel } from '@tests/schemas';
 
-/** jsPsych -> Studyflow: what the modeler's "Open" makes of a timeline file, through the plugin's opener. */
-
 const FLANKER = JSON.parse(readFileSync(path.join(process.cwd(), 'plugins/jspsych/tests/fixtures/flanker.timeline.json'), 'utf8'));
 
 /** Opens `text` as "Open" does, keeping what the opener warned about. */
@@ -19,7 +17,6 @@ function open(text: string): { model: StudyModel; warnings: string[] } {
   return { model: studyModel(yaml, (message) => warnings.push(message)), warnings };
 }
 
-/** The process `model` opened as. */
 const processOf = (model: StudyModel): Element => model.study.roots.find((root) => model.isA(root, 'bpmn:Process'))!;
 const listOf = (element: Element, key: string): Element[] => (element[key] as Element[] | undefined) ?? [];
 
@@ -42,8 +39,7 @@ test('opens a timeline as a study that chains start -> tasks -> end, a cognitive
   expect(chain.map((node) => node.name)).toEqual(['Start', 'Instructions', 'Fixation', 'Flanker test', 'Debrief', 'Escapes', 'End']);
   expect(chain[0].consentFormUri).toBe('https://example.org/protocols/flanker/consent.md');
 
-  // Each trial is a cognitive task: platform jspsych, a versioned `jspsych://` implementation, and a Parameters
-  // object wired into it holding the trial's parameters bar `type`.
+  // Each trial is a cognitive task with a versioned `jspsych://` implementation, its parameters bar `type` wired in.
   const trials = [...FLANKER.slice(1), escapes];
   const wires: Element[] = [];
   for (const [i, task] of chain.slice(1, -1).entries()) {
@@ -70,7 +66,6 @@ test('a consent screen that links no form links one from the site\'s root, which
   expect(warnings).toEqual([expect.stringContaining('Point consentFormUri at your form')]);
 });
 
-/** The ids of the tasks the opened study holds. */
 function taskIds(text: string): string[] {
   const { model } = open(text);
   return listOf(processOf(model), 'flowElements').filter((element) => /Task$/.test(model.host(element))).map((element) => element.id!);

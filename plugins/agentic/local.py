@@ -5,10 +5,8 @@
 # ///
 """Play the language-model pools of a studyflow: each message a step sends to one is one request to that model.
 
-A partial runner (packages/runtime-local/CONTRACT.md): it claims every participant with no process of its own whose actor's
-`implementation` names a model (`claude://…`, `ollama://…`), and answers each message the walk hands to one with
-the model's reply, and a record of what answered and what it was asked: the model and its executor's configuration,
-and the request as sent.
+A partial runner (packages/runtime-local/CONTRACT.md) for every pool with no process whose actor's `implementation`
+names a model (`claude://…`, `ollama://…`); each reply is recorded with what answered and the request as sent.
 """
 
 from __future__ import annotations
@@ -25,46 +23,29 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from runner import Step, fill, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
+from runner import STUDYFLOW, Step, actor_implementation, extension, fill, pools_played_by, serve  # the runner SDK, which the local runtime puts on PYTHONPATH
 from exchange import delivered_once
 
-STUDYFLOW = "https://w3id.org/studyflow/core"
 AGENTIC = "https://w3id.org/studyflow/agentic"
 OLLAMA = "http://localhost:11434"
 MAX_TOKENS = 1024
-# Ollama keeps the last `num_ctx` tokens of a conversation and drops the earlier ones without saying so, and its default
-# window is far shorter than a session of trials. The runner sizes the window to the conversation instead: at least
-# MIN_CONTEXT, in powers of two, never shrinking for a model within a run (a new size reloads the model), and never past
-# the model's own context length, where it fails the message rather than let a turn be dropped. Tokens are estimated
-# from characters, generously (CHARS_PER_TOKEN, plus REPLY_TOKENS for the answer), since a window too large costs
-# memory and one too small loses the history. A new size reloads the model, which can take longer than a trial's
-# window to answer, so the window starts large enough for a session of a few hundred short trials and rarely grows.
+# Ollama silently drops tokens past `num_ctx`, by default far shorter than a session, so the window is sized to the
+# conversation: powers of two from MIN_CONTEXT, never shrinking, since a new size reloads the model, slower than a
+# trial's window. Tokens are estimated generously: too large a window costs memory, too small loses the history.
 MIN_CONTEXT = 32768
 CHARS_PER_TOKEN = 2.5
 REPLY_TOKENS = 256
 CONTEXT: dict[str, int] = {}
 
 
-def extension(element: dict[str, Any], namespace: str, kind: str) -> dict[str, Any] | None:
-    return next((ext for ext in element.get("extensions") or []
-                 if ext.get("namespace") == namespace and ext.get("type") == kind), None)
-
-
 def model_pools(plan: dict[str, Any]) -> list[str]:
-    """The participants with no process of their own whose `implementation` names a model this runner asks
-    (`ollama://…`, `claude://…`): the scheme says who plays the pool, so swapping the model, or the actor, is that
-    one line."""
-    return [
-        element_id for element_id, element in (plan.get("elements") or {}).items()
-        if element.get("type") == "participant" and not (element.get("attributes") or {}).get("processRef")
-        and str(((extension(element, STUDYFLOW, "actor") or {}).get("attributes") or {}).get("implementation") or "")
-        .split("://", 1)[0] in CLIENTS
-    ]
+    """The scheme says who plays the pool, so swapping the model, or the actor, is that one line."""
+    return pools_played_by(plan, lambda pool: actor_implementation(pool).split("://", 1)[0] in CLIENTS)
 
 
 def model_of(pool_id: str, pool: dict[str, Any]) -> tuple[str, str]:
     """`claude://<model>` or `ollama://<model>`, as the pool's `implementation` writes it; there is no default."""
-    ref = str(((extension(pool, STUDYFLOW, "actor") or {}).get("attributes") or {}).get("implementation") or "")
+    ref = actor_implementation(pool)
     if "://" not in ref:
         raise ValueError(f"{pool_id} names no model: set its implementation to claude://<model> or ollama://<model>")
     provider, model = ref.split("://", 1)
@@ -83,11 +64,8 @@ def image_of(value: str, run_dir: Path) -> tuple[str, str] | None:
 
 
 def parts_of(content: Any, plan: dict[str, Any], run_dir: Path, values: dict[str, Any], scope: str) -> list[dict[str, Any]]:
-    """The request, part by part, in the content's order: a `Prompt`'s text for a null value its id names, an image
-    for an image, and for any other value its name, then the value as text, or as JSON when it is not text
-    (`Stimulus: {"Value": "3"}`). The name is the element's that its key is, else the key itself (a field of a
-    trial). Nothing else is added; the prompt's placeholders are resolved against the state the walk handed over, from
-    the asking step's scope."""
+    """In the content's order: a `Prompt`'s text for a null value its id names, an image, else the value's name and its
+    text or JSON. Nothing else is added."""
     elements: dict[str, dict[str, Any]] = plan.get("elements") or {}
     parts: list[dict[str, Any]] = []
     for key, value in (content.items() if isinstance(content, dict) else [(None, content)]):
@@ -121,8 +99,7 @@ def get(url: str, timeout: float) -> dict[str, Any]:
 
 
 def ask_claude(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]] = ()) -> tuple[str, dict[str, Any]]:  # type: ignore[assignment]
-    """The reply, and for the record the model asked for, the model the response names, and the options sent. `history`
-    is the conversation so far, turn by turn (`{"role", "parts"}`), when the pool remembers."""
+    """The reply and its record; `history` is the conversation so far, when the pool remembers."""
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise RuntimeError("ANTHROPIC_API_KEY is not set")
@@ -155,21 +132,17 @@ DESCRIBED: dict[str, dict[str, Any]] = {}
 
 
 def shown(show: dict[str, Any]) -> dict[str, Any]:
-    """The parts of `/api/show`'s answer the record keeps: the default sampling parameters, the model's context length, and
-    what kind of model it is: `decision` when it lists that capability (it returns a probability per option and writes
-    no text), else `chat`."""
+    """`kind` is `decision` when the model lists that capability (a probability per option, no text), else `chat`."""
     lengths = [value for key, value in (show.get("model_info") or {}).items() if key.endswith(".context_length")]
     kind = "decision" if "decision" in (show.get("capabilities") or []) else "chat"
     return {"parameters": show.get("parameters"), **({"contextLength": int(lengths[0])} if lengths else {}), "kind": kind}
 
 
 def tokens_of(messages: list[dict[str, Any]]) -> int:
-    """The tokens these messages are estimated to need with the reply, from their characters (`CHARS_PER_TOKEN`)."""
     return math.ceil(sum(len(m["content"]) for m in messages) / CHARS_PER_TOKEN) + REPLY_TOKENS
 
 
 def context_window(model: str, messages: list[dict[str, Any]], limit: int | None) -> tuple[int, int]:
-    """The `num_ctx` to send with these messages, and the tokens they are estimated to need with the reply."""
     estimate = tokens_of(messages)
     if limit and estimate > limit:
         raise RuntimeError(f"the conversation with {model} needs about {estimate} tokens, past the {limit} the model holds: "
@@ -180,9 +153,7 @@ def context_window(model: str, messages: list[dict[str, Any]], limit: int | None
 
 
 def described(model: str) -> dict[str, Any]:
-    """For the record, the model's digest and quantization (`/api/tags`), its default sampling parameters
-    (`/api/show`) and Ollama's version (`/api/version`), looked up once a run. The lookups are best effort: one that
-    fails is noted under `unrecorded`, and is tried again at the next message."""
+    """Looked up once a run, best effort: a lookup that fails is noted under `unrecorded` and tried again next message."""
     if model in DESCRIBED:
         return DESCRIBED[model]
     record: dict[str, Any] = {}
@@ -201,8 +172,7 @@ def described(model: str) -> dict[str, Any]:
 
 
 def ask_ollama(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]] = ()) -> tuple[str, dict[str, Any]]:  # type: ignore[assignment]
-    """The reply, and for the record the options sent and what answered (`described`). `history` is the conversation so
-    far, turn by turn (`{"role", "parts"}`), when the pool remembers."""
+    """The reply and its record; `history` is the conversation so far, when the pool remembers."""
     messages = [{
         "role": turn["role"],
         "content": "\n\n".join(part["text"] for part in turn["parts"] if "text" in part),
@@ -219,8 +189,7 @@ def ask_ollama(model: str, parts: list[dict[str, Any]], history: list[dict[str, 
 
 
 def options_in(content: Any, plan: dict[str, Any]) -> list[str]:
-    """The answers a message allows: the list under `ResponseOptions`, a key of its content or the name of the
-    element that key is (a property wired into the asking step)."""
+    """The list under `ResponseOptions`, by key or by the name of the element the key is."""
     elements: dict[str, dict[str, Any]] = plan.get("elements") or {}
     for key, value in (content.items() if isinstance(content, dict) else []):
         if "ResponseOptions" in (key, (elements.get(str(key)) or {}).get("name")) and isinstance(value, list):
@@ -229,8 +198,7 @@ def options_in(content: Any, plan: dict[str, Any]) -> list[str]:
 
 
 def decision_request(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]], options: list[str]) -> dict[str, Any]:
-    """`/v1/systemone`'s body: the conversation so far as `state` (none when there is none), and one choice question,
-    the message's text as its instructions and the allowed answers as its criteria, with the message's images."""
+    """`/v1/systemone`'s body: the conversation as `state`, and one choice question over the allowed answers."""
     images = [part["image"][1] for part in parts if "image" in part]
     return {
         "model": model,
@@ -262,17 +230,13 @@ def served_window(about: dict[str, Any]) -> int | None:
 
 
 def decide_ollama(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]], options: list[str], key: str) -> tuple[str, dict[str, Any]]:
-    """The answer a decision model gives: drawn from its probabilities by `key`, so the same study seed, participant
-    and trial draw the same answer, and for the record the probabilities, the model's own pick (`choice`, the most
-    probable), its `confidence`, and the draw."""
+    """Drawn from its probabilities by `key`, so the same seed, participant and trial draw the same answer."""
     if not options:
         raise ValueError(f"{model} is a decision model: it chooses among the answers a message lists under ResponseOptions, "
                          "and this message lists none")
     about = described(model)
-    # `/v1/systemone` takes no `num_ctx`: the window is the one Ollama serves the model with, its `num_ctx` parameter
-    # (`/api/show`), else its context length. A state past it loses its oldest exchanges first, never the ones that
-    # carried the instructions nor the message itself, and the record says how many were kept and that some were not;
-    # a message that does not fit with the instructions alone fails here, before Ollama refuses it.
+    # `/v1/systemone` takes no `num_ctx`, so the state is cut to the window Ollama serves the model with; a message that
+    # does not fit with the instructions alone fails here, before Ollama refuses it.
     history, truncated = fitted(model, parts, history, options, served_window(about))
     body = decision_request(model, parts, history, options)
     _, estimate = context_window(model, [{"content": json.dumps(body)}], served_window(about))
@@ -286,8 +250,7 @@ def decide_ollama(model: str, parts: list[dict[str, Any]], history: list[dict[st
 
 
 def fitted(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]], options: list[str], limit: int | None) -> tuple[list[dict[str, Any]], bool]:
-    """The state a decision model is sent, cut to its window: the oldest exchanges dropped first, one at a time, until
-    the request fits, those that carried the instructions (`instructs`) kept; and whether any was dropped."""
+    """The oldest exchanges go first, those that carried the instructions kept; and whether any went."""
     kept = list(history)
     while limit and tokens_of([{"content": json.dumps(decision_request(model, parts, kept, options))}]) > limit:
         oldest = next((n for n in range(0, len(kept), 2) if not kept[n].get("instructs")), None)
@@ -300,14 +263,12 @@ def fitted(model: str, parts: list[dict[str, Any]], history: list[dict[str, Any]
 CLIENTS = {"claude": ask_claude, "ollama": ask_ollama}
 
 
-# The conversations this run has had with the pools that remember, by the id the walk gives each: turn by turn,
-# what was sent and what the model answered. They last the run.
+# By the id the walk gives each conversation; they last the run.
 CONVERSATIONS: dict[str, list[dict[str, Any]]] = {}
 
 
 def remembered(history: list[dict[str, Any]], window: int | None) -> list[dict[str, Any]]:
-    """The part of its conversation a pool is sent: all of it, or under `memory: window` the exchanges that carried the
-    instructions (`instructs`, a prompt a step sends once) and the last `window` others, in the order they were had."""
+    """Under `memory: window`, the exchanges that carried the instructions and the last `window` others, in order."""
     if window is None:
         return history
     exchanges = [history[i:i + 2] for i in range(0, len(history), 2)]
@@ -336,17 +297,14 @@ def execute(step: Step) -> str:
     # A request the walk stops (`--step-timeout`) answers at once and is left to finish, its reply dropped: ending this
     # process would lose every conversation it holds.
     if provider == "ollama" and described(model).get("kind") == "decision":
-        # Keyed by the study's seed, the participant (who asks) and the trial (how many messages it had sent before),
-        # whatever the pool remembers, so a re-run draws the same answers whatever ids a task gives its messages; a walk
-        # that names no asker leaves the message's own id.
+        # Keyed by seed, asker and trial, so a re-run draws the same answers whatever ids a task gives its messages.
         key = (f"{step.seed}:{step.asker['id']}:{step.asker['n']}" if step.asker else f"{step.seed}:{message.get('id')}")
         options = options_in(message.get("content"), step.plan)
         reply, record = step.unless_cancelled(lambda: decide_ollama(model, parts, sent_history, options, key))
     else:
         reply, record = step.unless_cancelled(lambda: CLIENTS[provider](model, parts, sent_history))
     print(f"{provider}://{model}: {reply.strip()[:160]!r}")
-    # The request as sent: its text, as far as a record needs it, how many images went with it, and after how many
-    # exchanges of its conversation.
+    # The request as sent, as far as a record needs it.
     texts = "\n\n".join(part["text"] for part in parts if "text" in part)
     sent = {"text": texts[:4000], "images": sum("image" in part for part in parts)}
     if step.conversation:
@@ -355,7 +313,7 @@ def execute(step: Step) -> str:
         content = message.get("content")
         instructs = isinstance(content, dict) and any(value is None and delivered_once(str(key), step.elements) for key, value in content.items())
         history += [{"role": "user", "parts": parts, **({"instructs": True} if instructs else {})}, {"role": "assistant", "parts": [{"text": reply}]}]
-    # The memory the actor had for this message: the conversation so far, the window of it, or nothing but the message.
+    # What the actor remembered for this message.
     memory = ("window" if window is not None else "conversation") if step.conversation else "none"
     step.note(**record, memory=memory, **({"window": window} if window is not None else {}), sent=sent)
     return reply

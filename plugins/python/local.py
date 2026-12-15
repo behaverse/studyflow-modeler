@@ -3,18 +3,12 @@
 # requires-python = ">=3.10"
 # dependencies = ["pyyaml>=6.0", "joblib>=1.3"]
 # ///
-# The packages the implementations need (pandas, scikit-learn, matplotlib, pyarrow for parquet) are the study's to declare: its
-# `dependencies` entries, which the local runtime installs here with `uv run --with`. joblib is the runner's own: it
-# keeps a value that is not JSON (a table, a test result) between two steps.
+# The implementations' packages are the study's `dependencies`, which the local runtime adds with `uv run --with`;
+# joblib is the runner's own, keeping a value that is not JSON between two steps.
 """Run the `python://` elements of a studyflow.
 
-The partial runner for plain computation: it claims every element whose
-`implementation` is a `python://` path, and executes one per hand-off:
-binding the element's inputs from the state and the run repository's
-artifacts, calling the implementation, and binding its outputs back
-(artifacts saved into the repository, JSON-able values handed to the walk).
-Its claims are not live: these elements are replayable, so the local
-runtime's reuse and branching apply to them.
+A partial runner (packages/runtime-local/CONTRACT.md) whose claims are not live: its elements are replayable, so the
+local runtime's reuse and branching apply to them.
 """
 
 from __future__ import annotations
@@ -35,6 +29,7 @@ from typing import Any, Callable, Iterator
 import yaml
 
 import feel  # the local runtime's FEEL, packages/runtime-local/python/feel.py
+from exchange import schema_columns  # the SDK's reading of a data element's schema
 from runner import PLACEHOLDER, Step, fill, resolve, serve  # and its runner SDK
 
 
@@ -64,17 +59,14 @@ DATA_ELEMENT_TAGS = {"dataObjectReference", "dataStoreReference", "dataObject", 
 
 
 class Plan:
-    """The digest the local runtime hands over (`plan.json`): the study, and every element by id."""
+    """The `plan.json` digest the local runtime hands over."""
 
     def __init__(self, digest: dict[str, Any]) -> None:
         self.study: dict[str, Any] = digest.get("study") or {}
         self.sources: list[Path] = [Path(p) for p in digest.get("sources") or []]
         self.elements: dict[str, dict[str, Any]] = digest.get("elements") or {}
-        # The digest's `names` cite one element each; a digest without them (a hand-written one) binds every identifier-shaped name.
-        self.names: dict[str, str] = digest["names"] if "names" in digest else {
-            eid: el["name"] for eid, el in self.elements.items()
-            if el.get("name") and re.fullmatch(r"[A-Za-z_]\w*", el["name"])
-        }
+        # The names that cite one element each, which a placeholder or an expression may use.
+        self.names: dict[str, str] = digest.get("names") or {}
 
     def seed(self) -> str | None:
         return self.study.get("seed")
@@ -114,23 +106,15 @@ class Plan:
                    for element in self.elements.values() for output in element.get("outputs") or [])
 
     def schema_columns(self, element_id: str) -> list[dict[str, Any]]:
-        """The columns the schema bound to a data element declares, each as written: its `schema`, a `studyflow:Schema`
-        whose body is a CSVW table schema. None without one."""
-        def attribute(element: dict[str, Any], name: str) -> Any:
-            held = [(element.get("attributes") or {}).get(name), *((ext.get("attributes") or {}).get(name) for ext in element.get("extensions") or [])]
-            return next((value for value in held if value), None)
-        body = attribute(self.elements.get(str(attribute(self.elements.get(element_id) or {}, "schema"))) or {}, "body")
-        table = (yaml.safe_load(body) if isinstance(body, str) else body) or {}
-        listed = (table.get("tableSchema") or table).get("columns") if isinstance(table, dict) else None
-        return [column for column in listed or [] if isinstance(column, dict) and column.get("name")]
+        """The columns the schema bound to a data element declares (`exchange.schema_columns`); none without one."""
+        return schema_columns(self.elements.get(element_id) or {}, self.elements) or []
 
     def columns(self, element_id: str) -> list[str]:
-        """The names of the columns the schema bound to a data element declares."""
         return [column["name"] for column in self.schema_columns(element_id)]
 
     def with_lists(self, element_id: str, table: Any) -> Any:
-        """A CSV table with each list column its schema declares read as lists: a CSVW column with a `separator` holds
-        several values in a cell (`left right`), so a trial's options arrive as a list. An empty cell is no value."""
+        """A CSVW column with a `separator` holds several values in a cell (`left right`), read as a list; an empty cell
+        is no value."""
         import pandas
         for column in self.schema_columns(element_id):
             if column.get("separator") and column["name"] in table:
@@ -150,8 +134,7 @@ def load_artifact(path: Path, fmt: str) -> Any:
         import pandas
         return pandas.read_csv(path)
     if fmt == "jsonl":
-        # One JSON record per line (the behaverse runner's trial events): a flat table, nested keys as `a.b`
-        # columns, so an analysis groups by what the records nest.
+        # Nested keys become `a.b` columns, so an analysis groups by what the records nest.
         import pandas
         return pandas.json_normalize([json.loads(line) for line in path.read_text().splitlines() if line.strip()])
     if fmt == "json":
@@ -249,8 +232,8 @@ def strings(value: Any) -> Iterator[str]:
 
 
 def missing_column(error: KeyError, arguments: list[Any]) -> str | None:
-    """The message for a KeyError whose key, a column the step names, is not a column of a pandas DataFrame the step
-    received: `reads column 'X', which the table does not have (closest: 'Y')`. None for any other KeyError."""
+    """`reads column 'X', which the table does not have (closest: 'Y')` for a DataFrame column the step names; None for
+    any other KeyError."""
     pandas = sys.modules.get("pandas")
     named = set(strings(arguments))  # only these read as column names: pandas words other KeyErrors as sentences
     tables = [value for value in arguments if pandas and isinstance(value, pandas.DataFrame)]
@@ -343,8 +326,7 @@ class Run:
         print(f"prepared {uri}, a boundary input this studyflow ships")
 
     def held(self, name: str) -> Any:
-        """What an element holds, by its id or name, loaded from its artifact when it has one; `None` for a name no
-        element has, and for an element with nothing bound yet, no value and no `uri`."""
+        """Loaded from its artifact when it has one; None for a name no element has, or one with nothing bound yet."""
         source = self.by_name(name)
         if source not in self.values and source not in self.studyflow.elements:
             return None
@@ -358,8 +340,7 @@ class Run:
         return {"elements": self.studyflow.elements, "names": self.studyflow.names}
 
     def resolve(self, path: str, element_id: str) -> Any:
-        """The placeholder rule, the SDK's (`runner.resolve`), with an element's value loaded from its artifact when
-        it has one (`held`)."""
+        """The SDK's placeholder rule, with an element's value loaded from its artifact (`held`)."""
         return resolve(path, element_id, self.values, self.cites(), self.held)
 
     def resolve_argument(self, value: Any, element_id: str) -> Any:

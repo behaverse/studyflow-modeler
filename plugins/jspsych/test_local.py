@@ -1,7 +1,5 @@
-"""Self-check of the jspsych plugin's local runner (local.py): what it claims, where it takes the jsPsych builds from, the
-browser it opens, what it refuses before a timeline starts, how a session asks and records each trial, and what the
-trials came to. Run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/jspsych/test_local.py`; tests/jspsych-local.unit.spec.ts plays a timeline
-through it."""
+"""Self-check of local.py; run it with `PYTHONPATH=packages/runtime-local/python python3 plugins/jspsych/test_local.py`.
+tests/jspsych-local.unit.spec.ts plays a timeline through it."""
 
 import argparse
 import importlib.util
@@ -75,8 +73,7 @@ with tempfile.TemporaryDirectory() as profile:
     (Path(profile) / local.STDERR).unlink()
     assert local.exited_why(gone) == "the headless browser exited (code 3) before the timeline ended"
 
-# A timeline refuses before it starts what it cannot play as written: an actor answers along message flows only,
-# ResponseOptions names keys its choices list, and the actor's deadline is a task setting, under Bot:.
+# A timeline refuses before it starts what it cannot play as written.
 ROWS = [{"block": "Practice", "stimulus": "A"}, {"block": "Test", "stimulus": "X"}]
 
 
@@ -97,12 +94,10 @@ refused(lambda: performed({"choices": ["f", "j"], "ResponseOptions": {"Match": "
 refused(lambda: performed({"choices": ["f", "j"], "MaxExternalResponseTime": 30}), "write it under Bot:")
 
 
-# A session asks the actor about each trial that offers options, as one message along the trial flow, and records the
-# data jsPsych keeps for it. The request id is the step's, the subject's, the block's (from 1) and the trial's (from 0);
-# a new `block` starts the count again. A trial that offers nothing (a fixation) is neither asked nor recorded.
+# The request id is the step's, the subject's, the block's (from 1) and the trial's (from 0); a trial that offers
+# nothing (a fixation) is neither asked nor recorded.
 class Asking:
-    """The SDK's exchange, as a session uses it: the message's content, its id, its options and its window go out, and
-    the option the answer names comes back (None for none)."""
+    """The SDK's exchange, as a session uses it."""
     flow = "Msg_Trial"
 
     def __init__(self, replies, wait=0.0):
@@ -146,9 +141,8 @@ with tempfile.TemporaryDirectory() as folder:
         {"block": "Practice", "trials": 1, "answered": 1, "unanswered": 0, "correct": 0},
         {"block": "Test", "trials": 2, "answered": 1, "unanswered": 1, "correct": 0}]}
 
-# With task settings giving the actor 30 s, every trial is sent that deadline, and an answer later than the trial's own
-# window (here 10 ms, the actor taking about 50) reaches jsPsych at the window's end, so jsPsych keeps it; the record
-# keeps the time it took. Without the settings, the same answer goes as late as it came, for jsPsych to drop.
+# With 30 s in the task settings, an answer later than the 10 ms window reaches jsPsych at its end and the record keeps
+# the real time; without them, jsPsych drops it.
 with tempfile.TemporaryDirectory() as folder:
     def slow(external):
         exchange = Asking(["Match"], wait=0.05)

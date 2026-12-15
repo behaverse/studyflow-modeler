@@ -1,9 +1,3 @@
-/**
- * The session one participant goes through, as the storyboard tells it: from the study's start event along its
- * sequence flows, a choice taking its default flow (else its first), each step once, with when it begins and how long
- * it lasts. A collaboration's session is its participant's pool: the one a human plays, else the first with a process.
- */
-
 import { BPMN } from '@core/constants';
 import { graphOf, type GraphNode } from '@core/checks/graph';
 import { documentationOf, idOf, isElement, type Element, type StudyModel } from '@core/model/index';
@@ -19,23 +13,23 @@ export type SessionStep = {
   /** Its length as written, and in minutes when it reads as one. */
   duration?: string;
   minutes?: number;
-  /** When it begins, in minutes from the start: the lengths before it that are known. */
+  /** Minutes from the start, summing the known lengths before it. */
   at: number;
-  /** The sequence flow it is reached by, from the step before. */
+  /** The sequence flow from the step before. */
   via?: string;
-  /** How many ways lead on from it, when more than one: a choice. */
+  /** Outgoing flows, when more than one: a choice. */
   ways?: number;
 };
 
 export type Session = {
   steps: SessionStep[];
-  /** Minutes, summed over the lengths that are known. */
+  /** Minutes, over the known lengths. */
   total: number;
-  /** The tasks that state no length. */
+  /** Activities that state no length. */
   unknown: number;
 };
 
-/** The process the participant goes through. */
+/** In a collaboration, the pool a human plays, else the first with a process. */
 function sessionProcess(model: StudyModel): Element | undefined {
   const root = model.primaryRoot();
   if (!root) return undefined;
@@ -50,6 +44,7 @@ function sessionProcess(model: StudyModel): Element | undefined {
 const isStep = (model: StudyModel, element: Element): boolean =>
   [BPMN.Task, BPMN.CallActivity, BPMN.SubProcess, BPMN.ChoreographyActivity].some((type) => model.isA(element, type));
 
+/** From the start event, a choice taking its default flow, else its first; each node once. */
 export function sessionOf(model: StudyModel): Session {
   const process = sessionProcess(model);
   const session: Session = { steps: [], total: 0, unknown: 0 };
@@ -101,7 +96,7 @@ export function spokenMinutes(minutes: number): string {
   return [days && `${days} d`, hours && `${hours} h`, rest && `${rest} min`].filter(Boolean).join(' ') || '0 min';
 }
 
-/** A length as the storyboard shows it: as written, unless it is ISO 8601 (`PT1H`), which it says in words. */
+/** As written, unless ISO 8601 (`PT1H`), which it says in words. */
 export function spokenLength(step: Pick<SessionStep, 'duration' | 'minutes'>): string | undefined {
   if (!step.duration) return undefined;
   return /^p/i.test(step.duration) && step.minutes !== undefined ? spokenMinutes(step.minutes) : step.duration;

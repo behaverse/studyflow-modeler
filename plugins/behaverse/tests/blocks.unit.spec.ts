@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { TrialTally } from '@plugins/behaverse/browser/blocks';
 
-/** The browser runner counts a task's trials by the rule the local runner does (local.py `block_counts`, held to the
- * same cases in test_local.py), so a study reads one result whichever runtime plays the task. */
+/** Held to the cases test_local.py holds local.py's `block_counts` to, so either runtime gives a study one result. */
 const tallied = (...events: unknown[]) => {
   const tally = new TrialTally();
   for (const event of events) tally.record(event);

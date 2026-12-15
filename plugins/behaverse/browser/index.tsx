@@ -16,7 +16,6 @@ import { EVENT } from '@plugins/behaverse/browser/events';
 import { getBehaverseTaskPayload, playsBand, readsOf, withRunIdentity } from '@plugins/behaverse/browser/parser';
 import { fetchManifest, validateBehaverseNode } from '@plugins/behaverse/browser/validation';
 import { defineNode } from '@runner/nodes/registry';
-// A run is recorded on the Behaverse Data Server when its runner's switch says so.
 import { recording } from '@plugins/behaverse/browser/recording';
 
 /** The Unity stage: the task's iframe, under a cover until Unity says it is ready. */
@@ -134,7 +133,7 @@ function Behaverse({ job, session, log, complete, abort }: NodeProps<BehaverseJo
   );
 }
 
-/** The Unity build's manifest, which the validator checks instruments and timelines against; without it, nothing is checked. */
+/** The manifest the validator checks instruments and timelines against; without it, nothing is checked. */
 async function prepare(studyflow: Studyflow, log: LogFn): Promise<Manifest | undefined> {
   const needed = [...studyflow.flowNodes.values()].some((node) => node.extensionType === BEHAVERSE_TASK_TYPE);
   if (!needed) {

@@ -6,9 +6,6 @@ import { createSession, DATA_SERVER_URL, finishSession, loadDataServerConfig } f
 import { createEventRecorder, EVENT } from '@plugins/behaverse/browser/events';
 import { inPage, posted } from '@plugins/behaverse/tests/page';
 
-/** A run recorded on the Behaverse Data Server, as the browser runner's observer (browser/recording.ts) drives it:
- * what the server is sent, and what the run's log says. */
-
 const KEY = 'test-key-not-real';
 const STUDY = `${DATA_SERVER_URL}/studies/pilot%20study`;
 const auth = `Bearer ${KEY}`;

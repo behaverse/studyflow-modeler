@@ -4,8 +4,6 @@ import { getStoredUserEmail, setStoredUserEmail } from '@modeler/app/provenance/
 import { settingsView as s } from '@modeler/app/settings/styles';
 import { API_BASE, getApiKey, setApiKey, setRecordEvents, shouldRecordEvents } from '@plugins/behaverse/account';
 
-/** The Behaverse page of Settings: the account a Google sign-in opens, its key, and whether runs are recorded. */
-
 const GUEST = 'guest';
 
 function useApiKey(): {

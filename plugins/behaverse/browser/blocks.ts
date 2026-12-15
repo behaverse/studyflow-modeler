@@ -1,11 +1,7 @@
-/**
- * The outcome of a played task's trials, block by block, as the build's own records say: the `blocks` of a Behaverse
- * task's result (`behaverse:TaskResult`, `BlockCounts` in behaverse.moddle.yaml), counted by the rule the local runner
- * counts them by (`block_counts` in local.py), so a study reads the same result whichever runtime plays the task.
- */
+/** Counted by the local runner's rule (`block_counts` in local.py), so a study reads the same result whichever runtime
+ * plays the task. */
 
-/** One block's trials: how many the build presented, recorded a valid response for, recorded none for, and scored
- * correct (null when its records say nothing of correctness). */
+/** `correct` is null when the records say nothing of correctness. */
 export type BlockCounts = { block: string | null; trials: number; answered: number; unanswered: number; correct: number | null };
 
 type Ended = { answered: boolean; condition: string; correct: boolean | null };
@@ -16,7 +12,7 @@ type BdmEvent = {
   result?: { isAnswered?: unknown; isCorrect?: unknown; responseTime?: unknown; streamResults?: { userResponseType?: string }[] };
 };
 
-/** The task's trials as the build's records describe them, one record at a time (`tally` in local.py). */
+/** Mirrors `tally` in local.py. */
 export class TrialTally {
   private readonly shown = new Set<string>();
   private readonly answered = new Set<string>();
@@ -24,9 +20,7 @@ export class TrialTally {
   private readonly blockOf = new Map<string, string>();
   private readonly ended = new Map<string, Ended>();
 
-  /** One event: `TrialStart` shows a trial, a `Click` or a `TrialEnd` with a `responseTime` answers it, a `TrialEnd`
-   * whose every stream says `BurnInDisabled` took none, and a `<TASK>.TrialEnd` with `result.isAnswered` is the build's
-   * one record of the trial (whether answered, whether right, its condition). */
+  /** A `<TASK>.TrialEnd` with `result.isAnswered` is the build's own record of a trial, and outranks the other events. */
   record(event: unknown): void {
     const { object, trialContext: context = {}, result = {} } = (event ?? {}) as BdmEvent;
     const kinds = context.types ?? [];
@@ -44,8 +38,7 @@ export class TrialTally {
     if (kinds.includes('TrialEnd') && streams.length > 0 && streams.every((stream) => stream?.userResponseType === 'BurnInDisabled')) this.unanswerable.add(trial);
   }
 
-  /** The counts, block by block in the order played; a burn-in trial, presented only so the responder sees every
-   * digit, is never counted. */
+  /** In the order played; a burn-in trial, shown only so the responder sees every digit, is never counted. */
   counts(): BlockCounts[] {
     const counted = new Map<string, { answered: boolean; correct: boolean | null }>();
     if (this.ended.size > 0) {

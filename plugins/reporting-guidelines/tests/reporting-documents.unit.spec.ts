@@ -9,14 +9,8 @@ import { studyModel } from '@tests/schemas';
 import { exampleNames, exampleText } from '@tests/utils';
 import { loadYaml } from '../../../packages/canvas/tests/canvasHarness';
 
-/** The documents the plugin reads off a study and hands the modeler: the participant flow, CONSORT's wording of it,
- * SPIRIT's schedule. */
-
-/**
- * A small trial with every way a participant flow is read: an exit before allocation through a boundary event and
- * through the screen, an arm with an activity of its own and one without, an exit that says what it counts as, a timer
- * and a condition that do not, and a session whose task is marked at the session.
- */
+/** Every way a participant flow is read: exits by boundary event and by screen, arms with and without an activity, exits
+ * said and unsaid, and a task marked at its session. */
 const TRIAL = `schemas:
   cognitive: https://w3id.org/studyflow/cognitive
   reporting: https://w3id.org/studyflow/reporting
@@ -195,8 +189,8 @@ test('the participant flow counts who entered, who left before allocation and wh
     { id: 'Withdrew', reason: 'Withdrew consent', n: 1, attrition: 'excluded' },
     { id: 'To_Unfit', reason: 'Not meeting inclusion criterion: Aged 18 or over', n: 1, attrition: 'excluded' },
   ]);
-  // An arm keeps what only it does: the one turned away from training is no longer among those who received it, and
-  // the control arm, with no activity of its own, says nothing of receiving.
+  // An arm keeps what only it does: one turned away from training no longer received it, and the control arm, with no
+  // activity of its own, says nothing of receiving.
   expect(flow.arms).toEqual([
     { id: 'A_Train', name: 'Treatment', allocated: 5, received: 4, exits: [{ id: 'Refused', reason: 'Left early', n: 1, attrition: 'not-received' }] },
     { id: 'A_Control', name: 'Control', allocated: 5, exits: [] },
@@ -285,8 +279,7 @@ test('SPIRIT tables the schedule: a visit a column, a lane a study period, a wai
   const { study } = loadYaml(TRIAL).canvas;
   expect(spiritSchedule(study.model, collectScheduleRows({ study }))).toEqual({
     study: 'A small trial',
-    // Allocation sits in the enrollment lane here, so that period holds its column too; the last column is where
-    // the return window ends, a day after the visit.
+    // Allocation sits in the enrollment lane, so that period holds its column; the last is where the return window ends.
     periods: [{ name: 'Enrollment', span: 2 }, { name: 'Follow-up', span: 3 }],
     columns: ['T0', '+10 min', '+1 d', '+1 w', '+8 d'],
     sections: [
@@ -324,8 +317,7 @@ test('the plugin hands the modeler one document per guideline document, and each
   for (const name of exampleNames) {
     for (const { id } of documents) expect(drawn(name, id), `${name} ${id}`).toMatch(/^(<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" |unavailable: \S)/);
   }
-  // The plugin's own examples: CONSORT's says what each exit counts as, the statement's four in each arm, and SPIRIT's
-  // draws its lanes as the study periods.
+  // CONSORT's example says what each exit counts as, four in each arm; SPIRIT's draws its lanes as the study periods.
   const consort = participantFlowOf(studyModel(exampleText('consort2025')))!;
   for (const arm of consort.arms) {
     expect(arm.exits.map((exit) => exit.attrition), arm.name).toEqual(['not-received', 'lost-to-follow-up', 'discontinued', 'excluded-from-analysis']);

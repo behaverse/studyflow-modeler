@@ -1,18 +1,7 @@
-"""The simulated Behaverse build and the simulated actor (SKILL.md beside this file), which `local.py` hands to.
+"""The simulated Behaverse build and actor that `local.py` hands to (SKILL.md beside this file).
 
-The simulated build plays a `behaverse:Task` whose trials go to a simulated actor, without Unity: the timeline the
-Parameters wired into the task define, block by block. It sends each trial along the task's message flows as the Unity
-build's runner relays the build's, scores the answer as the build does, and writes the battery contract's records: one
-`<TASK>.TrialEnd` per trial presented, its block and trial ids counted as the build counts them, between a
-`<TASK>.TaskStart` and a `<TASK>.TaskEnd`. It takes what it shares with that runner (the payload checks, the exchange, the
-records' file and stamp, the block counts) from `local.py`, so both builds are run and scored by one rule.
-Three instruments are played: the AX-CPT (`RE`), Which One (`WO`, a Simon task) and the N-back (`NB`).
-
-The simulated actor is a pool typed `behaverse:SimulatedActor`. It answers each trial it is sent as a person reads it,
-right with the probability the study plants on the pool (`accuracy`, and `prompted` for what a text sent with the
-trial changes), and leaves `missRate` of them unanswered. It reads the build's three instruments, and a jsPsych trial
-whose screen is one AX-CPT letter or a flanker's five arrows (`FL`). A subject it is `absent` for never answers what a
-given step asks: drawn once per subject and step from the run's seed, so the step waits until its timer runs out.
+They share the payload checks, block counts, exchange and records with the Unity build's runner, so both builds are run
+and scored by one rule.
 """
 
 from __future__ import annotations
@@ -26,7 +15,7 @@ from typing import Any, Callable
 import yaml
 
 import local as behaverse  # the Unity build's runner, beside this file
-from exchange import Exchange, data_inputs, exchange_flows, message_partners, opened_this_run, record_context, records_uri  # the SDK
+from exchange import exchange_of, open_records, record_context  # the SDK
 from runner import Cancelled, fill  # the runner SDK
 
 # The keys a block may have beside its `Parameters`; anything else would change the trials in a way this build does not.
@@ -36,14 +25,11 @@ BLOCK_KEYS = {"Name", "Parameters", "Trials", "TrialOrder", "ExitRules", "MinAcc
 MAX_REPEATS = 2
 ENUMS = {"Congruency": ["Congruent", "Incongruent", "Neutral"], "CorrectButton": ["Left", "Right"]}
 
-# A trial: its `Stimulus` and `ResponseOptions` as sent, `window` (the protocol's seconds to answer, read when sent),
-# its `condition` and `correct` answer as the build scores it, and `load` for the N-back.
+# `window` is the protocol's seconds to answer, read when sent; `condition` and `correct` are as the build scores them.
 Trial = dict[str, Any]
 
 
 class Block:
-    """One block of the timeline: its name, its parameters, and what the build would read from them."""
-
     def __init__(self, name: str, definition: dict[str, Any]) -> None:
         unknown = sorted(set(definition) - BLOCK_KEYS)
         if unknown:
@@ -52,7 +38,7 @@ class Block:
             raise ValueError(f"block {name}: the simulated build does not adapt a block (Adapt)")
         self.name, self.definition = name, definition
         self.parameters: dict[str, Any] = definition.get("Parameters") or {}
-        self.index = 0  # its place among the timeline's blocks of trials, from 1 (the build's `gameBlockIndex`)
+        self.index = 0  # the build's `gameBlockIndex`, from 1
 
     def need(self, key: str, parameters: dict[str, Any] | None = None) -> Any:
         """A parameter the build cannot play the block without, written inline in the study's Parameters."""
@@ -86,10 +72,7 @@ def merged(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
 
 
 class Page:
-    """An entry of the timeline with nothing to answer: a page of instructions (`Instructions`) or a break
-    (`WaitMessage`). The build counts it among the blocks it plays, so it takes a block id in the records; a page of
-    instructions with `ShowAgainOnNextBlockFailure` is shown again, and takes another, before a failed block after it is
-    played again."""
+    """A page of instructions or a break: the build counts it among its blocks, so it takes a block id."""
 
     def __init__(self, entry: dict[str, Any]) -> None:
         self.again = "Instructions" in entry and bool(entry.get("ShowAgainOnNextBlockFailure"))
@@ -100,9 +83,8 @@ ENTRY_KEYS = ("Instructions", "Blocks", "Name", "WaitMessage", "Timeline")
 
 
 def timeline_of(parameters: dict[str, Any], timeline: str, within: tuple[str, ...] = ()) -> list[Block | Page]:
-    """The entries the timeline plays, in order, each read by its first key in `ENTRY_KEYS`: a page of instructions; a
-    group, whose `Blocks` are played in its place; a block (`Name`), merged over its definition under `Blocks`; a break;
-    another timeline, whose entries are played in its place. Each block gets its place among the blocks, from 1."""
+    """A group's `Blocks` and another timeline's entries play in its place; a block (`Name`) is merged over its
+    definition under `Blocks`."""
     definition = (parameters.get("Timelines") or {}).get(timeline)
     if not isinstance(definition, dict):
         raise ValueError(f"the simulated build plays a timeline the Parameters wired into the task define under Timelines, "
@@ -133,8 +115,7 @@ def timeline_of(parameters: dict[str, Any], timeline: str, within: tuple[str, ..
 
 
 def ordered(value: Any, key: str) -> list[Any]:
-    """The values of a sequence the build plays in order: `{Sequence: {Type: Ordered, Values: [...]}}`, a list, or one
-    value repeated."""
+    """`{Sequence: {Type: Ordered, Values: [...]}}`, a list, or one value repeated."""
     if isinstance(value, dict) and "Sequence" in value:
         sequence = value["Sequence"]
         if sequence.get("Type") != "Ordered":
@@ -155,10 +136,8 @@ def window(block: Block, index: int, *keys: str) -> float:
 # --- the trials of a block, per instrument ---
 
 def regex(block: Block, _draw: random.Random) -> list[Trial]:
-    """The AX-CPT (`RE`): one trial per letter of `ItemSequence` (a letter's index, 0 for A; a negative value is a
-    distractor, letter `-v - 1`). A letter is Match when the letters so far, distractors aside, end with the response
-    pattern (`AX`), NonMatch otherwise. Its condition is its place in the cue/probe alternation of that stream: a cue,
-    or a probe of class AX, AY, BX or BY (an A or another cue, an X or another probe)."""
+    """The AX-CPT (`RE`): a negative `ItemSequence` value `v` is a distractor, letter `-v - 1`; the other letters
+    alternate cue and probe."""
     if block.need("StimulusType") != "UpperCaseLetters":
         raise ValueError(f"block {block.name}: StimulusType {block.parameters['StimulusType']}: the simulated build shows UpperCaseLetters")
     patterns = ordered(block.need("ResponsePatterns"), f"block {block.name}: ResponsePatterns")
@@ -184,10 +163,8 @@ def regex(block: Block, _draw: random.Random) -> list[Trial]:
 
 
 def which_one(block: Block, draw: random.Random) -> list[Trial]:
-    """The Simon task (`WO`, PrimaryFeature Color, SecondaryFeature Position): a disk of one button's colour over that
-    button (Congruent), over the other (Incongruent) or centred (Neutral), answered by the button of its colour. The
-    trials are the block's `Trials` cells, each `ItemOccurrences` times in a seeded order (`TrialOrder`, Replacement
-    WithoutInBlock), or as many as a `Trials` exit rule says, each drawn from the parameters' Uniform distributions."""
+    """The Simon task (`WO`): each `Trials` cell `ItemOccurrences` times in a seeded order, else as many trials as a
+    `Trials` exit rule says."""
     for key, wanted in (("PrimaryFeature", "Color"), ("SecondaryFeature", "Position")):
         if block.need(key) != wanted:
             raise ValueError(f"block {block.name}: {key} {block.parameters[key]}: the simulated build plays the Simon task, {key} {wanted}")
@@ -236,10 +213,8 @@ def drawn(block: Block, parameters: dict[str, Any], key: str, draw: random.Rando
 
 
 def nback(block: Block, draw: random.Random) -> list[Trial]:
-    """The N-back (`NB`): one stream of digits, at `NValue` back. Its values are an Ordered sequence, or one the build
-    generates (`Type: NBack`, `StreamSize` digits from 1 to `FeatureValuesCount`, `MatchCount` of them matches), here
-    from the run's seed. The first `NValue` digits are the burn-in: sent, so the responder sees every digit, never
-    scored. A digit is Match when it is the one `NValue` before it."""
+    """The N-back (`NB`): a stream the build would generate (`Type: NBack`) is drawn from the run's seed; the first
+    `NValue` digits are a burn-in, sent so the responder sees every digit, never scored."""
     n = int(block.need("NValue"))
     streams = block.need("Streams")
     if not (isinstance(streams, list) and len(streams) == 1):
@@ -288,8 +263,7 @@ def trial_limit(block: Block) -> int | None:
 
 
 def exit_rules(block: Block) -> list[dict[str, Any]]:
-    """The block's `Trials` exit rules. A `Time` rule is left out: nothing here takes time, so a time limit never ends a
-    simulated block."""
+    """A `Time` rule is left out: nothing here takes time."""
     rules = []
     for rule in block.definition.get("ExitRules") or []:
         if "Time" in rule:
@@ -302,8 +276,7 @@ def exit_rules(block: Block) -> list[dict[str, Any]]:
 
 
 def fired(rule: dict[str, Any], outcomes: list[bool]) -> bool:
-    """Whether an exit rule holds after these outcomes (each trial right or not): so many trials, successes or failures,
-    in all or in a row."""
+    """So many trials, successes or failures, in all or in a row."""
     kind, count = rule.get("Type", "All"), int(rule["Trials"])
     if kind == "All":
         return len(outcomes) >= count
@@ -317,9 +290,8 @@ def fired(rule: dict[str, Any], outcomes: list[bool]) -> bool:
 # --- one task, played ---
 
 def trials_of(scene: str, block: Block, step: Any, attempt: int, external: float) -> list[Trial]:
-    """The trials of one play of `block`, drawn from the run's seed, the step and the block, so every subject meets the
-    same, each with the window its responder is sent: `external` when the task's `Bot` gives one
-    (`MaxExternalResponseTime`), else the protocol's."""
+    """Seeded by the run, step and block, so every subject meets the same trials; the window sent is `external`
+    (`Bot.MaxExternalResponseTime`) when given, else the protocol's."""
     trials = INSTRUMENTS[scene](block, random.Random(f"{step.seed}:{step.id}:{block.name}:{attempt}"))[:trial_limit(block)]
     for trial in trials:
         trial["MaxResponseTime"] = external or trial.pop("window")()
@@ -327,19 +299,16 @@ def trials_of(scene: str, block: Block, step: Any, attempt: int, external: float
 
 
 class Session:
-    """One task played: the exchange with whoever answers along its flows, and the records it writes and tallies."""
-
     def __init__(self, step: Any, scene: str, task: dict[str, Any], exchange: Any, file: Any, context: dict[str, Any]) -> None:
         self.step, self.scene, self.task, self.exchange, self.file, self.context = step, scene, task, exchange, file, context
         self.recorded = behaverse.Trials()
-        # The build's ids: every entry of the timeline played, a page and a repeat too (`block.id`), every trial (`trial.id`).
+        # The build's ids: a page and a repeat take a `block.id` too.
         self.block_id = self.trial_id = 0
-        # The blocks of trials played, a repeat too: the block in each trial's request id, which a simulated participant
-        # draws by, so it is counted as it always was and the same study draws the same answers.
+        # Blocks of trials played, repeats too: it names the request ids a simulated actor's draws are seeded by.
         self.played = 0
 
     def write(self, name: str, **trial_context: Any) -> None:
-        """A record, as the build sends one to the runner: its own fields, and the runner's stamp (`context`)."""
+        """A record as the build sends one, with the runner's stamp (`context`)."""
         result = trial_context.pop("result", None)
         event = {"object": {"name": f"{self.scene}.{name}"}, "trialContext": {"task": self.task, **trial_context},
                  **({"result": result} if result else {})}
@@ -347,13 +316,11 @@ class Session:
         self.file.write(json.dumps({**event, "context": self.context}, separators=(",", ":")) + "\n")
 
     def page(self) -> None:
-        """A page of instructions or a break, shown: nothing to answer, nothing recorded, but a block id taken."""
+        """Nothing to answer or record, but a block id taken."""
         self.block_id += 1
 
     def block(self, block: Block, trials: list[Trial]) -> bool:
-        """The block's trials, one message each, until they run out or an exit rule ends it; whether it failed (an exit
-        rule's FailBlock, or less accuracy than its MinAccuracyRequired). A burn-in trial is recorded with its answer and
-        never scored: `isCorrect` null, and no outcome for the exit rules."""
+        """Whether the block failed (FailBlock, or under MinAccuracyRequired); a burn-in trial is recorded, never scored."""
         self.played += 1
         self.block_id += 1
         rules, outcomes = exit_rules(block), []
@@ -385,10 +352,8 @@ class Session:
 
 
 def play(step: Any) -> dict[str, Any]:
-    """The task, played to the end: its result is the Unity build's completion, `{TaskId, TimelineId, IsCompleted}`,
-    with `trials` (those answered), `blocks` (what each block's trials came to, `behaverse.block_counts`), and
-    `events`, its records' file.
-    Every block is read before the first trial, so what the build cannot play stops the task before it starts."""
+    """The result has the Unity build's shape. Every block is read before the first trial, so what cannot be played
+    stops the task before it starts."""
     element, plan, state = step.element, step.elements, step.values
     payload = behaverse.task_payload(element, plan=plan, resolved=step.attributes)
     scene, name = payload["scene"], payload["timeline"]
@@ -401,14 +366,8 @@ def play(step: Any) -> dict[str, Any]:
     external = float(((parameters.get("Bot") or {}).get("MaxExternalResponseTime")) or 0)
     first = iter([trials_of(scene, block, step, 0, external) for block in blocks])
 
-    flow, _ = exchange_flows(element, plan, behaverse.STRUCTURES)
-    partner = ", ".join((plan.get(p) or {}).get("name") or p for p in message_partners(element, plan, behaverse.STRUCTURES))
-    exchange = Exchange(step, flow, partner, data_inputs(element, state, plan))
-    step.run_dir.mkdir(parents=True, exist_ok=True)
-    events = step.run_dir / records_uri(element, plan)
-    events.parent.mkdir(parents=True, exist_ok=True)
-    if not opened_this_run(step.cache, events):
-        events.unlink(missing_ok=True)
+    exchange = exchange_of(step, behaverse.STRUCTURES)  # build_of chose this build for the simulated actor it talks to
+    events = open_records(step)
     with events.open("a") as file:
         # The plan holds the study's seed as text; the build records a task's seed as a number.
         seed = int(step.seed) if str(step.seed).lstrip("-").isdigit() else 0
@@ -441,8 +400,7 @@ def play(step: Any) -> dict[str, Any]:
 
 # --- the simulated actor ---
 
-# The part of the block each conversation (one per subject, when the pool remembers) has shown so far: the build sends a
-# letter or a digit alone, and it is answered against those before it. It lasts the run, as the conversation does.
+# What each conversation has shown of the block: the build sends a letter or digit alone, answered against those before.
 MEMORY: dict[str, dict[str, Any]] = {}
 
 
@@ -463,19 +421,8 @@ def flanker_arrows(stimulus: Any) -> list[str] | None:
 
 
 def perceived(trial: dict[str, Any], memory: dict[str, Any]) -> dict[str, Any]:
-    """The facts a simulated actor reads from a trial as the build sends it, by the task's rule, as a person would: the instrument,
-    the trial's condition and the right answer; never the build's own key.
-
-    One trial is one message, so the actor keeps in `memory` (one per conversation) what the block has shown so far: a
-    trial whose `TrialIndex` does not follow the last one starts a block. A Which One trial (`Target`) is answered by
-    the button of the target's colour, and is congruent when the target sits over that button, incongruent over the
-    other, neutral between them. An AX-CPT letter (`Letter`) is Match when it is an X right after an A, distractors
-    aside; the letters alternate cue and probe, so a probe's condition is its cue and itself (AX, AY, BX, BY). A
-    stimulus that is one letter of text is the same AX-CPT letter, as the jspsych plugin's local runner sends a jsPsych
-    trial's screen. An N-back digit (`Value`) is Match when it is the digit `Load` before it; before there is one, it is
-    the burn-in. A stimulus that is five arrows of text (`<<><<`, as a jsPsych flanker trial's screen shows them) is a
-    flanker trial (`FL`): Congruent when all five point the same way, Incongruent otherwise, answered by the option
-    named for the side the middle arrow points to (`Left`, `Right`)."""
+    """What a person reads from a trial, never the build's own key; text of one letter or five arrows is a jsPsych screen.
+    `memory` keeps what the block has shown, and a `TrialIndex` out of sequence starts a block."""
     stimulus = trial.get("Stimulus")
     options = [str(option) for option in trial.get("ResponseOptions") or []]
     arrows = flanker_arrows(stimulus)
@@ -515,9 +462,8 @@ def perceived(trial: dict[str, Any], memory: dict[str, Any]) -> dict[str, Any]:
 
 
 def written_out(message: dict[str, Any], plan: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
-    """The message with each prompt it names by id alone (a null value under the prompt's id, as a wired data input
-    with no value of its own travels) written out from the prompt's `template`, its placeholders filled from the
-    asking step's scope, as a model's runner writes it out: so what a prompt tells reaches the actor."""
+    """Writes out each prompt the message names by id alone (a null under its id) from its `template`, filled from the
+    asking step's scope, as a model's runner does."""
     content = message.get("content")
     if not isinstance(content, dict):
         return message
@@ -532,11 +478,7 @@ def written_out(message: dict[str, Any], plan: dict[str, Any], values: dict[str,
 
 
 class SimulatedActor:
-    """The settings the study plants on a `behaverse:SimulatedActor` pool: the probability of a right answer by instrument and
-    condition (`accuracy`, `default` for any other), what holds instead when a text sent with the trial has a line
-    beginning with a key of `prompted`, what holds instead when it keeps the conversation the trial belongs to
-    (`remembering`), the share of trials left unanswered (`missRate`), and, by step, the share of subjects who never
-    answer what that step asks (`absent`)."""
+    """What the study plants on a `behaverse:SimulatedActor` pool (SKILL.md)."""
 
     def __init__(self, attributes: dict[str, Any]) -> None:
         self.accuracy = yaml.safe_load(str(attributes.get("accuracy") or "")) or {}
@@ -547,9 +489,8 @@ class SimulatedActor:
         self.miss_rate = float(attributes.get("missRate") or 0)
 
     def probability(self, instrument: str, condition: str, texts: list[str], remembers: bool = False) -> float:
-        """The planted probability of a right answer: the remembering table's, when the actor keeps the conversation and
-        it names the instrument and condition, else a prompted table's, where a text sent with the trial calls it up and
-        it names them, else the accuracy table's, else its `default`."""
+        """The first table that names the instrument and condition: `remembering`, a `prompted` one a text calls up,
+        `accuracy`, else its `default`."""
         held = (self.remembering.get(instrument) or {}).get(condition) if remembers else None
         if held is not None:
             return float(held)
@@ -563,9 +504,7 @@ class SimulatedActor:
 
 
 def absent(actor: SimulatedActor, seed: Any, asker: dict[str, Any] | None) -> bool:
-    """Whether the subject asking is one the actor is absent for at the step asking (`absent`): drawn once per subject
-    and step, from the run's seed, the subject (the instance of the pool asking, as `asker` names it) and the step, so a
-    re-run draws the same subjects, and every message the step sends that subject goes unanswered alike."""
+    """Drawn once per subject and step from the run's seed, so a re-run draws the same subjects."""
     asker = asker or {}
     share = actor.absent.get(str(asker.get("step") or ""), 0.0)
     return share > 0 and rng(seed, "absent", asker.get("id"), asker.get("step")).random() < share
@@ -573,10 +512,8 @@ def absent(actor: SimulatedActor, seed: Any, asker: dict[str, Any] | None) -> bo
 
 def answer(actor: SimulatedActor, seed: Any, message: dict[str, Any], memory: dict[str, Any] | None = None,
            remembers: bool = False) -> str:
-    """One reply: a trial answered right with the planted probability, or an instruction confirmed (`READY`). The trial
-    is the value of the message that lists `ResponseOptions`, or the message itself, as the build sends one; `memory` is
-    what this subject's conversation has shown of the block so far. Draws are seeded by the run's seed and the
-    message's id, so a run repeats exactly."""
+    """A trial answered right with the planted probability, or an instruction confirmed (`READY`); seeded by the run's
+    seed and the message's id, so a run repeats exactly."""
     content = message.get("content")
     values = list(content.values()) if isinstance(content, dict) else [content]
     trial = next((value for value in values if isinstance(value, dict) and value.get("ResponseOptions")), None)
@@ -596,8 +533,7 @@ def answer(actor: SimulatedActor, seed: Any, message: dict[str, Any], memory: di
 
 
 def take(step: Any) -> str | None:
-    """One message to a simulated actor's pool, answered, or left unanswered when the actor is absent for the subject
-    at the step asking."""
+    """Answered, or left unanswered when the actor is absent for the subject at the step asking."""
     element = step.element
     attributes = (behaverse.simulated_actor_of(element) or {}).get("attributes") or {}
     step.note(actor=str(attributes.get("implementation") or "behaverse://simulated-actor"))

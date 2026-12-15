@@ -4,10 +4,8 @@ import fs from 'node:fs'
 import type { Plugin } from 'vite'
 import { claudeProxyPlugin } from './llm/claude-proxy/index.mjs'
 
-/** The browser runner's dev server additions for this plugin: the Unity WebGL build under `/run/assessment-unity`
- * (from `UNITY_BUILD_PATH`, the repo's `run/assessment-unity/Build/WebGL`, or the assessment-unity checkout beside the
- * repo) and the Claude proxy the LLM bot calls. Dev only: the deployed site gets the build copied into
- * dist/run/assessment-unity by the deploy workflow, and `studyflow ui` serves dist/ as it is. */
+/** Dev only: the deploy workflow copies the build into dist/run/assessment-unity, and `studyflow ui` serves dist/ as
+ * it is. */
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -65,15 +63,14 @@ function unityBuildPlugin(mountPath: string, buildDir: string): Plugin {
   }
 }
 
-/** Where the build is, `UNITY_BUILD_PATH` aside: under the repo's run/, else the Unity checkout beside the repo (the
- * first that exists; the first named in the warning when neither does). The local runner (../local.py) looks the same way. */
+/** The first that exists, as the local runner looks; the warning names the first when neither does. */
 const REPO = resolve(__dirname, '../../..')
 const UNITY_BUILD_DEFAULTS = [resolve(REPO, 'run/assessment-unity/Build/WebGL'), resolve(REPO, '../assessment-unity/Build/WebGL')]
 const unityBuildPath = process.env.UNITY_BUILD_PATH
   ? resolve(process.env.UNITY_BUILD_PATH)
   : (UNITY_BUILD_DEFAULTS.find((dir) => fs.existsSync(dir)) ?? UNITY_BUILD_DEFAULTS[0])
 
-/** The runner's dev server picks this up (packages/runtime-browser/vite.config.ts `devServerPlugins`). */
+/** The browser runtime's dev server loads it. */
 export function devPlugins(): Plugin[] {
   return [unityBuildPlugin('/run/assessment-unity', unityBuildPath), claudeProxyPlugin({ route: '/api/llm/claude' })]
 }

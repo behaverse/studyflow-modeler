@@ -6,7 +6,6 @@ export const JSPSYCH_CDN = 'https://unpkg.com';
 /** The plugin release line that goes with each jsPsych major version: jsPsych 8 runs the 2.x plugins, 7 the 1.x. */
 const PLUGIN_MAJOR: Record<string, string> = { 7: '1', 8: '2' };
 
-/** One jsPsych step: which plugin, for which jsPsych, and the files that play it. */
 export type JsPsychTrial = {
   plugin: string;
   version: string;
@@ -17,7 +16,7 @@ export type JsPsychTrial = {
   global: string;
 };
 
-/** The trial a `jspsych://<plugin>@<version>` reference plays, the version being jsPsych's; an error says what is wrong. */
+/** The version in `jspsych://<plugin>@<version>` is jsPsych's, not the plugin's. */
 export function trialOf(implementation: string | undefined): JsPsychTrial | { error: string } {
   const parsed = parseImplementationRef(implementation);
   if (!parsed.ok) return { error: parsed.error };
@@ -40,17 +39,13 @@ export function trialOf(implementation: string | undefined): JsPsychTrial | { er
 /** The keys a timeline node holds for the timeline, not for its trials. */
 const TIMELINE_KEYS = new Set(['timeline_variables', 'randomize_order', 'repetitions', 'sample', 'conditional_function', 'loop_function']);
 
-/**
- * The jsPsych timeline one step runs: its Parameters as the plugin's, and, when they carry `timeline_variables`, a
- * timeline over them, each variable a trial parameter unless the Parameters set it. `variable(name)` is jsPsych's
- * `timelineVariable`.
- */
+/** With `timeline_variables`, a timeline over them, each a trial parameter unless the Parameters set it. `variable` is
+ * jsPsych's `timelineVariable`. */
 export function timelineOf(plugin: unknown, parameters: Record<string, unknown>, variable: (name: string) => unknown): Record<string, unknown> {
   const trial: Record<string, unknown> = { type: plugin };
   const around: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(parameters)) (TIMELINE_KEYS.has(key) || key === 'timeline' ? around : trial)[key] = value;
-  // A `timeline` of their own is the timeline, jsPsych's nesting as written, each trial over the other Parameters, and
-  // a `{timelineVariable: name}` wherever written (a trial's data too) the variable.
+  // A `timeline` of their own nests as written; a `{timelineVariable: name}` anywhere, a trial's data too, is the variable.
   const { timeline: nested, ...outer } = around;
   if (Array.isArray(nested) && nested.length > 0) {
     const lift = (value: unknown): unknown => Array.isArray(value) ? value.map(lift)

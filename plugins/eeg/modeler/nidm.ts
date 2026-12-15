@@ -1,8 +1,4 @@
-/**
- * The diagram's data operations and data elements as NIDM-Results provenance in Turtle: each data element a
- * `prov:Entity`, each data operation a `prov:Activity` that `prov:used` its inputs and generated its outputs. Nothing
- * reads it back.
- */
+// NIDM-Results provenance in Turtle, written only: nothing reads it back.
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { toLocalName } from '@core/naming';
 import type { ExportedElement, ExportModel } from '@modeler/app/export/model';

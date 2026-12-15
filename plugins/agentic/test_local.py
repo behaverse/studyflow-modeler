@@ -44,8 +44,7 @@ try:
 except ValueError:
     pass
 
-# The request is the content, in order: a prompt's text, an image in the run, and any other value under its name, as
-# text or as JSON; nothing added. The name is the element's its key is, else the key.
+# The request is the content, in order, with nothing added.
 with tempfile.TemporaryDirectory() as run:
     (Path(run) / "frames").mkdir()
     (Path(run) / "frames" / "trial-1.jpg").write_bytes(b"\xff\xd8jpeg")
@@ -63,8 +62,7 @@ with tempfile.TemporaryDirectory() as run:
     assert agentic.parts_of("data:image/png;base64,AAAA", plan, Path(run), {}, "Task") == [{"image": ("image/png", "AAAA")}]
     assert agentic.parts_of({"Missing": None}, plan, Path(run), {}, "Task") == []
 
-    # A prompt's placeholders read the state the walk handed over: `state` from its root, then the nearest scope
-    # outward from the asking step, then an element's result by id or name. One that resolves to nothing stays as written.
+    # A placeholder reads the nearest scope outward from the asking step; one that resolves to nothing stays as written.
     values = {"state": {"Study": {"arm": "impulsive", "room": "B12"}, "Subject": {"arm": "cautious"},
                         "_meta": {"reached": {"Task": 3}}}, "Play_1": {"trials": 8}}
     assert agentic.parts_of({"Arm": None}, plan, Path(run), values, "Task") == [
@@ -73,9 +71,8 @@ with tempfile.TemporaryDirectory() as run:
     # reached counts 0 rather than borrowing its container's count.
     assert agentic.parts_of({"Arm": None}, plan, Path(run), values, "Study")[0]["text"].startswith("Be impulsive. Trial 0 ")
 
-# A hand-off hands back, beside the reply, a record of what answered and what it was asked: the model's digest and
-# quantization, its default sampling parameters, Ollama's version, the options sent, and the request's text and images.
-# No network: the HTTP helpers answer as Ollama and the Messages API would.
+# Beside the reply, a record of what answered and what it was asked. No network: the HTTP helpers stand in for Ollama
+# and the Messages API.
 TAGS = {"models": [{"name": "gemma4:12b-it-qat", "digest": "ab12", "details": {"quantization_level": "Q4_0"}}]}
 
 
@@ -104,8 +101,7 @@ assert agentic.execute(step) == "Left" and step.record == {
 }, step.record
 
 
-# A pool that remembers (`memory: conversation`): each message goes with the conversation so far, the walk says which
-# conversation and turn, and a turn this runner holds no record of fails rather than asking without it.
+# Under `memory: conversation`, a turn this runner holds no record of fails rather than asking without it.
 chats = []
 
 
@@ -129,8 +125,7 @@ try:
     raise AssertionError("a conversation this runner lost is refused")
 except RuntimeError as error:
     assert "lost them" in str(error), error
-# A turn the walk stops (`--step-timeout`) answers at once, so the runner is never ended for it, and is no part of the
-# conversation: the walk asks that turn again, and the model hears the turns before it, not the stopped one.
+# A turn the walk stops answers at once and is no part of the conversation: the walk asks that turn again.
 def slow(url, body, headers, timeout):
     time.sleep(0.5)
     return post(url, body, headers, timeout)
@@ -152,8 +147,7 @@ assert agentic.execute(again) == "Left"
 assert [m["content"] for m in chats[-1] if m["role"] == "user"] == ["Note: trial 0", "Note: trial 1", "Note: trial 2"], chats[-1]
 agentic.post = post
 
-# The window holds the whole conversation: it grows in powers of two as the conversation does, never shrinks within a
-# run, and a conversation past the model's own context length fails rather than lose its earliest turns.
+# The window grows in powers of two, never shrinks, and a conversation past the model's context length fails.
 agentic.CONTEXT.clear()
 assert agentic.context_window("m", [{"content": "x"}], 131072) == (32768, 257)
 assert agentic.context_window("m", [{"content": "x" * 80_000}], 131072) == (65536, 32256)
@@ -165,8 +159,7 @@ try:
 except RuntimeError as error:
     assert "would be dropped" in str(error), error
 
-# Under `memory: window` the walk says how many of the latest exchanges the pool remembers: the model is sent those,
-# and the exchanges that carried a step's instructions (a prompt delivered once), however long ago.
+# Under `memory: window` the model is sent the latest exchanges and those that carried instructions, however old.
 elements["Rules"] = {"type": "dataObjectReference", "extensions": [
     {"namespace": agentic.AGENTIC, "type": "prompt", "attributes": {"template": "The rules.", "delivery": "once"}}]}
 windowed = {"elements": {**asked["elements"], "Rules": elements["Rules"]}}
@@ -194,10 +187,8 @@ reply, record = agentic.ask_ollama("gemma4:1b", [{"text": "Left or Right?"}])
 assert reply == "Left" and "digest" not in record and set(record["unrecorded"]) == {"/api/tags", "/api/version"}, record
 assert record["parameters"] == "temperature 1\ntop_k 64", record
 
-# A decision model (`/api/show` lists `decision`) writes no text: it is asked `/v1/systemone` one choice question, the
-# message's text its instructions and the answers it lists under ResponseOptions its criteria, with the conversation so
-# far as its state. The answer is drawn from its probabilities by the seed, the participant and the trial, and the record
-# keeps the probabilities and the draw.
+# A decision model is asked `/v1/systemone` one choice question; its answer is drawn from its probabilities by seed,
+# participant and trial.
 agentic.get = get
 TAGS["models"].append({"name": "d1:3b", "digest": "cd34", "details": {"quantization_level": "Q8_0"}})
 decisions = []
@@ -238,7 +229,7 @@ assert record["kind"] == "decision" and record["probabilities"] == {"Match": 0.2
 assert record["draw"]["key"] == "None:Model with Subjects #3:1" and 0 <= record["draw"]["u"] < 1, record
 assert record["digest"] == "cd34" and record["sent"]["turn"] == 1, record
 # A pool that remembers nothing draws by who asks and how often too, not by the message's id, which a task may mint at
-# random (a Unity build's RequestId): the same participant and trial draw the same answer under any id.
+# random.
 draws = []
 for message_id in ("a1b2-random", "c3d4-other"):
     step = agentic.Step("Model", d1, {}, {"id": message_id, "flow": "M_Ask", "content": {"Stimulus": "X", "ResponseOptions": ["Match", "NonMatch"]}},
@@ -253,8 +244,7 @@ try:
 except ValueError as error:
     assert "lists none" in str(error), error
 
-# Ollama serves a decision model with its own `num_ctx`, which a request cannot raise: a conversation past that window
-# fails before it is sent, and a refusal from Ollama says what it refused, not just its status.
+# A request cannot raise a decision model's `num_ctx`, so a conversation past it fails before it is sent.
 assert agentic.served_window({"parameters": "num_ctx                        16384", "contextLength": 32768}) == 16384
 assert agentic.served_window({"parameters": "temperature 1", "contextLength": 32768}) == 32768
 long = {"Stimulus": "X", "ResponseOptions": ["Match", "NonMatch"], "Note": "x" * 50_000}
@@ -265,10 +255,8 @@ try:
 except RuntimeError as error:
     assert "past the 16384 the model holds" in str(error), error
 
-# Under `memory: window` a decision model is sent as its state the exchanges that carried the instructions and the last
-# `window` others of this participant's session, never another's; under `memory: none` the message alone. A state past
-# the served window loses its oldest exchanges first, never the instructions nor the message, and the record says how
-# many it kept and that it was cut.
+# A decision model's state is this participant's exchanges alone; past the served window it loses the oldest first,
+# never the instructions nor the message.
 d1_rules = {"elements": {**d1["elements"], "Rules": elements["Rules"]}}
 agentic.DESCRIBED["d1:3b"]["parameters"] = "num_ctx 16384"
 
@@ -329,8 +317,7 @@ except RuntimeError as error:
     assert str(error) == 'http://localhost:11434/v1/systemone answered 400: {"error":"request exceeds the available context size"}', error
 agentic.urllib.request.urlopen = real_urlopen
 
-# The draw: `u` falls on an option as wide as its probability, the options in the message's order; the same key draws
-# the same answer, other participants draw their own, and over many keys each answer comes up as often as its probability.
+# Over many keys each answer comes up as often as its probability.
 assert [agentic.drawn({"Match": 0.25, "NonMatch": 0.75}, ["Match", "NonMatch"], u) for u in (0.0, 0.2499, 0.25, 0.9999)] == [
     "Match", "Match", "NonMatch", "NonMatch"]
 assert agentic.drawn({"A": 0.0, "B": 1.0}, ["A", "B"], 0.0) == "B"

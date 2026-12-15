@@ -5,11 +5,8 @@
 # ///
 """Run the `shell://` elements of a studyflow.
 
-A partial runner (packages/runtime-local/CONTRACT.md): it claims every element whose `implementation` is `shell://<command>`
-and, per hand-off, runs that command in the run directory with the element's `additionalArguments` as its argument list
-(`args` positional, other keys as flags), each `{placeholder}` filled by the rule in docs/reference.qmd. Its stdout
-becomes the element's `result`; a non-zero exit is the element's error. Live: a command is a side effect,
-never skipped or replayed.
+A partial runner (packages/runtime-local/CONTRACT.md): `additionalArguments` are the command's arguments (`args`
+positional, other keys as flags). Live: a command is a side effect, never skipped or replayed.
 """
 
 from __future__ import annotations

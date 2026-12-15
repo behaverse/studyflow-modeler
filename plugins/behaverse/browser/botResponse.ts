@@ -7,8 +7,7 @@ import type { LogFn } from '@runner/nodes/types';
 
 export type BotDecision = { response: string; agentId: string };
 
-/** The model on the task's band answers the trial. A reply naming no option answers nothing: the trial's own response
- * window then ends it, a miss. A call that fails is no miss: it throws, and the task fails with it. */
+/** A reply naming no option is a miss, once the trial's response window ends; a failed call throws, failing the task. */
 export async function decideResponse(
   payload: BehaverseTaskPayload,
   detail: AwaitingResponseDetail,

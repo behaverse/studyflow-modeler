@@ -6,8 +6,6 @@ import { expect, test } from '@tests/e2e';
 import { studyToXml } from '@core/document';
 import { runStudyflow, textContrast } from '@tests/utils';
 
-/** A `jspsych://` step in the browser runtime: the plugin plays with the Parameters wired into it, and its data are the step's result. */
-
 const STUDY = `id: jspsych_run
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn

@@ -3,10 +3,7 @@ import { setRecordEvents, shouldRecordEvents } from '@plugins/behaverse/account'
 import { createSession, finishSession, loadDataServerConfig, type DataServerConfig, type SessionHandle } from '@plugins/behaverse/browser/dataServer';
 import { createEventRecorder, type EventRecorder } from '@plugins/behaverse/browser/events';
 
-/**
- * A run recorded on the Behaverse Data Server while "Record events" is on: a session for it, the events an embedded
- * task posts, and its variables and completion code once it ends. Offline, the run goes on and nothing is stored.
- */
+/** Records while "Record events" is on; offline, the run goes on and nothing is stored. */
 let config: DataServerConfig = loadDataServerConfig();
 let handle: SessionHandle | null = null;
 let recorder: EventRecorder | null = null;

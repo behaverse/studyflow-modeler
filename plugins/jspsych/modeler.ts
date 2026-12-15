@@ -1,4 +1,3 @@
-/** The jspsych plugin's contribution to the modeler: opening a timeline as a studyflow. */
 import type { PluginModule } from '@modeler/app/feature';
 
 import { buildStudyflowYaml } from './studyflowDocument';

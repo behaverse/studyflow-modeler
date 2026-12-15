@@ -4,7 +4,7 @@ import { STORAGE_KEYS } from '@core/storage';
 import { examplePath, gotoModeler, openCommandPalette, readDownloadText, studyName } from '@tests/utils';
 import { runAppCommand } from '@tests/appCommands';
 
-/** The plugin's documents as views of the study: what each draws is pinned by reporting-documents.unit.spec.ts. */
+/** What each document draws is pinned by reporting-documents.unit.spec.ts. */
 
 test('each document of the guidelines in use is a tab of the views dialog under its guideline\'s name, shows its drawing, saves it, and goes with its extension', async ({ page }) => {
   await gotoModeler(page);
@@ -14,8 +14,7 @@ test('each document of the guidelines in use is a tab of the views dialog under 
 
   const dialog = page.getByTestId('views-dialog');
   const figure = dialog.getByTestId('reporting-figure');
-  // A tab a document, among the dialog's own, under its guideline's name; inside, the document's full name over the
-  // picture, drawn from the study that is open.
+  // A tab per document, under its guideline's name, holds its full name over the picture of the open study.
   await expect(dialog.getByRole('tab', { name: 'CONSORT' })).toHaveAttribute('aria-selected', 'true');
   await expect(dialog.getByRole('heading', { name: 'CONSORT 2025 · Participant flow' })).toBeVisible();
   await expect(figure).toHaveAttribute('alt', 'CONSORT 2025: Participant flow');

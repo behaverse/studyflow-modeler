@@ -1,10 +1,6 @@
-/**
- * A reporting guideline, as this plugin models one: its name, and the documents it asks of a study that the diagram can
- * draw. A guideline is one module exporting one {@link Guideline}, listed in `guidelines.ts`; nothing else names it.
- */
 import type { Editor } from '@modeler/app/editor/port';
 
-/** A document as drawn, or the sentence saying why this study has none. */
+/** The SVG, or the sentence saying why this study has none. */
 export type Drawn = { svg: string } | { unavailable: string };
 
 export type GuidelineDocument = {
@@ -14,7 +10,7 @@ export type GuidelineDocument = {
   label: string;
   /** One sentence on what it shows and what it reads off the diagram. */
   description: string;
-  /** Drawn from the study as it stands, counts and all; it changes nothing in it. */
+  /** Reads the study as it stands, counts and all, and writes nothing. */
   draw(modeler: Pick<Editor, 'study'>): Drawn;
 };
 
@@ -23,7 +19,7 @@ export type Guideline = {
   id: string;
   /** `CONSORT 2025`. */
   name: string;
-  /** The guideline's scope: `Reports of randomised trials`. */
+  /** `Reports of randomised trials`. */
   scope: string;
   /** Where the statement is published. */
   url: string;

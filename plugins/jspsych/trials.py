@@ -1,9 +1,6 @@
 """A jsPsych trial as the study's actor is sent it and as the run records it (SKILL.md beside this file, "In a local run").
 
-The local runner (`local.py`) plays a `jspsych://` step's timeline in jsPsych's data-only simulation mode, each trial's
-response coming from the actor along the task's message flows. This module holds what it decides apart from the walk, the page and
-the network: which jsPsych builds a reference plays, the timeline the Parameters make, what a trial offers the actor
-and what each option presses, the message the actor is sent, the response its reply makes, and the trial's record.
+What `local.py` decides apart from the walk, the page and the network.
 """
 
 from __future__ import annotations
@@ -13,25 +10,20 @@ from typing import Any
 
 UNPKG = "https://unpkg.com"
 BUILD = "dist/index.browser.min.js"
-# The plugin release line that goes with each jsPsych major version the local runner plays: jsPsych 8 runs the 2.x
-# plugins. The browser runtime plays jsPsych 7 too (`browser/trial.ts`); the stage page is written against 8 alone.
+# jsPsych 8 runs the 2.x plugins; the stage page is written against 8 alone, though the browser runtime plays 7 too.
 PLUGIN_MAJOR = {"8": "2"}
 # The keys a timeline node holds for the timeline, not for its trials (`browser/trial.ts`, `TIMELINE_KEYS`).
 TIMELINE_KEYS = frozenset({"timeline_variables", "randomize_order", "repetitions", "sample", "conditional_function", "loop_function"})
-# The keys at the top of the Parameters that the runner reads and never hands jsPsych: `ResponseOptions`, and `Bot`, the
-# task settings for an actor that is not a person (`external_deadline`).
+# Top-level Parameters the runner reads and never hands jsPsych.
 RUNNER_KEYS = ("ResponseOptions", "Bot")
-# Seconds the actor has for a trial that waits however long it takes (no `trial_duration`) when the task settings give
-# it no deadline: as long as the SDK's exchange waits for a message that gives no time (`exchange.WAIT`).
+# Seconds for a trial with no `trial_duration` and no deadline in the task settings, as the SDK's `exchange.WAIT`.
 WAIT = 30.0
 # The types a trial's record gives itself, as a record of the Behaverse Data Model does (`record_of`).
 TYPES = ["TaskEvent", "BlockEvent", "TrialEvent", "TrialEnd"]
 
 
 def builds_of(implementation: str) -> dict[str, Any]:
-    """The builds a `jspsych://<plugin>@<version>` reference plays, read as the browser runtime reads it (`browser/trial.ts`,
-    `trialOf`): the plugin, jsPsych's version, each build as its npm package, version and file (jsPsych's sets
-    `jsPsychModule`), and the global the plugin's build sets (`jsPsychHtmlKeyboardResponse`)."""
+    """Read as the browser runtime's `trialOf` (`browser/trial.ts`) reads the reference."""
     scheme, _, rest = str(implementation or "").partition("://")
     plugin, _, version = rest.partition("@")
     if scheme != "jspsych" or not plugin:
@@ -58,18 +50,13 @@ def unpkg(build: dict[str, str]) -> str:
 
 
 def played(parameters: dict[str, Any]) -> dict[str, Any]:
-    """The part of the Parameters wired into a step that jsPsych plays: all but the runner's keys (`RUNNER_KEYS`). The plan hands
-    a runner every Parameters object wired into a step merged into one (packages/runtime-local/CONTRACT.md, "The plan"),
-    so the protocol and the task settings are told apart by their keys, never by the object they came from."""
+    """The plan merges every Parameters wired into a step, so the protocol and the task settings are told apart by key."""
     return {key: value for key, value in parameters.items() if key not in RUNNER_KEYS}
 
 
 def external_deadline(parameters: dict[str, Any], element_id: str) -> float | None:
-    """The seconds the actor has for every trial when the task settings give it a deadline of their own: the
-    `MaxExternalResponseTime` of the Parameters' `Bot` entry, above 0, the setting the Behaverse build reads too, so
-    one settings object serves a study's tasks in both; None otherwise. The rest of `Bot` (`Speed`, `SkipInstructions`,
-    ...) is the Behaverse build's and means nothing to jsPsych. Written at the top of the Parameters instead, it would reach jsPsych
-    as a trial parameter and leave every deadline the protocol's, so it is refused."""
+    """`Bot.MaxExternalResponseTime`, which the Behaverse build reads too, so one settings object serves both. At the top
+    of the Parameters it would reach jsPsych as a trial parameter, so it is refused there."""
     if "MaxExternalResponseTime" in parameters:
         raise ValueError(f"{element_id}: MaxExternalResponseTime is a task setting, not jsPsych's: write it under Bot:, as "
                          "the settings a study wires into its Behaverse tasks do")
@@ -83,8 +70,7 @@ def external_deadline(parameters: dict[str, Any], element_id: str) -> float | No
 
 
 def deadline_of(parameters: dict[str, Any], external: float | None) -> float:
-    """The seconds the actor has to answer a trial: the task settings' (`external_deadline`) when they give some, else
-    the trial's `trial_duration`, else `WAIT`."""
+    """The task settings', else the trial's `trial_duration`, else `WAIT`."""
     if external:
         return external
     window = parameters.get("trial_duration")
@@ -92,12 +78,8 @@ def deadline_of(parameters: dict[str, Any], external: float | None) -> float:
 
 
 def timeline_of(plugin: Any, parameters: dict[str, Any]) -> dict[str, Any]:
-    """The jsPsych timeline one step runs, by the browser runtime's rule (`browser/trial.ts`, `timelineOf`): the
-    Parameters as the plugin's, and, when they carry `timeline_variables`, a timeline over them, each variable a trial
-    parameter unless the Parameters set it. When they carry a `timeline` of their own, that is the timeline, jsPsych's
-    nesting as written (blocks, each with its own variables and order, of trials), each trial taking the other
-    Parameters unless it sets them. A variable is `{"timelineVariable": name}`, wherever it is written (a trial's `data`
-    too), which the stage page makes jsPsych's own; `plugin` is what the trial's `type` holds."""
+    """By the browser runtime's rule (`timelineOf`, `browser/trial.ts`). A variable is `{"timelineVariable": name}`
+    wherever written, which the stage page makes jsPsych's own."""
     trial: dict[str, Any] = {"type": plugin}
     around: dict[str, Any] = {}
     for key, value in parameters.items():
@@ -133,16 +115,14 @@ def variable_names(parameters: dict[str, Any]) -> list[str]:
 
 
 def field(name: str, variables: dict[str, Any], data: dict[str, Any]) -> Any:
-    """A trial's own value of `name`: its timeline variable, else the field of its `data` (jsPsych's places for what a
-    trial is: `block`, `condition`, `correct_response`, `task`); None when neither names it."""
+    """Its timeline variable, else the field of its `data`."""
     value = variables.get(name)
     return value if value is not None else data.get(name)
 
 
 def response_options(parameters: dict[str, Any], element_id: str) -> dict[str, str] | None:
-    """`ResponseOptions`, at the top of the Parameters: each option the actor is offered, with the key it presses or the
-    button it clicks, by its label (`{Match: f, NonMatch: j}`); None without it, the trial's own `choices` being the
-    options then. A key or a button the Parameters' `choices` do not list is named before the task starts."""
+    """Each option by label, with the key or button it presses (`{Match: f, NonMatch: j}`); without it, the trial's own
+    `choices` are the options."""
     options = parameters.get("ResponseOptions")
     if options is None:
         return None
@@ -160,11 +140,8 @@ def response_options(parameters: dict[str, Any], element_id: str) -> dict[str, s
 
 
 def offered(choices: Any, keys: bool, mapping: dict[str, str] | None) -> dict[str, Any]:
-    """The options a trial offers the actor, each with the response it makes in jsPsych's data: a key the trial takes,
-    as its `choices` spell it, or, for a plugin of buttons, the button's place among them. With `ResponseOptions`, its
-    options whose key or button the trial lists, in any case (as jsPsych compares keys); without, the trial's choices
-    themselves. A trial that lists none (`NO_KEYS`, `ALL_KEYS`, or no `choices`) offers nothing: no trial the actor
-    answers."""
+    """Each with the response it makes in jsPsych's data: a key as `choices` spell it, or a button's place. A trial that
+    lists no choices (`NO_KEYS`, `ALL_KEYS`) offers nothing."""
     if not isinstance(choices, list) or not choices or not all(isinstance(choice, str) for choice in choices):
         return {}
     if mapping is None:
@@ -218,21 +195,14 @@ def text_of(markup: Any) -> Any:
 
 
 def message_of(index: int, parameters: dict[str, Any], options: dict[str, Any], deadline: float) -> dict[str, Any]:
-    """The trial as the actor is sent it, with the fields any task's trial message has: its place in its block
-    (`TrialIndex`, from 0), its stimulus as text, the options it offers, and the seconds it has to answer
-    (`MaxResponseTime`, `deadline_of`). What the trial is (its condition, its block) and its right answer stay out of
-    it, as they stay off the screen. The message's id is the session's (`local.py`)."""
+    """What the trial is and its right answer stay out of the message, as they stay off the screen."""
     return {"TrialIndex": index, "Stimulus": text_of(parameters.get("stimulus")), "ResponseOptions": list(options),
             "MaxResponseTime": deadline}
 
 
 def answer_of(label: str | None, options: dict[str, Any], latency: float, window: Any = None) -> dict[str, Any]:
-    """The response jsPsych is told the participant made: the one the option the actor's answer names makes (a key, or a
-    button's place) and its time in ms, from the message to the answer. An answer that names no option, or none in time
-    (the exchange's None), is no response: both null. jsPsych's own check drops a response later than the trial's
-    `trial_duration`, which is the actor's deadline unless the task settings give it longer; then `window` is that
-    `trial_duration`, and an answer later than it reaches jsPsych at the window's end, so the plugin keeps it while its
-    data stay inside the trial's window. The real time is the record's (`record_of`)."""
+    """Both null for no option or no answer in time. jsPsych drops a response later than `window`, so a later answer
+    arrives at the window's end; the record keeps the real time."""
     if label not in options:
         return {"response": None, "rt": None}
     rt = round(latency)
@@ -247,13 +217,8 @@ def same(response: Any, correct: Any) -> bool:
 
 
 def record_of(trial: dict[str, Any], row: dict[str, Any], context: dict[str, Any]) -> dict[str, Any]:
-    """A trial's record, in the shape of a record of the Behaverse Data Model (`<TASK>.TrialEnd`), so one trial schema
-    reads a study's jsPsych and Behaverse tasks alike: `trial` is what the runner knows of it
-    (its task, block, numbering, condition, right answer, the options it offered and the actor's latency in ms), `row` is
-    jsPsych's data for it, the authority on whether it was answered, and `context` the runner's stamp. The row rides
-    along under `data`. `responseTime` is the actor's real latency in seconds, which may pass the trial's window when
-    the task settings give the actor longer (jsPsych's `rt` is then the window's end, `answer_of`). `isCorrect` is null
-    for a trial with no `correct_response`, and false for one left unanswered."""
+    """A Behaverse Data Model `<TASK>.TrialEnd`, so one trial schema reads jsPsych and Behaverse tasks alike; jsPsych's
+    `row` is the authority on whether it was answered."""
     response = row.get("response")
     answered = response is not None
     label = next((label for label, value in trial["options"].items() if value == response), None) if answered else None
