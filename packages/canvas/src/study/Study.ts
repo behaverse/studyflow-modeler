@@ -14,6 +14,7 @@ import type { YamlDoc } from '@core/model/yaml/read.ts';
 import { writeStudy } from '@core/model/yaml/write.ts';
 import { readStudy, studyText } from '@core/model/yaml/text.ts';
 import { toLocalName } from '@core/naming.ts';
+import { partsOf } from '@core/notation/composed.ts';
 import { namedActors, settleActors } from '@canvas/study/actors.ts';
 import { attributesOf, type AttributeRecord } from '@canvas/study/attributes.ts';
 import { APPEND_DISTANCE, appendSpot, freeSpot } from '@canvas/study/autoplace.ts';
@@ -321,6 +322,12 @@ export class Study {
     const given = declares(model, element, attribute);
     if (!given && !(named && declares(model, element, named.name))) return refused(`no schema gives '${id}' an attribute '${attribute}'`);
     const local = !given && named ? named.name : toLocalName(attribute);
+    // A part is kept in the whole it spells (`runtime` in `implementation`), so it takes only what that can say.
+    const composed = model.metamodel.catalog.composedOf(model.extensionType(element));
+    if (value && composed?.parts.some((part) => part.name === local)
+      && partsOf(composed, model.recomposed(element, { [local]: value }))[local] !== String(value)) {
+      return refused(`'${id}' cannot have ${local} ${JSON.stringify(value)}: its ${composed.name} is written ${composed.template}`);
+    }
     // An event's kind, and the loop marker (`true` a bare standard loop), are written as the file spells them.
     const kind = !!named && (named.name === 'loopCharacteristics' || (named.name === 'eventDefinitions' && named.key !== named.name));
     const property = model.property(element, local);
@@ -339,7 +346,7 @@ export class Study {
     return this.within(`set:${id}:${attribute}`, () => this.commit(() => {
       const written = value === '' || value === null || value === undefined || (Array.isArray(value) && value.length === 0) ? undefined
         : property?.isMany && typeof value === 'string' ? [value] : value as Value;
-      if (model.attribute(element, local) === written) return;
+      if (model.stated(element, local) === written) return;
       model.setAttribute(element, local, written);
       this.touched(found.drawn, [element]);
     }));

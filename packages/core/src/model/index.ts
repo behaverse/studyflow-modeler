@@ -4,6 +4,7 @@ import { expandInline } from '@core/model/spelling';
 import { inferredRoot, isHeadlessCollaboration } from '@core/model/root';
 import { elementsIn, isElement, isMapping, type Element, type Study, type Value } from '@core/model/types';
 import { toLocalName, toPrefix } from '@core/naming';
+import { compose, partsOf, recompose, type Composed, type Parts } from '@core/notation/composed';
 
 export type { Drawing, Element, State, Study, Value } from '@core/model/types';
 export { elementsIn, isElement, isMapping, listIn } from '@core/model/types';
@@ -137,16 +138,56 @@ export class StudyModel {
     return heldAttribute(element, name, this.host(element) !== element.type);
   }
 
+  /** Its own value, else what the siblings that spell it say: `implementation` off `runtime`, and `runtime` off
+   * `implementation`. */
+  stated(element: Element, name: string): Value | undefined {
+    const own = this.attribute(element, name);
+    const composed = own === undefined ? this.composedOf(element) : undefined;
+    if (!composed) return own;
+    if (composed.parts.some((part) => part.name === name)) return partsOf(composed, this.attribute(element, composed.name))[name];
+    if (name !== composed.name || composed.parts.every((part) => this.attribute(element, part.name) === undefined)) return undefined;
+    return compose(composed, this.partsHeld(element, composed));
+  }
+
   attributeOrDefault(element: Element, name: string): Value | undefined {
-    const value = this.attribute(element, name);
+    const value = this.stated(element, name);
     if (value !== undefined) return value;
     const type = this.extensionType(element);
+    // Beside a whole that leaves a part out, or that its parts do not spell, the part's default would be untrue.
+    const composed = this.composedOf(element);
+    if (composed?.parts.some((part) => part.name === name) && this.attribute(element, composed.name) !== undefined) return undefined;
     const declared = this.property(element, name) ?? (type ? this.metamodel.property(type, name) : undefined);
     return declared?.default as Value | undefined;
   }
 
-  /** On the element when it holds `name` or its type declares it, else on its schema entry; `undefined` removes it. */
+  private composedOf(element: Element): Composed | undefined {
+    return this.metamodel.catalog.composedOf(this.extensionType(element));
+  }
+
+  private partsHeld(element: Element, composed: Composed): Parts {
+    return Object.fromEntries(composed.parts.map(({ name }) => {
+      const value = this.attributeOrDefault(element, name);
+      return [name, value === undefined ? undefined : String(value)];
+    }));
+  }
+
+  /** The whole that `changes` to its parts make over what the element holds; undefined when they make none. */
+  recomposed(element: Element, changes: Record<string, unknown>): string | undefined {
+    const composed = this.composedOf(element);
+    const texts = Object.fromEntries(Object.entries(changes).map(([name, value]) => [name, value === undefined || value === null ? undefined : String(value)]));
+    return composed && recompose(composed, this.partsHeld(element, composed), texts);
+  }
+
+  /** `undefined` removes it. A part (`runtime`) is written as the whole it spells, and a whole replaces the parts held. */
   setAttribute(element: Element, name: string, value: Value | undefined): void {
+    const composed = this.composedOf(element);
+    const part = !!composed?.parts.some((candidate) => candidate.name === name);
+    this.put(element, part ? composed!.name : name, part ? this.recomposed(element, { [name]: value }) : value);
+    if (part || name === composed?.name) composed!.parts.forEach((candidate) => this.put(element, candidate.name, undefined));
+  }
+
+  /** On the element when it holds `name` or its type declares it, else on its schema entry. */
+  private put(element: Element, name: string, value: Value | undefined): void {
     const type = this.extensionType(element);
     const entry = type && type !== element.type && !(name in element) && !this.property(element, name)
       ? this.entries(element).find((candidate) => candidate.type === type) : undefined;

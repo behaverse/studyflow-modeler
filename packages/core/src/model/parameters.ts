@@ -7,6 +7,7 @@ import * as yaml from 'js-yaml';
 import { STUDYFLOW } from '@core/constants';
 import { elementsIn, idOf, isMapping, listIn, type Element, type StudyModel } from '@core/model/index';
 import type { TypeCatalog } from '@core/notation';
+import { partsOf } from '@core/notation/composed';
 
 type Mapping = Record<string, unknown>;
 
@@ -87,6 +88,21 @@ export function splitIn(model: StudyModel, element: Element, values: Mapping): {
       throw new Error(`${element.id} reads ${key}, one of its attributes, which takes one value, not ${got}.`);
     } else attributes[key] = value;
   }
+  // Wired as `runtime`, it sets the `implementation` it spells, over the step's own.
+  const composed = model.metamodel.catalog.composedOf(model.extensionType(element));
+  const given = composed?.parts.filter(({ name }) => name in attributes) ?? [];
+  if (composed && given.length > 0) {
+    const parts = Object.fromEntries(given.map(({ name }) => [name, attributes[name]]));
+    const whole = attributes[composed.name] ?? model.recomposed(element, parts);
+    const said = partsOf(composed, whole);
+    const wrong = given.find(({ name }) => said[name] !== String(attributes[name]));
+    if (wrong) {
+      throw new Error(`${element.id} reads ${wrong.name} ${String(attributes[wrong.name])}, which its ${composed.name} `
+        + `${whole ? `(${String(whole)}) does not say` : `(${composed.template}) has no place for`}.`);
+    }
+    given.forEach(({ name }) => delete attributes[name]);
+    attributes[composed.name] = whole;
+  }
   return { attributes, rest };
 }
 
@@ -115,6 +131,19 @@ export function attributeOverridesIn(model: StudyModel, element: Element): Map<s
       const known = overrides.get(key);
       if (known) known.sources.push(source);
       else overrides.set(key, { attribute: key, value, sources: [source] });
+    }
+  }
+  // A wired part sets the whole, and the parts after it, as a wired whole sets them all: each field shows what a run uses.
+  const composed = model.metamodel.catalog.composedOf(model.extensionType(element));
+  const spelled = composed ? [composed.name, ...composed.parts.map(({ name }) => name)] : [];
+  const first = spelled.findIndex((name) => overrides.has(name));
+  if (composed && first >= 0) {
+    const { value, sources: from } = overrides.get(spelled[first])!;
+    const wired = Object.fromEntries(spelled.filter((name) => overrides.has(name)).map((name) => [name, overrides.get(name)!.value]));
+    const whole = first === 0 ? value : model.recomposed(element, wired);
+    const said = partsOf(composed, whole);
+    for (const name of [composed.name, ...spelled.slice(Math.max(first, 1))]) {
+      if (!overrides.has(name)) overrides.set(name, { attribute: name, value: (name === composed.name ? whole : said[name]) ?? '', sources: [from[0]] });
     }
   }
   return overrides;

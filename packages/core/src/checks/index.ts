@@ -1,7 +1,7 @@
 import type { StudyModel } from '@core/model/index';
 import { checkDataContract } from '@core/checks/data-contract';
 import { checkDecisions } from '@core/checks/decisions';
-import { checkValues } from '@core/checks/values';
+import { checkComposed, checkValues } from '@core/checks/values';
 import { checkExpressions } from '@core/checks/expressions';
 import { checkFlowConsistency } from '@core/checks/flow-consistency';
 import { checkIds } from '@core/checks/ids';
@@ -29,7 +29,7 @@ export type Issue = {
 export function planChecks(model: StudyModel): Issue[] {
   return [
     ...checkIds(model), ...checkStores(model), ...checkEndpoints(model), ...checkConnected(model), ...checkRunnerPaths(model), ...checkExpressions(model), ...checkDecisions(model),
-    ...checkValues(model), ...checkEntryExit(model), ...checkWrites(model), ...checkDataContract(model), ...checkConcealed(model), ...checkLabels(model),
+    ...checkValues(model), ...checkComposed(model), ...checkEntryExit(model), ...checkWrites(model), ...checkDataContract(model), ...checkConcealed(model), ...checkLabels(model),
     ...checkResults(model), ...checkExchanges(model),
   ];
 }

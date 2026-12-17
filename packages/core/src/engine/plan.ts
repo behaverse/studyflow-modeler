@@ -7,7 +7,8 @@ import { wiredIn } from '@core/model/parameters';
 import { dataInputId, expandInline, splitBinding } from '@core/model/spelling';
 import { toLocalName, toPrefix } from '@core/naming';
 
-/* The plan spells everything as the XML does, under local names, and infers nothing: an attribute the diagram omits is absent. */
+/* The plan spells everything as the XML does, under local names, and infers nothing: an attribute the diagram omits
+ * is absent. Only an attribute its siblings spell is written out, in their place. */
 
 /** The version of packages/runtime-local/CONTRACT.md a plan is written for. */
 export const PROTOCOL = 3;
@@ -163,6 +164,11 @@ function extensionIn(model: StudyModel, entry: Element): Extension {
     // A YAML-typed child the model holds as its mapping is the text the XML writes.
     for (const value of values ?? []) if (typeof value === 'string' || (isMapping(value) && !isElement(value))) add(local, textIn(value).trim());
   }
+  // A runner reads the whole alone: `runtime: godot` goes to it as the `implementation` it spells.
+  const composed = model.metamodel.catalog.composedOf(entry.type);
+  const whole = composed && model.stated(entry, composed.name);
+  composed?.parts.forEach(({ name }) => delete attributes[name]);
+  if (composed && typeof whole === 'string') attributes[composed.name] = whole;
   return { namespace, type: tagIn(model, entry.type), attributes };
 }
 

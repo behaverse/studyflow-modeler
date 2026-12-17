@@ -1,12 +1,32 @@
 import type { Issue } from '@core/checks';
 import type { StudyModel } from '@core/model/index';
 import { toPrefix } from '@core/naming';
+import { partsOf } from '@core/notation/composed';
 
 const SCALARS: Record<string, { test: RegExp; is: string }> = {
   Integer: { test: /^[-+]?\d+$/, is: 'a whole number' },
   Real: { test: /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/, is: 'a number' },
   Boolean: { test: /^(true|false)$/, is: 'true or false' },
 };
+
+/** `runtime: godot` beside an `implementation` that names another build: the run would go by the second, and say nothing. */
+export function checkComposed(model: StudyModel): Issue[] {
+  return [...model.all()].flatMap((element): Issue[] => {
+    const composed = model.holderOf(element)?.key === 'extensionElements' ? undefined
+      : model.metamodel.catalog.composedOf(model.extensionType(element));
+    const whole = composed && model.attribute(element, composed.name);
+    if (!composed || !whole) return [];
+    const said = partsOf(composed, whole);
+    return composed.parts.flatMap(({ name }): Issue[] => {
+      const held = model.attribute(element, name);
+      return held === undefined || said[name] === String(held) ? [] : [{
+        severity: 'error',
+        elementId: element.id,
+        message: `${JSON.stringify(element.id)} has ${name}: ${JSON.stringify(held)}, but its ${composed.name} is ${JSON.stringify(whole)}: keep one of them`,
+      }];
+    });
+  });
+}
 
 /** A value a runner cannot read is a setting it quietly drops. `allowCustom` lets an enumeration take others, and a
  * `{placeholder}` is read at run time. */

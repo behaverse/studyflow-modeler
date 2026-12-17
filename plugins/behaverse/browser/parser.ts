@@ -14,8 +14,8 @@ export function readBehaverseAttribute(model: StudyModel, element: Element, attr
 /** The build that plays a task naming none. */
 const DEFAULT_BUILD = 'assessment-unity';
 
-/** The build the task's `implementation` names (`behaverse://assessment-unity@26.10.1`), its release aside; null for
- * another plugin's scheme, whose task that plugin plays. */
+/** The build the task's `implementation` names (`behaverse://assessment-unity@26.10.1`), its release aside, or its
+ * `runtime`, which the model reads as one; null for another plugin's scheme, whose task that plugin plays. */
 export function buildOf(node: FlowNode): string | null {
   const implementation = readBehaverseAttribute(node.model, node.element, 'implementation');
   if (!implementation) return DEFAULT_BUILD;

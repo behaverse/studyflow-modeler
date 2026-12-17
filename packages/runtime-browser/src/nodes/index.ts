@@ -1,4 +1,5 @@
 import { checkEntryExit } from '@core/checks/entry-exit';
+import { checkComposed } from '@core/checks/values';
 import { PLUGINS } from '@core/notation/loader';
 import { validateUnwalked } from '@runner/unwalked';
 import type { RunObserver } from '@runner/observers';
@@ -39,8 +40,9 @@ export function findByType(nodes: readonly AnyNodeDefinition[], type: string): A
 
 export async function validate(studyflow: Studyflow, nodes: readonly AnyNodeDefinition[], log: LogFn): Promise<ValidationIssue[]> {
   // The consent form a page fetches and the code it hands are what `studyflow validate` checks too.
-  const entryExit = checkEntryExit(studyflow.model).map(({ elementId, severity, message }) => ({ nodeId: elementId, severity, message }));
-  const issues: ValidationIssue[] = [...entryExit, ...validateUnwalked(studyflow, nodes)];
+  const checked = [...checkEntryExit(studyflow.model), ...checkComposed(studyflow.model)]
+    .map(({ elementId, severity, message }) => ({ nodeId: elementId, severity, message }));
+  const issues: ValidationIssue[] = [...checked, ...validateUnwalked(studyflow, nodes)];
 
   // The context a definition prepares (a build manifest, say) goes to its own validators only.
   const contexts = new Map<AnyNodeDefinition, unknown>();

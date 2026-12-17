@@ -24,6 +24,8 @@ export interface AttributeMeta {
   /** An enumeration that also takes a value outside its list. */
   allowCustom?: boolean;
   expression?: boolean;
+  /** A URI template (RFC 6570) its siblings fill: `behaverse://assessment-{runtime}{@release}`. */
+  composedOf?: string;
   /** The sibling attribute that holds the language of the code editor (`widget: code`). */
   codeEditorLanguage?: string;
   icon?: string;

@@ -199,6 +199,16 @@ test('what Unity receives: the payload a task builds, its bot less the keys only
       error: /names the build assessment-godot/,
     },
     {
+      label: 'a task\'s `runtime` names its build as `implementation` does',
+      xml: taskXml('timeline: XCIT_NB_01\nruntime: unity'),
+      payload: { agentType: 'human', configMode: 'builtin' },
+    },
+    {
+      label: 'so `runtime: godot` is refused as the Godot build is',
+      xml: taskXml('timeline: XCIT_NB_01\nruntime: godot'),
+      error: /names the build assessment-godot/,
+    },
+    {
       label: 'a task another plugin\'s scheme implements is that plugin\'s, not the page\'s',
       xml: taskXml('timeline: XCIT_NB_01\nimplementation: jspsych://html-keyboard-response@8'),
       none: true,

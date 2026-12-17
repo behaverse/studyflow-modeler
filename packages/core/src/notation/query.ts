@@ -1,6 +1,7 @@
 import { toLocalName } from '@core/naming';
 import { MODDLE_BUILTIN_TYPES } from '@core/notation/moddlePackage';
 import { BPMN_ANCESTORS, bpmnSelfAndAncestors, isBpmnSubtypeOf } from '@core/notation/bpmn';
+import { citedIn, type Composed, type Part } from '@core/notation/composed';
 import type {
   AttributeSpec,
   CategoryEntry,
@@ -28,6 +29,7 @@ export class TypeCatalog {
   private enumsByName = new Map<string, EnumEntry>();
   private traitsByTarget = new Map<string, AttributeSpec[][]>();
   private traitCache = new Map<string, AttributeSpec[]>();
+  private composedCache = new Map<string, Composed | undefined>();
 
   private resolveIn<T>(byName: Map<string, T>, ref: string, ownerPrefix?: string): T | undefined {
     if (ref.includes(':')) return byName.get(ref);
@@ -90,9 +92,26 @@ export class TypeCatalog {
     );
   }
 
+  /** The attribute of the type its siblings spell; a type has one at most. */
+  composedOf(typeName: string | undefined): Composed | undefined {
+    if (!typeName) return undefined;
+    if (!this.composedCache.has(typeName)) {
+      const spec = this.instanceAttributesOf(typeName).find((candidate) => candidate.meta?.composedOf);
+      const template = spec?.meta?.composedOf ?? '';
+      const parts = [...new Set(citedIn(template))].map((name): Part => {
+        const part = this.attributeOf(typeName, name);
+        const values = part?.isEnum ? this.enumOf(part.type, part.ns.prefix)?.literals.map((literal) => String(literal.value)) : undefined;
+        return { name, ...(values ? { values } : {}), ...(part?.default === undefined ? {} : { default: String(part.default) }) };
+      });
+      this.composedCache.set(typeName, spec ? { name: spec.ns.localName, template, parts } : undefined);
+    }
+    return this.composedCache.get(typeName);
+  }
+
+  /** What a new element is given; a part of a composed attribute is not, since the whole it would spell may be given. */
   defaultsOf(typeName: string | undefined): Record<string, unknown> {
-    if (!typeName) return {};
-    return this.typesByName.get(typeName)?.defaults ?? {};
+    const parts = this.composedOf(typeName)?.parts.map(({ name }) => name) ?? [];
+    return Object.fromEntries(Object.entries(this.typesByName.get(typeName ?? '')?.defaults ?? {}).filter(([name]) => !parts.includes(toLocalName(name))));
   }
 
   allTypes(): TypeEntry[] {

@@ -40,13 +40,21 @@ Warmup_1Back:
 | --- | --- |
 | `instrument` | Which task of the battery runs (`NB`): BDM's `task_family`, the wire's `scene`. |
 | `timeline` | The one timeline that runs: one the build ships for the instrument (`XCIT_NB_01`, the configured instrument that BDM's `instrument_id` names), or one defined under `Timelines` in the Parameters wired into the task. |
-| `implementation` | The build that plays the task, and its release: `behaverse://assessment-unity@26.10.1`, the Unity build, which also plays a task naming none; or `behaverse://assessment-godot`, the Godot build task_builder makes. |
+| `runtime` | The program that plays the task: `unity`, which also plays a task naming none, or `godot`. |
+| `release` | The release of the build the study was made for (`26.10.1`). A run does not check it. |
+| `implementation` | What those two spell: `behaverse://assessment-unity@26.10.1`, the Unity build, or `behaverse://assessment-godot`, the Godot build task_builder makes. |
 
 - `instrument` and `timeline` are attributes of the task, and a wired Parameters key of the same name sets either.
 - The task's GameConfig is the rest of those Parameters, merged, which the runtime hands over as the task's
   `parameters` (`Blocks`, `Timelines` definitions), less a `Bot:` entry for how the build's bot plays.
 - A task naming no timeline has no trials to run, and is refused. So is an empty `Timelines` entry, which defines
   nothing.
+- `implementation` is the main one: `behaverse://assessment-{runtime}{@release}`, `@` and the release only when one
+  is set. An edit of either of the other two is kept in it, a runner reads it alone, and they are read off it. The
+  inspector shows it only when they do not say it, as for another plugin's scheme. A file may hold either form;
+  holding both, disagreeing, is an error.
+- Changing `runtime` clears `release`, which is one build's. This `runtime` is not the study's, which says where the
+  run goes (`local`, `browser`).
 - A task whose `implementation` names another plugin's scheme is that plugin's to play.
 - The build is all that chooses what plays a task: each is played by a module of its own, which knows that build's
   settings and protocol. None plays the Godot build yet, so a local study with a task naming it stops before its

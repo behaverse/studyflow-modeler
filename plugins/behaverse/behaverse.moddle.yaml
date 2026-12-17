@@ -70,6 +70,15 @@ enumerations:
         value: UFOV
       - name: Which One (WO)
         value: WO
+  - name: TaskRuntimeEnum
+    # The program the battery is built with, not the study's `runtime`, which is where its run goes.
+    description: The program that plays a Behaverse task.
+    literalValues:
+      - name: Unity
+        value: unity
+      - name: Godot
+        value: godot
+        description: No runner plays it yet.
   - name: DataLevelEnum
     # The BDM is a three-level hierarchy: events, trials, and models. Each level is derived from the one below it.
     description: Level of the BDM hierarchy the data is formatted in.
@@ -105,18 +114,44 @@ types:
         meta:
           order: 0
           hidden: true
+      - name: runtime
+        # It and `release` spell `implementation`, the one kept and the one a runner reads: each is read off it.
+        description: The program that plays the task.
+        isAttr: true
+        type: TaskRuntimeEnum
+        default: unity
+        meta:
+          order: 3
+          categories:
+            - Execution
+      - name: release
+        description: The release of the build the study was made for (`26.10.1`). A run does not check it.
+        isAttr: true
+        type: String
+        meta:
+          order: 4
+          # Unset where `implementation` is another plugin's, which has no such release.
+          condition:
+            runtime: $set
+          categories:
+            - Execution
       - name: implementation
         # The build is the reference before `@`, and it chooses the runner's module that plays the task; with none named,
         # the Unity build's. `assessment-godot` is the Godot build, which none plays yet, so a study naming it stops
         # before its first step. A task whose trials go to a simulated actor plays on the simulated build whatever this
         # names; one naming another plugin's scheme hands the task to that plugin.
-        description: The build that plays the task and its release (`behaverse://assessment-unity@26.10.1`).
+        description: What plays the task when no Behaverse build does (`jspsych://html-keyboard-response@8`).
         isAttr: true
         type: String
         redefines: cognitive:CognitiveTask#implementation
         meta:
-          label: Build
-          order: 3
+          composedOf: "behaverse://assessment-{runtime}{@release}"
+          order: 5
+          # Shown only where `runtime` and `release` do not say it, so nothing a run goes by is out of sight.
+          condition:
+            implementation: $set
+            runtime:
+              $not: $set
           categories:
             - Execution
       - name: instrument

@@ -35,7 +35,8 @@ def build_of(element: dict[str, Any], plan: dict[str, dict[str, Any]]) -> str:
 
 
 def implementation_of(element: dict[str, Any]) -> str:
-    """Another plugin's scheme hands the task to that plugin's runner."""
+    """Another plugin's scheme hands the task to that plugin's runner. A task's `runtime: godot` is already its
+    `behaverse://assessment-godot` in the plan."""
     attributes = (behaverse_extension(element) or {}).get("attributes") or {}
     return str(attributes.get("implementation") or (element.get("attributes") or {}).get("implementation") or "")
 

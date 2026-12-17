@@ -128,6 +128,7 @@ How it is edited:
 | `widget` | A named input: `csvw-table`, `code`, `markdown`, `checklist`. |
 | `nullable: true` | On a `String`: a checkbox opens the field. |
 | `allowCustom: true` | An enumeration that also takes free text. |
+| `composedOf` | A [URI template](https://www.rfc-editor.org/rfc/rfc6570) its siblings fill, one to an expression: `"behaverse://assessment-{runtime}{@release}"`. A sibling in a bare `{name}` is needed; one after an operator is left out while unset, and `{@name}` puts `@` before it (an operator the RFC reserves). A value is written as it is, so one the RFC would encode is refused. An edit keeps this attribute and a runner reads it alone; each sibling is read off it. A study where the two disagree is an error. With a `condition` that the first sibling is not `$set`, it shows only when they do not say it. |
 | `expression: true` | FEEL. Goes with `type: bpmn:Expression` and `xml: {serialize: xsi:type}`. |
 | `codeEditorLanguage` | The sibling attribute that holds the language of the `code` widget. |
 | `icon` | On an event's attribute: a glyph drawn on the event when the attribute has a value. |
