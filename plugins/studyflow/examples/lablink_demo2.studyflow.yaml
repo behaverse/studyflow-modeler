@@ -175,14 +175,18 @@ OmniProcessLabLinkDemo:
 
     RawBIDSDataset:
       type: DataStoreReference
-      name: Raw BIDS data
+      dataStore:
+        id: RawBIDSDataset_Store
+        name: Raw BIDS data
       extensions:
         studyflow:Dataset:
           format: bids
 
     ManuscriptArtifacts:
       type: DataStoreReference
-      name: Manuscript artifacts (figures, tables)
+      dataStore:
+        id: ManuscriptArtifacts_Store
+        name: Manuscript artifacts (figures, tables)
       extensions:
         behaverse:BDMDataset: {}
 

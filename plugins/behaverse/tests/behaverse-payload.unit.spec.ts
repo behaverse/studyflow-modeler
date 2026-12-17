@@ -6,9 +6,11 @@ import { expect, test } from '@playwright/test';
 import { parseStudyflow } from '@runner/studyflow';
 import { botForUnity } from '@plugins/behaverse/browser/botConfig';
 import { matchResponseOption } from '@plugins/behaverse/browser/llm/bot';
-import { getBehaverseTaskPayload, playsBand, readsOf } from '@plugins/behaverse/browser/parser';
+import { readsOf } from '@plugins/behaverse/browser/parser';
 import type { BehaverseBotPayload, BehaverseTaskPayload, Manifest } from '@plugins/behaverse/browser/types';
+import { getBehaverseTaskPayload, playsBand } from '@plugins/behaverse/browser/unityPayload';
 import { runOnUnity, waitForReady } from '@plugins/behaverse/browser/unityRuntime';
+import { gameConfig } from '@plugins/behaverse/browser/unitySettings';
 import { AWAITING_RESPONSE, READY, TASK_COMPLETED, type UnityInstance, type UnityWindow } from '@plugins/behaverse/browser/unityTopics';
 import { validateBehaverseNode } from '@plugins/behaverse/browser/validation';
 import { inPage, posted } from '@plugins/behaverse/tests/page';
@@ -229,6 +231,20 @@ test('what Unity receives: the payload a task builds, its bot less the keys only
   }
 });
 
+test('a study writes BDM\'s names for a setting and Unity gets its own, or the task is refused saying why, as in a local run', async () => {
+  // The rows test_unity.py holds the local runner to as well.
+  const rows: { label: string; instrument: string; outside: boolean; parameters: Record<string, unknown>; config?: unknown; error?: string }[] = JSON.parse(
+    fs.readFileSync(path.join(process.cwd(), 'plugins/behaverse/tests/unity-settings.json'), 'utf8'));
+  for (const { label, instrument, outside, parameters, config, error } of rows) {
+    const translate = () => gameConfig('TheTask', instrument, 'T', parameters, outside);
+    if (error) expect(translate, label).toThrow(error);
+    else expect(translate(), label).toEqual(config);
+  }
+  // The payload carries them translated; `Bot:` holds the build's bot's own fields, left as they are.
+  const built = await payloadOf(taskXml('timeline: T\nrun_seed: 7\nBlocks:\n  B:\n    Parameters:\n      stimulus_duration: 1\nBot:\n  StimulusDisplayDuration: 0.3\n'));
+  expect(built?.parameters).toEqual({ Blocks: { B: { Parameters: { StimulusDisplayDuration: 1 } } }, Timelines: { T: { Seed: 7 } } });
+});
+
 test('the task\'s screen plays a model or the build\'s bot on its band itself, which is what lets a page carry the band, and reads the Prompt wired into the task for a model alone', async () => {
   const CASES: [label: string, actor: string, plays: boolean, reads: string[]][] = [
     ['a model, which the screen asks at each trial, telling it the Prompt', '<studyflow:actor actorType="llm" implementation="claude://claude-haiku-4-5" />', true, ['Instructions']],
@@ -374,7 +390,7 @@ test('against the build\'s manifest, an instrument or timeline it does not ship,
 });
 
 test('a model\'s reply names an option whole and without case, the quotes and full stops around it aside, as the local runner reads it', () => {
-  // [reply, options, the option it names]: the rows plugins/behaverse/test_local.py holds option_named to as well.
+  // [reply, options, the option it names]: the rows the SDK's test_exchange.py holds option_named to as well.
   const rows: [string, string[], string | null][] = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'packages/runtime-local/python/replies.json'), 'utf8'));
   for (const [reply, options, named] of rows) expect(matchResponseOption(reply, options) ?? null, JSON.stringify(reply)).toBe(named);
 });

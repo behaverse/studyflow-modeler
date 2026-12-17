@@ -64,7 +64,9 @@ Two_Graphs:
 
     Responses:
       type: DataStoreReference
-      name: Responses
+      dataStore:
+        id: Responses_Store
+        name: Responses
 
     Fitted_Model:
       type: DataObjectReference

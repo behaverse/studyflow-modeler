@@ -36,6 +36,7 @@ import { flowMiddle } from '@canvas/study/text.ts';
 import type { Bounds, Drawable, ElementColors, FontPatch, Point, Scene, SceneEdge, SceneElement, SceneNode } from '@canvas/study/scene.ts';
 import { recordOf, type ElementRecord } from '@canvas/study/records.ts';
 import { buildTemplate, findTemplate, layOutTemplate } from '@canvas/study/templates.ts';
+import { storeNameRefused, storeOf } from '@canvas/study/stores.ts';
 import { idsOf, revisedIds, sceneIds, textsOf, versionIds } from '@canvas/study/changes.ts';
 import { copyOf, fragmentOf } from '@canvas/study/clipboard.ts';
 import { ASKABLE_TOOLS, isStepTool, misfitOf, STUDY_TOOLS, type StepTool, type StudyTool, type ToolResult } from '@canvas/study/tools.ts';
@@ -311,6 +312,10 @@ export class Study {
     if (!found) return refused(`no element '${id}'`);
     const { model } = this;
     const { element } = found;
+    const store = model.host(element) === BPMN.DataStore ? element : storeOf(model, element);
+    if (store && toLocalName(attribute) === 'name') {
+      return this.within(`set:${id}:${attribute}`, () => this.nameStore(store, typeof value === 'string' ? value : ''));
+    }
     // A key as the file writes it (`timer`, `inputs`) names the property BPMN calls by its own name.
     const named = attributeOf(model, element, attribute);
     const given = declares(model, element, attribute);
@@ -372,10 +377,19 @@ export class Study {
     if (!element || element.kind === 'label') return refused(`no shape or flow '${args.id}'`);
     if (isPastedImage(element.element)) return refused(`'${args.id}' is a pasted image: it has no text`);
     if (args.band && element.kind !== 'node') return refused(`'${args.id}' is a flow: it has no bands`);
+    const store = args.band ? undefined : storeOf(scene.model, element.element);
+    if (store) return this.nameStore(store, args.name.trim());
     return this.commit(() => {
       if (args.band && element.kind === 'node') mutator.setBandName(element, args.band, args.name.trim());
       else mutator.setName(element, args.name.trim());
     });
+  }
+
+  /** Its name is what every reference to it shows, and what a formula cites it by. */
+  private nameStore(store: Element, name: string): StudyResult {
+    const why = storeNameRefused(this.model, store, name);
+    if (why) return refused(why);
+    return this.commit(() => own(this).mutator.nameStore(store, name));
   }
 
   /** One commit of what `write` changes, found by comparing texts; edits of one `run` in a row are one undo step. Not a tool. */

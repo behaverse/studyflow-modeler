@@ -11,12 +11,14 @@ export type DataServerConfig = {
 };
 
 export type SessionHandle = {
-  sessionId: string;
-  online: boolean;
+  /** The run's own id, a UUID, which every record carries (BDM `session_uuid`). */
+  runId: string;
+  /** The data server's id for the run, which only its own address takes; none when nothing is stored. */
+  serverId?: string;
 };
 
 type StartPayload = {
-  agentId?: string;
+  agentId: string;
   groupName?: string;
 };
 
@@ -42,20 +44,12 @@ function buildHeaders(config: DataServerConfig, contentType?: string): HeadersIn
   return headers;
 }
 
-function localSessionId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 export async function createSession(
   config: DataServerConfig,
   payload: StartPayload,
 ): Promise<SessionHandle> {
-  if (!canConnect(config)) {
-    return { sessionId: localSessionId(), online: false };
-  }
+  const runId = crypto.randomUUID();
+  if (!canConnect(config)) return { runId };
   try {
     const response = await fetch(
       `${config.baseUrl}/studies/${encodeURIComponent(config.studyName!)}/sessions`,
@@ -63,18 +57,18 @@ export async function createSession(
         method: 'POST',
         headers: buildHeaders(config, 'application/json'),
         body: JSON.stringify({
-          agent_id: payload.agentId ?? localSessionId(),
+          agent_id: payload.agentId,
           group_name: payload.groupName,
         }),
       },
     );
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const body = await response.json();
-    const sessionId = body?._id ?? body?.id;
-    if (typeof sessionId !== 'string' || !sessionId) throw new Error('Server response missing session id.');
-    return { sessionId, online: true };
+    const serverId = body?._id ?? body?.id;
+    if (typeof serverId !== 'string' || !serverId) throw new Error('Server response missing session id.');
+    return { runId, serverId };
   } catch {
-    return { sessionId: localSessionId(), online: false };
+    return { runId };
   }
 }
 
@@ -83,10 +77,10 @@ export async function updateSession(
   handle: SessionHandle,
   payload: UpdatePayload,
 ): Promise<boolean> {
-  if (!handle.online || !canConnect(config)) return false;
+  if (!handle.serverId || !canConnect(config)) return false;
   try {
     const response = await fetch(
-      `${config.baseUrl}/studies/${encodeURIComponent(config.studyName!)}/sessions/${encodeURIComponent(handle.sessionId)}`,
+      `${config.baseUrl}/studies/${encodeURIComponent(config.studyName!)}/sessions/${encodeURIComponent(handle.serverId)}`,
       {
         method: 'PATCH',
         headers: buildHeaders(config, 'application/json'),
@@ -111,22 +105,22 @@ export async function finishSession(
   status: 'completed' | 'canceled',
   log: LogFn,
 ): Promise<void> {
-  if (!handle) return;
+  if (!handle?.serverId) return;
   const variables = session.getVariables();
   const completionCode = typeof variables['end.completionCode'] === 'string'
     ? (variables['end.completionCode'] as string)
     : undefined;
-  if (!handle.online) return;
   // Recording switched off during the run: the end is left unsent on purpose, which is no failure.
   if (!canConnect(config)) {
-    log('skip', `Recording is off, so session ${handle.sessionId} stays marked started on the data server.`);
+    log('skip', `Recording is off, so session ${handle.serverId} stays marked started on the data server.`);
     return;
   }
-  const ok = await updateSession(config, handle, { status, variables, completionCode });
+  // The run's UUID goes with its variables, so the server's session and the events that carry it can be joined.
+  const ok = await updateSession(config, handle, { status, variables: { ...variables, session_uuid: handle.runId }, completionCode });
   log(ok ? 'info' : 'skip',
     ok
-      ? `Session ${handle.sessionId} is marked ${status} on the data server.`
-      : `Could not save the final state of session ${handle.sessionId}: the data server still has it as started.`);
+      ? `Session ${handle.serverId} is marked ${status} on the data server.`
+      : `Could not save the final state of session ${handle.serverId}: the data server still has it as started.`);
 }
 
 export async function recordEvents(

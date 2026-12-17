@@ -101,12 +101,11 @@ export function inlineIoSpecification(definitions: any): void {
     const io = activity.ioSpecification;
     if (!io) return;
 
-    // A multi-instance marker referencing the ioSpecification carries facts the compact form cannot hold.
-    const loop = activity.loopCharacteristics;
-    if (loop && (loop.loopDataInputRef || loop.loopDataOutputRef || loop.inputDataItem || loop.outputDataItem)) return;
-
     const declaredInputs: any[] = io.dataInputs ?? [];
     const declaredOutputs: any[] = io.dataOutputs ?? [];
+    // A multi-instance marker referencing the ioSpecification carries facts the compact form cannot hold.
+    const loop = activity.loopCharacteristics;
+    if (loop && (declaredInputs.includes(loop.loopDataInputRef) || declaredOutputs.includes(loop.loopDataOutputRef))) return;
     const referencedInputs = new Set<any>();
     const referencedOutputs = new Set<any>();
     for (const assoc of activity.dataInputAssociations ?? []) {

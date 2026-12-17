@@ -89,7 +89,9 @@ Walk:
 
     Run_Dir:
       type: DataStoreReference
-      name: Run directory (git)
+      dataStore:
+        id: Run_Dir_Store
+        name: Run directory (git)
 
     More_Gate:
       type: ExclusiveGateway

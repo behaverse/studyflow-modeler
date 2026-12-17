@@ -103,7 +103,9 @@ Reachy_Session:
 
         Recording:
           type: DataStoreReference
-          name: Interaction recording
+          dataStore:
+            id: Recording_Store
+            name: Interaction recording
           extensions:
             reachy:InteractionRecording:
               streams:

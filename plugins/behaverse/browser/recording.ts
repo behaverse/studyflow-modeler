@@ -13,12 +13,12 @@ export const recording: RunObserver = {
     config = loadDataServerConfig(studyId);
     handle = await createSession(config, { agentId });
     log(
-      handle.online ? 'info' : 'skip',
-      handle.online
-        ? `Connected to the Behaverse Data Server (session ${handle.sessionId}); responses will be uploaded.`
+      handle.serverId ? 'info' : 'skip',
+      handle.serverId
+        ? `Connected to the Behaverse Data Server (session ${handle.serverId}); responses will be uploaded.`
         : 'Not connected to the data server. Nothing will be stored.',
     );
-    if (handle.online) {
+    if (handle.serverId) {
       recorder = createEventRecorder({
         config,
         getAgentId: () => agentId,
@@ -28,7 +28,7 @@ export const recording: RunObserver = {
         ),
       });
     }
-    return { runId: handle.sessionId };
+    return { runId: handle.runId };
   },
   finish: ({ session, status, log }) => finishSession(config, handle, session, status, log),
   async close() {

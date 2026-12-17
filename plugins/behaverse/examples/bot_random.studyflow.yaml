@@ -74,8 +74,7 @@ Demo3_ExternalBot:
                             - 2
                   StreamSize: 8
                   FeatureValuesCount: 3
-                  MaxResponseTime: 2
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Demo3_Warmup:
@@ -139,8 +138,7 @@ Demo3_ExternalBot:
                             - 1
                   StreamSize: 12
                   FeatureValuesCount: 3
-                  MaxResponseTime: 2
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Demo3_Main:

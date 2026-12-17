@@ -135,8 +135,10 @@ Session:
 
     Trials:
       type: DataStoreReference
-      name: Trials
       uri: trials.jsonl
+      dataStore:
+        id: Trials_Store
+        name: Trials
       extensions:
         studyflow:Dataset: {}
 

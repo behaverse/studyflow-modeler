@@ -5,7 +5,7 @@
       <studyflow:study>
         <studyflow:state>{"_meta":{"prov":[{"action":"created","when":"2026-09-29T21:35:53+02:00","with":"studyflow-modeler/26.9.29"}]}}</studyflow:state>
       </studyflow:study>
-      <prov:activity action="created" when="2026-12-14T10:51:30+01:00" with="studyflow-modeler/26.12.1"/>
+      <prov:activity action="created" when="2026-12-17T11:29:11+01:00" with="studyflow-modeler/26.12.3"/>
     </bpmn:extensionElements>
     <bpmn:startEvent id="Save" name="The author saves the study">
       <bpmn:outgoing>Flow_Saved</bpmn:outgoing>
@@ -34,7 +34,7 @@
         <bpmn:targetRef>Data_Server</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:task>
-    <bpmn:dataStoreReference id="Data_Server" name="Data server, sessions and events (opt-in)"/>
+    <bpmn:dataStoreReference id="Data_Server" dataStoreRef="Data_Server_Store"/>
     <bpmn:endEvent id="Session_Over" name="Session over">
       <bpmn:incoming>Flow_Session</bpmn:incoming>
     </bpmn:endEvent>
@@ -59,7 +59,7 @@
         <bpmn:targetRef>Repository</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:task>
-    <bpmn:dataStoreReference id="Repository" name="Run repository (git)"/>
+    <bpmn:dataStoreReference id="Repository" dataStoreRef="Repository_Store"/>
     <bpmn:endEvent id="Run_Finished" name="Run finished">
       <bpmn:incoming>Flow_Walked</bpmn:incoming>
     </bpmn:endEvent>
@@ -91,6 +91,8 @@
     </bpmn:textAnnotation>
     <bpmn:association id="Skip_Link" sourceRef="Skip_Note" targetRef="Walk"/>
   </bpmn:process>
+  <bpmn:dataStore id="Data_Server_Store" name="Data server, sessions and events (opt-in)"/>
+  <bpmn:dataStore id="Repository_Store" name="Run repository (git)"/>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Run_Lifecycle">
       <bpmndi:BPMNShape id="Save_di" bpmnElement="Save">

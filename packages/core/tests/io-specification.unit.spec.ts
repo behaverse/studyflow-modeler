@@ -66,4 +66,32 @@ test.describe('standard-BPMN ioSpecification boundary', () => {
 
     expect(await studyToXml(folded)).toBe(standard);
   });
+
+  test('a multi-instance activity folds its ioSpecification back, unless its loop reads one of the data inputs it declares', async () => {
+    const standard = (loopInput: string) => `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="loop_io" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Process_1" isExecutable="false">
+    <bpmn:subProcess id="Each">
+      <bpmn:ioSpecification id="Each_io">
+        <bpmn:dataInput id="Each_in" name="list" />
+        <bpmn:inputSet id="Each_inputSet"><bpmn:dataInputRefs>Each_in</bpmn:dataInputRefs></bpmn:inputSet>
+        <bpmn:outputSet id="Each_outputSet" />
+      </bpmn:ioSpecification>
+      <bpmn:dataInputAssociation id="In_List">
+        <bpmn:sourceRef>List_Ref</bpmn:sourceRef>
+        <bpmn:targetRef>Each_in</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:multiInstanceLoopCharacteristics>
+        <bpmn:loopDataInputRef>${loopInput}</bpmn:loopDataInputRef>
+      </bpmn:multiInstanceLoopCharacteristics>
+    </bpmn:subProcess>
+    <bpmn:dataStoreReference id="List_Ref" dataStoreRef="List" />
+  </bpmn:process>
+  <bpmn:dataStore id="List" name="list" />
+</bpmn:definitions>`;
+    for (const [loopInput, kept] of [['List_Ref', false], ['Each_in', true]] as const) {
+      const folded = await xmlToStudy(standard(loopInput), freshMetamodel());
+      expect(studyText(folded.study, folded.metamodel).includes('ioSpecification'), loopInput).toBe(kept);
+    }
+  });
 });

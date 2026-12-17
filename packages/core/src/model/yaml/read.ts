@@ -91,6 +91,8 @@ export class Reader {
   readonly layout: Record<string, Drawing> = {};
   private readonly ids = new Map<string, Element>();
   private readonly references: { element: Element; key: string; many: boolean; context: string }[] = [];
+  /** The data stores read inside their references, which the study holds as root elements. */
+  private inline: Element[] = [];
 
   private readonly metamodel: Metamodel;
   private readonly warn: Warn;
@@ -183,6 +185,15 @@ export class Reader {
   /** Under the property's local name; a reference loses its `$`. */
   property(element: Element, p: PropertyDef, raw: unknown): void {
     const name = p.ns.localName;
+    if (p.isReference && !p.isMany && isMapping(raw) && this.metamodel.isA(p.type, BPMN.DataStore)) {
+      const store = this.element(raw, p.type);
+      if (typeof store.id !== 'string' || !store.id) {
+        this.warn(`a data store written inside '${element.id ?? element.type}' has no id; left out`);
+        return;
+      }
+      this.inline.push(store);
+      raw = store.id;
+    }
     if (p.isReference) {
       element[name] = (p.isMany ? (Array.isArray(raw) ? raw : [raw]).map((id) => String(refId(id))) : String(refId(raw))) as Value;
       this.references.push({ element, key: name, many: !!p.isMany, context: element.type });
@@ -244,6 +255,13 @@ export class Reader {
   /** Wins over what the element itself wrote of it. */
   drawn(id: string, diType: string, drawing: Record<string, unknown>): void {
     this.layout[id] = canonicalDrawing(this.metamodel, diType, { ...this.layout[id], ...drawing });
+  }
+
+  /** Those read since the last take, in the order met. */
+  takeInline(): Element[] {
+    const taken = this.inline;
+    this.inline = [];
+    return taken;
   }
 
   typeOf(id: string): string | undefined {

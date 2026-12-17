@@ -1,10 +1,10 @@
 /* Edits that take more than one of the study's verbs; each finds its element again by id in the model `study.revise` hands it. */
 import type { Study } from '@canvas/index.ts';
 import { BPMN } from '@core/constants';
-import { idOf, isElement, type Element, type StudyModel, type Value } from '@core/model/index';
+import { isElement, type Element, type StudyModel, type Value } from '@core/model/index';
 import { setItemSubjectIn, setMessageItemIn } from '@core/model/items';
 import { isReservedStateKey } from '@core/model/state';
-import { dataStoresOf, declaredProperties, nextPropertyId, scopeOf } from '@modeler/features/inspector/stateProperties';
+import { declaredProperties, nextPropertyId, scopeOf } from '@modeler/features/inspector/stateProperties';
 
 /** One undo step; an empty value clears its attribute. */
 export function setAttributes(study: Study, id: string, values: Record<string, unknown>): void {
@@ -44,14 +44,14 @@ export function setLoop(study: Study, element: Element, loopType: string | null,
   }, same && Object.keys(properties).length > 0 ? `loop:${Object.keys(properties).sort().join(',')}` : undefined);
 }
 
-/** An edit of a scope's properties or of the study's data stores. */
+/** An edit of a scope's properties. */
 export type ListEdit =
   | { action: 'add' }
   | { action: 'remove'; id: string }
   | { action: 'rename'; id: string; name: string }
   | { action: 'retype'; id: string; itemType: string };
 
-const freeId = (model: StudyModel, prefix?: string) => nextPropertyId((candidate) => model.get(candidate) !== undefined, prefix);
+const freeId = (model: StudyModel) => nextPropertyId((candidate) => model.get(candidate) !== undefined);
 
 /** A `_` name is the runner's, so that rename is refused. */
 export function editProperties(study: Study, element: string, edit: ListEdit): void {
@@ -68,41 +68,6 @@ export function editProperties(study: Study, element: string, edit: ListEdit): v
     else if (edit.action === 'rename') { if (!isReservedStateKey(edit.name)) target.name = edit.name; }
     else setItemSubjectIn(model, ids, target, edit.itemType);
   }, edit.action === 'rename' ? `property:${edit.id}` : undefined);
-}
-
-/** Removing a store leaves the references that showed it naming none. */
-export function editDataStores(study: Study, edit: ListEdit): void {
-  study.revise(study.root.id, (_root, model, ids) => {
-    if (edit.action === 'add') {
-      model.study.roots.push({ type: BPMN.DataStore, id: freeId(model, 'DataStore'), name: '' });
-      return;
-    }
-    const store = dataStoresOf(model).find((candidate) => candidate.id === edit.id);
-    if (!store) return;
-    if (edit.action === 'remove') {
-      model.study.roots = model.study.roots.filter((root) => root !== store);
-      for (const reference of model.all()) if (idOf(reference.dataStoreRef) === store.id) delete reference.dataStoreRef;
-    } else if (edit.action === 'rename') { if (!isReservedStateKey(edit.name)) store.name = edit.name; }
-    else setItemSubjectIn(model, ids, store, edit.itemType);
-  }, edit.action === 'rename' ? `store:${edit.id}` : undefined);
-}
-
-/** Declares a store named `name` if the study has none; '' points the reference at none. */
-export function setDataStore(study: Study, id: string, name: string): void {
-  const wanted = name.trim();
-  if (isReservedStateKey(wanted)) return;
-  study.revise(id, (reference, model) => {
-    if (!wanted) {
-      delete reference.dataStoreRef;
-      return;
-    }
-    let store = dataStoresOf(model).find((candidate) => (candidate.name || candidate.id) === wanted);
-    if (!store) {
-      store = { type: BPMN.DataStore, id: freeId(model, 'DataStore'), name: wanted };
-      model.study.roots.push(store);
-    }
-    reference.dataStoreRef = store.id!;
-  });
 }
 
 /** Sets what the message flow `id` carries, as an item definition's `structureRef`; '' carries none. */

@@ -61,7 +61,8 @@ export function readStudy(source: string | YamlDoc, metamodel: Metamodel, warn: 
   }
   if (Array.isArray(doc.elements)) raws.push(...doc.elements);
   else if (doc.elements) raws.push(...keyedMapToList(doc.elements));
-  const roots = raws.map((raw) => reader.element(expandInlineFlow(raw) as Record<string, unknown>, BPMN.RootElement));
+  // A data store written inside its one reference follows the root that draws it (`model/stores.ts`).
+  const roots = raws.flatMap((raw) => [reader.element(expandInlineFlow(raw) as Record<string, unknown>, BPMN.RootElement), ...reader.takeInline()]);
   if (typeof source === 'string') {
     for (const root of roots) {
       if (metamodel.isA(metamodel.hostOf(root.type), BPMN.RootElement)) continue;

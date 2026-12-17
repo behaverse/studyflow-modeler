@@ -1,19 +1,17 @@
 """Self-check of simulated.py, a scripted responder standing in for the pool that answers the build. Run it with
-`PYTHONPATH=packages/runtime-local/python python3 plugins/behaverse/test_simulated.py`."""
+`PYTHONPATH=packages/runtime-local/python uv run --with pyyaml python plugins/behaverse/test_simulated.py`."""
 
 import json
 import random
-import sys
 import tempfile
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import simulated as assessment  # noqa: E402 - beside this file
-behaverse = assessment.behaverse
-STUDYFLOW, BEHAVERSE = behaverse.STUDYFLOW, behaverse.BEHAVERSE
+import simulated as assessment  # beside this file
+from runner import Step
+from task import BEHAVERSE
 
 
-class Played(behaverse.Step):
+class Played(Step):
     """A hand-off of the task whose messages `reply` answers, as the pool along its flows would."""
 
     def __init__(self, plan, folder, reply):
@@ -79,7 +77,7 @@ def trial_ends(records):
 # --- AX-CPT (RE): a letter per trial, cue and probe alike, distractors too; the class is the cue and the probe ---
 LETTERS = {"StimulusType": "UpperCaseLetters", "ResponsePatterns": {"Generate": "Once", "Sequence": {"Type": "Ordered", "Values": ["AX"]}},
            "UseNonMatchButton": True, "StimulusColor": "#ffffff", "DistractorColor": "#618DA6",
-           "StimulusDisplayDuration": 0.5, "InterStimulusInterval": {"Generate": "OncePerBlock", "Sequence": {"Type": "Ordered", "Values": [4.5, 2]}}}
+           "stimulus_duration": 0.5, "InterStimulusInterval": {"Generate": "OncePerBlock", "Sequence": {"Type": "Ordered", "Values": [4.5, 2]}}}
 # A X, B X, A Y, B Y, a distractor A, then A X: 0 is A, 23 X, 1 B, 24 Y, and -1 the distractor A.
 SEQUENCE = {"ItemSequence": {"Generate": "OncePerBlock", "Sequence": {"Type": "Ordered", "Values": [0, 23, 1, 23, 0, 24, 1, 24, -1, 0, 23]}}}
 RE = {"Timelines": {"T": {"Blocks": [{"Instructions": []}, {"Name": "Practice"}, {"Name": "Test"}]}},
@@ -123,12 +121,15 @@ assert [message["id"] for message in sent[:2]] == ["Task.3.1.0", "Task.3.1.1"] a
 # A responder given a window of its own (the build's `Bot.MaxExternalResponseTime`) is sent it in every trial.
 patient = {**RE, "Bot": {"MaxExternalResponseTime": 30, "Speed": 4}}
 assert {message["content"]["MaxResponseTime"] for message in played("RE", patient, lambda content: "Match")[1]} == {30.0}
+# So is one its block gives a response window of its own, in place of the letter's duration.
+window = {**RE, "Blocks": {**RE["Blocks"], "Test": {"Parameters": {**LETTERS, **SEQUENCE, "response_window_duration": 9}}}}
+assert [message["content"]["MaxResponseTime"] for message in played("RE", window, lambda content: "Match")[1][3:5]] == [2.5, 9.0]
 
 # --- Simon (WO): the cells, each ItemOccurrences times in a seeded order; the disk has the correct button's colour ---
 CELLS = [{"Parameters": {"Congruency": congruency, "CorrectButton": button}}
          for congruency in ("Congruent", "Incongruent") for button in ("Left", "Right")]
 SIMON = {"PrimaryFeature": "Color", "SecondaryFeature": "Position", "ButtonColors": ["#FFC826", "#2D50C8"], "ButtonSymbols": "Disk",
-         "NeutralSymbol": "Disk", "NeutralColor": "#FFFFFF", "MaxResponseTime": 5}
+         "NeutralSymbol": "Disk", "NeutralColor": "#FFFFFF", "response_window_duration": 5}
 WO = {"Timelines": {"T": {"Blocks": [{"Name": "Simon", "Trials": CELLS, "TrialOrder": {"Replacement": "WithoutInBlock", "ItemOccurrences": 2},
                                       "Parameters": SIMON}]}}}
 result, sent, records = played("WO", WO, lambda content: "Left")
@@ -143,9 +144,14 @@ assert sent[0]["content"]["Stimulus"]["Buttons"] == [{"position": "Left", "symbo
                                                      {"position": "Right", "symbol": "Disk", "color": "#2D50C8"}]
 # The order is the run's seed's, the step's and the block's: every subject meets the same one.
 assert [m["content"]["Stimulus"] for m in played("WO", WO, lambda content: "Left")[1]] == [m["content"]["Stimulus"] for m in sent]
+# `run_seed` replaces it: the records say it, and it draws another order, the same each time.
+reseeded = [played("WO", {**WO, "run_seed": 11}, lambda content: "Left") for _ in range(2)]
+orders = [[m["content"]["Stimulus"] for m in sent_again] for _, sent_again, _ in reseeded]
+assert orders[0] == orders[1] != [m["content"]["Stimulus"] for m in sent]
+assert {record["trialContext"]["task"]["seed"] for record in reseeded[0][2]} == {11}
 
 # --- N-back (NB): the burn-in is sent too, never scored; the window is the stream's, or the response time when paced ---
-DIGITS = {"NValue": 2, "UseNonMatchButton": True, "Feature": "Digits", "StimulusDisplayDuration": 0.5, "InterStimulusInterval": 2.2,
+DIGITS = {"NValue": 2, "UseNonMatchButton": True, "Feature": "Digits", "stimulus_duration": 0.5, "InterStimulusInterval": 2.2,
           "Streams": [{"Feature": {"Reference": "Feature"},
                        "StimulusValue": {"Generate": "OncePerBlock", "Sequence": {"Type": "Ordered", "Values": [4, 7, 4, 7, 1, 7]}}}]}
 NB = {"Timelines": {"T": {"Blocks": [{"Name": "Two"}]}}, "Blocks": {"Two": {"Parameters": DIGITS}}}
@@ -166,7 +172,7 @@ assert all(record["result"]["isAnswered"] and record["result"]["isCorrect"] is N
            and record["result"]["responseTime"] is not None for record in burn_in)
 assert result["blocks"] == [{"block": "Two", "trials": 4, "answered": 0, "unanswered": 4, "correct": 0}]
 # A generated stream holds exactly MatchCount matches, at the seed's places.
-generated = {**DIGITS, "PlayerPaced": True, "MaxResponseTime": 3, "StreamSize": 20,
+generated = {**DIGITS, "PlayerPaced": True, "response_window_duration": 3, "StreamSize": 20,
              "Streams": [{"Feature": "Digits", "StimulusValue": {"Generate": "OncePerBlock", "Sequence": {
                  "Type": "NBack", "NValue": {"Reference": "NValue"}, "StreamSize": {"Reference": "StreamSize"},
                  "FeatureValuesCount": 9, "MatchCount": 6, "PreLureCount": 5, "PostLureCount": 5}}}]}
@@ -210,6 +216,8 @@ refused("WO", {"Timelines": {"T": {"Blocks": [{"Name": "Simon", "Trials": CELLS,
 random_digits = {**DIGITS, "Streams": [{"Feature": "Digits", "StimulusValue": {"Sequence": {"Type": "Random"}}}]}
 refused("NB", {**NB, "Blocks": {"Two": {"Parameters": random_digits}}}, "Ordered")
 refused("NB", NB, "XCIT_NB_01 is not one", timeline="XCIT_NB_01")
+# It stands in for the Unity build, so it refuses the settings that one would not apply.
+refused("NB", {**NB, "Blocks": {"Two": {"Parameters": {**DIGITS, "response_window_duration": 3}}}}, "applies only beside PlayerPaced")
 refused("NB", {**NB, "Timelines": {"T": {"Blocks": [{"Name": "Two"}, {"Pause": 3}]}}}, "none of the entries the build plays")
 refused("NB", {**NB, "Timelines": {"T": {"Blocks": [{"Name": "Two"}, {"Timeline": "T"}]}}}, "timeline T plays itself")
 
@@ -321,7 +329,7 @@ assert not any(assessment.absent(away, 7, {**asker, "step": "Screening"}) for as
 assert not assessment.absent(away, 7, None)
 
 
-class Asked(behaverse.Step):
+class Asked(Step):
     """One message to the actor's pool, from `step` for subject `n`."""
 
     def __init__(self, n, step):

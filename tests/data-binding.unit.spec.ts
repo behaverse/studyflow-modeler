@@ -107,9 +107,8 @@ Excluded: { type: DataStore, name: excluded }
     expect(study.get(line), 'unbound, its line goes').toBeUndefined();
     expect(offered(), 'and its data is offered again').toEqual(['excluded']);
 
-    // Its reference removed from the canvas too, the store is drawn afresh.
-    study.remove({ ids: [bound()[1].at, ...study.list({ type: 'bpmn:DataStoreReference' }).map(({ id }) => id).filter((id) => id !== 'Shown')] });
-    pick('excluded');
-    expect(bound().map(({ name }) => name)).toEqual(['rubric', 'excluded']);
+    // A store goes with the last reference that shows it.
+    study.remove({ ids: study.list({ type: 'bpmn:DataStoreReference' }).map(({ id }) => id) });
+    expect([bound().map(({ name }) => name), offered(), study.element('Scores'), study.element('Excluded')]).toEqual([['rubric'], [], undefined, undefined]);
   });
 }

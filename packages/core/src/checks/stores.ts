@@ -1,14 +1,24 @@
 import { BPMN } from '@core/constants';
 import type { Issue } from '@core/checks';
 import { quoted } from '@core/checks/graph';
-import { elementsIn, type Element, type StudyModel } from '@core/model/index';
+import { elementsIn, idOf, type Element, type StudyModel } from '@core/model/index';
 import { isReservedStateKey } from '@core/model/state';
 
-/** A data store is cited by its name, so no other store, nor a process's property, may share it. */
+/**
+ * A data store is cited by its name, so no other store, nor a process's property, may share it. A reference shows one,
+ * and one no reference shows is drawn nowhere.
+ */
 export function checkStores(model: StudyModel): Issue[] {
   const issues: Issue[] = [];
   const named = new Map<string, Element>();
+  const shown = new Set<string>();
+  for (const reference of [...model.all()].filter((element) => model.isA(element, BPMN.DataStoreReference))) {
+    const store = idOf(reference.dataStoreRef);
+    if (store) shown.add(store);
+    else issues.push({ severity: 'warning', elementId: reference.id, message: `data store reference ${quoted(reference)} shows no data store: each stands for the one it names` });
+  }
   for (const store of model.study.roots.filter((root) => model.host(root) === BPMN.DataStore)) {
+    if (!shown.has(String(store.id))) issues.push({ severity: 'warning', elementId: store.id, message: `data store ${quoted(store)} is drawn nowhere: draw a data store reference to it` });
     const name = String(store.name || store.id);
     const other = named.get(name);
     if (isReservedStateKey(name)) {

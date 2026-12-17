@@ -13,7 +13,7 @@ function nodeOf(doc: YamlDoc, model: StudyModel, element: Element): Node | undef
   const [root] = chain;
   if (!root?.id) return undefined;
   const listed = Array.isArray(doc.elements) ? doc.elements.find((entry) => isMapping(entry) && entry.id === root.id) : undefined;
-  let node: unknown = !RESERVED_DOC_KEYS.has(root.id) && isMapping(doc[root.id]) ? doc[root.id] : listed;
+  let node: unknown = !RESERVED_DOC_KEYS.has(root.id) && isMapping(doc[root.id]) ? doc[root.id] : listed ?? writtenInside(doc, root.id);
   for (let i = 1; i < chain.length && isMapping(node); i += 1) {
     const child = chain[i];
     const holder = model.holderOf(child);
@@ -31,6 +31,24 @@ function nodeOf(doc: YamlDoc, model: StudyModel, element: Element): Node | undef
     } else return undefined;
   }
   return isMapping(node) ? node : undefined;
+}
+
+/** A data store written inside its one reference (`model/stores.ts`) names its id there. */
+function writtenInside(value: unknown, id: string): Node | undefined {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const found = writtenInside(item, id);
+      if (found) return found;
+    }
+    return undefined;
+  }
+  if (!isMapping(value)) return undefined;
+  if (value.id === id) return value;
+  for (const item of Object.values(value)) {
+    const found = writtenInside(item, id);
+    if (found) return found;
+  }
+  return undefined;
 }
 
 /** `key` as the file writes it or by BPMN's name; an event's kind names its definitions. */

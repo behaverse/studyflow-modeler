@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { checkStores } from '@core/checks/stores';
 import { studyModel } from '@tests/schemas';
 
-const study = (stores: string, property = 'arm'): string => `id: stores
+/** Each store drawn by a reference, unless `drawn` says otherwise. */
+const study = (stores: string, property = 'arm', drawn = [...stores.matchAll(/^(\w+):\n  type: DataStore$/gm)].map(([, id]) => id)): string => `id: stores
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 ${stores}
@@ -17,11 +18,11 @@ Study:
     Start: { type: StartEvent }
     Done: { type: EndEvent }
     F1: Start -> Done
-`;
+${drawn.map((id) => `    Ref_${id}: { type: DataStoreReference${id ? `, dataStore: $${id}` : ''} }\n`).join('')}`;
 
 const store = (id: string, name: string): string => `${id}:\n  type: DataStore\n  name: ${name}\n`;
 
-test('each data store has a name of its own, which the runner does not reserve and no property of a process hides', () => {
+test('each data store has a name of its own, which the runner does not reserve and no property of a process hides, and a reference shows it', () => {
   // Each issue as `<severity> <element id>: <message>`.
   const CASES: [label: string, text: string, issues: string[]][] = [
     ['stores of their own names', study(store('Tally', 'tally') + store('Seen', 'seen')), []],
@@ -33,6 +34,12 @@ test('each data store has a name of its own, which the runner does not reserve a
     ]],
     ['a property of the process named as a store', study(store('Tally', 'tally'), 'tally'), [
       "warning Study: \"Study\" declares a property named 'tally', which hides data store \"Tally\" inside it: rename one",
+    ]],
+    ['a store drawn nowhere', study(store('Tally', 'tally'), 'arm', []), [
+      'warning Tally: data store "tally" is drawn nowhere: draw a data store reference to it',
+    ]],
+    ['a reference that shows no store', study('', 'arm', ['']), [
+      'warning Ref_: data store reference "Ref_" shows no data store: each stands for the one it names',
     ]],
   ];
   for (const [label, text, issues] of CASES) {

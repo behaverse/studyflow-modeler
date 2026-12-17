@@ -5,7 +5,7 @@
       <studyflow:study>
         <studyflow:state>{"_meta":{"prov":[{"action":"created","when":"2026-09-29T21:42:50+02:00","with":"studyflow-modeler/26.9.29"}]}}</studyflow:state>
       </studyflow:study>
-      <prov:activity action="created" when="2026-12-14T10:51:33+01:00" with="studyflow-modeler/26.12.1"/>
+      <prov:activity action="created" when="2026-12-17T11:29:14+01:00" with="studyflow-modeler/26.12.3"/>
     </bpmn:extensionElements>
     <bpmn:participant id="Pool_Walk" name="Local runtime, the walk" processRef="Walk"/>
     <bpmn:participant id="Pool_Runner" name="Partial runner, in its plugin" processRef="Runner"/>
@@ -54,7 +54,7 @@
         <bpmn:targetRef>Run_Dir</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:task>
-    <bpmn:dataStoreReference id="Run_Dir" name="Run directory (git)"/>
+    <bpmn:dataStoreReference id="Run_Dir" dataStoreRef="Run_Dir_Store"/>
     <bpmn:exclusiveGateway id="More_Gate" name="Another element?">
       <bpmn:incoming>Flow_Adopted</bpmn:incoming>
       <bpmn:outgoing>Flow_Again</bpmn:outgoing>
@@ -72,6 +72,7 @@
     <bpmn:sequenceFlow id="Flow_Again" name="yes" sourceRef="More_Gate" targetRef="Hand_Over"/>
     <bpmn:sequenceFlow id="Flow_Done" name="no" sourceRef="More_Gate" targetRef="Walk_End"/>
   </bpmn:process>
+  <bpmn:dataStore id="Run_Dir_Store" name="Run directory (git)"/>
   <bpmn:process id="Runner" name="Partial runner, in its plugin">
     <bpmn:startEvent id="Claims_Start" name="Asked for claims">
       <bpmn:outgoing>Flow_Asked</bpmn:outgoing>

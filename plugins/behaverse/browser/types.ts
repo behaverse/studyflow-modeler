@@ -16,7 +16,7 @@ export const RUNNER_ONLY_BOT_KEYS = ['LLM', 'Prompt'] as const;
 /** Who answers a task is the drawing's to say: a `Bot:` entry naming one of these is refused. */
 export const WHO_ANSWERS_KEYS = ['ResponseSource', ...RUNNER_ONLY_BOT_KEYS] as const;
 
-/** `scene` is the wire's name for the instrument (`NB`); `parameters` layers over the build's own
+/** `scene` is the wire's name for the task family (`NB`); `parameters` layers over the build's own
  * Resources/<scene>.json. */
 export type BehaverseTaskPayload = {
   scene: string;
@@ -30,6 +30,7 @@ export type BehaverseTaskPayload = {
   /** BDM `study_id`. */
   studyId?: string;
   studyflowId?: string;
+  /** BDM `session_uuid`. */
   sessionId?: string;
   studyflowHash?: string;
 };

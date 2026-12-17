@@ -500,13 +500,15 @@ WhichOne_Task:
             Blocks:
               Simon:
                 Parameters:
-                  StimulusDisplayDuration: 5
-                  MaxResponseTime: 8
+                  stimulus_duration: 5
+                  response_window_duration: 8
 
     Trials:
       type: DataStoreReference
-      name: Trial records
       uri: Play.events.jsonl
+      dataStore:
+        id: Trials_Store
+        name: Trial records
       extensions:
         behaverse:BDMDataset:
           dataLevel: trials

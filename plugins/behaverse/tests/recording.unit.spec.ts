@@ -4,6 +4,7 @@ import type { Session } from '@runner/session';
 import { setApiKey, setRecordEvents } from '@plugins/behaverse/account';
 import { createSession, DATA_SERVER_URL, finishSession, loadDataServerConfig } from '@plugins/behaverse/browser/dataServer';
 import { createEventRecorder, EVENT } from '@plugins/behaverse/browser/events';
+import { recording as observer } from '@plugins/behaverse/browser/recording';
 import { inPage, posted } from '@plugins/behaverse/tests/page';
 
 const KEY = 'test-key-not-real';
@@ -12,6 +13,7 @@ const auth = `Bearer ${KEY}`;
 /** More than a batch: the 64th event sends the batch, and the end of the run the rest. */
 const EVENTS = Array.from({ length: 65 }, (_, trial) => ({ trial }));
 const VARIABLES = { 'end.completionCode': 'C0DE', score: 3 };
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 test('a recorded run is a session for its agent, the task\'s events in batches, and its end with its variables and code; recording off, the server is sent nothing', async () => {
   const CASES: {
@@ -28,7 +30,7 @@ test('a recorded run is a session for its agent, the task\'s events in batches, 
         { method: 'POST', url: `${STUDY}/sessions`, authorization: auth, body: { agent_id: 'agent-1' } },
         { method: 'POST', url: `${STUDY}/events?agent_id=agent-1`, authorization: auth, body: EVENTS.slice(0, 64) },
         { method: 'POST', url: `${STUDY}/events?agent_id=agent-1`, authorization: auth, body: EVENTS.slice(64) },
-        { method: 'PATCH', url: `${STUDY}/sessions/s1`, authorization: auth, body: { status: 'completed', completion_code: 'C0DE', variables: VARIABLES } },
+        { method: 'PATCH', url: `${STUDY}/sessions/s1`, authorization: auth, body: { status: 'completed', completion_code: 'C0DE', variables: { ...VARIABLES, session_uuid: expect.stringMatching(UUID) } } },
       ],
       flushed: [[64, true], [1, true]],
       logged: ['info: Session s1 is marked completed on the data server.'],
@@ -61,9 +63,9 @@ test('a recorded run is a session for its agent, the task\'s events in batches, 
         setRecordEvents(recording !== 'off');
         const config = loadDataServerConfig('pilot study');
         const handle = await createSession(config, { agentId: 'agent-1' });
-        expect(handle.online, label).toBe(recording !== 'off');
+        expect(handle.serverId, label).toBe(recording === 'off' ? undefined : 's1');
         if (recording === 'switched off once the run has started') setRecordEvents(false);
-        if (handle.online) {
+        if (handle.serverId) {
           const recorder = createEventRecorder({ config, getAgentId: () => 'agent-1', onFlush: (count, ok) => flushes.push([count, ok]) });
           for (const detail of EVENTS) await posted(page, { type: EVENT, detail });
           await posted(page, { type: 'studyflow:TaskCompleted', detail: {} });
@@ -79,6 +81,23 @@ test('a recorded run is a session for its agent, the task\'s events in batches, 
         expect(flushes, label).toEqual(flushed);
         expect(log, label).toEqual(logged);
       }
+    });
+  } finally {
+    globalThis.fetch = fetchBefore;
+  }
+});
+
+test('a recorded run is named by a UUID, which its records carry as their session, and not by the data server\'s id for it', async () => {
+  const fetchBefore = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ _id: '6941c0ffee6941c0ffee6941' }))) as typeof fetch;
+  try {
+    await inPage(async () => {
+      setRecordEvents(true);
+      const log: string[] = [];
+      const started = await observer.start({ studyId: 'pilot study', agentId: 'agent-1', log: (_kind, message) => log.push(message) });
+      await observer.close?.();
+      expect(log).toEqual([expect.stringContaining('session 6941c0ffee6941c0ffee6941')]);
+      expect(started).toEqual({ runId: expect.stringMatching(UUID) });
     });
   } finally {
     globalThis.fetch = fetchBefore;

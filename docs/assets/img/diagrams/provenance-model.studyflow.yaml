@@ -86,7 +86,9 @@ Provenance_Model:
 
     Run_Record:
       type: DataStoreReference
-      name: "events.jsonl, the run's record: one event a line"
+      dataStore:
+        id: Run_Record_Store
+        name: "events.jsonl, the run's record: one event a line"
 
     Read_Off:
       type: Task
@@ -111,7 +113,9 @@ Provenance_Model:
 
     Repository:
       type: DataStoreReference
-      name: Run repository, runs/STAMP/.git
+      dataStore:
+        id: Repository_Store
+        name: Run repository, runs/STAMP/.git
 
     Flow_Edited:
       source: $Edit_Start

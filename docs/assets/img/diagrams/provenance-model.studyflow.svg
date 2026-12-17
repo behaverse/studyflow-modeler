@@ -5,7 +5,7 @@
       <studyflow:study>
         <studyflow:state>{"_meta":{"prov":[{"action":"created","when":"2026-09-29T21:38:03+02:00","with":"studyflow-modeler/26.9.29"}]}}</studyflow:state>
       </studyflow:study>
-      <prov:activity action="created" when="2026-12-14T10:51:27+01:00" with="studyflow-modeler/26.12.1"/>
+      <prov:activity action="created" when="2026-12-17T11:29:08+01:00" with="studyflow-modeler/26.12.3"/>
     </bpmn:extensionElements>
     <bpmn:laneSet id="Lanes">
       <bpmn:lane id="Lane_Modeler" name="Modeler">
@@ -86,7 +86,7 @@
         <bpmn:targetRef>Run_Record</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:task>
-    <bpmn:dataStoreReference id="Run_Record" name="events.jsonl, the run's record: one event a line"/>
+    <bpmn:dataStoreReference id="Run_Record" dataStoreRef="Run_Record_Store"/>
     <bpmn:task id="Read_Off" name="Read the trail, the records and the state off it">
       <bpmn:incoming>Flow_Committed</bpmn:incoming>
       <bpmn:outgoing>Flow_Read</bpmn:outgoing>
@@ -124,7 +124,7 @@
     <bpmn:endEvent id="Run_Finished" name="Run finished">
       <bpmn:incoming>Flow_Read</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:dataStoreReference id="Repository" name="Run repository, runs/STAMP/.git"/>
+    <bpmn:dataStoreReference id="Repository" dataStoreRef="Repository_Store"/>
     <bpmn:sequenceFlow id="Flow_Edited" sourceRef="Edit_Start" targetRef="Export"/>
     <bpmn:sequenceFlow id="Flow_Exported" sourceRef="Export" targetRef="Saved"/>
     <bpmn:sequenceFlow id="Flow_Stale" sourceRef="Stale_Start" targetRef="Void"/>
@@ -141,6 +141,8 @@
       <bpmn:text>One record, events.jsonl: what the study keeps of a run is read off it.</bpmn:text>
     </bpmn:textAnnotation>
   </bpmn:process>
+  <bpmn:dataStore id="Run_Record_Store" name="events.jsonl, the run's record: one event a line"/>
+  <bpmn:dataStore id="Repository_Store" name="Run repository, runs/STAMP/.git"/>
   <bpmn:category id="Document_Category">
     <bpmn:categoryValue id="Document_Value" value="The studyflow document: the plan, and what its runs left"/>
   </bpmn:category>

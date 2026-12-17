@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { TrialTally } from '@plugins/behaverse/browser/blocks';
 
-/** Held to the cases test_local.py holds local.py's `block_counts` to, so either runtime gives a study one result. */
+/** Held to the cases test_task.py holds task.py's `block_counts` to, so either runtime gives a study one result. */
 const tallied = (...events: unknown[]) => {
   const tally = new TrialTally();
   for (const event of events) tally.record(event);

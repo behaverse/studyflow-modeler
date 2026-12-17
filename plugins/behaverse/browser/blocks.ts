@@ -1,4 +1,4 @@
-/** Counted by the local runner's rule (`block_counts` in local.py), so a study reads the same result whichever runtime
+/** Counted by the local runner's rule (`block_counts` in task.py), so a study reads the same result whichever runtime
  * plays the task. */
 
 /** `correct` is null when the records say nothing of correctness. */
@@ -12,7 +12,7 @@ type BdmEvent = {
   result?: { isAnswered?: unknown; isCorrect?: unknown; responseTime?: unknown; streamResults?: { userResponseType?: string }[] };
 };
 
-/** Mirrors `tally` in local.py. */
+/** Mirrors `tally` in task.py. */
 export class TrialTally {
   private readonly shown = new Set<string>();
   private readonly answered = new Set<string>();

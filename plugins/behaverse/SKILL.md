@@ -38,8 +38,8 @@ Warmup_1Back:
 
 | Attribute | Meaning |
 | --- | --- |
-| `instrument` | Which task of the battery runs (`NB`): the wire's `scene`, BDM's `instrument_id`. |
-| `timeline` | The one timeline that runs: one the build ships for the instrument, or one defined under `Timelines` in the Parameters wired into the task. |
+| `instrument` | Which task of the battery runs (`NB`): BDM's `task_family`, the wire's `scene`. |
+| `timeline` | The one timeline that runs: one the build ships for the instrument (`XCIT_NB_01`, the configured instrument that BDM's `instrument_id` names), or one defined under `Timelines` in the Parameters wired into the task. |
 | `implementation` | The build that plays the task, and its release: `behaverse://assessment-unity@26.10.1`, the Unity build, which also plays a task naming none; or `behaverse://assessment-godot`, the Godot build task_builder makes. |
 
 - `instrument` and `timeline` are attributes of the task, and a wired Parameters key of the same name sets either.
@@ -48,9 +48,44 @@ Warmup_1Back:
 - A task naming no timeline has no trials to run, and is refused. So is an empty `Timelines` entry, which defines
   nothing.
 - A task whose `implementation` names another plugin's scheme is that plugin's to play.
-- No runner plays the Godot build yet, so a local study with a task naming it stops before its first step, saying
-  so, and the browser runner refuses it. The instrument, the timeline and the Parameters wired in mean the same
-  whichever build plays the task.
+- The build is all that chooses what plays a task: each is played by a module of its own, which knows that build's
+  settings and protocol. None plays the Godot build yet, so a local study with a task naming it stops before its
+  first step, saying so, and the browser runner refuses it.
+
+### Settings with BDM's names
+
+A setting whose value BDM records takes the name of BDM's column, whichever build plays the task, and that build's
+module writes it in the build's own words.
+
+| Setting | Where it is written | The Unity build's name |
+| --- | --- | --- |
+| `response_window_duration` | the `Parameters` of a block or a trial | `MaxResponseTime` |
+| `stimulus_duration` | the `Parameters` of a block or a trial | `StimulusDisplayDuration` |
+| `run_seed` | beside `timeline`, at the top of the Parameters | `Seed`, on the timeline that runs |
+
+```yaml
+timeline: SimonTask
+run_seed: 7
+Timelines:
+  SimonTask:
+    Blocks:
+      - Name: Simon
+Blocks:
+  Simon:
+    Parameters:
+      stimulus_duration: 5
+      response_window_duration: 8
+```
+
+- A setting the build would not apply is refused, never ignored. The Unity build has no `stimulus_duration` for some
+  instruments (`UFOV`), and no `response_window_duration` for others (`DS`): `unity.json` lists those it has.
+- Its N-back uses `response_window_duration` only in a block that also says `PlayerPaced: true` and
+  `UseNonMatchButton: true`, and its letter streams (`RE`, `SART`) only when the answers come from outside the
+  build. Otherwise an item takes a response for `stimulus_duration` + `InterStimulusInterval`, so a study leaves the
+  window unset.
+- The Unity build's own three names are refused too, with the name to write instead.
+- Every other setting keeps the name the battery gives it, and `Bot:` holds the build's bot's own fields, which
+  replace the block's when the bot says so (`OverrideTemporalParameters`).
 
 ## Who answers
 
@@ -194,9 +229,15 @@ The study writes these attributes on the actor.
 
 ## Files
 
-- `browser/` is the browser runtime's node module: the Unity build in a frame, the model bot, and its dev-server
-  plugins (`vite.ts`).
-- `local.py` serves the same build from a local port and opens it in a browser window per task. It looks for the
+- `local.py` is the local runner: it claims the tasks and hands each to the module of the build its `implementation`
+  names. A build joins with a module in `BUILDS`.
+- `task.py` is what every build shares: the build a task names, who answers it, and its trials counted.
+- `unity.py` serves the Unity build from a local port and opens it in a browser window per task. It looks for the
   build at `UNITY_BUILD_PATH`, then `run/assessment-unity/Build/WebGL`, then the assessment-unity checkout beside
-  the repo.
-- `examples/` are bot-played studies; `tests/` cover the payload and the local runner.
+  the repo. `unity.json` is the settings it translates, which the browser runner reads too.
+- `simulated.py` is the simulated build and the simulated actor.
+- `browser/` is the browser runtime's node module, split alike: `parser.ts` reads the task, `unity.tsx` and the
+  `unity*.ts` files play the Unity build in a frame. The model bot and the dev-server plugins (`vite.ts`) are there
+  too.
+- `examples/` are bot-played studies; `tests/` cover the payload and the local runner, and `test_*.py` beside each
+  Python module is its self-check.

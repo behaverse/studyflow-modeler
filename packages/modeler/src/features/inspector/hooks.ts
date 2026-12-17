@@ -2,7 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { AttributeSpec } from '@core/notation';
 import type { Element, StudyModel } from '@core/model/index';
 import { readAttribute } from '@core/model/index';
+import { toLocalName } from '@core/naming';
 import { useModeler } from '@modeler/app/useModeler';
+import { namedBy } from '@modeler/features/inspector/stateProperties';
 
 export const InspectorContext = createContext<{ element: Element | undefined; model: StudyModel | undefined }>({
   element: undefined,
@@ -29,7 +31,7 @@ export function useAttributeState<T>(
   const attributeName = attrDef.ns?.name ?? attrDef.name;
   const debounceMs = options?.debounceMs ?? 0;
 
-  const modelValue = parse(readAttribute(model, element, attributeName));
+  const modelValue = parse(readAttribute(model, toLocalName(attributeName) === 'name' ? namedBy(model, element) : element, attributeName));
 
   const pendingRef = useRef<{ element: any; attributeName: string; value: T } | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

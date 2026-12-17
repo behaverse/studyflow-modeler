@@ -34,7 +34,9 @@ Run_Lifecycle:
 
     Data_Server:
       type: DataStoreReference
-      name: Data server, sessions and events (opt-in)
+      dataStore:
+        id: Data_Server_Store
+        name: Data server, sessions and events (opt-in)
 
     Session_Over:
       type: EndEvent
@@ -53,7 +55,9 @@ Run_Lifecycle:
 
     Repository:
       type: DataStoreReference
-      name: Run repository (git)
+      dataStore:
+        id: Repository_Store
+        name: Run repository (git)
 
     Run_Finished:
       type: EndEvent

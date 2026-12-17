@@ -399,8 +399,61 @@ P:
     expect(written).toContain('      type: Task\n      bench: B2\n');
   });
 
-  test('a data store, its initial value and a reference to it keep their spelling through a round trip', async () => {
+  test('a data store one reference shows is written inside it, a root element all the same; the long form still loads', async () => {
     const text = `schemas:
+  studyflow: https://w3id.org/studyflow/core
+
+S:
+  type: Process
+  elements:
+    Tally_Ref:
+      type: DataStoreReference
+      dataStore:
+        id: Tally
+        name: tally
+        item: $Item_Count
+        value: 0
+
+    Count:
+      type: Task
+      outputs:
+        Out_Tally:
+          target: $Tally_Ref
+          transformation: tally + 1
+
+Item_Count:
+  type: ItemDefinition
+  structure: integer
+`;
+    const xml = await xmlOf(text);
+    expect(xml).toContain('<bpmn:dataStoreReference id="Tally_Ref" dataStoreRef="Tally" />');
+    expect(xml).toMatch(/<\/bpmn:process>\s*<bpmn:dataStore id="Tally" itemSubjectRef="Item_Count" name="tally" studyflow:value="0" \/>\s*<bpmn:itemDefinition/);
+    expect(await yamlOf(xml)).toBe(text);
+
+    const long = text.replace(/dataStore:\n(?: {8}.*\n)+/, 'dataStore: $Tally\n')
+      .replace('Item_Count:', 'Tally:\n  type: DataStore\n  name: tally\n  item: $Item_Count\n  value: 0\n\nItem_Count:');
+    expect(await xmlOf(long)).toBe(xml);
+  });
+
+  test('a data store two references show, or one written apart from the root drawing it, stays a root entry', async () => {
+    for (const text of [`schemas:
+  studyflow: https://w3id.org/studyflow/core
+
+S:
+  type: Process
+  elements:
+    In_Ref:
+      type: DataStoreReference
+      dataStore: $Tally
+
+    Out_Ref:
+      type: DataStoreReference
+      dataStore: $Tally
+
+Tally:
+  type: DataStore
+  name: tally
+`, `schemas:
   studyflow: https://w3id.org/studyflow/core
 
 S:
@@ -410,27 +463,16 @@ S:
       type: DataStoreReference
       dataStore: $Tally
 
-    Count:
-      type: Task
-      outputs:
-        Out_Tally:
-          target: $Tally_Ref
-          transformation: tally + 1
+Item_Count:
+  type: ItemDefinition
+  structure: integer
 
 Tally:
   type: DataStore
   name: tally
-  item: $Item_Count
-  value: 0
-
-Item_Count:
-  type: ItemDefinition
-  structure: integer
-`;
-    const xml = await xmlOf(text);
-    expect(xml).toContain('<bpmn:dataStoreReference id="Tally_Ref" dataStoreRef="Tally" />');
-    expect(xml).toContain('<bpmn:dataStore id="Tally" itemSubjectRef="Item_Count" name="tally" studyflow:value="0" />');
-    expect(await yamlOf(xml)).toBe(text);
+`]) {
+      expect(await yamlOf(await xmlOf(text))).toBe(text);
+    }
   });
 
   test('a conditional boundary event and the loop markers keep their spelling through a round trip', async () => {

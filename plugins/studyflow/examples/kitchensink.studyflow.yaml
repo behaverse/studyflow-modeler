@@ -123,11 +123,15 @@ Kitchen_Sink:
 
     Bd_DataStore:
       type: DataStoreReference
-      name: Data store
+      dataStore:
+        id: Bd_DataStore_Store
+        name: Data store
 
     Sf_Dataset:
       type: DataStoreReference
-      name: Dataset
+      dataStore:
+        id: Sf_Dataset_Store
+        name: Dataset
       extensions:
         behaverse:BDMDataset:
           dataLevel: trials
@@ -243,7 +247,9 @@ Kitchen_Sink:
 
     Ob_Recording:
       type: DataStoreReference
-      name: EEG recording
+      dataStore:
+        id: Ob_Recording_Store
+        name: EEG recording
       extensions:
         eeg:Recording:
           format: edf

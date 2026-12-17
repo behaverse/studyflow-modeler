@@ -77,6 +77,17 @@ The top level is BPMN's `definitions`:
 | `layout` | the drawing ([The drawing](#the-drawing)) |
 | `state` | what the last run left ([What a run adds](#what-a-run-adds)) |
 
+A data store is a root element BPMN never draws: a data store reference, the cylinder, shows it. One that a single reference shows is written inside that reference, under `dataStore`, with its `id`; one that several show keeps a key of its own, and each reference names it, `dataStore: $Tally`.
+
+```yaml
+    Tally_Ref:
+      type: DataStoreReference
+      dataStore:
+        id: Tally
+        name: tally
+        value: 0
+```
+
 ## Elements and their keys {#elements-and-their-keys}
 
 An element sits where BPMN nests it, keyed by its id. Its `type` is its BPMN type without the `bpmn:` prefix (`Task`, `StartEvent`). Its keys are BPMN's property names, shortened by three rules:

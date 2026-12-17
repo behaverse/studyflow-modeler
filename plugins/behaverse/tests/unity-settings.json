@@ -1,0 +1,102 @@
+[
+  {
+    "label": "BDM's names are written as the build's, a trial's and a reference to one too; every other setting as it is",
+    "instrument": "WO", "outside": false,
+    "parameters": {
+      "Blocks": { "Simon": { "Name": "Simon", "Seed": 3,
+        "Parameters": { "stimulus_duration": 5, "response_window_duration": 8, "ItemDelay": { "Reference": "stimulus_duration" } },
+        "Trials": [{ "Parameters": { "Congruency": "Neutral", "response_window_duration": 2 } }] } },
+      "Timelines": { "T": { "Blocks": [{ "Name": "Simon", "Parameters": { "stimulus_duration": 1 } }] } }
+    },
+    "config": {
+      "Blocks": { "Simon": { "Name": "Simon", "Seed": 3,
+        "Parameters": { "StimulusDisplayDuration": 5, "MaxResponseTime": 8, "ItemDelay": { "Reference": "StimulusDisplayDuration" } },
+        "Trials": [{ "Parameters": { "Congruency": "Neutral", "MaxResponseTime": 2 } }] } },
+      "Timelines": { "T": { "Blocks": [{ "Name": "Simon", "Parameters": { "StimulusDisplayDuration": 1 } }] } }
+    }
+  },
+  {
+    "label": "run_seed seeds the timeline that runs, one the study defines",
+    "instrument": "NB", "outside": false,
+    "parameters": { "run_seed": 7, "Timelines": { "T": { "Name": "T" }, "Other": { "Name": "Other" } } },
+    "config": { "Timelines": { "T": { "Name": "T", "Seed": 7 }, "Other": { "Name": "Other" } } }
+  },
+  {
+    "label": "run_seed seeds the timeline that runs, one the build ships",
+    "instrument": "NB", "outside": false,
+    "parameters": { "run_seed": 0 },
+    "config": { "Timelines": { "T": { "Seed": 0 } } }
+  },
+  {
+    "label": "an N-back block that waits for the player takes a response window",
+    "instrument": "NB", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "PlayerPaced": true, "UseNonMatchButton": true, "response_window_duration": 3 } } } },
+    "config": { "Blocks": { "B": { "Parameters": { "PlayerPaced": true, "UseNonMatchButton": true, "MaxResponseTime": 3 } } } }
+  },
+  {
+    "label": "an auto-paced N-back block would ignore it",
+    "instrument": "NB", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "stimulus_duration": 0.5, "InterStimulusInterval": 2.2, "response_window_duration": 3 } } } },
+    "error": "applies only beside PlayerPaced: true and UseNonMatchButton: true"
+  },
+  {
+    "label": "so would one without the NonMatch button, which the build never paces by the player",
+    "instrument": "NB", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "PlayerPaced": true, "response_window_duration": 3 } } } },
+    "error": "applies only beside PlayerPaced: true and UseNonMatchButton: true"
+  },
+  {
+    "label": "a stream of letters gives an outside responder a window",
+    "instrument": "RE", "outside": true,
+    "parameters": { "Blocks": { "B": { "Parameters": { "response_window_duration": 4 } } } },
+    "config": { "Blocks": { "B": { "Parameters": { "MaxResponseTime": 4 } } } }
+  },
+  {
+    "label": "and a person the letter's own duration",
+    "instrument": "RE", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "response_window_duration": 4 } } } },
+    "error": "applies only when the answers come from outside the build"
+  },
+  {
+    "label": "an instrument the build has no such setting for",
+    "instrument": "UFOV", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "stimulus_duration": 0.1 } } } },
+    "error": "the Unity build has no stimulus_duration for UFOV"
+  },
+  {
+    "label": "a setting outside a block's or a trial's Parameters",
+    "instrument": "WO", "outside": false,
+    "parameters": { "response_window_duration": 3 },
+    "error": "write it under its Parameters"
+  },
+  {
+    "label": "the build's own name for a response window",
+    "instrument": "WO", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "MaxResponseTime": 3 } } } },
+    "error": "write response_window_duration, not MaxResponseTime"
+  },
+  {
+    "label": "the build's own name for a stimulus's duration, in a reference",
+    "instrument": "WO", "outside": false,
+    "parameters": { "Blocks": { "B": { "Parameters": { "ItemDelay": { "Reference": "StimulusDisplayDuration" } } } } },
+    "error": "write stimulus_duration, not StimulusDisplayDuration"
+  },
+  {
+    "label": "the build's own name for a run's seed",
+    "instrument": "NB", "outside": false,
+    "parameters": { "Timelines": { "T": { "Seed": 7 } } },
+    "error": "write run_seed beside timeline, not Seed on timeline T"
+  },
+  {
+    "label": "a run's seed on a timeline",
+    "instrument": "NB", "outside": false,
+    "parameters": { "Timelines": { "T": { "run_seed": 7 } } },
+    "error": "run_seed is the run's setting"
+  },
+  {
+    "label": "a run's seed the build cannot hold",
+    "instrument": "NB", "outside": false,
+    "parameters": { "run_seed": 4294967296 },
+    "error": "run_seed is a whole number of 32 bits, not 4294967296"
+  }
+]

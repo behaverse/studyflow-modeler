@@ -108,8 +108,7 @@ LabLink_Demo:
                             - 2
                   StreamSize: 8
                   FeatureValuesCount: 3
-                  MaxResponseTime: 3
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 2.2
             Timelines:
               LabLink_Inline:
@@ -207,8 +206,7 @@ LabLink_Demo:
                             - 2
                   StreamSize: 8
                   FeatureValuesCount: 3
-                  MaxResponseTime: 3
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 2.2
             Timelines:
               LabLink_Inline:
@@ -241,7 +239,9 @@ LabLink_Demo:
 
     SessionData:
       type: DataStoreReference
-      name: Session data
+      dataStore:
+        id: SessionData_Store
+        name: Session data
       extensions:
         behaverse:BDMDataset: {}
 

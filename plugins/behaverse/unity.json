@@ -1,0 +1,10 @@
+{
+  "response_window_duration": {
+    "unity": "MaxResponseTime",
+    "instruments": ["BSAC", "MOT", "NB", "PC", "RE", "RSAC", "SART", "SMC", "SRM", "SRT", "TH", "TOVA", "WO"]
+  },
+  "stimulus_duration": {
+    "unity": "StimulusDisplayDuration",
+    "instruments": ["DS", "NB", "RE", "SART", "SRM", "SRT", "TOVA", "WO"]
+  }
+}

@@ -51,19 +51,38 @@ multiverse:
 
     features_ref:
       type: DataStoreReference
-      dataStore: $features
+      dataStore:
+        id: features
+        name: features
+        uri: features.joblib
 
     labels_ref:
       type: DataStoreReference
-      dataStore: $labels
+      dataStore:
+        id: labels
+        name: labels
+        uri: labels.joblib
+
+    cs_ref:
+      type: DataStoreReference
+      dataStore:
+        id: cs
+        name: cs
+        value: "[0.1, 1, 10]"
+
+    scores_ref:
+      type: DataStoreReference
+      dataStore:
+        id: scores
+        name: scores
 
     each_c:
       type: SubProcess
       name: each_c
       loopCharacteristics:
         type: MultiInstanceLoopCharacteristics
-        dataInput: $cs
-        dataOutput: $scores
+        dataInput: $cs_ref
+        dataOutput: $scores_ref
         inputDataItem:
           id: each_c_C
           name: C
@@ -76,6 +95,12 @@ multiverse:
       properties:
         score:
           name: score
+      inputs:
+        In_Cs:
+          source: $cs_ref
+      outputs:
+        Out_Scores:
+          target: $scores_ref
       elements:
         universe_start:
           type: StartEvent
@@ -133,25 +158,6 @@ multiverse:
       source: $each_c
       target: $done
 
-cs:
-  type: DataStore
-  name: cs
-  value: "[0.1, 1, 10]"
-
-features:
-  type: DataStore
-  name: features
-  uri: features.joblib
-
-labels:
-  type: DataStore
-  name: labels
-  uri: labels.joblib
-
-scores:
-  type: DataStore
-  name: scores
-
 layout:
   start: 80 252 36 36
   load_digits: 156 230 120 80
@@ -159,7 +165,11 @@ layout:
   Out_Labels: 256,310 256,385
   features_ref: {bounds: 178 385 36 50, label: 112 402 60 15}
   labels_ref: {bounds: 238 385 36 50, label: 280 402 44 15}
+  cs_ref: 358 100 36 50
+  scores_ref: 558 100 36 50
   each_c: {bounds: 316 190 320 160, expanded: true}
+  In_Cs: 376,150 376,190
+  Out_Scores: 576,190 576,150
   universe_start: 346 252 36 36
   score_svc: 422 230 120 80
   In_Features: 196,435 196,470 512,470 512,310

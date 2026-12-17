@@ -42,7 +42,7 @@ A picture carries a study's text: a PNG in an iTXt chunk keyed `application/vnd.
 |:--|:--|
 | the file | it parses; the sets it uses loaded; no unknown name; every id names one element |
 | edges | a sequence flow joins two steps of its own process or sub-process; a data edge joins a data element to its step; a step reaches a property only inside its scope, and a data store only through a reference |
-| data stores | no two share a name; none starts with `_`; no property hides one ⚠ |
+| data stores | no two share a name; none starts with `_`; no property hides one ⚠; each is drawn by a data store reference, and each such reference shows one ⚠ |
 | paths | a process or sub-process with flows has a start and an end event, and every step lies on a path between them |
 | loops | a loop has a `while`, a `maximum`, or an interrupting boundary event to end it |
 | constructs a run does not read | no complex gateway that splits; no conditions on a parallel gateway's flows; no signal, escalation, compensation, link or cancel event |

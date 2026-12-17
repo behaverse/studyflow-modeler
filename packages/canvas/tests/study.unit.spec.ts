@@ -1227,6 +1227,38 @@ test('rename is the verb a label edit writes through: one edit, undone as one', 
   expect(study.get('Task_1')?.name).not.toBe('Screen');
 });
 
+test('a data store reference shows a data store: placed, it gets one its caption names; one of a taken name shows that one; the last gone, the store goes', () => {
+  const study = open();
+  const stores = () => study.model.study.roots.filter((root) => study.model.host(root) === 'bpmn:DataStore').map((root) => root.name ?? root.id).sort();
+  const storeOf = (id: string) => study.element(id)?.dataStoreRef;
+  let x = 500;
+  const place = (name: string) => study.add({ type: 'bpmn:DataStoreReference', name, at: { x: (x += 100), y: 100 } }).id!;
+
+  const first = place('scores');
+  expect([stores(), study.element(first)?.name], 'its name is its store\'s').toEqual([['scores'], undefined]);
+  expect(study.toYaml(), 'shown once, the store is written inside it').toMatch(/type: DataStoreReference\n\s+dataStore:\n\s+id: \S+\n\s+name: scores\n/);
+  study.undo();
+  expect(stores(), 'one undo takes both').toEqual([]);
+  study.redo();
+
+  const second = place('scores');
+  expect(storeOf(second)).toBe(storeOf(first));
+  expect(study.rename({ id: second, name: 'tally' }).ok).toBe(true);
+  expect(study.set({ id: first, attribute: 'name', value: 'total' }).ok).toBe(true);
+  expect(stores(), 'every reference shows the one name').toEqual(['total']);
+  const other = place('other');
+  expect(study.rename({ id: other, name: 'total' })).toMatchObject({ ok: false, reason: "a data store is named 'total' already" });
+  expect(study.rename({ id: other, name: '_meta' })).toMatchObject({ ok: false, reason: expect.stringContaining('the runner\'s') });
+
+  const pasted = study.paste({ yaml: (study.copy({ ids: [other] }) as { yaml: string }).yaml }).added[0];
+  expect([storeOf(pasted), stores()], 'a copy shows the same store').toEqual([storeOf(other), ['other', 'total']]);
+
+  study.remove({ ids: [first] });
+  expect(stores()).toEqual(['other', 'total']);
+  study.remove({ ids: [second, other] });
+  expect(stores(), 'a store goes with the last reference showing it').toEqual(['other']);
+});
+
 test('a tool call the study cannot run is refused with a reason, as data: nothing written, nothing heard', () => {
   const study = open();
   let heard = 0;

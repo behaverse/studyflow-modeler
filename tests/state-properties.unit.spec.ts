@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
 import type { Element } from '@core/model/index';
-import { editDataStores, editProperties, setDataStore, type ListEdit } from '@modeler/features/inspector/edits';
-import { getDataStores, getPropertiesInScope, itemTypeOptions } from '@modeler/features/inspector/stateProperties';
+import { editProperties, type ListEdit } from '@modeler/features/inspector/edits';
+import { getPropertiesInScope, itemTypeOptions, namedBy, storeFieldsOf } from '@modeler/features/inspector/stateProperties';
 import { freshMetamodel, studyModel } from './schemas';
 
 /** State as BPMN's own declared variables. */
@@ -71,28 +71,21 @@ test('a step may bind what its scopes declare, outward, an inner name hiding an 
   expect(getPropertiesInScope(model, model.get('Step')!).map((p) => `${p.name} from ${p.ownerId}`)).toEqual(['n from Loop', 'arm from Study']);
 });
 
-test('the study declares data stores at its root, and a data store reference shows one by name or declares it', async () => {
+test('a data store reference is named by its store, whose item type the inspector sets', async () => {
   const study = await studyOf(`S:
   type: Process
   flowElements:
-    Ref: { type: DataStoreReference }
+    Ref:
+      type: DataStoreReference
+      dataStore:
+        id: Tally
+        name: tally
 `);
-  const update = (edit: ListEdit) => editDataStores(study, edit);
-  const show = (name: string) => setDataStore(study, 'Ref', name);
-  const stores = () => getDataStores(study.model).map(({ id, name, itemType }) => `${id} ${name} ${itemType}`.trim());
-
-  update({ action: 'add' });
-  update({ action: 'rename', id: 'DataStore_1', name: 'tally' });
-  update({ action: 'rename', id: 'DataStore_1', name: '_meta' });
-  update({ action: 'retype', id: 'DataStore_1', itemType: 'integer' });
-  expect(stores(), 'a `_` name is refused').toEqual(['DataStore_1 tally integer']);
-
-  show('tally');
-  expect(study.element('Ref')!.dataStoreRef, 'a store the study declares, by its name').toBe('DataStore_1');
-  show('arm');
-  expect([study.element('Ref')!.dataStoreRef, stores()], 'a name none has declares a store').toEqual(['DataStore_2', ['DataStore_1 tally integer', 'DataStore_2 arm']]);
-  update({ action: 'remove', id: 'DataStore_2' });
-  expect([study.element('Ref')!.dataStoreRef, stores()], 'its references then show none').toEqual([undefined, ['DataStore_1 tally integer']]);
+  const fields = () => storeFieldsOf(study.model, study.element('Ref')!);
+  expect([namedBy(study.model, study.element('Ref')!).id, fields()]).toEqual(['Tally', { id: 'Tally', name: 'tally', itemType: '' }]);
+  study.item({ id: 'Tally', structure: 'integer' });
+  expect(fields()?.itemType).toBe('integer');
+  expect(storeFieldsOf(study.model, study.element('S')!), 'a process shows no store').toBeUndefined();
 });
 
 test.describe('property names', () => {

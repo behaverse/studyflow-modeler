@@ -1,7 +1,7 @@
 """The simulated Behaverse build and actor that `local.py` hands to (SKILL.md beside this file).
 
-They share the payload checks, block counts, exchange and records with the Unity build's runner, so both builds are run
-and scored by one rule.
+They share the Unity build's payload checks, and the block counts, exchange and records of every build (task.py), so a
+study is refused, run and scored by one rule on both.
 """
 
 from __future__ import annotations
@@ -14,9 +14,10 @@ from typing import Any, Callable
 
 import yaml
 
-import local as behaverse  # the Unity build's runner, beside this file
 from exchange import exchange_of, open_records, record_context  # the SDK
 from runner import Cancelled, fill  # the runner SDK
+from task import STRUCTURES, Trials, answer_of, block_counts, simulated_actor_of, tally  # beside this file
+from unity import task_payload
 
 # The keys a block may have beside its `Parameters`; anything else would change the trials in a way this build does not.
 BLOCK_KEYS = {"Name", "Parameters", "Trials", "TrialOrder", "ExitRules", "MinAccuracyRequired", "MaxRepeats", "Adapt",
@@ -146,6 +147,8 @@ def regex(block: Block, _draw: random.Random) -> list[Trial]:
     cue, probe = patterns[0].upper()
     items = ordered(block.need("ItemSequence"), f"block {block.name}: ItemSequence")
     options, stream, trials = block.options(), [], []
+    # An outside responder's own window, else the letter's duration, as the build gives it.
+    timed = ("response_window_duration",) if block.parameters.get("response_window_duration") else ("stimulus_duration", "InterStimulusInterval")
     for index in range(int(block.parameters.get("SequenceLength") or len(items))):
         value = int(items[index % len(items)])
         distractor = value < 0
@@ -158,7 +161,7 @@ def regex(block: Block, _draw: random.Random) -> list[Trial]:
         colour = block.need("DistractorColor" if distractor else "StimulusColor")
         trials.append({"Stimulus": {"Letter": letter, "Color": str(colour).upper(), "IsDistractor": distractor},
                        "ResponseOptions": options, "condition": condition, "correct": "Match" if match else "NonMatch",
-                       "window": lambda i=index: window(block, i, "StimulusDisplayDuration", "InterStimulusInterval")})
+                       "window": lambda i=index: window(block, i, *timed)})
     return trials
 
 
@@ -196,7 +199,7 @@ def which_one(block: Block, draw: random.Random) -> list[Trial]:
                                     "NeutralSymbol": str(parameters.get("NeutralSymbol") or symbols[0]),
                                     "NeutralColor": str(parameters.get("NeutralColor") or "#FFFFFF").upper()},
                        "ResponseOptions": ["Left", "Right"], "condition": congruency, "correct": correct,
-                       "window": lambda p=parameters: float(block.need("MaxResponseTime", p))})
+                       "window": lambda p=parameters: float(block.need("response_window_duration", p))})
     return trials
 
 
@@ -234,8 +237,8 @@ def nback(block: Block, draw: random.Random) -> list[Trial]:
         trials.append({"Stimulus": {"Value": str(digit), "Load": n}, "ResponseOptions": options, "load": n,
                        "condition": "BurnIn" if index < n else "Match" if match else "NonMatch",
                        "correct": "Match" if match else "NonMatch",  # a burn-in digit has none before it to match
-                       "window": (lambda: window(block, 0, "MaxResponseTime")) if paced else
-                                 (lambda i=index: window(block, i, "StimulusDisplayDuration", "InterStimulusInterval"))})
+                       "window": (lambda: window(block, 0, "response_window_duration")) if paced else
+                                 (lambda i=index: window(block, i, "stimulus_duration", "InterStimulusInterval"))})
     return trials
 
 
@@ -289,10 +292,10 @@ def fired(rule: dict[str, Any], outcomes: list[bool]) -> bool:
 
 # --- one task, played ---
 
-def trials_of(scene: str, block: Block, step: Any, attempt: int, external: float) -> list[Trial]:
+def trials_of(scene: str, block: Block, seed: Any, step: Any, attempt: int, external: float) -> list[Trial]:
     """Seeded by the run, step and block, so every subject meets the same trials; the window sent is `external`
     (`Bot.MaxExternalResponseTime`) when given, else the protocol's."""
-    trials = INSTRUMENTS[scene](block, random.Random(f"{step.seed}:{step.id}:{block.name}:{attempt}"))[:trial_limit(block)]
+    trials = INSTRUMENTS[scene](block, random.Random(f"{seed}:{step.id}:{block.name}:{attempt}"))[:trial_limit(block)]
     for trial in trials:
         trial["MaxResponseTime"] = external or trial.pop("window")()
     return trials
@@ -301,7 +304,7 @@ def trials_of(scene: str, block: Block, step: Any, attempt: int, external: float
 class Session:
     def __init__(self, step: Any, scene: str, task: dict[str, Any], exchange: Any, file: Any, context: dict[str, Any]) -> None:
         self.step, self.scene, self.task, self.exchange, self.file, self.context = step, scene, task, exchange, file, context
-        self.recorded = behaverse.Trials()
+        self.recorded = Trials()
         # The build's ids: a page and a repeat take a `block.id` too.
         self.block_id = self.trial_id = 0
         # Blocks of trials played, repeats too: it names the request ids a simulated actor's draws are seeded by.
@@ -312,7 +315,7 @@ class Session:
         result = trial_context.pop("result", None)
         event = {"object": {"name": f"{self.scene}.{name}"}, "trialContext": {"task": self.task, **trial_context},
                  **({"result": result} if result else {})}
-        behaverse.tally(self.recorded, event)
+        tally(self.recorded, event)
         self.file.write(json.dumps({**event, "context": self.context}, separators=(",", ":")) + "\n")
 
     def page(self) -> None:
@@ -329,9 +332,9 @@ class Session:
                 raise Cancelled(f"{self.step.id} was stopped")
             request = f"{self.step.id}.{self.context['subject']}.{self.played}.{index}"  # the subject's own: never shared
             started = time.monotonic()
-            reply = behaverse.answer_of(self.exchange, {"RequestId": request, "TrialIndex": index, "Stimulus": trial["Stimulus"],
-                                                        "ResponseOptions": trial["ResponseOptions"],
-                                                        "MaxResponseTime": trial["MaxResponseTime"], "Scene": self.scene})
+            reply = answer_of(self.exchange, {"RequestId": request, "TrialIndex": index, "Stimulus": trial["Stimulus"],
+                                              "ResponseOptions": trial["ResponseOptions"],
+                                              "MaxResponseTime": trial["MaxResponseTime"], "Scene": self.scene})
             response = reply.get("Response")
             scored = trial["condition"] != "BurnIn"
             correct = response is not None and response == trial["correct"]
@@ -351,27 +354,33 @@ class Session:
         return required is not None and bool(outcomes) and sum(outcomes) / len(outcomes) < float(required)
 
 
-def play(step: Any) -> dict[str, Any]:
+def check(_args: Any) -> None:
+    """It needs no build."""
+
+
+def play(step: Any, _args: Any = None) -> dict[str, Any]:
     """The result has the Unity build's shape. Every block is read before the first trial, so what cannot be played
     stops the task before it starts."""
     element, plan, state = step.element, step.elements, step.values
-    payload = behaverse.task_payload(element, plan=plan, resolved=step.attributes)
+    payload = task_payload(element, plan=plan, resolved=step.attributes)
     scene, name = payload["scene"], payload["timeline"]
     if scene not in INSTRUMENTS:
         raise ValueError(f"behaverse:Task {element['id']!r}: the simulated build plays {', '.join(INSTRUMENTS)}, not {scene}")
+    # Read as the study writes them, BDM's names and all: the payload has been checked, and is the Unity build's.
     parameters = element.get("parameters") or {}
     entries = timeline_of(parameters, name)
     blocks = [entry for entry in entries if isinstance(entry, Block)]
     # `Bot:` is how the Unity build's bot plays; of it, only the window an external responder is given applies here.
     external = float(((parameters.get("Bot") or {}).get("MaxExternalResponseTime")) or 0)
-    first = iter([trials_of(scene, block, step, 0, external) for block in blocks])
+    seed = parameters.get("run_seed", step.seed)
+    first = iter([trials_of(scene, block, seed, step, 0, external) for block in blocks])
 
-    exchange = exchange_of(step, behaverse.STRUCTURES)  # build_of chose this build for the simulated actor it talks to
+    exchange = exchange_of(step, STRUCTURES)  # build_of chose this build for the simulated actor it talks to
     events = open_records(step)
     with events.open("a") as file:
         # The plan holds the study's seed as text; the build records a task's seed as a number.
-        seed = int(step.seed) if str(step.seed).lstrip("-").isdigit() else 0
-        session = Session(step, scene, {"id": scene, "timelineName": name, "seed": seed}, exchange, file,
+        recorded = int(seed) if str(seed).lstrip("-").isdigit() else 0
+        session = Session(step, scene, {"id": scene, "timelineName": name, "seed": recorded}, exchange, file,
                           record_context(element, plan, state))
         session.write("TaskStart", types=["TaskEvent", "TaskStart"])
         for place, entry in enumerate(entries):
@@ -388,14 +397,14 @@ def play(step: Any) -> dict[str, Any]:
                 if attempt:
                     for _ in range(again):
                         session.page()
-                    trials = trials_of(scene, entry, step, attempt, external)
+                    trials = trials_of(scene, entry, seed, step, attempt, external)
                 if not session.block(entry, trials):
                     break
         session.write("TaskEnd", types=["TaskEvent", "TaskEnd"])
     answered = sum(was for was, _condition, _correct in session.recorded.ended.values())
     print(f"□ {element.get('name') or element['id']}: {scene} / {name} on the simulated build, {answered} trials answered", flush=True)
     return {"TaskId": scene, "TimelineId": name, "IsCompleted": True, "trials": answered,
-            "blocks": behaverse.block_counts(session.recorded), "events": str(events)}
+            "blocks": block_counts(session.recorded), "events": str(events)}
 
 
 # --- the simulated actor ---
@@ -535,7 +544,7 @@ def answer(actor: SimulatedActor, seed: Any, message: dict[str, Any], memory: di
 def take(step: Any) -> str | None:
     """Answered, or left unanswered when the actor is absent for the subject at the step asking."""
     element = step.element
-    attributes = (behaverse.simulated_actor_of(element) or {}).get("attributes") or {}
+    attributes = (simulated_actor_of(element) or {}).get("attributes") or {}
     step.note(actor=str(attributes.get("implementation") or "behaverse://simulated-actor"))
     actor = SimulatedActor(attributes)
     if absent(actor, step.seed, step.asker):

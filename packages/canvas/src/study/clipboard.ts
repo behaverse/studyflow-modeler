@@ -72,11 +72,13 @@ export function copyOf(scene: Scene, ids: readonly string[]): string | undefined
     const value = refOf(model, node.element, 'categoryValueRef');
     return value && model.parentOf(value);
   }).filter((category): category is Element => !!category));
+  // A data store reference's store comes along, which a paste into a study holding one of its name takes for that one.
+  const stores = new Set([...held].map((node) => refOf(model, node.element, 'dataStoreRef')).filter((store) => !!store));
   const layout = Object.fromEntries([...held, ...flows].map((element) => [element.id, drawingOf(scene, element)]));
   return studyText({
     id: 'Copy_definitions',
     definitions: { targetNamespace: 'http://bpmn.io/schema/bpmn' },
-    roots: [process, ...structuredClone([...categories])],
+    roots: [process, ...structuredClone([...stores, ...categories])],
     layout,
   }, model.metamodel);
 }

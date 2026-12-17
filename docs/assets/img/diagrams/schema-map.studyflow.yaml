@@ -54,7 +54,9 @@ Schema_Map:
 
     Settings:
       type: DataStoreReference
-      name: Settings › Advanced
+      dataStore:
+        id: Settings_Store
+        name: Settings › Advanced
 
     Catalog:
       type: DataObjectReference

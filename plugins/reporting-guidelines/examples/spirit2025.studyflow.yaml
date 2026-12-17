@@ -249,14 +249,18 @@ SPIRIT_2025:
 
     Dataset_Primary:
       type: DataStoreReference
-      name: Primary & secondary outcomes
+      dataStore:
+        id: Dataset_Primary_Store
+        name: Primary & secondary outcomes
       extensions:
         behaverse:BDMDataset:
           dataLevel: trials
 
     Dataset_AE:
       type: DataStoreReference
-      name: Adverse events register
+      dataStore:
+        id: Dataset_AE_Store
+        name: Adverse events register
       extensions:
         studyflow:Dataset:
           format: psych-ds

@@ -5,7 +5,7 @@
       <studyflow:study>
         <studyflow:state>{"_meta":{"prov":[{"action":"created","when":"2026-09-29T21:33:47+02:00","with":"studyflow-modeler/26.9.29"}]}}</studyflow:state>
       </studyflow:study>
-      <prov:activity action="created" when="2026-12-14T10:51:38+01:00" with="studyflow-modeler/26.12.1"/>
+      <prov:activity action="created" when="2026-12-17T11:29:19+01:00" with="studyflow-modeler/26.12.3"/>
     </bpmn:extensionElements>
     <bpmn:startEvent id="Start" name="Start">
       <bpmn:outgoing>Flow_Start</bpmn:outgoing>
@@ -88,7 +88,7 @@
     <bpmn:endEvent id="End" name="End">
       <bpmn:incoming>Flow_Fit</bpmn:incoming>
     </bpmn:endEvent>
-    <bpmn:dataStoreReference id="Responses" name="Responses"/>
+    <bpmn:dataStoreReference id="Responses" dataStoreRef="Responses_Store"/>
     <bpmn:dataObjectReference id="Fitted_Model" name="Fitted model"/>
     <bpmn:sequenceFlow id="Flow_Start" sourceRef="Start" targetRef="Pre"/>
     <bpmn:sequenceFlow id="Flow_Pre" sourceRef="Pre" targetRef="Allocation"/>
@@ -99,6 +99,7 @@
     <bpmn:sequenceFlow id="Flow_Post" sourceRef="Post" targetRef="Fit"/>
     <bpmn:sequenceFlow id="Flow_Fit" sourceRef="Fit" targetRef="End"/>
   </bpmn:process>
+  <bpmn:dataStore id="Responses_Store" name="Responses"/>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Two_Graphs">
       <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">

@@ -55,7 +55,7 @@ Study:
       name: Discontinued (n={reached})
     Trials:
       type: DataStoreReference
-      name: Trials
+      dataStore: { id: Trials_Store, name: Trials }
       extensionElements:
         - type: studyflow:Dataset
           schema: Trial_Schema

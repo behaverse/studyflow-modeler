@@ -106,6 +106,13 @@ Zelazo2014:
         id: Gap_Timer
         timeDuration: "{retestInterval}"
 
+    Retest_Interval:
+      type: DataStoreReference
+      dataStore:
+        id: P_Retest_Interval
+        name: retestInterval
+        value: 7 to 21 days (mean 15.5, SD 4.8)
+
     Flanker_Retest:
       type: Task
       name: NIH Toolbox Flanker, retest
@@ -235,8 +242,3 @@ Zelazo2014:
     F_6:
       source: $Analysis
       target: $Analyzed
-
-P_Retest_Interval:
-  type: DataStore
-  name: retestInterval
-  value: 7 to 21 days (mean 15.5, SD 4.8)

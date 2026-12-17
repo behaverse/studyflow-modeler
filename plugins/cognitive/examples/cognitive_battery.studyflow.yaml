@@ -80,7 +80,9 @@ Cognitive_Battery:
 
     Dataset_Battery:
       type: DataStoreReference
-      name: Battery trial data
+      dataStore:
+        id: Dataset_Battery_Store
+        name: Battery trial data
       extensions:
         behaverse:BDMDataset:
           dataLevel: trials

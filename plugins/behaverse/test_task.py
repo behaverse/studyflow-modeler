@@ -1,0 +1,106 @@
+"""Self-check of task.py; run it with
+`PYTHONPATH=packages/runtime-local/python uv run --with pyyaml python plugins/behaverse/test_task.py`.
+The exchange and the records' stamp are the SDK's, checked by its test_exchange.py."""
+
+import task as behaverse  # beside this file
+
+
+def task(**attributes):
+    return {"id": "Play", "type": "choreographyTask", "parent": "Subject",
+            "extensions": [{"namespace": behaverse.BEHAVERSE, "type": "task", "attributes": {"instrument": "NB", **attributes}}]}
+
+
+# The task's trials counted block by block. A `Click` answers a trial, and so does a `TrialEnd` with a
+# `responseTime`; the reply this runner sent does not, since the build may have stopped waiting.
+def record(*events):
+    trials = behaverse.Trials()
+    for event in events:
+        behaverse.tally(trials, event)
+    return trials
+
+
+def trial(n, types, **rest):
+    return {"trialContext": {"block": {"id": 1}, "trial": {"id": n}, "types": types}, **rest}
+
+
+def counts(block, trials, answered, correct=None):
+    return {"block": block, "trials": trials, "answered": answered, "unanswered": trials - answered, "correct": correct}
+
+
+# WhichOne: 15 trials shown, 10 with a click, as subject 4's events read; the block is unnamed, and nothing says which
+# answers were right.
+simon = record(*[trial(n, ["TrialStart"]) for n in range(1, 16)],
+               *[trial(n, ["Click"]) for n in range(6, 16)])
+assert (len(simon.shown), len(simon.answered)) == (15, 10)
+assert behaverse.block_counts(simon) == [counts(None, 15, 10)]
+# N-back: the trial ends with a `responseTime`, or with none, which is the miss.
+nback = record(*[trial(n, ["TrialStart"]) for n in range(1, 5)],
+               trial(1, ["TrialEnd"], result={"responseTime": 9.66}), trial(2, ["TrialEnd"], result={"responseTime": None}),
+               trial(3, ["TrialEnd"], result={"responseTime": 5.5}), trial(4, ["TrialEnd"], result={}))
+assert behaverse.block_counts(nback) == [counts(None, 4, 2)]
+# The N-back's burn-in takes no response (every stream says `BurnInDisabled`), so the counts leave it out.
+def ended(n, response_time, *responses):
+    return trial(n, ["TrialEnd"], result={"responseTime": response_time,
+                                          "streamResults": [{"userResponseType": kind} for kind in responses]})
+
+
+burn_in = record(*[trial(n, ["TrialStart"]) for n in range(1, 4)], ended(1, None, "BurnInDisabled", "BurnInDisabled"),
+                 ended(2, 1.2, "Hit", "TimeOut"), ended(3, None, "TimeOut", "TimeOut"))
+assert behaverse.block_counts(burn_in) == [counts(None, 2, 1)]
+# A build that reports no trial reports no block; an event with no trial of its own is not one.
+assert behaverse.block_counts(behaverse.Trials()) == []
+assert record({"trialContext": {"types": ["AppStarted"]}}).shown == set()
+
+
+# A build's `<TASK>.TrialEnd` says itself whether each trial was answered and right; the burn-in is presented, never
+# counted, and the blocks stay apart in the order played.
+def ends(block, n, answered, condition, correct=None):
+    return {"object": {"name": "NB.TrialEnd"}, "result": {"isAnswered": answered, "isCorrect": correct},
+            "trialContext": {"block": {"id": block, "name": ["Practice", "Test_A"][block]}, "trial": {"id": n}, "condition": condition}}
+
+
+battery = record(ends(0, 0, False, "BurnIn"), ends(0, 1, False, "Match", False), ends(0, 2, False, "NonMatch", False),
+                 ends(1, 0, False, "BurnIn"), ends(1, 1, True, "Match", True), ends(1, 2, True, "NonMatch", False),
+                 ends(1, 3, False, "NonMatch", False), ends(1, 4, True, "Match", True))
+assert behaverse.block_counts(battery) == [counts("Practice", 2, 0, 0), counts("Test_A", 4, 3, 2)]
+# A record that says nothing of correctness leaves its block's `correct` null rather than counting it wrong.
+assert behaverse.block_counts(record(ends(1, 1, True, "Match")))[0]["correct"] is None
+# An older build's records name their blocks too.
+older = record(*[{"trialContext": {"block": {"id": b, "name": ["Practice", "Test_A"][b]}, "trial": {"id": n}, "types": ["TrialStart"]}}
+                 for b in (0, 1) for n in (1, 2)],
+               {"trialContext": {"block": {"id": 1, "name": "Test_A"}, "trial": {"id": 1}, "types": ["Click"]}})
+assert behaverse.block_counts(older) == [counts("Practice", 2, 0), counts("Test_A", 2, 1)]
+
+# A task inside a sub-process is answered along the sub-process's message flows when it draws none of its own.
+def flow(fid, source, target):
+    return (fid, {"id": fid, "type": "messageFlow", "attributes": {"sourceRef": source, "targetRef": target}})
+
+
+nested = {"Play": task(), "Subject": {"id": "Subject", "type": "subProcess", "parent": "Study"},
+          "Model": {"id": "Model", "type": "participant", "extensions": [
+              {"namespace": behaverse.STUDYFLOW, "type": "actor", "attributes": {"actorType": "llm", "implementation": "ollama://gemma4"}}]},
+          **dict([flow("M_Trial", "Subject", "Model"), flow("M_Answer", "Model", "Subject")])}
+assert behaverse.answered_by(task(), nested, auto=False) == "messages"
+assert behaverse.actor_of(task(), nested) == {"kind": "llm", "model": "ollama://gemma4"}
+# A band naming an actor stands for the exchange with it (the plan's message flows marked `band`): a model answers
+# along them, and the build's own bot on the band still plays inside the build.
+def banded(model):
+    actor = {"id": "Actor", "type": "participant", "extensions": [
+        {"namespace": behaverse.STUDYFLOW, "type": "actor", "attributes": {"actorType": model[0], "implementation": model[1]}}]}
+    play = {**task(), "participants": ["Actor"]}
+    out, back = flow("Play_to_Actor", "Play", "Actor"), flow("Actor_to_Play", "Actor", "Play")
+    for _fid, drawn in (out, back):
+        drawn["attributes"]["band"] = "Play"
+    return play, {"Play": play, "Actor": actor, **dict([out, back])}
+
+
+assert behaverse.answered_by(*banded(("llm", "ollama://gemma4")), auto=False) == "messages"
+assert behaverse.answered_by(*banded(("software", "behaverse://bot")), auto=False) == "internal"
+# What a task plays on is its `implementation`'s to name, its release aside, and the Unity build when it names none; a
+# task whose trials go to a `behaverse:SimulatedActor` plays on the simulated build whatever it names.
+simulated = {**nested, "Model": {"id": "Model", "type": "participant", "attributes": {}, "extensions": [
+    {"namespace": behaverse.BEHAVERSE, "type": "simulatedActor", "attributes": {"accuracy": "default: 0.9"}}]}}
+godot = task(implementation="behaverse://assessment-godot@26.11.0")
+assert behaverse.build_of(task(), nested) == "assessment-unity" and behaverse.build_of(godot, nested) == "assessment-godot"
+assert behaverse.build_of(task(), simulated) == behaverse.build_of(godot, simulated) == "simulated"
+print("task: ok")

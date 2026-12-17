@@ -1,4 +1,4 @@
-import { getBehaverseTaskPayload } from '@plugins/behaverse/browser/parser';
+import { getBehaverseTaskPayload } from '@plugins/behaverse/browser/unityPayload';
 import type { FlowNode } from '@runner/flow';
 import type { Manifest } from '@plugins/behaverse/browser/types';
 import type { ValidationIssue } from '@runner/nodes/types';

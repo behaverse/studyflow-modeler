@@ -1,6 +1,6 @@
 import { expect, test } from './e2e';
 
-import { addPaletteElement, exportDiagram, gotoModeler, openInspectorSection, pressOnCanvas, readDownloadText } from './utils';
+import { addPaletteElement, exportDiagram, gotoModeler, openInspectorSection, pressOnCanvas, readDownloadText, setSelectedElementName } from './utils';
 
 // A marker is told by its icon key: `parallel` and `sequential` share a path and differ only by a rotation.
 
@@ -59,19 +59,17 @@ test('the study declares typed properties, a step binds one from the picker, and
   expect(studyflowText).toContain('transformation: lower case(arm)');
 });
 
-test('the study keeps a value in a data store, which a data store reference on the canvas shows by its name and a step reads', async ({ page }) => {
+test('a data store is drawn: a placed cylinder keeps a value by the name it shows, which a step reads and writes', async ({ page }) => {
   await gotoModeler(page);
 
-  await openInspectorSection(page, 'Execution');
-  await page.getByTestId('add-data-store').click();
-  await page.getByRole('textbox', { name: /\bDataStore_1\b/ }).fill('excluded');
-
-  // A reference picks its store; with no name of its own, it is drawn with the store's.
+  // Its name is its store's: the caption a formula cites it by.
   await addPaletteElement(page, 'Data', 'Data Store', { x: 460, y: 420 });
-  await openInspectorSection(page, 'Data');
-  await page.getByTestId('data-store-name').click();
-  await page.getByRole('option', { name: 'excluded', exact: true }).click();
+  await setSelectedElementName(page, 'excluded');
   await expect(page.getByTestId('modeler-canvas').getByText('excluded', { exact: true })).toBeVisible();
+  await openInspectorSection(page, 'Data');
+  await page.getByTestId('data-store-type').click();
+  await page.getByRole('option', { name: 'integer', exact: true }).click();
+  await expect(page.getByTestId('data-store-type')).toHaveValue('integer');
 
   // A step with no connection picks it as an input, and lets it go, from the inspector.
   await addPaletteElement(page, 'Activities', 'Service', { x: 340, y: 180 });
@@ -82,10 +80,12 @@ test('the study keeps a value in a data store, which a data store reference on t
   await page.getByRole('button', { name: /unbind.*\bexcluded\b/i }).click();
   await page.getByTestId('bind-output').click();
   await page.getByRole('option', { name: 'excluded', exact: true }).click();
+  // Selected again, the cylinder's name field reads its store's name.
+  await page.locator('[data-element-type="bpmn:DataStoreReference"]').first().click();
+  await expect(page.locator('[name="bpmn:name"]')).toHaveValue('excluded');
 
   const studyflowText = await readDownloadText(await exportDiagram(page, 'studyflow'));
-  expect(studyflowText).toMatch(/\nDataStore_1:\n  type: DataStore\n  name: excluded\n/);
-  expect(studyflowText).toMatch(/type: DataStoreReference\n\s+dataStore: \$DataStore_1\n/);
+  expect(studyflowText).toMatch(/(DataStoreReference_\w+):\n\s+type: DataStoreReference\n\s+dataStore:\n\s+id: DataStore_\w+\n\s+name: excluded\n\s+item: \$ItemDefinition_integer\n/);
   expect(studyflowText).toMatch(/type: ServiceTask\n\s+outputs:\n\s+\S+:\n\s+target: \$DataStoreReference_\w+\n/);
 });
 

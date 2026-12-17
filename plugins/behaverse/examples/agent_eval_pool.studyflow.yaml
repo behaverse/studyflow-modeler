@@ -98,8 +98,7 @@ Agent_Eval_Pool:
                             - 1
                   StreamSize: 12
                   FeatureValuesCount: 3
-                  MaxResponseTime: 2
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Eval_2Back:
@@ -166,8 +165,7 @@ Agent_Eval_Pool:
                             - 1
                   StreamSize: 12
                   FeatureValuesCount: 3
-                  MaxResponseTime: 30
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Eval_2Back:
@@ -249,8 +247,7 @@ Agent_Eval_Pool:
                             - 1
                   StreamSize: 12
                   FeatureValuesCount: 3
-                  MaxResponseTime: 15
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Eval_2Back:
@@ -300,7 +297,9 @@ Agent_Eval_Pool:
 
     Dataset_Responses:
       type: DataStoreReference
-      name: Agent response set
+      dataStore:
+        id: Dataset_Responses_Store
+        name: Agent response set
       extensions:
         behaverse:BDMDataset:
           dataLevel: trials

@@ -119,7 +119,7 @@ Demo5_OllamaBot:
                             - 2
                   StreamSize: 8
                   FeatureValuesCount: 3
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Demo5_Warmup:
@@ -199,7 +199,7 @@ Demo5_OllamaBot:
                             - 1
                   StreamSize: 12
                   FeatureValuesCount: 3
-                  StimulusDisplayDuration: 0.5
+                  stimulus_duration: 0.5
                   InterStimulusInterval: 1.5
             Timelines:
               Demo5_Main:

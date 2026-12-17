@@ -126,8 +126,19 @@ export function getDataStores(model: StudyModel): StateProperty[] {
 }
 
 export function storeOf(model: StudyModel, reference: Element): Element | undefined {
-  const store = model.get(idOf(reference.dataStoreRef) ?? undefined);
+  const store = model.isA(reference, BPMN.DataStoreReference) ? model.get(idOf(reference.dataStoreRef) ?? undefined) : undefined;
   return store && model.host(store) === BPMN.DataStore ? store : undefined;
+}
+
+/** The store a data store reference shows, as the inspector lists a value. */
+export function storeFieldsOf(model: StudyModel, reference: Element): StateProperty | undefined {
+  const store = storeOf(model, reference);
+  return store && getDataStores(model).find(({ id }) => id === store.id);
+}
+
+/** A data store reference is captioned, and so named, by its store. */
+export function namedBy(model: StudyModel, element: Element): Element {
+  return storeOf(model, element) ?? element;
 }
 
 /** A process is shown on the canvas by the pool that stands for it, if one does; anything else by itself. */

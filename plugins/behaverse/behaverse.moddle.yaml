@@ -24,7 +24,7 @@ enumerations:
         value: bdm
         icon: iconify tabler--hexagon
   - name: InstrumentEnum
-    description: A task of the Behaverse battery, by its id (BDM `instrument_id`).
+    description: A task of the Behaverse battery, by its id (BDM `task_family`).
     literalValues:
       - name: Belval Card Sorting (BCS)
         value: BCS
@@ -106,10 +106,10 @@ types:
           order: 0
           hidden: true
       - name: implementation
-        # The build is the reference before `@`, and with none named the Unity build plays the task. `assessment-godot`
-        # is the Godot build, which no runner plays yet, so a study naming it stops before its first step. A task whose
-        # trials go to a simulated actor plays on the simulated build whatever this names; one naming another plugin's
-        # scheme hands the task to that plugin.
+        # The build is the reference before `@`, and it chooses the runner's module that plays the task; with none named,
+        # the Unity build's. `assessment-godot` is the Godot build, which none plays yet, so a study naming it stops
+        # before its first step. A task whose trials go to a simulated actor plays on the simulated build whatever this
+        # names; one naming another plugin's scheme hands the task to that plugin.
         description: The build that plays the task and its release (`behaverse://assessment-unity@26.10.1`).
         isAttr: true
         type: String
@@ -120,7 +120,8 @@ types:
           categories:
             - Execution
       - name: instrument
-        # The wire's `scene` and BDM's `instrument_id`.
+        # BDM's `task_family`, and the wire's `scene`. BDM's `instrument_id` is the configured instrument, which `timeline`
+        # names.
         description: Which task of the battery runs (`NB`, `UFOV`, `DS`).
         isAttr: true
         type: InstrumentEnum
@@ -130,8 +131,8 @@ types:
           categories:
             - Execution
       - name: timeline
-        # One the build ships for the instrument (`XCIT_NB_01`), or one the Parameters wired into the task define under
-        # `Timelines`.
+        # One the build ships for the instrument (`XCIT_NB_01`, which is BDM's `instrument_id`), or one the Parameters
+        # wired into the task define under `Timelines`.
         description: The one timeline that runs, shipped with the build or defined under `Timelines`.
         isAttr: true
         type: String
@@ -293,8 +294,7 @@ templates:
                             Values: [3, 1, 2, 1, 3, 2, 3, 2]
                     StreamSize: 8
                     FeatureValuesCount: 3
-                    MaxResponseTime: 3
-                    StimulusDisplayDuration: 0.5
+                    stimulus_duration: 0.5
                     InterStimulusInterval: 2.2
               Timelines:
                 LabLink_Inline:

@@ -5,7 +5,7 @@
       <studyflow:study>
         <studyflow:state>{"_meta":{"prov":[{"action":"created","when":"2026-09-29T21:38:32+02:00","with":"studyflow-modeler/26.9.29"}]}}</studyflow:state>
       </studyflow:study>
-      <prov:activity action="created" when="2026-12-14T10:51:36+01:00" with="studyflow-modeler/26.12.1"/>
+      <prov:activity action="created" when="2026-12-17T11:29:17+01:00" with="studyflow-modeler/26.12.3"/>
     </bpmn:extensionElements>
     <bpmn:startEvent id="Opens" name="The modeler opens">
       <bpmn:outgoing>Flow_Opened</bpmn:outgoing>
@@ -66,13 +66,14 @@
     </bpmn:endEvent>
     <bpmn:dataObjectReference id="Required_Sets" name="Required, always loaded: studyflow, prov"/>
     <bpmn:dataObjectReference id="Plugin_Sets" name="One per plugin: cognitive, behaverse, eeg, agentic, reachy, reporting"/>
-    <bpmn:dataStoreReference id="Settings" name="Settings › Advanced"/>
+    <bpmn:dataStoreReference id="Settings" dataStoreRef="Settings_Store"/>
     <bpmn:dataObjectReference id="Catalog" name="The catalog: palette, inspector sections, XML namespaces"/>
     <bpmn:sequenceFlow id="Flow_Opened" sourceRef="Opens" targetRef="Load_Required"/>
     <bpmn:sequenceFlow id="Flow_Required" sourceRef="Load_Required" targetRef="Load_Plugins"/>
     <bpmn:sequenceFlow id="Flow_Plugins" sourceRef="Load_Plugins" targetRef="Compile"/>
     <bpmn:sequenceFlow id="Flow_Compiled" sourceRef="Compile" targetRef="Ready"/>
   </bpmn:process>
+  <bpmn:dataStore id="Settings_Store" name="Settings › Advanced"/>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Schema_Map">
       <bpmndi:BPMNShape id="Opens_di" bpmnElement="Opens">

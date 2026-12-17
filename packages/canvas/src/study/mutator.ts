@@ -24,6 +24,7 @@ import { syncLabel } from '@canvas/study/labels.ts';
 import { addRef, dropRef, idsIn, listOf, mint, refOf, setRef } from '@canvas/study/elements.ts';
 import { defaultSizeFor, mintTyped } from '@canvas/study/prototype.ts';
 import { deleteElements as removeFromScene } from '@canvas/study/remove.ts';
+import { giveStore, isStoreReference, referencesTo, settleStores, storeNamed, storeOf } from '@canvas/study/stores.ts';
 import type {
   Bounds,
   Drawable,
@@ -384,8 +385,13 @@ export class Mutator {
 
   // --- names and choreography bands -------------------------------------------
 
-  /** An unchanged name commits nothing; an empty one clears it. */
+  /** An unchanged name commits nothing; an empty one clears it. A data store reference's names its store. */
   setName(element: Drawable, name: string): void {
+    const store = storeOf(this.scene.model, element.element);
+    if (store) {
+      this.nameStore(store, name);
+      return;
+    }
     const target = element.element;
     const current = target.name;
     if ((typeof current === 'string' ? current : '') === name) return;
@@ -393,6 +399,23 @@ export class Mutator {
     else delete target.name;
     syncLabel(this.scene, element);
     this.commit([element]);
+  }
+
+  /** Every reference shows it by that name, and none keeps one of its own. */
+  nameStore(store: Element, name: string): void {
+    const references = referencesTo(this.scene.model, store);
+    if ((typeof store.name === 'string' ? store.name : '') === name && references.every((reference) => reference.name === undefined)) return;
+    if (name) store.name = name;
+    else delete store.name;
+    const drawn: Drawable[] = [];
+    for (const reference of references) {
+      delete reference.name;
+      const node = this.scene.elementsById.get(reference.id!);
+      if (node?.kind !== 'node') continue;
+      syncLabel(this.scene, node);
+      drawn.push(node);
+    }
+    this.commit(drawn);
   }
 
   setBandName(node: SceneNode, band: ParticipantBand, name: string): void {
@@ -442,6 +465,7 @@ export class Mutator {
 
   deleteElements(elements: readonly SceneElement[]): void {
     const result = removeFromScene(this.scene, elements, this.ids);
+    settleStores(this.scene.model, result.removed.map((removed) => storeOf(this.scene.model, removed.element)).filter((store) => !!store));
     this.commit(result.rootChanged ? [...result.changed, this.scene.rootElement] : result.changed, [], result.removed);
   }
 
@@ -479,6 +503,7 @@ export class Mutator {
     // Data moved, in a shape that moves or by itself, names a data object it sees where it lands.
     const moved = withDescendants(changed.filter((el): el is SceneNode => el.kind === 'node'));
     this.carryData(moved.filter((node) => node.type === BPMN.DataObjectReference).map((node) => node.element));
+    settleStores(scene.model, moved.map((node) => storeOf(scene.model, node.element)).filter((store) => !!store));
 
     // Drawn in the container both ends share, else at the root; filed as connecting its ends would file it, so a
     // flow between two lanes stays in the pool's process.
@@ -558,6 +583,7 @@ export class Mutator {
     const { owner, lane } = this.holderFor(parentNode);
     if (!scene.model.holderOf(element)) this.fileElement(element, type, { owner, lane }, spec.isExpanded === false);
     if (lane && isBpmnSubtypeOf(type, BPMN.FlowNode)) addRef(lane, 'flowNodeRef', element);
+    giveStore(scene.model, this.ids, element);
 
     const node: SceneNode = {
       id,
@@ -617,12 +643,23 @@ export class Mutator {
       model.file(element.element, owner, containmentPropertyFor(element.type));
       if (lane && element.kind === 'node' && isBpmnSubtypeOf(element.type, BPMN.FlowNode)) addRef(lane, 'flowNodeRef', element.element);
     }
+    // A pasted data store of a name the study has is that store.
+    const named = new Map<string, Element>();
     for (const root of [...fragment.model.study.roots]) {
       if (root === fragment.root) continue;
       fragment.model.unfile(root);
-      model.file(root, undefined);
+      const held = model.host(root) === BPMN.DataStore && typeof root.name === 'string' && root.name ? storeNamed(model, root.name) : undefined;
+      if (held) named.set(root.id!, held);
+      else model.file(root, undefined);
     }
     for (const element of added) element.element = model.get(element.id) ?? element.element;
+    const references = added.map((element) => element.element).filter((element) => isStoreReference(model, element));
+    for (const reference of references) {
+      const held = named.get(idsIn(reference.dataStoreRef)[0]);
+      if (held) reference.dataStoreRef = held.id!;
+      giveStore(model, this.ids, reference);
+    }
+    settleStores(model, references.map((reference) => storeOf(model, reference)).filter((store) => !!store));
     this.commit([], added);
   }
 

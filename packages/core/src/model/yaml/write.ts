@@ -16,6 +16,7 @@ import { isElement, isMapping, type Drawing, type Element, type Study, type Valu
 import { toPrefix } from '@core/naming';
 import { RESERVED_DOC_KEYS, TARGET_NAMESPACE, diagramElement, localKeys, type Warn, type YamlDoc } from '@core/model/yaml/read';
 import { inferredRoot, isHeadlessCollaboration } from '@core/model/root';
+import { foldedStores } from '@core/model/stores';
 
 /** Each property in its type's order, then the keys no schema declares; empty or default values and references to ids
  * not held are left out. */
@@ -149,7 +150,8 @@ class Speller {
 
   private property(type: string, p: PropertyDef, value: Value, out: Record<string, unknown>): void {
     const key = fileKey(this.metamodel, type, p.ns.localName);
-    if (isRefLike(this.metamodel, p)) out[key] = refValue(value);
+    if (p.isReference && isElement(value)) out[key] = this.element(value, p.type);
+    else if (isRefLike(this.metamodel, p)) out[key] = refValue(value);
     else if (isListOfElements(p, value)) {
       const items = (value as Value[]).map((item) => this.value(item, p.type));
       out[key] = keyItemsById(items) ?? items;
@@ -339,7 +341,9 @@ export function writeStudy(study: Study, metamodel: Metamodel, warn?: Warn): Yam
   if (definitions.targetNamespace === TARGET_NAMESPACE) delete definitions.targetNamespace;
   if (Object.keys(definitions).length > 0) doc.definitions = definitions;
   const unkeyable: unknown[] = [];
-  const roots = written.roots.map((root) => speller.element(root, BPMN.RootElement));
+  const folded = foldedStores(metamodel, written.roots);
+  for (const [id, reference] of folded) reference.dataStoreRef = written.roots.find((root) => root.id === id)!;
+  const roots = written.roots.filter((root) => !folded.has(String(root.id))).map((root) => speller.element(root, BPMN.RootElement));
   const keyed = keyItemsById(roots);
   if (!keyed) unkeyable.push(...roots);
   else {
