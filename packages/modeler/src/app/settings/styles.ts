@@ -54,8 +54,9 @@ export const settingsView = {
   /** What is wrong with a plugin, in the same place instead. */
   problem: 'text-danger-700 text-pretty',
   needs: 'mt-0.5 text-xs text-ink-faint truncate',
-  /** A need that is off, which holds its feature off. */
-  needOff: 'text-danger-700',
+  need: idText,
+  /** A need that is off, which holds its feature off; `!` as `idText` has an ink of its own. */
+  needOff: `${idText} text-danger-700!`,
   /** Where a plugin came from: a registry source, or the app. */
   pluginSource: 'text-xs text-ink-muted truncate',
   pluginSwitch: 'flex justify-end',

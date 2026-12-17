@@ -188,7 +188,7 @@ function PluginsSection() {
                     {line.needs.map((need, index) => (
                       <span key={need.id}>
                         {index > 0 && ', '}
-                        <span className={need.off ? s.needOff : undefined} title={need.off ? t('Off') : undefined}>{need.id}</span>
+                        <code className={need.off ? s.needOff : s.need} title={need.off ? t('Off') : undefined}>{need.id}</code>
                       </span>
                     ))}
                   </p>
