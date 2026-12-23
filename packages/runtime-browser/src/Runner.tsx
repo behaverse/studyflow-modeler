@@ -297,7 +297,7 @@ export function Runner() {
           {toggles.map((toggle) => <ObserverToggle key={toggle.label} toggle={toggle} />)}
           {session && ['done', 'aborted', 'error'].includes(phase) && (
             <button type="button" className={layout.recordLink} onClick={() => downloadRecord(session)}>
-              {t("Download the run's record (events.jsonl)")}</button>
+              {t('Download the data (events.jsonl)')}</button>
           )}
           <ol ref={logListRef} onScroll={onLogScroll} className={layout.sidebarList}>
             {log.map((entry, i) => (

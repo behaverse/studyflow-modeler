@@ -7,9 +7,13 @@ description: "Use a rule to decide which step comes next."
 
 Use a gateway with two or more arrows going out. Give an arrow a rule, such as "score is below 0.9". The run follows the arrow if the rule is true. Mark one arrow as the **default**, for when no rule is true.
 
+1. Open the panel on the right (**Show Inspector**).
+2. Select an arrow and write its rule under **Condition**.
+3. Select the other arrow and click **Set as Default Flow** (the slash icon).
+
 In programming, such a rule is called a *condition*, as in "if … else". That is why the field is named `condition`. For the conditions of an experiment, see [Randomize participants](randomize.qmd).
 
-Here participants practice three times before the test:
+In the file, it looks like this. Here participants practice three times before the test:
 
 ```yaml
 Ready:
@@ -31,7 +35,7 @@ Yes:
 
 ## Repeat one step
 
-To repeat a single step (a *loop* in programming), put the rule on the step itself:
+To repeat a single step (a *loop* in programming), put the rule on the step itself. Select the step and use **Repeats**, under **Execution**. In the file:
 
 ```yaml
 Practice:
@@ -42,7 +46,7 @@ Practice:
     maximum: 5
 ```
 
-This repeats while the score is below 0.9, at most five times.
+This repeats while the score is below 0.9, at most five times. `score` must be a value that the study keeps; [Expressions](../reference.qmd#run-state) explains how.
 
 ## More
 

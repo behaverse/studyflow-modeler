@@ -67,7 +67,7 @@ test('a jspsych:// step plays its plugin with the Parameters wired into it, and 
   // Its Parameters are bound before the walk and its result is written along its data output, so neither is warned of.
   await expect(page.getByText(/reads or writes data/)).toHaveCount(0);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: /download the run's record/i }).click();
+  await page.getByRole('button', { name: /download the data/i }).click();
   const events: { event: string; name?: string; value?: { response: string; stimulus: string }[] }[] = fs.readFileSync(await (await download).path(), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   const [row] = events.find((event) => event.event === 'wrote' && event.name === 'trials')?.value ?? [];
   expect(row).toMatchObject({ response: 'f', stimulus: '<p>Press F</p>' });

@@ -28,7 +28,7 @@ To **run** a study is to carry out its steps. You can run the same study many ti
 
 ## Run history
 
-Each run keeps a **history**: which steps ran, when, and what they produced. You may know this as a log. A run on your computer adds it to a copy of the study file. You can compare that copy with the original to see if anything went differently than planned.
+Each run keeps a **history**: which steps ran, when, and what they saved. You may know this as a log. A run on your computer adds it to a copy of the study file. You can compare that copy with the original to see if anything went differently than planned.
 
 ## Plugins
 

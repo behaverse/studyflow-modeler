@@ -3,7 +3,7 @@ import { setRecordEvents, shouldRecordEvents } from '@plugins/behaverse/account'
 import { createSession, finishSession, loadDataServerConfig, type DataServerConfig, type SessionHandle } from '@plugins/behaverse/browser/dataServer';
 import { createEventRecorder, type EventRecorder } from '@plugins/behaverse/browser/events';
 
-/** Records while "Record events" is on; offline, the run goes on and nothing is stored. */
+/** Records while the switch is on; offline, the run goes on and nothing is stored. */
 let config: DataServerConfig = loadDataServerConfig();
 let handle: SessionHandle | null = null;
 let recorder: EventRecorder | null = null;
@@ -16,7 +16,7 @@ export const recording: RunObserver = {
       handle.serverId ? 'info' : 'skip',
       handle.serverId
         ? `Connected to the Behaverse Data Server (session ${handle.serverId}); responses will be uploaded.`
-        : 'Not connected to the data server. Nothing will be stored.',
+        : 'Not connected to the Behaverse server. Nothing is sent there.',
     );
     if (handle.serverId) {
       recorder = createEventRecorder({
@@ -36,5 +36,5 @@ export const recording: RunObserver = {
     recorder?.stop();
     recorder = null;
   },
-  toggle: { label: 'Record events', get: shouldRecordEvents, set: setRecordEvents },
+  toggle: { label: 'Save to Behaverse server', get: shouldRecordEvents, set: setRecordEvents },
 };

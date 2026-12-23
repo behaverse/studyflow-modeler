@@ -23,22 +23,32 @@ https://behaverse.org/studyflow-modeler/run/?diagram=https://example.org/my.stud
 | `participant` | gives the participant's number, used for randomization |
 | `subject_id` | names the participant in the run history |
 
-## 3. Send participants back to Prolific
+## 3. Save the answers
 
-If you recruit on Prolific, set these on the end event. Use your own completion code:
+A step's answers are kept only if the step has somewhere to put them. Add a **data store** (the cylinder) and draw an arrow from the step to it. The [first study](../tutorial.qmd) does this with **Answers**.
+
+## 4. Collect the data
+
+When the study ends, click **Logs** in the corner, then **Download the data**. The file, `events.jsonl`, holds the answers and the times.
+
+::: {.callout-important}
+The file stays on the participant's computer. Nothing is sent to you. This works well when you are in the room, or when participants can send you the file. For a large remote study, plan another way to collect the data first.
+:::
+
+## 5. Send participants to another page
+
+You may want participants to return to a recruitment site or go on to a survey. Set these on the end event, with your own address and code:
 
 ```yaml
 Done:
   type: EndEvent
-  redirectTo: https://app.prolific.com/submissions/complete?cc={COMPLETION_CODE}
+  redirectTo: https://example.org/finish?code={COMPLETION_CODE}
   completionCodeType: static
-  completionCode: ABC123
+  completionCode: YOUR_CODE
 ```
 
-## 4. Get the data
+Leave `{COMPLETION_CODE}` as it is: the page puts your code there. The participant is sent on after 5 seconds, so leave this out if they still need to download their data.
 
-::: {.callout-important}
-The browser does not send data to you by default. When the study ends, the participant's page offers the data as a download, `events.jsonl`.
-:::
+## Before you start
 
-Test the whole link yourself first, and check that you get the data you need.
+Open the whole link yourself, finish the study, and check that the file has the data you need.

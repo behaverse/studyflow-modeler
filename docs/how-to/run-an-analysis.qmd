@@ -7,7 +7,7 @@ You need the [command line](../cli.qmd#install) and [uv](https://docs.astral.sh/
 
 ## 1. Write the study
 
-This study reads `scores.csv` and writes a summary of it. Save it as `summary.studyflow.yaml`, beside your `scores.csv`.
+This study reads `scores.csv` and writes a summary of it. Save it as `summary.studyflow.yaml`, next to your `scores.csv` (any table with numbers will do).
 
 ```yaml
 schemas:

@@ -9,13 +9,13 @@ Each link opens a copy in the modeler. You can change it freely.
 
 | Study | Shows |
 |:--|:--|
-| [First study](https://behaverse.org/studyflow-modeler/app?open=docs/assets/examples/first_study.studyflow.yaml) | one short Flanker task that runs in the browser |
+| [First study](https://behaverse.org/studyflow-modeler/app?open=docs/assets/examples/first_study.studyflow.yaml) | one short Flanker task that runs in the browser and saves the answers |
 
 The modeler has more. Choose **New Study**, then **All Templates**.
 
 ## Published studies
 
-These diagrams describe the design of published experiments.
+These diagrams describe the design of published experiments. The Flanker, Simon and Stroop tasks all measure how well people ignore distracting information.
 
 | Study | Design | Diagram |
 |:--|:--|:--|

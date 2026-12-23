@@ -73,7 +73,7 @@ Runs the study where its `runtime` says: `local` (on your computer, the default)
 | Option | Does |
 |:--|:--|
 | `--runtime <local\|browser>` | runs it there, whatever the study's `runtime` says |
-| `--author <name>` | who runs it, as git writes an author (`'Name <email>'`) |
+| `--author <name>` | who runs it, as Git writes an author (`'Name <email>'`) |
 | `--repo <dir>` | the run folder to write into (default: the study's folder if it is one, else `~/.studyflow/runs/<name>`) |
 | `--from <ref>` | runs again from this Git commit, on a new branch |
 | `--fresh` | ignores earlier runs and re-runs everything |
@@ -105,7 +105,7 @@ studyflow crate <run> <folder> --license CC-BY-4.0  # a Workflow Run RO-Crate
 studyflow ocel <run> [out.json]                     # OCEL 2.0, for process mining
 ```
 
-`<run>` is a run folder or its `events.jsonl`. `crate` needs `--license`, an SPDX id or a URL.
+`<run>` is a run folder or its `events.jsonl`. `crate` needs `--license`, a standard license name such as `CC-BY-4.0`, or a URL.
 
 ## plugin {#plugin}
 

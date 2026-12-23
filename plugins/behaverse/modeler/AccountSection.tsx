@@ -174,10 +174,10 @@ export function AccountSection() {
       )}
 
       <Row
-        label="Record run data"
+        label="Save to Behaverse server"
         control={
           <ToggleControl
-            label="Record run data"
+            label="Save to Behaverse server"
             checked={recording}
             onChange={(next) => {
               setRecordEvents(next);

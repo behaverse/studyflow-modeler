@@ -112,7 +112,7 @@ export async function finishSession(
     : undefined;
   // Recording switched off during the run: the end is left unsent on purpose, which is no failure.
   if (!canConnect(config)) {
-    log('skip', `Recording is off, so session ${handle.serverId} stays marked started on the data server.`);
+    log('skip', `Saving is off, so session ${handle.serverId} stays marked started on the data server.`);
     return;
   }
   // The run's UUID goes with its variables, so the server's session and the events that carry it can be joined.

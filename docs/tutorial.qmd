@@ -9,13 +9,14 @@ You need only a browser.
 
 [Open the first study](https://behaverse.org/studyflow-modeler/app?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy.
 
-Read it from left to right. The participant starts, does a Flanker task, and is done. In a Flanker task, you say which way the middle arrow points and ignore the arrows around it. The **Trials** page holds the four trials.
+Read it from left to right. The participant starts, does a Flanker task, and is done. In a Flanker task, you say which way the middle arrow points and ignore the arrows around it. The **Trials** page holds the four trials. The **Answers** cylinder collects what the participant does.
 
 ## 2. Run it
 
 1. Click the arrow beside **Run**.
 2. Choose **Run in the Browser**. The study opens in a new tab.
 3. Press **Begin**, then answer the four trials with F and J.
+4. On the last screen, click **Logs** in the corner, then **Download the data**. The file holds the answers and reaction times.
 
 ## 3. Add instructions
 
@@ -27,7 +28,7 @@ Read it from left to right. The participant starts, does a Flanker task, and is 
 
 ![The study with a new Welcome step. Its fields appear under it when you select it.](assets/img/modeler/first-study.png){fig-alt="The modeler. A study runs from Start through Welcome and Flanker to Done. Welcome is selected, and a panel under it shows the fields Name, Content and Duration. Content holds the instructions."}
 
-Press **Run** again. Your instructions now come first.
+Press **Run** again. Your instructions now come first, before the trials.
 
 ## 4. Check it
 

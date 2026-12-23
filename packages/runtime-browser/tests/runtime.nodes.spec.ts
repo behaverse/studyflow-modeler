@@ -329,7 +329,7 @@ test.describe('Studyflow runtime nodes', () => {
     // The open drawer has one way to close it.
     await expect(page.getByRole('button', { name: /close/i })).toHaveCount(1);
     const download = page.waitForEvent('download');
-    await page.getByRole('button', { name: /download the run's record/i }).click();
+    await page.getByRole('button', { name: /download the data/i }).click();
     const events: { event: string; name?: string; value?: unknown }[] = fs.readFileSync(await (await download).path(), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
     expect(events.find((event) => event.event === 'wrote' && event.name === 'answer')?.value).toBe('right');
     expect(events.at(-1)?.event).toBe('finished');

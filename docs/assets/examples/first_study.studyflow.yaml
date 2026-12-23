@@ -23,6 +23,16 @@ First_Study:
       inputs:
         In_Flanker_Trials:
           source: $Trials
+      outputs:
+        Out_Flanker_Answers:
+          target: $Answers
+
+    Answers:
+      type: DataStoreReference
+      name: Answers
+      dataStore:
+        id: Answers_Store
+        name: answers
 
     Trials:
       type: DataObjectReference
@@ -34,10 +44,10 @@ First_Study:
             prompt: "<p>Which way does the middle arrow point? F for left, J for right.</p>"
             post_trial_gap: 500
             timeline_variables:
-              - {stimulus: "<<<<<", correct_response: f}
-              - {stimulus: ">><>>", correct_response: f}
-              - {stimulus: ">>>>>", correct_response: j}
-              - {stimulus: "<<><<", correct_response: j}
+              - {stimulus: "<<<<<", data: {correct_response: f}}
+              - {stimulus: ">><>>", data: {correct_response: f}}
+              - {stimulus: ">>>>>", data: {correct_response: j}}
+              - {stimulus: "<<><<", data: {correct_response: j}}
 
     Done:
       type: EndEvent

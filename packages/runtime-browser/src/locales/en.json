@@ -38,7 +38,7 @@
   "Logs": "Logs",
   "Untitled study": "Untitled study",
   "Close Logs": "Close Logs",
-  "Download the run's record (events.jsonl)": "Download the run's record (events.jsonl)",
+  "Download the data (events.jsonl)": "Download the data (events.jsonl)",
   "Run a Study": "Run a Study",
   "Choose a {file} file, or open this page with a {parameter} parameter: a URL to fetch, or the id of a study the modeler handed over. Everything else in the address sets a parameter of the study.": "Choose a {file} file, or open this page with a {parameter} parameter: a URL to fetch, or the id of a study the modeler handed over. Everything else in the address sets a parameter of the study.",
   "Choose a File...": "Choose a File...",

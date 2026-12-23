@@ -38,7 +38,9 @@ A study is valid BPMN 2.0, and a run follows BPMN's rules. [`WALK.md`](https://g
 
 ## Run history {#run-history}
 
-The run history says which steps ran, when, and what they produced. It is also called a log. A local run saves it in a *run folder*, and adds it to a copy of the study file. To see if a run went differently than planned, compare that copy with the original.
+The run history says which steps ran, when, and what they saved. It is also called a log. A local run saves it in a *run folder*, and adds it to a copy of the study file. To see if a run went differently than planned, compare that copy with the original.
+
+In the browser, a step's answers are saved only if a dotted arrow leads from the step to a data store or a property ([Run online](how-to/run-online.qmd)).
 
 | In the run folder | What it is |
 |:--|:--|

@@ -13,28 +13,30 @@ description: "Look up the .studyflow.yaml format, the files that carry it, and w
 | `.bpmn`, `.xml` | the same study as BPMN 2.0 XML |
 | `.studyflow.png` | a picture with the study's YAML inside |
 | `.studyflow.svg` | a picture with the study's BPMN XML in its metadata |
-| `.studyflow.tif` | the TIFF a journal asks for, the YAML inside |
+| `.studyflow.tif` | a TIFF picture, as many journals ask for, with the study's YAML inside |
 | `.drawio`, `.linkml.yaml`, `.nidm.ttl`, `.artemis.json`, a jsPsych timeline `.json` | export only, for other tools |
 
 The first five convert into one another without loss ([`studyflow convert`](cli.qmd#convert)). An image that has been through a screenshot tool or a vector editor loses the study, so keep the `.studyflow.yaml` too.
 
 ## A complete study
 
+This is the study from [Your first study](tutorial.qmd):
+
 ```yaml
+id: first_study
 schemas:
   cognitive: https://w3id.org/studyflow/cognitive
   studyflow: https://w3id.org/studyflow/core
 
-Minimal_Study:
+First_Study:
   type: Process
-  name: Minimal study
+  name: My first study
   extensions:
     studyflow:Study: {}
   elements:
-    Enrolled:
+    Start:
       type: StartEvent
-      name: Enrolled and consented
-      consentFormUri: https://example.org/consent.md
+      name: Start
 
     Flanker:
       type: Task
@@ -42,17 +44,42 @@ Minimal_Study:
       extensions:
         cognitive:CognitiveTask:
           platform: jspsych
-          implementation: https://github.com/jspsych/jspsych-contrib@v0.4.0#flanker
+          implementation: jspsych://html-keyboard-response@8
+      inputs:
+        In_Flanker_Trials:
+          source: $Trials
+      outputs:
+        Out_Flanker_Answers:
+          target: $Answers
+
+    Answers:
+      type: DataStoreReference
+      name: Answers
+      dataStore:
+        id: Answers_Store
+        name: answers
+
+    Trials:
+      type: DataObjectReference
+      name: Trials
+      extensions:
+        studyflow:Parameters:
+          values:
+            choices: [f, j]
+            prompt: "<p>Which way does the middle arrow point? F for left, J for right.</p>"
+            post_trial_gap: 500
+            timeline_variables:
+              - {stimulus: "<<<<<", data: {correct_response: f}}
+              - {stimulus: ">><>>", data: {correct_response: f}}
+              - {stimulus: ">>>>>", data: {correct_response: j}}
+              - {stimulus: "<<><<", data: {correct_response: j}}
 
     Done:
       type: EndEvent
       name: Done
-      redirectTo: https://app.prolific.com/submissions/complete?cc={COMPLETION_CODE}
-      completionCodeType: dynamic
 
-    # the arrows
-    Flow_Enrolled_Flanker:
-      source: $Enrolled
+    Flow_Start_Flanker:
+      source: $Start
       target: $Flanker
 
     Flow_Flanker_Done:
@@ -140,8 +167,8 @@ Studyflow and its plugins add to BPMN through extensions. An element keeps its B
 An arrow needs no `type`. A solid arrow has a `source` and a `target`:
 
 ```yaml
-    Flow_Enrolled_Flanker:
-      source: $Enrolled
+    Flow_Start_Flanker:
+      source: $Start
       target: $Flanker
 
     Again:
@@ -229,13 +256,13 @@ Positions are kept together under `layout`, at the end of the file, with one lin
 
 ```yaml
 layout:
-  Enrolled: {bounds: 160 180 36 36, label: 146 223 66 30}
+  Start: {bounds: 160 180 36 36, label: 146 223 66 30}
   Flanker: 250 158 120 80
-  Flow_Enrolled_Flanker: 196,198 250,198
+  Flow_Start_Flanker: 196,198 250,198
 ```
 
 A shape has a box: `x y width height`. An arrow has a list of points: `x,y x,y …`. To give more, use named keys (`bounds`, `label`, `fill`).
 
 ## Shorthands {#shorthands}
 
-The tools also read forms you may type by hand, such as `Flow_1: Enrolled -> Flanker` for an arrow, or BPMN's own keys (`sourceRef`, `flowElements`). [`spelling.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/spelling.ts) lists them all.
+The tools also read forms you may type by hand, such as `Flow_1: Start -> Flanker` for an arrow, or BPMN's own keys (`sourceRef`, `flowElements`). [`spelling.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/spelling.ts) lists them all.

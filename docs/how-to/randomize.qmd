@@ -9,8 +9,8 @@ A *group* here is what you may call an experimental condition, or an arm in a cl
 
 1. Click **+** in the tools on the left.
 2. Type `random`, press Enter, and place the **Random** gateway.
-3. Draw one arrow from the gateway to the first step of each group.
-4. Select the gateway and choose its **Algorithm**.
+3. Select the gateway, click the arrow icon under it, then click the first step of a group. Do this for each group.
+4. Select the gateway again and click **All Properties**. Under **Random Gateway**, choose an **Algorithm**.
 
 | Algorithm | Use it when |
 |:--|:--|
@@ -34,7 +34,7 @@ Allocate:
 
 ## Get the same assignment every time
 
-Set a `seed` on the study. A seed is a number that makes random choices repeatable. Any whole number works. The same participant number then always gets the same group.
+Give the study a **Seed**: a number that makes random choices repeatable. Any whole number works. To set it, click an empty spot, open the panel on the right, and look under **Execution**. The same participant number then always gets the same group.
 
 Online, give each participant a number in the link, such as `&participant=12`. See [Run online](run-online.qmd).
 
