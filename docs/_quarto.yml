@@ -1,6 +1,9 @@
 project:
   type: website
   output-dir: ../dist/docs
+  # The modeler opens these by address; Quarto copies only what a page links to as its own file.
+  resources:
+    - "assets/examples/**/*.studyflow.yaml"
 
 website:
   title: "Studyflow"
