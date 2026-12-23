@@ -1,0 +1,35 @@
+---
+title: "Basics"
+description: "Learn to read any Studyflow diagram."
+---
+
+## Shapes
+
+| Shape | Name | Means |
+|:--|:--|:--|
+| Circle | Event | something happens: the study starts, ends or waits |
+| Rounded box | Task | one step of the study: a cognitive task, but also a questionnaire, a break or a line of code |
+| Diamond | Gateway | the path splits or joins, like a branch in a flowchart |
+| Page or cylinder | Data | something a step reads or writes |
+
+## Arrows
+
+- A **solid arrow** gives the order of the steps.
+- A **dotted arrow** shows data going into or out of a step.
+
+![Solid arrows show the order of the steps. Dotted arrows show the data.](assets/img/diagrams/two-graphs.studyflow.svg){#fig-two-graphs fig-alt="A left-to-right Studyflow diagram. Solid arrows walk from start through a 2-Back pre-test, a random allocation gateway splitting into training and no training, a 2-Back post-test, and a model-fitting step to end. Dotted arrows carry data beside that walk: the pre-test and post-test write into a responses store, which feeds the model-fitting step, which writes a fitted model."}
+
+## Runs
+
+To **run** a study is to carry out its steps. You can run the same study many times, in two places:
+
+- **In the browser**, for one participant at a screen.
+- **On your computer**, for a data analysis, an AI model or a simulated participant.
+
+## Run history
+
+Each run keeps a **history**: which steps ran, when, and what they produced. You may know this as a log. A run on your computer adds it to a copy of the study file. You can compare that copy with the original to see if anything went differently than planned.
+
+## Plugins
+
+Studyflow comes with general steps. A **plugin** is an add-on. It adds steps for one field or tool, such as cognitive tasks, jsPsych or Python. You can turn plugins on and off in **Settings**, under **Advanced**.

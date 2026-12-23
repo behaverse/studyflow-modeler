@@ -111,7 +111,7 @@ test('convert writes BPMN XML, embeds the study into the image --into names or t
   expect(convert(study, at('tiny.yaml')).status).toBe(0);
   const yaml = readFileSync(at('tiny.yaml'), 'utf8');
   const favicon = path.join(process.cwd(), 'assets/img/favicon.png');
-  const figure = path.join(process.cwd(), 'docs/assets/img/diagrams/run-lifecycle.studyflow.svg');
+  const figure = path.join(process.cwd(), 'docs/assets/img/diagrams/two-graphs.studyflow.svg');
   for (const [target, args, said] of [
     ['tiny.bpmn', [], 'Wrote $ (BPMN XML).'],
     ['tiny.studyflow.png', ['--into', favicon], `Wrote $ (embedded studyflow into ${favicon}).`],

@@ -1,0 +1,31 @@
+---
+title: "Export figures"
+description: "Turn a study into a figure for a paper, a schedule or a clinical trial diagram."
+---
+
+Click the eye in the bar at the bottom to open **Views**.
+
+| Tab | Gives you |
+|:--|:--|
+| Schedule | a timeline of the steps |
+| Checklist | the items you added to steps |
+| History | what happened in each run |
+| Manuscript | the diagram as a figure for a paper |
+| CONSORT | how many participants entered, left and finished, as clinical trial reports show it |
+| SPIRIT | the visit schedule of a clinical trial |
+
+![The Schedule view.](../assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, History, Manuscript, CONSORT and SPIRIT. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
+
+If a tab is empty, it says what is missing. The Schedule needs a duration on each step. CONSORT needs a random gateway.
+
+## Save a figure
+
+1. Open **Manuscript**.
+2. Choose PNG, TIFF, Editable SVG or draw.io.
+3. Click **Download**.
+
+## Share the study as a picture
+
+Choose **Save As...** from the logo's menu, then the format **PNG** or **SVG**. The picture contains the study, so anyone can open it in the modeler.
+
+Keep the `.studyflow.yaml` too. A screenshot or an image editor removes the study from the picture.

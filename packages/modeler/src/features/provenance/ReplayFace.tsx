@@ -128,7 +128,7 @@ function ReplayTimeline() {
             <i className={ICONS.replay} aria-hidden="true" />
             {t('Replay')}</span>
           {total === 0 ? (
-            <p className={`flex-1 text-sm text-ink-muted italic`}>{t('No provenance yet.')}</p>
+            <p className={`flex-1 text-sm text-ink-muted italic`}>{t('No history yet.')}</p>
           ) : (
             <>
               <button type="button" onClick={() => jump(0)} disabled={at <= 0} className={btn} title={t('Start')} aria-label={t('Jump to Start')}>

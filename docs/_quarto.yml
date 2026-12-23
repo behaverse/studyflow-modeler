@@ -20,17 +20,35 @@ website:
     contents:
       - text: Overview
         href: index.qmd
-      - text: Tutorial
+      - text: Your first study
         href: tutorial.qmd
+      - text: Basics
+        href: concepts.qmd
+      - section: How to
+        contents:
+          - text: Randomize participants
+            href: how-to/randomize.qmd
+          - text: Repeat or skip steps
+            href: how-to/repeat-or-skip.qmd
+          - text: Run online
+            href: how-to/run-online.qmd
+          - text: Run an analysis
+            href: how-to/run-an-analysis.qmd
+          - text: Export figures
+            href: how-to/export-figures.qmd
       - text: Examples
         href: examples.qmd
-      - text: Reference
-        href: reference.qmd
-      - text: File format
-        href: format.qmd
-      - text: Command line
-        href: cli.qmd
-      - text: Develop
+      - section: Reference
+        contents:
+          - text: File format
+            href: format.qmd
+          - text: Expressions
+            href: reference.qmd
+          - text: Runs
+            href: runs.qmd
+          - text: Commands
+            href: cli.qmd
+      - text: Plugins
         href: developers.qmd
       - "---"
       - text: Studyflow Modeler

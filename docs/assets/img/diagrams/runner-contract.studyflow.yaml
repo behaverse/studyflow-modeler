@@ -8,21 +8,20 @@ Runner_Contract:
   extensions:
     studyflow:Study: {}
   documentation: >-
-    A local run, from a partial runner's side. The walk starts every runner and asks for its claims before the first
-    step, and a runner that refuses stops the run. It then hands each claimed element to its runner with the run's
-    values, adopts what the runner hands back, and commits the run directory. The runner speaks the walk's contract on
-    one side and its tool's own protocol on the other. Drawn for docs/developers.qmd.
+    A local run, from a runner's side. Studyflow first asks each runner which steps it can run, and stops if one does
+    not answer. It then sends each step to its runner, and saves the result in the run folder. The runner calls the
+    tool. Drawn for docs/developers.qmd.
   participants:
     Pool_Walk:
-      name: Local runtime, the walk
+      name: Studyflow
       process: $Walk
 
     Pool_Runner:
-      name: Partial runner, in its plugin
+      name: The runner, in its plugin
       process: $Runner
 
     Pool_Tool:
-      name: The tool
+      name: Your tool
   messageFlows:
     Msg_Claims:
       name: initialize
@@ -30,7 +29,7 @@ Runner_Contract:
       target: $Claims_Start
 
     Msg_Claimed:
-      name: claimed ids
+      name: their ids
       source: $Claims_End
       target: $Ask_Claims
 
@@ -40,23 +39,23 @@ Runner_Contract:
       target: $Element_Start
 
     Msg_State:
-      name: what it binds
+      name: the result
       source: $Element_End
       target: $Hand_Over
 
     Msg_Protocol:
-      name: its own protocol
+      name: a call to it
       source: $Run_Tool
       target: $Pool_Tool
 
     Msg_Report:
-      name: what it reports
+      name: its answer
       source: $Pool_Tool
       target: $Run_Tool
 
 Walk:
   type: Process
-  name: Local runtime, the walk
+  name: Studyflow
   elements:
     Walk_Start:
       type: StartEvent
@@ -64,7 +63,7 @@ Walk:
 
     Ask_Claims:
       type: Task
-      name: Ask every runner for its claims
+      name: Ask each runner which steps it can run
 
     Claims_Gate:
       type: ExclusiveGateway
@@ -72,17 +71,17 @@ Walk:
 
     Stop:
       type: EndEvent
-      name: The run stops before any step
+      name: Stop before the first step
       error:
         id: Stop_Error
 
     Hand_Over:
       type: Task
-      name: Hand over the next claimed element
+      name: Send the next step to its runner
 
     Adopt:
       type: Task
-      name: Adopt what it binds, commit the run directory
+      name: Save the result in the run folder
       outputs:
         Out_Commit:
           target: $Run_Dir
@@ -91,15 +90,15 @@ Walk:
       type: DataStoreReference
       dataStore:
         id: Run_Dir_Store
-        name: Run directory (git)
+        name: Run folder (Git)
 
     More_Gate:
       type: ExclusiveGateway
-      name: Another element?
+      name: Another step?
 
     Walk_End:
       type: EndEvent
-      name: Run finished, .cache/ removed
+      name: Run finished
 
     Flow_Start:
       source: $Walk_Start
@@ -139,17 +138,17 @@ Walk:
 
 Runner:
   type: Process
-  name: Partial runner, in its plugin
+  name: The runner, in its plugin
   elements:
     Claims_Start:
       type: StartEvent
-      name: Asked for claims
+      name: Asked which steps
       message:
         id: Claims_Start_Message
 
     Print_Ids:
       type: Task
-      name: Answer with the ids it takes
+      name: List the steps it can run
 
     Claims_End:
       type: EndEvent
@@ -159,21 +158,21 @@ Runner:
 
     Element_Start:
       type: StartEvent
-      name: Handed an element
+      name: Given a step
       message:
         id: Element_Start_Message
 
     Read_Plan:
       type: Task
-      name: Read the plan and the values
+      name: Read the step and its values
 
     Run_Tool:
       type: Task
-      name: Run the element with the tool
+      name: Run the step with the tool
 
     Write_Back:
       type: Task
-      name: Hand back result, record, files
+      name: Return the result and files
 
     Element_End:
       type: EndEvent

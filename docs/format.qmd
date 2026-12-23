@@ -1,20 +1,20 @@
 ---
 title: "File format"
-description: "The .studyflow.yaml format, the files that carry it, and what a run adds."
+description: "Look up the .studyflow.yaml format, the files that carry it, and what a run adds."
 ---
 
 ## Files
 
-![The files that carry a study. Everything inside the dashed group converts back without loss; a derived format is exported one way.](assets/img/diagrams/file-format.studyflow.svg){#fig-round-trip fig-alt="A Studyflow diagram of files and conversions. Inside a dashed group labelled converts both ways, losing nothing: .studyflow.yaml, the canonical file, expands to .bpmn BPMN 2.0 XML, which projects back to YAML; rendering the picture writes .studyflow.png or .studyflow.tif, carrying the YAML, and .studyflow.svg, carrying the BPMN XML; and reopening from the source inside, never the pixels, gives the YAML back. Outside the group, exporting a derived view writes .drawio, LinkML, NIDM-Results and ARTEM-IS, one way."}
+![The files that carry a study. Everything inside the dashed group converts back without loss; the formats outside it can only be exported.](assets/img/diagrams/file-format.studyflow.svg){#fig-round-trip fig-alt="A Studyflow diagram of files and conversions. Inside a dashed group labelled converts both ways, losing nothing: .studyflow.yaml, the canonical file, expands to .bpmn BPMN 2.0 XML, which projects back to YAML; rendering the picture writes .studyflow.png or .studyflow.tif, carrying the YAML, and .studyflow.svg, carrying the BPMN XML; and reopening from the source inside, never the pixels, gives the YAML back. Outside the group, exporting a derived view writes .drawio, LinkML, NIDM-Results and ARTEM-IS, one way."}
 
 | File | Is |
 |:--|:--|
-| `.studyflow.yaml` | the study, in its canonical form |
+| `.studyflow.yaml` | the study itself: the main format |
 | `.bpmn`, `.xml` | the same study as BPMN 2.0 XML |
 | `.studyflow.png` | a picture with the study's YAML inside |
 | `.studyflow.svg` | a picture with the study's BPMN XML in its metadata |
 | `.studyflow.tif` | the TIFF a journal asks for, the YAML inside |
-| `.drawio`, `.linkml.yaml`, `.nidm.ttl`, `.artemis.json`, a jsPsych timeline `.json` | one-way exports, for the tools that read them |
+| `.drawio`, `.linkml.yaml`, `.nidm.ttl`, `.artemis.json`, a jsPsych timeline `.json` | export only, for other tools |
 
 The first five convert into one another without loss ([`studyflow convert`](cli.qmd#convert)). An image that has been through a screenshot tool or a vector editor loses the study, so keep the `.studyflow.yaml` too.
 
@@ -50,7 +50,7 @@ Minimal_Study:
       redirectTo: https://app.prolific.com/submissions/complete?cc={COMPLETION_CODE}
       completionCodeType: dynamic
 
-    # the edges
+    # the arrows
     Flow_Enrolled_Flanker:
       source: $Enrolled
       target: $Flanker
@@ -60,14 +60,11 @@ Minimal_Study:
       target: $Done
 ```
 
-It holds no geometry. The modeler lays it out on opening, and saves the geometry under `layout` once you rearrange things ([The drawing](#the-drawing)).
+It holds no positions. The modeler arranges the shapes when it opens the file. Once you move something, it saves the positions under `layout` ([The drawing](#the-drawing)).
 
 ## The document {#the-document}
 
 The top level is BPMN's `definitions`:
-
-[TODO: combine definitions and schemas into one, follow BPMN XML naming for extra schemas]
-[TODO: use BPMN bpmndi:BPMNDiagram for the layout, e.g., diagram instead of layout; also use the term diagram for the view that shows the drawing]
 
 | Key | Holds |
 |:--|:--|
@@ -75,9 +72,9 @@ The top level is BPMN's `definitions`:
 | `definitions` | the document's other attributes, such as `targetNamespace` |
 | one key per root element | each process, collaboration, data store and message, by its id |
 | `layout` | the drawing ([The drawing](#the-drawing)) |
-| `state` | what the last run left ([What a run adds](#what-a-run-adds)) |
+| `state` | the values at the end of the last run ([What a run adds](#what-a-run-adds)) |
 
-A data store is a root element BPMN never draws: a data store reference, the cylinder, shows it. One that a single reference shows is written inside that reference, under `dataStore`, with its `id`; one that several show keeps a key of its own, and each reference names it, `dataStore: $Tally`.
+A *data store* keeps a value that several steps can use. The cylinder on the diagram is a *reference* to it. If one cylinder shows the store, write the store inside it, under `dataStore`. If several cylinders show the same store, give the store its own key at the top level, and name it in each cylinder: `dataStore: $Tally`.
 
 ```yaml
     Tally_Ref:
@@ -90,7 +87,7 @@ A data store is a root element BPMN never draws: a data store reference, the cyl
 
 ## Elements and their keys {#elements-and-their-keys}
 
-An element sits where BPMN nests it, keyed by its id. Its `type` is its BPMN type without the `bpmn:` prefix (`Task`, `StartEvent`). Its keys are BPMN's property names, shortened by three rules:
+Each element is written under its id, inside the element that contains it. Its `type` is its BPMN type without the `bpmn:` prefix (`Task`, `StartEvent`). Its keys are BPMN's property names, shortened by three rules:
 
 | Rule | Gives |
 |:--|:--|
@@ -100,11 +97,7 @@ An element sits where BPMN nests it, keyed by its id. Its `type` is its BPMN typ
 
 A timer keeps `timeDuration`, `timeDate` and `timeCycle`, since `duration` means a step's planned length.
 
-[TODO: use duration, progress, and onset for all elements including events and task as a super class that both can extend, replace timeCycle, timeDate, etc in events]
-
 A few keys are named for what they hold in a study:
-
-[TODO: simplify the nodes, as it may be better to call it flowNode or just elements like the root study]
 
 | In Studyflow | In BPMN |
 |:--|:--|
@@ -115,7 +108,7 @@ A few keys are named for what they hold in a study:
 | `nodes` | a lane's `flowNodeRef` |
 | `item` | `itemRef`, `itemSubjectRef` |
 
-Defaults are left out. [`names.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/names.ts) holds every key.
+Defaults are left out. [`names.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/names.ts) lists every key.
 
 | Written | Is |
 |:--|:--|
@@ -125,7 +118,7 @@ Defaults are left out. [`names.ts`](https://github.com/behaverse/studyflow-model
 
 ### Extensions
 
-What Studyflow and its plugins add is an extension, as in the XML. An element keeps its BPMN type, and its extension entries sit under `extensions`, each under its prefixed type:
+Studyflow and its plugins add to BPMN through extensions. An element keeps its BPMN type. What a plugin adds goes under `extensions`:
 
 ```yaml
     S1_FF_Flanker:
@@ -138,13 +131,13 @@ What Studyflow and its plugins add is an extension, as in the XML. An element ke
           implementation: jspsych://html-keyboard-response@8
 ```
 
-- The study is the `studyflow:Study` entry of its root.
-- A core attribute is written bare on its element (`onset`, `consentFormUri`).
-- Anything the reader does not recognize is kept, written back, and reported.
+- The settings of the whole study go under `studyflow:Study`.
+- Studyflow's own attributes need no `extensions` (`onset`, `consentFormUri`).
+- If Studyflow does not recognize something, it keeps it in the file and warns you.
 
-## Edges {#edges}
+## Arrows {#edges}
 
-An edge needs no `type`: where it sits and its ends say what it is.
+An arrow needs no `type`. A solid arrow has a `source` and a `target`:
 
 ```yaml
     Flow_Enrolled_Flanker:
@@ -158,9 +151,7 @@ An edge needs no `type`: where it sits and its ends say what it is.
       condition: state._meta.reached.Gate < 8
 ```
 
-A data edge sits on its activity and names only its data: an input its `source`, an output its `target`. An input may say which argument it fills (`parameter: X`), and a `transformation` narrows the value.
-
-[TODO: use incoming and outgoing terms]
+A dotted arrow is written inside its step. An input names its `source`, and an output names its `target`. An input can also say which argument it fills (`parameter: X`). A `transformation` picks or computes the value to pass on.
 
 ```yaml
     Play:
@@ -178,7 +169,7 @@ A data edge sits on its activity and names only its data: an input its `source`,
 
 ## Events and loops {#events-and-loops}
 
-An event names what triggers it under a key of that kind: `timer`, `message`, `condition`, `error`. A loop marker sits under `loopCharacteristics`.
+An event says what triggers it: `timer`, `message`, `condition` or `error`. A repeated step says so under `loopCharacteristics`.
 
 ```yaml
     Wait:
@@ -201,7 +192,10 @@ An event names what triggers it under a key of that kind: `timer`, `message`, `c
 
 ## What a run adds {#what-a-run-adds}
 
-A run adds two things and changes nothing else: its records, as `prov:Activity` entries on the elements they are about, and the `state` it left, at the end of the file.
+A run adds two things and changes nothing else:
+
+- its history, as `prov:Activity` entries on each element that ran
+- the last values, under `state` at the end of the file
 
 ```yaml
 Drawn_Loop:
@@ -227,11 +221,11 @@ state:
       Exit: 1
 ```
 
-[Reference](reference.qmd#records-of-a-run) explains each field.
+[Runs](runs.qmd#run-history) lists the other files a run saves.
 
 ## The drawing {#the-drawing}
 
-The drawing is one `layout` map at the end of the file, a line per element. An edit to the protocol and an edit to its drawing are then diffs of different parts of the file.
+Positions are kept together under `layout`, at the end of the file, with one line per element. Moving a shape therefore never changes the study itself.
 
 ```yaml
 layout:
@@ -240,8 +234,8 @@ layout:
   Flow_Enrolled_Flanker: 196,198 250,198
 ```
 
-A shape's line is its box, `x y width height`. An edge's is its route, `x,y x,y …`. A line that says more is a mapping (`bounds`, `label`, `fill`).
+A shape has a box: `x y width height`. An arrow has a list of points: `x,y x,y …`. To give more, use named keys (`bounds`, `label`, `fill`).
 
 ## Shorthands {#shorthands}
 
-The tools also read forms you may type by hand, such as `Flow_1: Enrolled -> Flanker` for an edge, or BPMN's own keys (`sourceRef`, `flowElements`). [`spelling.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/spelling.ts) holds every one.
+The tools also read forms you may type by hand, such as `Flow_1: Enrolled -> Flanker` for an arrow, or BPMN's own keys (`sourceRef`, `flowElements`). [`spelling.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/spelling.ts) lists them all.

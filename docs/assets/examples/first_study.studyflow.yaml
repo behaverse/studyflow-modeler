@@ -1,0 +1,52 @@
+id: first_study
+schemas:
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
+
+First_Study:
+  type: Process
+  name: My first study
+  extensions:
+    studyflow:Study: {}
+  elements:
+    Start:
+      type: StartEvent
+      name: Start
+
+    Flanker:
+      type: Task
+      name: Flanker
+      extensions:
+        cognitive:CognitiveTask:
+          platform: jspsych
+          implementation: jspsych://html-keyboard-response@8
+      inputs:
+        In_Flanker_Trials:
+          source: $Trials
+
+    Trials:
+      type: DataObjectReference
+      name: Trials
+      extensions:
+        studyflow:Parameters:
+          values:
+            choices: [f, j]
+            prompt: "<p>Which way does the middle arrow point? F for left, J for right.</p>"
+            post_trial_gap: 500
+            timeline_variables:
+              - {stimulus: "<<<<<", correct_response: f}
+              - {stimulus: ">><>>", correct_response: f}
+              - {stimulus: ">>>>>", correct_response: j}
+              - {stimulus: "<<><<", correct_response: j}
+
+    Done:
+      type: EndEvent
+      name: Done
+
+    Flow_Start_Flanker:
+      source: $Start
+      target: $Flanker
+
+    Flow_Flanker_Done:
+      source: $Flanker
+      target: $Done

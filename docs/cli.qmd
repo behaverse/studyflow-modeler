@@ -1,6 +1,6 @@
 ---
-title: "Command line"
-description: "The studyflow command: convert, check, run, inspect and export a study."
+title: "Commands"
+description: "Look up the commands that convert, check, run and export a study."
 ---
 
 ## Install
@@ -21,8 +21,8 @@ brew install studyflow
 | [`info`](#info) | shows what a file contains |
 | [`run`](#run) | runs a study |
 | [`ui`](#ui) | opens the desktop app |
-| [`mcp`](#mcp) | serves a study to an AI assistant |
-| [`prov`, `crate`, `ocel`](#exports) | export a run's record |
+| [`mcp`](#mcp) | lets an AI assistant read and edit a study |
+| [`prov`, `crate`, `ocel`](#exports) | export a run's history in standard formats |
 | [`plugin`](#plugin) | installs, lists and removes plugins |
 
 `<input>` is a study as `.studyflow.yaml`, `.bpmn` or `.xml`, `.studyflow.png`, `.studyflow.svg` or `.studyflow.tif`. `studyflow <command> --help` lists every option; the tables below show the main ones.
@@ -33,17 +33,17 @@ brew install studyflow
 studyflow convert <input> <output>
 ```
 
-The output's extension picks the format (YAML, BPMN XML, PNG, SVG, TIFF). The input can be any of those formats. If the input and output are both images, the output is a copy of the input's pixels.
+The output's extension picks the format (YAML, BPMN XML, PNG, SVG, TIFF). The input can be any of those formats. The command does not draw a study. To get a picture of one, use **Save As...** in the modeler.
 
 | Option | Description |
 |:--|:--|
-| `--image <image>` | embeds the study into this image |
-| `--strict` | fails on warnings |
+| `--into <image>` | puts the study into this image; needed when a text file becomes a new image |
+| `--strict` | stops on warnings, and writes nothing |
 
 ```bash
 studyflow convert study.studyflow.yaml study.bpmn
-studyflow convert study.studyflow.yaml study.studyflow.png
-studyflow convert study.studyflow.png study.studyflow.tif    # the same pixels as the TIFF
+studyflow convert study.studyflow.yaml study.studyflow.png --into figure.png
+studyflow convert study.studyflow.png study.studyflow.tif    # the same picture as a TIFF
 ```
 
 ## validate {#validate}
@@ -52,9 +52,11 @@ studyflow convert study.studyflow.png study.studyflow.tif    # the same pixels a
 studyflow validate <input> [--strict]
 ```
 
-Reports errors and warnings, and fails on an error. `--strict` fails on a warning too.
+Reports errors and warnings. It fails on an error. `--strict` fails on a warning too.
 
 ## info {#info}
+
+Shows what a file contains: its name, its elements, and a checksum (a short code that changes when the study changes).
 
 ```bash
 studyflow info <input> [--json]
@@ -66,16 +68,16 @@ studyflow info <input> [--json]
 studyflow run <input> [options]
 ```
 
-Runs the study in the runtime it declares (`local` unless set). A local run first applies the `validate`. [Reference](reference.qmd#running) explains what happens.
+Runs the study where its `runtime` says: `local` (on your computer, the default) or `browser`. A local run first does the checks of [`validate`](#validate). See [Runs](runs.qmd) for what happens next.
 
 | Option | Does |
 |:--|:--|
-| `--runtime <local\|browser>` | overrides the study's own runtime environment |
+| `--runtime <local\|browser>` | runs it there, whatever the study's `runtime` says |
 | `--author <name>` | who runs it, as git writes an author (`'Name <email>'`) |
-| `--repo <dir>` | the run repository to write into (default: the study's directory when it is one, else `~/.studyflow/runs/<name>`) |
-| `--from <ref>` | re-runs from this commit, on a branch |
+| `--repo <dir>` | the run folder to write into (default: the study's folder if it is one, else `~/.studyflow/runs/<name>`) |
+| `--from <ref>` | runs again from this Git commit, on a new branch |
 | `--fresh` | ignores earlier runs and re-runs everything |
-| `--concurrency <n>` | how many instances of a pool walk at once (default 1) |
+| `--concurrency <n>` | how many participants run at the same time (default 1) |
 | `--runner <name=command>` | adds or replaces a runner for this run; multiple `--runner` options are allowed |
 | `--debug` | enables debugging and keeps `.cache/`, with the values after each step |
 
@@ -85,7 +87,7 @@ Runs the study in the runtime it declares (`local` unless set). A local run firs
 studyflow ui [file]
 ```
 
-Opens the modeler from this machine in offline mode, with the study in `<file>` or a blank canvas. It uses Chrome, Chromium, Brave or Edge, and falls back to the default browser.
+Opens the modeler on your computer, without internet, with the study in `<file>` or a blank canvas. It uses Chrome, Chromium, Brave or Edge, and falls back to the default browser.
 
 ## mcp {#mcp}
 
@@ -93,7 +95,7 @@ Opens the modeler from this machine in offline mode, with the study in `<file>` 
 studyflow mcp <file>
 ```
 
-Serves a study, in YAML or BPMN XML, to an AI assistant as a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio. A modeler GUI with the same file open shows all the changes to accept or discard.
+Lets an AI assistant read and edit a study, in YAML or BPMN XML, through the [Model Context Protocol](https://modelcontextprotocol.io) (on stdio). If the same file is open in the modeler, you see each change there and can accept or discard it.
 
 ## prov, crate, ocel {#exports}
 
@@ -103,7 +105,7 @@ studyflow crate <run> <folder> --license CC-BY-4.0  # a Workflow Run RO-Crate
 studyflow ocel <run> [out.json]                     # OCEL 2.0, for process mining
 ```
 
-`<run>` is a run repository or its `events.jsonl`. `crate` needs `--license`, an SPDX id or a URL.
+`<run>` is a run folder or its `events.jsonl`. `crate` needs `--license`, an SPDX id or a URL.
 
 ## plugin {#plugin}
 

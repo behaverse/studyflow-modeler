@@ -93,7 +93,7 @@ export function ProvenanceView() {
           <span className={chip.base}>
             <i className={`${ICONS.filter} size-3 shrink-0`} aria-hidden="true" />
             <span className="truncate max-w-[16rem]" title={scope}>{scopedName}</span>
-            <button type="button" onClick={clearViewScope} className={chip.clear} title={t('Show every record')} aria-label={t('Clear Provenance Filter')}>
+            <button type="button" onClick={clearViewScope} className={chip.clear} title={t('Show every record')} aria-label={t('Clear History Filter')}>
               <i className={ICONS.close} aria-hidden="true" />
             </button>
           </span>

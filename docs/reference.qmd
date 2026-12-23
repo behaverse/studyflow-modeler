@@ -1,123 +1,78 @@
 ---
-title: "Reference"
-description: "The notation's values and expressions, how a study runs, and what a run records."
+title: "Expressions"
+description: "Look up how to use a study's values in text and in rules."
 ---
 
-# Notation
-
-## Two graphs in one file
-
-A study is a graph of events, tasks, gateways and data. Two kinds of edge join them:
-
-- **Sequence flows** (solid arrows) say what happens after what.
-- **Data associations** (dotted arrows) say what a step reads and writes.
-
-![Solid edges carry the session a participant goes through. Dotted edges carry the data.](assets/img/diagrams/two-graphs.studyflow.svg){#fig-two-graphs fig-alt="A left-to-right Studyflow diagram. Solid arrows walk from start through a 2-Back pre-test, a random allocation gateway splitting into training and no training, a 2-Back post-test, and a model-fitting step to end. Dotted arrows carry data beside that walk: the pre-test and post-test write into a responses store, which feeds the model-fitting step, which writes a fitted model."}
+An *expression* is a short formula, such as `score < 0.9`. A *rule* is an expression that is either true or false. Programmers call it a condition.
 
 ## Run state {#run-state}
 
-A study keeps values while it runs. Where a value is declared decides how long it lives:
+A study keeps values while it runs, such as a score. These are like variables in a program, and together they are the *run state*. How long a value is kept depends on where you define it:
 
-| Declared as | Lives for |
+| Defined as | Kept for |
 |:--|:--|
 | a `DataStore` | the whole study, and from one run to the next |
 | a property of a process | one participant |
-| a property of a sub-process or a task | one pass through it |
+| a property of a sub-process or a task | one time through it |
 
-A step writes a value through a data edge. Conditions and placeholders read it by name.
+A step saves a value through a dotted arrow. Text and rules read it by name.
 
 ## Placeholders {#placeholders}
 
-Text may cite a value as `{name}`, or a field of it as `{name.field}`. The name is looked up in this order:
+A *placeholder* is a name in braces that is replaced by its value. Write `{name}` in a text to show a value there, or `{name.field}` for one part of it. Studyflow looks for the name in this order:
 
-1. `state`, from its root: `{state._meta.reached.Gate}`.
-2. A property, in the nearest scope from the element outward: `{count}`.
+1. Run state, by its full path: `{state._meta.reached.Gate}`.
+2. A property of the element, then of whatever contains it: `{count}`.
 3. A data store, by its name: `{excluded}`.
-4. An element, by its id or a name no other element has, for the value it produced in this run: `{Play.trials}`.
-5. `{reached}` alone: how often the run reached the element that cites it.
+4. What an element produced in this run, by the element's id or its name if no other element has it: `{Play.trials}`.
+5. `{reached}` alone: how often the run reached the element the text is on.
 
-A placeholder that finds nothing stays as written.
+If nothing matches, the text stays as written.
 
 ## Expressions {#expressions}
 
-Conditions and transformations are [FEEL](https://www.omg.org/dmn/), the expression language of the DMN standard: a flow's or a loop's condition, a conditional event, and a data edge's transformation. Both runtimes run the part of FEEL below, so an expression gives the same value in the browser and on your machine.
+Rules (`condition`, `while`) and transformations (formulas that pick or compute a value) are written in [FEEL](https://www.omg.org/dmn/), the expression language of the DMN standard. Studyflow supports the part of FEEL below. It gives the same value in the browser and on your computer.
 
-An expression reads names by the [placeholder rule](#placeholders), with or without the braces: `{Play.trials} > 3` and `Play.trials > 3` say the same. An output's transformation also reads what its step returned, as `result`: `result.missed / result.trials`. A condition holds only when it evaluates to `true`.
+- Names follow the [placeholder rule](#placeholders). The braces are optional: `{Play.trials} > 3` and `Play.trials > 3` are the same.
+- An output's transformation can also read what its step returned, as `result`: `result.missed / result.trials`.
+- A rule counts as met only when it gives `true`.
 
 | Write | For |
 |:--|:--|
 | `3`, `0.9`, `"text"`, `true`, `false`, `null` | a value; text takes double quotes |
 | `[1, 2]`, `{"a": 1}` | a list, a context |
-| `score.mean`, `xs[1]`, `xs[item > 1]` | a field; an item, counted from 1; the items for which a condition holds, each one `item` |
+| `score.mean`, `xs[1]`, `xs[item > 1]` | a field; an item, counted from 1; the items that match a rule, where `item` is each one |
 | `+`, `-`, `*`, `/` | arithmetic; `+` also joins text |
 | `=`, `!=`, `<`, `<=`, `>`, `>=` | comparison; equality is one `=` |
 | `and`, `or`, `not(x)` | logic |
 | `x in [1, 2]` | membership |
 | `if c then a else b` | a choice |
 
-The functions are `count`, `sum`, `min`, `max`, `mean` and `abs`, for numbers and lists; `contains`, `starts with`, `ends with`, `substring before`, `substring after`, `upper case`, `lower case` and `string length`, for text; and `is defined`.
+### Functions
 
-A value of the wrong type gives `null` rather than an error, and `null` carries on: `"a" + 1` and `null < 1` are both `null`, so a condition on either does not hold.
-
-Studyflow leaves out the rest of FEEL, so that both runtimes run the same: `for x in xs return x`, `some x in xs satisfies x > 1` (and `every`), `x instance of number`, `x between 1 and 5`, ranges (`x in [1..5]`) and other unary tests (`< 5`), dates and times (`date("2026-01-01")`), function definitions, `x ** y`, and a function called inside a filter. Filter first, then call it on the list: `count(xs[item > 1])`, not `count(xs[count(item) > 1])`. The habits of other languages are not FEEL either: `==`, `&&`, `||`, `!x`, `'text'`, `xs[0]` and `xs.count()`.
-
-The modeler marks such an expression as you write it: the word FEEL under the field's label turns red, and hovering it says why. `studyflow validate` reports an expression the runtimes cannot run.
-
-# Running a study {#running}
-
-A run walks the study from its start event to an end event. Two runtimes host the same walk, so a study means the same in both.
-
-![One run: the file is checked, its `runtime` picks who takes it, and a local run leaves a repository behind.](assets/img/diagrams/run-lifecycle.studyflow.svg){#fig-lifecycle fig-alt="A Studyflow diagram. The author saves the study, it is validated, and a gateway asks which runtime. On browser, the participant's steps run in the page, optionally posting sessions and events to a data server, until the session is over. On local, the plan is archived into runs/STAMP/, and the steps are walked, each checkpoint committed into the run repository, until the run finishes. A second start, running again after an edit, asks whether a record was invalidated: if so, the repository branches at that step's parent before the walk; if not, the walk resumes in place. A note says a later run skips each step whose record still stands."}
-
-| | Browser | Local |
-|:--|:--|:--|
-| Runs | in a web page, at `/run/?diagram=<address>` | on your machine, with [`studyflow run`](cli.qmd#run) |
-| For | one participant at a screen | an analysis, models or simulated participants, a device |
-| A step is | a screen | a hand-off to the [runner](developers.qmd#runners) that claims it |
-| Leaves | the record, to download | a [run repository](#records-of-a-run) |
-
-The study's `runtime` attribute picks one, `local` unless set.
-
-## How a gateway decides
-
-| Gateway | Takes |
+| For | Functions |
 |:--|:--|
-| exclusive | the first flow whose condition holds, else the default flow |
-| parallel | every flow; as a join, it waits for all of them |
-| inclusive | every flow whose condition holds, else the default flow |
-| event-based | the branch whose event comes first: a message, a timer, or a condition |
-| [random](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation) | one flow, by a seeded draw |
+| numbers and lists | `count`, `sum`, `min`, `max`, `mean`, `abs` |
+| text | `contains`, `starts with`, `ends with`, `substring before`, `substring after`, `upper case`, `lower case`, `string length` |
+| any value | `is defined` |
 
-With a `seed` on the study, every draw replays.
+### Wrong types
 
-## Re-runs {#re-runs}
+A value of the wrong type gives `null`, not an error. `"a" + 1` and `null < 1` are both `null`. A rule that gives `null` is not met.
 
-Run a study again in its repository, and it skips each step whose record still stands and whose inputs and outputs are unchanged. Editing a step, a condition or an input file re-runs that step and what depends on it.
+### What is left out
 
-## BPMN {#bpmn-conformance}
+Expressions must work the same in the browser and on your computer, so these parts of FEEL are not supported:
 
-A study is valid BPMN 2.0, and a run follows BPMN's execution semantics. [`WALK.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/WALK.md) lists the few places where a run reads a construct otherwise.
+- loops and tests over lists: `for x in xs return x`, `some x in xs satisfies x > 1`, `every`
+- `x instance of number`
+- `x between 1 and 5`, ranges (`x in [1..5]`) and other unary tests (`< 5`)
+- dates and times: `date("2026-01-01")`
+- function definitions, and `x ** y`
+- a function called inside a filter: write `count(xs[item > 1])`, not `count(xs[count(item) > 1])`
 
-# Records of a run {#records-of-a-run}
+Some habits from other languages are not FEEL either: `==`, `&&`, `||`, `!x`, `'text'`, `xs[0]`, `xs.count()`.
 
-Before it runs, a study is a plan. As it runs, what happened is added to the same file. "Did the study deviate from its plan?" is then a diff of one file against an earlier version of itself.
+### Errors
 
-![Where a run's record is kept.](assets/img/diagrams/provenance-model.studyflow.svg){#fig-provenance-model fig-alt="A Studyflow diagram in two lanes. In the Modeler lane, exporting a study stamps created and modified into the trail, and marking a step stale voids its record. In the Local runtime lane, executing a step appends its events to the record, events.jsonl, each checkpoint is committed into the run repository, runs/STAMP/.git, and when the run ends the trail, the records and the state are read off the record. A dashed group, the studyflow document, holds the trail on the study's root, whose entries carry action, when, who, with, what, run, seed and note, and the records, one per element. A note says each commit's trailers restate the step and the record is committed with the run's started and finished commits; another says there is one record, events.jsonl, and what the study keeps of a run is read off it."}
-
-| A local run leaves | Where |
-|:--|:--|
-| the record | `events.jsonl`: every event, one JSON object a line, never rewritten |
-| the executed copy | the study file, with its records and its state added ([File format](format.qmd#what-a-run-adds)) |
-| the run repository | `.git`: a commit per step, holding what the step ran with and made |
-| the log | `studyflow.log`: what the runners printed |
-
-## State
-
-The state is one tree under `state`, keyed by element id:
-
-| Key | Holds |
-|:--|:--|
-| `state.<scope id>` | the properties that scope declares |
-| `state.<store id>` | a data store's value |
-| `state._meta.reached.<id>` | how often the run reached an element or took a flow |
-| `state._meta.instance.<id>` | which pass a repeating activity is on |
+The modeler checks an expression as you write it. If it cannot run, the word FEEL under the field's label turns red. Hover over it to see why. `studyflow validate` reports the same problem.

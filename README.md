@@ -24,6 +24,10 @@ npm run test
 npm run build          # produces dist/
 ```
 
+## Cite
+
+Ansarinia, M., Afkari Roshan, H., & Cardoso-Leite, P. (2026). Studyflow: an executable visual notation for designing, running, and reporting experimental studies. *bioRxiv*. https://doi.org/10.64898/2026.12.08.772174
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -62,7 +62,7 @@ test('the provenance view lists a run\'s records, `p` filters it to the selectio
   // `p` on a selected step opens its own records alone.
   await page.locator('g[data-element-id="Fit"]').click();
   await pressOnCanvas(page, 'p');
-  await expect(view.getByRole('button', { name: 'Clear Provenance Filter' })).toBeVisible();
+  await expect(view.getByRole('button', { name: 'Clear History Filter' })).toBeVisible();
   await expect(rows).toHaveText([/^executed\s*fit/]);
 
   // Invalidating keeps the record and appends a marker under it, where the next run branches; undo takes it back.

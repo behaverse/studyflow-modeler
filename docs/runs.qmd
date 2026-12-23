@@ -1,0 +1,59 @@
+---
+title: "Runs"
+description: "Look up how a study runs, and what each run saves."
+---
+
+## Where a study runs {#running}
+
+A run follows the arrows from the start event to an end event. It can happen in the browser or on your computer (a *local* run). The rules are the same in both.
+
+| | Browser | Local |
+|:--|:--|:--|
+| Runs | in a web page, at `/run/?diagram=<address>` | on your computer, with [`studyflow run`](cli.qmd#run) |
+| For | one participant at a screen | a data analysis, AI models, simulated participants or a device |
+| A step is | a screen | code, called by a [runner](developers.qmd#runners) |
+| Saves | the run history, as a download | a [run folder](#run-history) |
+
+Set this with the study's `runtime`. The default is `local`.
+
+## How a gateway decides
+
+| Gateway | Takes |
+|:--|:--|
+| exclusive | the first arrow whose rule is met, or else the default arrow |
+| parallel | every arrow; where paths join, it waits for all of them |
+| inclusive | every arrow whose rule is met, or else the default arrow |
+| event-based | the path whose event comes first: a message, a timer, or a rule being met |
+| [random](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation) | one arrow, at random |
+
+With a `seed` on the study, a random gateway makes the same choices every time.
+
+## Running again {#re-runs}
+
+When you run the study file in a run folder again, unchanged steps are skipped. If you edit a step, a rule or an input file, that step runs again, and so does everything that depends on it. `--fresh` runs every step.
+
+## BPMN {#bpmn-conformance}
+
+A study is valid BPMN 2.0, and a run follows BPMN's rules. [`WALK.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/WALK.md) lists the few places where Studyflow differs.
+
+## Run history {#run-history}
+
+The run history says which steps ran, when, and what they produced. It is also called a log. A local run saves it in a *run folder*, and adds it to a copy of the study file. To see if a run went differently than planned, compare that copy with the original.
+
+| In the run folder | What it is |
+|:--|:--|
+| `events.jsonl` | the full history: one event per line, as JSON |
+| the study file | a copy, with the history and the last values added ([File format](format.qmd#what-a-run-adds)) |
+| `.git` | a Git repository with one commit per step, holding the files it used and made |
+| `studyflow.log` | messages printed during the run |
+
+### Last values
+
+The values at the end of a run are under `state` in the study file:
+
+| Key | Holds |
+|:--|:--|
+| `state.<element id>` | the properties defined on that element |
+| `state.<store id>` | a data store's value |
+| `state._meta.reached.<id>` | how often the run reached an element or an arrow |
+| `state._meta.instance.<id>` | which repetition a repeated step is on |

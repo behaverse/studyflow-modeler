@@ -1,0 +1,49 @@
+---
+title: "Randomize participants"
+description: "Assign each participant to a group at random."
+---
+
+A *group* here is what you may call an experimental condition, or an arm in a clinical trial.
+
+## In the modeler
+
+1. Click **+** in the tools on the left.
+2. Type `random`, press Enter, and place the **Random** gateway.
+3. Draw one arrow from the gateway to the first step of each group.
+4. Select the gateway and choose its **Algorithm**.
+
+| Algorithm | Use it when |
+|:--|:--|
+| Simple | group sizes may differ by chance |
+| Block | group sizes must stay about equal as participants arrive |
+| Minimization | groups must be similar in traits such as age (only for runs on your computer) |
+| Alternation | each new participant goes to the next group in turn (not random) |
+
+## In the file
+
+```yaml
+Allocate:
+  type: ExclusiveGateway
+  name: Which group?
+  extensions:
+    cognitive:RandomGateway:
+      algorithm: block
+      blockSize: 4
+      allocationRatio: "1:1"
+```
+
+## Get the same assignment every time
+
+Set a `seed` on the study. A seed is a number that makes random choices repeatable. Any whole number works. The same participant number then always gets the same group.
+
+Online, give each participant a number in the link, such as `&participant=12`. See [Run online](run-online.qmd).
+
+::: {.callout-important}
+With a seed but no number, everyone counts as participant 1 and gets the same group.
+:::
+
+## More
+
+The template **Counterbalanced task order** is a complete example: half of the participants do the tasks in the other order.
+
+To randomize separately within subgroups, or to hide the assignment from the people who enroll participants, see the [cognitive plugin](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation).

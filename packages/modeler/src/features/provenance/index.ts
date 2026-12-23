@@ -11,5 +11,5 @@ export const feature: Feature = {
   description: t('Run trail and replay'),
   attach: attachElementKey,
   faces: [{ mode: 'replay', Face: ReplayFace, width: 'w-[50rem]' }],
-  views: [{ id: 'provenance', label: t('Provenance'), icon: ICONS.history, keywords: 'runs history record', paletteKey: 'p', View: ProvenanceView }],
+  views: [{ id: 'provenance', label: t('History'), icon: ICONS.history, keywords: 'runs provenance record log', paletteKey: 'p', View: ProvenanceView }],
 };

@@ -1,57 +1,47 @@
 ---
-title: "Tutorial"
-description: "Draw a study, check it, run it, and save it."
+title: "Your first study"
+description: "Run a short study, add instructions to it, and save it."
 ---
 
-## 1. Open the modeler
+You need only a browser.
 
-[Open the modeler](https://behaverse.org/studyflow-modeler/app). It runs in the browser, with no account. With the [command line](cli.qmd#install) installed, `studyflow ui` opens it from your machine.
+## 1. Open the study
 
-## 2. Start a study
+[Open the first study](https://behaverse.org/studyflow-modeler/app?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy.
 
-Choose **New Study** from the menu on the logo, and pick **Empty Study** or a template. **All Templates** lists every one, and **Recent** the files you opened lately.
+Read it from left to right. The participant starts, does a Flanker task, and is done. In a Flanker task, you say which way the middle arrow points and ignore the arrows around it. The **Trials** page holds the four trials.
 
-![](assets/img/modeler/new.png){fig-alt="The New Study dialog. Under Templates are four cards, Empty Study and three example studies, beside an All Templates link. Under Recent, three files are listed, each with when it was opened."}
+## 2. Run it
 
-## 3. Shape it
+1. Click the arrow beside **Run**.
+2. Choose **Run in the Browser**. The study opens in a new tab.
+3. Press **Begin**, then answer the four trials with F and J.
 
-| Do | Get |
-|:--|:--|
-| press the **+** on an arrow | a step on that arrow |
-| press **+** in the tools, or double-click the canvas | the Add panel: every element and template |
-| select a step | its actions, and its main fields to fill in |
-| double-click a step | its name, to edit |
+## 3. Add instructions
 
-![](assets/img/modeler/window.png){fig-alt="The modeler window. A study of seven steps runs left to right across the canvas. One task is selected: under it a small panel shows a row of action icons in four groups and four fields, Name, Duration, Instrument and Timeline. The app menu and file name are top left, the tools down the left edge, and a command bar at the bottom."}
+1. Go back to the modeler.
+2. Point at the arrow between **Start** and **Flanker**, and click the **+**.
+3. Type `instruction` and press Enter.
+4. Type `Welcome` as the name and press Enter.
+5. In **Content**, write what the participant should read.
+
+![The study with a new Welcome step. Its fields appear under it when you select it.](assets/img/modeler/first-study.png){fig-alt="The modeler. A study runs from Start through Welcome and Flanker to Done. Welcome is selected, and a panel under it shows the fields Name, Content and Duration. Content holds the instructions."}
+
+Press **Run** again. Your instructions now come first.
 
 ## 4. Check it
 
-The bar at the bottom shows a count of what is wrong with the plan, and nothing while it is sound. From a terminal:
+Look at the bar at the bottom. If something is wrong with the study, it shows a count. Click the count to see the problems.
 
-```bash
-studyflow validate study.studyflow.yaml
-```
+## 5. Save it
 
-## 5. Run it
+1. Click the logo, then **Save As...**.
+2. Keep the format **Studyflow (.studyflow.yaml)** and save.
 
-| Press or type | Runs |
-|:--|:--|
-| **Run** | a simulation on the canvas, until you pick another way to run |
-| **Run in the Browser**, in the menu beside **Run** | the study in the browser, a screen per step; **Run** then repeats it |
-| `studyflow run study.studyflow.yaml` | the study on your machine, recording each step |
+To continue later, choose **Open File...** from the same menu.
 
-## 6. Read what ran
+## Next
 
-The views button in the bar opens the views dialog, a tab each for the **Schedule**, the **Checklist**, the **Provenance** of each run, the **Manuscript** figure, and each document a reporting guideline asks for (**CONSORT**, **SPIRIT**).
-
-![](assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, Provenance, Manuscript, CONSORT and SPIRIT. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
-
-## 7. Save it
-
-| File | Is |
-|:--|:--|
-| `.studyflow.yaml` | the study as text, for git and for editing by hand |
-| `.studyflow.png`, `.studyflow.svg` | a picture that carries the study and opens again in the modeler |
-| `.bpmn` | BPMN 2.0 XML, for other BPMN tools |
-
-`/` finds any command, and so does ⌘K. On Windows and Linux, Ctrl stands for ⌘.
+- [Basics](concepts.qmd) explains the shapes you just used.
+- [Randomize participants](how-to/randomize.qmd) puts participants into groups.
+- [Run online](how-to/run-online.qmd) gives participants a link.

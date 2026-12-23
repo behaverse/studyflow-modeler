@@ -1,25 +1,23 @@
 ---
-title: "Develop"
-description: "How a tool joins Studyflow: a plugin, its types, and its runners."
+title: "Plugins"
+description: "Add your own tool to Studyflow with a plugin."
 ---
 
-The [repository](https://github.com/behaverse/studyflow-modeler) says how to build, test and contribute.
+## What a plugin is {#plugins}
 
-## Plugins {#plugins}
+A *plugin* is an add-on, kept in one folder. It adds elements to the modeler, and the code that runs them. Every part is optional.
 
-A tool joins through a *plugin*: one folder that gives authors a domain's elements, and runs them. Any part may be missing.
-
-| Part | File | Gives |
+| Part | File | Contains |
 |:--|:--|:--|
 | manifest | `SKILL.md` | its name, what it is for, and which parts it has |
 | vocabulary | `*.moddle.yaml` | element types, their attributes, palette templates |
-| runners | `local.py`, `browser/` | what executes its elements in each runtime |
-| modeler module | `modeler.ts` | exports, imports, settings pages, examples the New Study dialog leads with, and the app's features it needs |
+| runners | `local.py`, `browser/` | the code that runs its elements, on your computer or in the browser |
+| modeler module | `modeler.ts` | what it adds to the modeler: file formats, settings pages, examples |
 | examples, tests | `examples/`, `tests/` | studies that use it, and its checks |
 
-![The sets that ship with Studyflow: the required ones always load, the rest you switch on.](assets/img/diagrams/schema-map.studyflow.svg){#fig-schema-map fig-alt="A Studyflow diagram. When the modeler opens, it loads the required sets, studyflow and prov; then the plugin sets switched on in Settings, Advanced, one per plugin: cognitive, behaverse, eeg, agentic, reachy and reporting; then compiles the catalog, which gives the palette, the inspector's sections and the XML namespaces."}
+![The plugins that come with Studyflow. The required ones always load. You switch on the rest.](assets/img/diagrams/schema-map.studyflow.svg){#fig-schema-map fig-alt="A Studyflow diagram. When the modeler opens, it loads the required sets, studyflow and prov; then the plugin sets switched on in Settings, Advanced, one per plugin: cognitive, behaverse, eeg, agentic, reachy and reporting; then compiles the catalog, which gives the palette, the inspector's sections and the XML namespaces."}
 
-### Declare a type
+### Add an element type
 
 A type extends a BPMN element, so a file that uses it stays valid BPMN.
 
@@ -43,11 +41,11 @@ types:
           showInline: true
 ```
 
-[`plugins/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/SCHEMAS.md) is the reference for the format. Often no type is needed: a tool's step can be a plain service task with an `implementation`.
+[`plugins/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/SCHEMAS.md) is the reference for the format. Often you need no new type. A plain service task with an `implementation` can call your tool.
 
 ## Runners {#runners}
 
-In a local run, the walk hands each step to the *runner* that claims it. A runner in Python is two functions:
+A *runner* is the code that carries out steps on your computer. It first says which steps it can run, then runs them one at a time. In Python, it is two functions:
 
 ```python
 import sys
@@ -57,7 +55,7 @@ def claims(plan):            # the ids of the elements this runner takes
     return [eid for eid, e in plan["elements"].items()
             if e["attributes"].get("implementation", "").startswith("echo://")]
 
-def execute(step):           # one hand-off; what it returns is the step's result
+def execute(step):           # runs one step; what it returns is the result
     return step.fill(step.element["additionalArguments"] or "")
 
 if __name__ == "__main__":
@@ -70,6 +68,8 @@ Try it on one run, without installing anything:
 studyflow run study.studyflow.yaml --runner echo="uv run --script ./local.py" --debug
 ```
 
-![A local run from a runner's side. The picture carries its diagram, so it opens in the modeler.](assets/img/diagrams/runner-contract.studyflow.svg){#fig-runner-contract fig-alt="A Studyflow collaboration diagram in three pools. The top pool, the local runtime, starts a run and asks every runner for its claims; if a runner does not answer, the run stops before any step. Otherwise it hands over the next claimed element, adopts what it hands back and commits the run directory, repeats while elements remain, removes .cache/ and finishes. The middle pool, the partial runner in its plugin, answers initialize with the ids it takes, and on execute reads the plan and the run's values, runs the element with its tool, and hands back its result, record and files. Dashed message flows join the two pools. The bottom pool is the tool, reached only through its own protocol."}
+![What happens between Studyflow, a runner and a tool during a run.](assets/img/diagrams/runner-contract.studyflow.svg){#fig-runner-contract fig-alt="A diagram with three lanes. In the top lane, Studyflow starts a run and asks each runner which steps it can run. If a runner does not answer, the run stops. Otherwise Studyflow sends the next step to its runner, saves the result in the run folder, and repeats until no steps are left. In the middle lane, the runner lists the steps it can run. For each step it is given, it reads the step and its values, runs it with the tool, and returns the result and files. The bottom lane is your tool, which only the runner calls."}
 
-[`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) is the contract. The [`python`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/python) and [`shell`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/shell) plugins are short working runners.
+[`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) has the full rules for runners. The [`python`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/python) and [`shell`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/shell) plugins are short working runners.
+
+To work on Studyflow itself, start with the [repository](https://github.com/behaverse/studyflow-modeler).

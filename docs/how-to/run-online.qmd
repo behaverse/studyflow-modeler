@@ -1,0 +1,44 @@
+---
+title: "Run online"
+description: "Give participants a link to your study."
+---
+
+## 1. Put the file online
+
+Upload your `.studyflow.yaml` to a public web address. A public GitHub repository works: use the address behind its **Raw** button.
+
+On your own server, allow other websites to read the file (the setting is called CORS).
+
+## 2. Make the link
+
+Put the file's address after `diagram=`:
+
+```text
+https://behaverse.org/studyflow-modeler/run/?diagram=https://example.org/my.studyflow.yaml&participant=12&subject_id=P012
+```
+
+| Part | Does |
+|:--|:--|
+| `diagram` | says which study to run |
+| `participant` | gives the participant's number, used for randomization |
+| `subject_id` | names the participant in the run history |
+
+## 3. Send participants back to Prolific
+
+If you recruit on Prolific, set these on the end event. Use your own completion code:
+
+```yaml
+Done:
+  type: EndEvent
+  redirectTo: https://app.prolific.com/submissions/complete?cc={COMPLETION_CODE}
+  completionCodeType: static
+  completionCode: ABC123
+```
+
+## 4. Get the data
+
+::: {.callout-important}
+The browser does not send data to you by default. When the study ends, the participant's page offers the data as a download, `events.jsonl`.
+:::
+
+Test the whole link yourself first, and check that you get the data you need.

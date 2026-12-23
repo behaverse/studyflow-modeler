@@ -1,41 +1,39 @@
 ---
 title: "Studyflow"
 subtitle: "A visual notation for experiments"
-reference-location: margin
-citation-location: margin
 ---
 
-Studyflow is a graphical notation for describing and coordinating experiments: AI evaluations, behavioral and cognitive research, clinical studies. A study is one file, and often just an image. You can open it in a browser, edit it, run it, or produce a protocol document from it. While your code computes, Studyflow coordinates it[^gelernter].
+Studyflow lets you draw an experiment as a diagram, then run it. The diagram is one file. It describes your study, runs it, and keeps a history of each run.
 
-That one file is the protocol, the plan that runs, the record of what ran, and the figure for the paper.
+![A cognitive experiment: instructions, a questionnaire, two pre-tests, random assignment to three groups, a post-test and a debrief.](assets/img/example-experiment.studyflow.svg)
 
-A studyflow diagram is valid [BPMN 2.0](https://www.omg.org/spec/BPMN/2.0/), so other BPMN tools open it.
+New here? [Run your first study](tutorial.qmd). Or [open the modeler](https://behaverse.org/studyflow-modeler/app).
 
-![A cognitive experiment as one diagram: instructions, a questionnaire, two pre-tests, random allocation to three conditions, a post-test, a debrief. Open this SVG in the [modeler](https://behaverse.org/studyflow-modeler/app) to edit or run it.](assets/img/example-experiment.studyflow.svg)
+## Why use it
 
-The same notation describes an analysis, from raw data to final figures, and runs it locally:
+A study is usually described several times: in a protocol, a script, an analysis and a figure. Over time, these copies stop matching. With Studyflow you keep one file and make the rest from it.
 
-![An analysis as one diagram: raw data, preprocessing, feature extraction, model training, evaluation, a figure. This PNG carries the study and the history of its runs. Open it in the [modeler](https://behaverse.org/studyflow-modeler/app), or run it with `studyflow run`.](assets/img/example-analysis.studyflow.png)
+## What you can do
 
-## Why
+- **Draw** a study in the browser, with no account.
+- **Check** it for mistakes before you collect data.
+- **Run** it for a participant in the browser, or as a data analysis on your computer.
+- **Export** a figure, a schedule, or a diagram for clinical trial reports (CONSORT, SPIRIT).
 
-Today an experiment is described many times: a protocol for the ethics approval, a preregistration form, a script for the data collection, a notebook for the analysis, a figure for the manuscript. Each copy is maintained separately and nothing checks them against each other, so they drift apart. We are no longer surprised when the preregistration says four conditions, the script implements five, the analysis uses three, and the figure shows two.
+Studyflow is based on [BPMN 2.0](https://www.omg.org/spec/BPMN/2.0/), a standard for process diagrams. You don't need to know BPMN to start.
 
-Replications usually stop on this gap between what was described and what ran[^hardwicke] [^variability].
+## Cite
 
-A studyflow diagram replaces these copies with one file. Each document you need is a *view* of it.
+If you use Studyflow, please cite the preprint:
 
-## How it works
+> Ansarinia, M., Afkari Roshan, H., & Cardoso-Leite, P. (2026). Studyflow: an executable visual notation for designing, running, and reporting experimental studies. *bioRxiv*. <https://doi.org/10.64898/2026.12.08.772174>
 
-1. Draw the study in the [modeler](tutorial.qmd), with BPMN's elements and those a domain adds.
-2. Save it as YAML, or as an image that carries it.
-3. Run it in a browser or on your machine. The [run](reference.qmd#running) is [recorded](reference.qmd#records-of-a-run) in the file itself.
-4. View it as a schedule, a checklist, a provenance log, a reporting diagram, or a figure.
-
-To try it, [open the modeler](https://behaverse.org/studyflow-modeler/app) and choose New, or install the [command line](cli.qmd).
-
-[^gelernter]: Gelernter, D., & Carriero, N. (1992). Coordination languages and their significance. *Communications of the ACM*, 35(2), 97-107.
-
-[^hardwicke]: Hardwicke, T. E., et al. (2018). Data availability, reusability, and analytic reproducibility. *Royal Society Open Science*, 5(8), 180448.
-
-[^variability]: Botvinik-Nezer, R., et al. (2020). Variability in the analysis of a single neuroimaging dataset by many teams. *Nature*, 582, 84-88.
+```bibtex
+@article{ansarinia2026studyflow,
+  title   = {Studyflow: an executable visual notation for designing, running, and reporting experimental studies},
+  author  = {Ansarinia, Morteza and Afkari Roshan, Hoorieh and Cardoso-Leite, Pedro},
+  journal = {bioRxiv},
+  year    = {2026},
+  doi     = {10.64898/2026.12.08.772174}
+}
+```

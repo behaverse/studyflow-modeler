@@ -1,0 +1,49 @@
+---
+title: "Repeat or skip steps"
+description: "Use a rule to decide which step comes next."
+---
+
+## Choose a path
+
+Use a gateway with two or more arrows going out. Give an arrow a rule, such as "score is below 0.9". The run follows the arrow if the rule is true. Mark one arrow as the **default**, for when no rule is true.
+
+In programming, such a rule is called a *condition*, as in "if … else". That is why the field is named `condition`. For the conditions of an experiment, see [Randomize participants](randomize.qmd).
+
+Here participants practice three times before the test:
+
+```yaml
+Ready:
+  type: ExclusiveGateway
+  name: Practiced three times?
+  default: $Yes
+
+No:
+  source: $Ready
+  target: $Practice
+  condition: state._meta.reached.Ready < 3
+
+Yes:
+  source: $Ready
+  target: $Test
+```
+
+`state._meta.reached.Ready` counts how often the run has reached the gateway.
+
+## Repeat one step
+
+To repeat a single step (a *loop* in programming), put the rule on the step itself:
+
+```yaml
+Practice:
+  type: Task
+  name: Practice
+  loopCharacteristics:
+    while: score < 0.9
+    maximum: 5
+```
+
+This repeats while the score is below 0.9, at most five times.
+
+## More
+
+[Expressions](../reference.qmd) lists what you can write in a rule.

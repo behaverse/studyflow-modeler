@@ -32,6 +32,6 @@ test('an expression says where it reads each name: with its path and a citation\
 
 test('the docs name every function a study may call', () => {
   const reference = readFileSync(path.join(process.cwd(), 'docs/reference.qmd'), 'utf8');
-  const expressions = reference.slice(reference.indexOf('## Expressions'), reference.indexOf('# Running a study'));
+  const expressions = reference.slice(reference.indexOf('## Expressions'));
   expect([...FUNCTIONS].filter((name) => !expressions.includes(`\`${name}`))).toEqual([]);
 });

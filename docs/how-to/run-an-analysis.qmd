@@ -1,0 +1,90 @@
+---
+title: "Run an analysis"
+description: "Run a Python step on your computer and keep its history."
+---
+
+You need the [command line](../cli.qmd#install) and [uv](https://docs.astral.sh/uv/), which installs the Python packages.
+
+## 1. Write the study
+
+This study reads `scores.csv` and writes a summary of it. Save it as `summary.studyflow.yaml`, beside your `scores.csv`.
+
+```yaml
+schemas:
+  studyflow: https://w3id.org/studyflow/core
+
+Analysis:
+  type: Process
+  name: Summarize reaction times
+  extensions:
+    studyflow:Study:
+      dependencies:
+        - pandas>=2.0
+  elements:
+    Start:
+      type: StartEvent
+
+    Scores:
+      type: DataObjectReference
+      name: Scores
+      uri: scores.csv
+      extensions:
+        studyflow:Table: {}
+
+    Summarize:
+      type: ServiceTask
+      name: Summarize
+      implementation: python://pandas.DataFrame.describe
+      inputs:
+        In_Scores:
+          source: $Scores
+          parameter: self
+      outputs:
+        Out_Summary:
+          target: $Summary
+
+    Summary:
+      type: DataObjectReference
+      name: Summary
+      uri: summary.csv
+      extensions:
+        studyflow:Table: {}
+
+    Done:
+      type: EndEvent
+
+    Flow_1:
+      source: $Start
+      target: $Summarize
+
+    Flow_2:
+      source: $Summarize
+      target: $Done
+```
+
+- `implementation` names the Python function to call.
+- `parameter` says which input of the function gets the data. Here `self` is the table itself.
+- `uri` is the file's name or address.
+
+## 2. Check and run it
+
+```bash
+studyflow validate summary.studyflow.yaml
+studyflow run summary.studyflow.yaml --repo my-run
+```
+
+## 3. Find the results
+
+The folder `my-run` holds `summary.csv`, the messages from the run (`studyflow.log`), and a copy of the study with its run history.
+
+## 4. Run it again
+
+```bash
+studyflow run my-run/summary.studyflow.yaml
+```
+
+Steps that have not changed are skipped.
+
+## More
+
+The [python plugin](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/python/SKILL.md) covers your own functions and passing values between steps.
