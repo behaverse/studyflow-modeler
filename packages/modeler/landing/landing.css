@@ -1,0 +1,63 @@
+/* The landing page at the site's root: plain HTML, apart from the modeler's app and its theme. */
+:root { --accent: #5A00C7; --accent-dark: #4700BA; --muted: #5f5b66; --line: #dcd7e5; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #292533; font: 1rem/1.5 system-ui, sans-serif; }
+main, footer { max-width: 67rem; margin: 0 auto; padding: 0 1.5rem; }
+a { color: var(--accent); }
+a:hover { color: var(--accent-dark); }
+h1, h2, h3 { line-height: 1.2; font-weight: 600; }
+h2 { margin: 0 0 0.75rem; font-size: 1.75rem; }
+section { padding: 4rem 0; }
+/* a full-width ground: the shadow paints it, the clip keeps it to the section's height */
+.sf-band { margin-top: 4rem; background: #f3f1f7; box-shadow: 0 0 0 100vmax #f3f1f7; clip-path: inset(0 -100vmax); }
+footer { padding-bottom: 2rem; font-size: 0.9rem; color: var(--muted); }
+.sf-hero { padding-top: 3rem; }
+.sf-hero h1 { margin: 0 0 0.75rem; font-size: clamp(2.5rem, 6vw, 3.25rem); }
+.sf-lead { max-width: 40rem; margin: 0; font-size: 1.25rem; }
+.sf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-top: 1.5rem; }
+.sf-actions a { padding: 0.5rem 0; font-weight: 500; }
+.sf-actions .sf-btn { padding: 0.5rem 1rem; border-radius: 0.375rem; background: var(--accent); color: #fff; text-decoration: none; }
+.sf-actions .sf-btn:hover { background: var(--accent-dark); }
+.sf-video { margin: 2rem 0 0; }
+.sf-video video { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 0.375rem; }
+.sf-video figcaption { margin-top: 0.5rem; font-size: 0.9rem; color: var(--muted); }
+
+/* figures: only diagrams use the notation's shapes and colours, all else is grey line art */
+.sf-fig { display: block; width: 100%; height: auto; stroke-width: 1.5; }
+.sf-fig text { stroke: none; fill: currentColor; font-size: 13px; font-weight: 500; text-anchor: middle; }
+.sf-fig .code { text-anchor: start; }
+.sf-fig .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 400; white-space: pre; }
+.sf-fig .stimulus { font-size: 17px; }
+.sf-features .stimulus { font-size: 30px; }
+.sf-fig .paper, .sf-fig .screen { fill: #fff; stroke: #57534e; }
+.sf-fig .ink { fill: none; stroke: #57534e; }
+.sf-fig .faint { stroke: #a8a29e; }
+.sf-fig .dashed { stroke-dasharray: 3 3; }
+.sf-fig .shade { fill: #d6d3d1; }
+.sf-fig .dot { fill: #57534e; }
+.sf-fig .blue { fill: #dce6f2; stroke: #4a6f9c; color: #3d5f88; }
+.sf-fig .green { fill: #dcebd6; stroke: #578a4f; color: #44723d; }
+.sf-fig .purple { fill: #e5def0; stroke: #7a62a5; color: #67508f; }
+.sf-fig .gold { fill: #f8e8c8; stroke: #a07f33; }
+.sf-fig .edge { fill: none; stroke: #78716c; }
+.sf-fig .removed { fill: #ffebe9; }
+.sf-fig .added { fill: #e6ffec; }
+.sf-idea { margin-top: 2rem; }
+.sf-panel { margin: 0; padding: 1rem 1.25rem 1.25rem; border: 1px solid #dcd7e5; border-radius: 0.5rem; background: #fff; }
+.sf-panel > :is(figcaption, p) { margin: 0 0 1rem; font-size: 0.95rem; font-weight: 600; color: inherit; }
+.sf-source svg { max-width: 38rem; margin: 0 auto; }
+.sf-arrow { display: block; width: 1.5rem; margin: 0.5rem auto; fill: none; stroke: var(--muted); stroke-width: 2; }
+.sf-outputs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
+.sf-outputs li { text-align: center; }
+.sf-outputs svg { width: 5rem; margin: 0 auto 0.5rem; }
+.sf-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
+.sf-features article { overflow: hidden; border: 1px solid #d6d3d1; border-radius: 0.5rem; }
+.sf-features svg { padding: 0.75rem; border-bottom: 1px solid #e7e5e4; background: #f7f6f5; }
+.sf-features h3 { margin: 0; padding: 1rem; font-size: 1.15rem; }
+@media (max-width: 768px) {
+  .sf-features { grid-template-columns: minmax(0, 1fr); }
+  .sf-outputs { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .sf-actions .sf-btn { flex: 1 0 100%; text-align: center; }
+}

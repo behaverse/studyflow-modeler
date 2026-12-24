@@ -1,6 +1,6 @@
 # Behaverse Studyflow
 
-[Studyflow](https://behaverse.org/projects/studyflow.html) is a BPMN-based visual notation for coordinating experiments. One diagram is the protocol, the runnable experiment, the analysis specification, and the publication figure.
+[Studyflow](https://behaverse.org/studyflow-modeler/) is a BPMN-based visual notation for coordinating experiments. One diagram is the protocol, the runnable experiment, the analysis specification, and the publication figure.
 
 ## Use
 

@@ -2,11 +2,128 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Behaverse Studyflow</title>
-    <link rel="canonical" href="https://behaverse.org/studyflow" />
-    <meta http-equiv="refresh" content="0; url=https://behaverse.org/studyflow" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Studyflow: a visual notation for experiments</title>
+    <meta name="description" content="Studyflow is a visual notation for experiments. You draw a study as a diagram, then run it, analyze it, and report it from the same file." />
+    <link rel="canonical" href="https://behaverse.org/studyflow-modeler/" />
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="stylesheet" href="./landing/landing.css" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Behaverse" />
+    <meta property="og:title" content="Studyflow" />
+    <meta property="og:description" content="Studyflow is a visual notation for experiments. You draw a study as a diagram, then run it, analyze it, and report it from the same file." />
+    <meta property="og:url" content="https://behaverse.org/studyflow-modeler/" />
+    <meta property="og:image" content="https://behaverse.org/studyflow-modeler/hero-poster.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Studyflow Modeler",
+        "alternateName": ["Studyflow", "Behaverse Studyflow"],
+        "description": "Studyflow is a visual notation for experiments. You draw a study as a diagram, then run it, analyze it, and report it from the same file.",
+        "url": "https://behaverse.org/studyflow-modeler/",
+        "applicationCategory": "Scientific software",
+        "operatingSystem": "Any",
+        "license": "https://opensource.org/license/mit",
+        "sameAs": ["https://behaverse.org/studyflow/", "https://github.com/behaverse/studyflow-modeler"],
+        "citation": "https://doi.org/10.64898/2026.12.08.772174"
+      }
+    </script>
   </head>
   <body>
-    <a href="https://behaverse.org/studyflow">behaverse.org/studyflow</a>
+    <main>
+      <header class="sf-hero">
+        <h1>Studyflow</h1>
+        <p class="sf-lead">Studyflow is a visual notation for experiments. You draw a study as a diagram, then run it, analyze it, and report it from the same file.</p>
+        <nav class="sf-actions" aria-label="Studyflow">
+          <a class="sf-btn" href="./app.html">Open the modeler</a>
+          <a href="./docs/">Documentation</a>
+          <a href="https://doi.org/10.64898/2026.12.08.772174">Preprint</a>
+          <a href="https://github.com/behaverse/studyflow-modeler">GitHub</a>
+        </nav>
+      </header>
+
+      <figure class="sf-video">
+        <video autoplay muted loop playsinline controls width="1390" height="696" poster="./hero-poster.webp" aria-label="A study simulated in the Studyflow Modeler, with tokens moving from consent through screening and random allocation to the analysis and its claim.">
+          <source src="./landing/hero-simulate.mp4" type="video/mp4">
+        </video>
+        <figcaption>A simulated study: screening, random assignment to training or control, a Flanker task, and the analysis.</figcaption>
+      </figure>
+
+      <section class="sf-band">
+        <h2>One file for the whole study</h2>
+        <p class="sf-lead">The protocol, experiment, analysis, and paper all come from one diagram, so they keep matching.</p>
+        <div class="sf-idea">
+          <figure class="sf-panel sf-source">
+          <figcaption>Your diagram</figcaption>
+          <svg class="sf-fig" viewBox="0 0 480 180" role="img" aria-label="A study as one diagram: random assignment to training or control, a Flanker task, and an analysis.">
+            <defs>
+              <marker id="sf-head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="#78716c"/></marker>
+            </defs>
+            <path class="edge" marker-end="url(#sf-head)" d="M34 90H65"/><path class="edge" marker-end="url(#sf-head)" d="M84 72V50H129"/><path class="edge" marker-end="url(#sf-head)" d="M84 108V130H129"/><path class="edge" marker-end="url(#sf-head)" d="M210 50H280V69"/><path class="edge" marker-end="url(#sf-head)" d="M210 130H280V111"/><path class="edge" marker-end="url(#sf-head)" d="M316 90H343"/><path class="edge" marker-end="url(#sf-head)" d="M416 90H439"/>
+            <g class="blue"><circle cx="22" cy="90" r="12"/><path d="M84 72 102 90 84 108 66 90z"/></g>
+            <g class="green">
+              <rect x="130" y="30" width="80" height="40" rx="6"/><text x="170" y="55">Training</text>
+              <rect x="130" y="110" width="80" height="40" rx="6"/><text x="170" y="135">Control</text>
+              <rect x="244" y="70" width="72" height="40" rx="6"/><text x="280" y="95">Flanker</text>
+            </g>
+            <g class="purple"><rect x="344" y="70" width="72" height="40" rx="6"/><text x="380" y="95">Analysis</text><circle cx="452" cy="90" r="12"/></g>
+          </svg>
+          </figure>
+          <svg class="sf-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
+          <div class="sf-panel">
+            <p>What comes from it</p>
+            <ul class="sf-outputs">
+              <li><svg class="sf-fig" viewBox="0 0 100 80" aria-hidden="true"><path class="paper" d="M24 4H64L78 18V76H24z"/><path class="ink" d="M64 4V18H78M32 30 35 33 40 26M46 30H70M32 46 35 49 40 42M46 46H70M32 62 35 65 40 58M46 62H70"/></svg>Protocol</li>
+              <li><svg class="sf-fig" viewBox="0 0 100 80" aria-hidden="true"><rect class="screen" x="8" y="8" width="84" height="52" rx="4"/><path class="ink" d="M50 60V72M34 73H66"/><text x="50" y="40" class="stimulus">&lt;&lt;&gt;&lt;&lt;</text></svg>Experiment</li>
+              <li><svg class="sf-fig" viewBox="0 0 100 80" aria-hidden="true"><path class="ink" d="M18 8V70H88M38 34V58M34 34H42M34 58H42M68 16V40M64 16H72M64 40H72"/><path class="ink dashed" d="M38 46 68 28"/><circle class="dot" cx="38" cy="46" r="4"/><circle class="dot" cx="68" cy="28" r="4"/></svg>Analysis</li>
+              <li><svg class="sf-fig" viewBox="0 0 100 80" aria-hidden="true"><path class="paper" d="M20 4H80V76H20z"/><path class="ink" d="M28 13H60"/><rect class="shade" x="28" y="21" width="44" height="22"/><path class="ink faint" d="M28 51H47M28 58H47M28 65H47M53 51H72M53 58H72M53 65H66"/></svg>Paper</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What you can do</h2>
+        <div class="sf-features">
+          <article>
+            <svg class="sf-fig" viewBox="0 0 240 140" role="img" aria-label="A diagram of a study with two groups.">
+              <g class="blue"><circle cx="18" cy="70" r="11"/></g>
+              <path class="edge" marker-end="url(#sf-head)" d="M29 70H48"/><g class="blue"><path d="M66 53 83 70 66 87 49 70z"/></g>
+              <path class="edge" marker-end="url(#sf-head)" d="M66 53V36H95"/><g class="green"><rect x="96" y="18" width="72" height="36" rx="6"/><text x="132" y="40">Training</text></g>
+              <path class="edge" marker-end="url(#sf-head)" d="M66 87V104H95"/><g class="green"><rect x="96" y="86" width="72" height="36" rx="6"/><text x="132" y="108">Control</text></g>
+              <path class="edge" marker-end="url(#sf-head)" d="M168 36H216V58"/><path class="edge" marker-end="url(#sf-head)" d="M168 104H216V82"/><g class="gold"><circle cx="216" cy="70" r="11"/></g>
+            </svg>
+            <h3>Draw it</h3>
+          </article>
+          <article>
+            <svg class="sf-fig" viewBox="0 0 240 140" role="img" aria-label="A participant's screen showing a Flanker trial.">
+              <rect class="screen" x="40" y="10" width="160" height="98" rx="6"/><path class="ink" d="M120 108V126M90 127H150"/>
+              <text x="120" y="68" class="stimulus">&lt;&lt;&gt;&lt;&lt;</text>
+            </svg>
+            <h3>Run it</h3>
+          </article>
+          <article>
+            <svg class="sf-fig" viewBox="0 0 240 140" role="img" aria-label="Two versions of a study compared as text: the block size changed from 4 to 2.">
+              <text x="12" y="39" class="code">  algorithm: block</text>
+              <rect class="removed" x="0" y="51" width="240" height="26"/><text x="12" y="69" class="code">- blockSize: 4</text>
+              <rect class="added" x="0" y="77" width="240" height="26"/><text x="12" y="95" class="code">+ blockSize: 2</text>
+            </svg>
+            <h3>Compare it</h3>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="https://behaverse.org">Behaverse</a> &middot; <a href="https://xcit.org">xCIT</a>
+    </footer>
+    <script>
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const video = document.querySelector(".sf-video video");
+        video.autoplay = false;
+        video.pause();
+      }
+    </script>
   </body>
 </html>
