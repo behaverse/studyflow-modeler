@@ -2,6 +2,7 @@ import logo_image from '#assets/img/logo.png';
 import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from '@headlessui/react';
 import { APP_MENU, commandById, performCommand, shownCommand } from '@modeler/app/commands/table';
 import { useCommandContext } from '@modeler/app/commands/useCommands';
+import { URLS } from '@modeler/app/constants';
 import { ICONS } from '@modeler/app/icons';
 import { appMenu as s } from '@modeler/app/navbar/styles';
 import { t } from '@modeler/app/i18n';
@@ -40,6 +41,9 @@ export function AppMenu() {
           ))}
         </MenuItems>
       </Menu>
+      <a href={URLS.site} target="_blank" rel="noopener" className={s.button} title={t('Studyflow website')} aria-label={t('Studyflow website')}>
+        <i className={ICONS.home} aria-hidden="true" />
+      </a>
       <div className={s.divider} />
     </>
   );

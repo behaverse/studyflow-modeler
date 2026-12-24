@@ -54,6 +54,9 @@ website:
       - text: Plugins
         href: developers.qmd
       - "---"
+      - text: Studyflow home
+        href: https://behaverse.org/studyflow-modeler/
+        icon: house
       - text: Studyflow Modeler
         href: https://behaverse.org/studyflow-modeler/app.html
         icon: box-arrow-up-right

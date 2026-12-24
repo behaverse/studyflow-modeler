@@ -20,6 +20,7 @@ export const ICONS = {
   help: 'iconify tabler--help-circle',
   sourceCode: 'iconify tabler--brand-github',
   documentation: 'iconify tabler--book',
+  home: 'iconify tabler--home',
   paintBrush: 'iconify tabler--brush',
   replace: 'iconify tabler--replace',
   spinner: 'iconify tabler--loader-2',

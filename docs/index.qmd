@@ -7,7 +7,7 @@ Studyflow lets you draw an experiment as a diagram, then run it. The diagram is 
 
 ![A cognitive experiment: instructions, a questionnaire, two pre-tests, random assignment to three groups, a post-test and a debrief.](assets/img/example-experiment.studyflow.svg)
 
-New here? [Run your first study](tutorial.qmd). Or [open the modeler](https://behaverse.org/studyflow-modeler/app).
+New here? [Run your first study](tutorial.qmd). Or [open the modeler](https://behaverse.org/studyflow-modeler/app.html).
 
 ## Why use it
 

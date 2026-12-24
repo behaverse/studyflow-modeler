@@ -7,7 +7,7 @@ You need only a browser.
 
 ## 1. Open the study
 
-[Open the first study](https://behaverse.org/studyflow-modeler/app?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy.
+[Open the first study](https://behaverse.org/studyflow-modeler/app.html?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy.
 
 Read it from left to right. The participant starts, does a Flanker task, and is done. In a Flanker task, you say which way the middle arrow points and ignore the arrows around it. The **Trials** page holds the four trials. The **Answers** cylinder collects what the participant does.
 

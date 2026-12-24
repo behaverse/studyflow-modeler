@@ -4,7 +4,7 @@
 
 ## Use
 
-- **Webapp**: [behaverse.org/studyflow-modeler/app](https://behaverse.org/studyflow-modeler/app). Author, validate, simulate, export, and run diagrams in the browser.
+- **Webapp**: [behaverse.org/studyflow-modeler/app.html](https://behaverse.org/studyflow-modeler/app.html). Author, validate, simulate, export, and run diagrams in the browser.
 - **CLI**: `studyflow` manages and runs diagrams locally. `studyflow ui <file>` serves the modeler from your machine.
 
 ```bash
