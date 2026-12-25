@@ -89,7 +89,7 @@ export class Walk {
     const { graph } = this;
     // What exchanges messages is interaction and never skips; nor does what repeats, as a record keeps only the last
     // pass, whose outcome a replay would give every pass.
-    const repeats = (id: string): boolean => graph.inLoop(id)
+    const repeats = (id: string): boolean => graph.repeats(id)
       || (!this.oneInstance && graph.instancesOf(graph.poolOf(id)).instances > 1);
     for (const id of graph.walked) {
       const element = graph.elements[id];

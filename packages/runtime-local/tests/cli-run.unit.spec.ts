@@ -318,7 +318,7 @@ S:
 test.describe('a re-run', () => {
   test('counts each sequence flow it takes, so a node is reached as often as its flows bring it in and take it out', async () => {
     // A gateway that loops back twice, a step that leaves at its boundary event the second time, and a default flow
-    // never taken. Run again from its record, the gateway replays its decision, and that flow counts too.
+    // never taken. Run again from its record, the gateway before the loop replays its decision, and that flow counts too.
     const xml = await xmlOf(`id: conserve
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -327,6 +327,9 @@ S:
   flowElements:
     Start:
       type: StartEvent
+    Way:
+      type: ExclusiveGateway
+      default: F_In
     Gate:
       type: ExclusiveGateway
       default: F_Skip
@@ -343,7 +346,8 @@ S:
       type: EndEvent
     Skipped:
       type: EndEvent
-    F1: Start -> Gate
+    F1: Start -> Way
+    F_In: Way -> Gate
     F_Try:
       type: SequenceFlow
       sourceRef: Gate
@@ -360,12 +364,14 @@ S:
       cwd: dir, stdio: 'pipe', env: ENV,
     });
 
-    // The steps the first run reaches are pinned by packages/core/tests/engine.unit.spec.ts, on this study.
+    // The steps the loop reaches are pinned by packages/core/tests/engine.unit.spec.ts, on this study.
     run(path.join(dir, 'conserve.bpmn'));
     expect(await unconserved(xml, archivedState(archived)._meta.reached)).toEqual([]);
 
+    // The loop walks again, as a record keeps its last pass only.
     run(archived);
-    expect(fs.readFileSync(path.join(dir, 'run', 'studyflow.log'), 'utf8')).toContain('↻ Gate → F_Try');
+    expect(fs.readFileSync(path.join(dir, 'run', 'studyflow.log'), 'utf8').match(/↻ .*/g)).toEqual(['↻ Way → F_In  (decision from run run)']);
+    expect(archivedState(archived)._meta.reached).toMatchObject({ Gate: 2, Try: 2, Out: 1 });
     expect(await unconserved(xml, archivedState(archived)._meta.reached)).toEqual([]);
 
     // `--fresh` ignores the records: the gateway decides again.

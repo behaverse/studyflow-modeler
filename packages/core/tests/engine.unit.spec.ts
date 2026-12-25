@@ -2151,11 +2151,32 @@ L:
         R9: { type: EndEvent }
         RF0: R0 -> Inner
         RF1: Inner -> R9
+    Try: { type: Task }
+    Block:
+      type: SubProcess
+      flowElements: { Inside: { type: Task } }
+    More: { type: ExclusiveGateway, default: LF7 }
+    Called: { type: CallActivity, calledElement: Shared }
+    CalledAgain: { type: CallActivity, calledElement: Shared }
+    Free:
+      type: AdHocSubProcess
+      completionCondition: state._meta.reached.Chat >= 2
+      flowElements: { Chat: { type: Task } }
     L9: { type: EndEvent }
     LF0: L0 -> Once
     LF1: Once -> Pick
     LF2: Pick -> Rounds
-    LF3: Rounds -> L9
+    LF3: Rounds -> Try
+    LF4: Try -> Block
+    LF5: Block -> More
+    LF6: { type: SequenceFlow, sourceRef: More, targetRef: Try, conditionExpression: state._meta.reached.More < 2 }
+    LF7: More -> Called
+    LF8: Called -> CalledAgain
+    LF9: CalledAgain -> Free
+    LF10: Free -> L9
+Shared:
+  type: Process
+  flowElements: { Again: { type: Task } }
 `));
   // A host with records of an earlier run: what it is asked to reuse is what runs once a run.
   const asked = new Set<string>();
@@ -2174,7 +2195,7 @@ L:
   });
   await walk.run();
   expect([...asked].sort()).toEqual(['Once', 'Pick']);
-  expect(walk.state._meta.reached).toMatchObject({ Step: 2, Arm: 2, Inner: 2 });
+  expect(walk.state._meta.reached).toMatchObject({ Step: 2, Arm: 2, Inner: 2, Try: 2, Inside: 2, More: 2, Again: 2, Chat: 2 });
 });
 
 test('a participant\'s session walks one instance of its pool, and writes a value under the name a scope declares', async () => {

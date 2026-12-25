@@ -163,6 +163,17 @@ export class Graph {
     return this.scopeChain(id).some((scope) => this.elements[scope]?.loop);
   }
 
+  /** Whether a token may come to it more than once as its pool runs once: a loop marker, an ad-hoc sub-process's rounds or
+   * sequence flows that lead back, on it or around it, or a process walked from several places. */
+  repeats(id: string): boolean {
+    return [id, ...this.enclosing(id)].some((at) => {
+      const { loop, completion, parent } = this.elements[at];
+      const next = [...(this.outgoing.get(at) ?? []).map((flow) => flow.attributes.targetRef), ...(this.boundaries.get(at) ?? []).map((boundary) => boundary.id)];
+      const walks = (this.callers.get(parent ?? '') ?? []).length + (this.plan.processes.includes(parent ?? '') ? 1 : 0);
+      return !!loop || !!completion || walks > 1 || next.some((to) => this.reaches(to, at));
+    });
+  }
+
   participantOf(process: string): string | undefined {
     return [...this.participants.values()].find((participant) => participant.attributes.processRef === process)?.id;
   }
