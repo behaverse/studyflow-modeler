@@ -67,6 +67,9 @@ A version after `@` pins the implementation: `python://sklearn.svm.SVC@1.7`.
 
 ## Results
 
+- A count, a share or a yes/no made with NumPy or pandas reaches the study as a plain number, alone or in a list or a
+  mapping. What the study cannot hold whole, such as a table, goes on to the next Python step only; a
+  `transformation` takes the number a decision reads from it.
 - A NaN or infinite number in what a call hands back (the p-value of a test that could not run) reaches the walk as
   null, since JSON has neither. The step's answer reaches the walk, and a decision that reads that number finds no
   value.

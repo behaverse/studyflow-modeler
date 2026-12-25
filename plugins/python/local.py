@@ -254,16 +254,48 @@ def jsonable(value: Any) -> bool:
         return False
 
 
+def plain(value: Any) -> Any:
+    """NumPy's numbers and yes/no as Python's own, and pandas' missing value as None. TypeError for what JSON would change
+    or cannot write: a key that is no text, a tuple, a whole number above 2**53, a table."""
+    numpy, pandas = sys.modules.get("numpy"), sys.modules.get("pandas")
+    if type(value) is list:
+        return [plain(item) for item in value]
+    if type(value) is dict and all(isinstance(key, str) for key in value):
+        return {key: plain(item) for key, item in value.items()}
+    if pandas and value is pandas.NA:
+        return None
+    if numpy and isinstance(value, numpy.generic) and value.dtype.kind in "biuf":
+        value = value.item()
+    if value is None or isinstance(value, (str, float)) or (isinstance(value, int) and abs(value) <= 2**53):
+        return value
+    raise TypeError(type(value).__name__)
+
+
+def for_study(value: Any) -> Any:
+    """The value the study can hold and the next step read as it was, with plain numbers; else the value itself, which spills."""
+    try:
+        return value if jsonable(value) else plain(value)
+    except (TypeError, RecursionError):
+        return value
+
+
 class Run:
-    def __init__(self, studyflow: Plan, repo: Path, cache: Path, sources: list[Path], bound: dict[str, Any] | None = None) -> None:
+    def __init__(self, studyflow: Plan, repo: Path, cache: Path, sources: list[Path], bound: dict[str, Any] | None = None,
+                 given: dict[str, Any] | None = None) -> None:
         self.studyflow = studyflow
         self.repo = repo
         # Values that fit neither JSON nor a declared artifact spill here, for the next hand-off.
         self.spill = cache / "values"
         self.sources = sources
-        self.values: dict[str, Any] = {}
+        self.given = given or {}  # what the study holds, where a null may stand for a value it cannot hold
+        self.values: dict[str, Any] = {key: held for key, held in self.given.items() if held is not None or not self.kept_apart(key)}
         # The JSON-able values this hand-off binds: what the walk is handed back.
         self.bound: dict[str, Any] = {} if bound is None else bound
+
+    def kept_apart(self, element_id: str) -> bool:
+        """Whether its value is in its file or spilled."""
+        uri, _ = self.studyflow.artifact(element_id)
+        return bool(uri and (self.repo / uri).exists()) or (self.spill / f"{self.studyflow.datum(element_id)}.joblib").exists()
 
     def namespace(self) -> dict[str, Any]:
         space: dict[str, Any] = {}
@@ -425,16 +457,21 @@ class Run:
             if not target_id:
                 continue
             expression = binding.get("transformation") or ""
-            bound = self.evaluate(expression, {"result": result}, language=binding.get("language")) if expression else result
+            bound = for_study(self.evaluate(expression, {"result": result}, language=binding.get("language")) if expression else result)
             uri, declared_format = self.studyflow.artifact(target_id)
             if uri and self.studyflow.appends(target_id, bound, format_for(uri, declared_format)):
                 # The store's value stays its file, every line of it, so the one record is not bound in its place.
                 append_record(bound, self.repo / uri)
                 print(f"appended a line to {uri}")
                 continue
-            self.values[target_id] = self.values[self.studyflow.datum(target_id)] = bound
+            datum = self.studyflow.datum(target_id)
+            self.values[target_id] = self.values[datum] = bound
+            spilled = self.spill / f"{datum}.joblib"
             if jsonable(bound):
                 self.bound[target_id] = bound
+                spilled.unlink(missing_ok=True)
+            elif self.given.get(target_id) is not None:
+                self.bound[target_id] = None  # or a condition, or the next step, would take an earlier pass's value for it
             if uri:
                 path = self.repo / uri
                 save_artifact(bound, path, format_for(uri, declared_format))
@@ -442,7 +479,7 @@ class Run:
             elif not jsonable(bound):
                 import joblib
                 self.spill.mkdir(parents=True, exist_ok=True)
-                joblib.dump(bound, self.spill / f"{self.studyflow.datum(target_id)}.joblib")
+                joblib.dump(bound, spilled)
         return result
 
 
@@ -467,9 +504,8 @@ def execute(step: Step) -> Any:
             pass
     if not step.element:
         raise KeyError(f"no element {step.id!r} in the diagram")
-    run = Run(studyflow, step.run_dir, step.cache, sources=[*studyflow.sources, Path.cwd()], bound=step.bound)
-    run.values.update(step.values)
-    result = run.execute(step.element)
+    run = Run(studyflow, step.run_dir, step.cache, sources=[*studyflow.sources, Path.cwd()], bound=step.bound, given=step.values)
+    result = for_study(run.execute(step.element))
     # For the record only: what provided the implementation.
     step.note(version=distribution(step.element["attributes"]["implementation"][len("python://"):].split(".")[0]))
     return result if jsonable(result) else None  # a result the walk cannot hold stays with its data outputs

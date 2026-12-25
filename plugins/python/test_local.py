@@ -71,7 +71,12 @@ assert python.claims(step.plan) == {"live": False, "elements": ["Dump"]}
 assert python.execute(step) == "[1]" and step.record == {"version": f"python {platform.python_version()}"}, step.record
 
 # A value goes to the file its `uri` names; a JSON-able one to the walk too; any other to the cache for the next hand-off.
+import pickle  # noqa: E402
 from fractions import Fraction  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+sys.modules["joblib"] = SimpleNamespace(dump=lambda value, path: path.write_bytes(pickle.dumps(value)),  # type: ignore[assignment]
+                                        load=lambda path: pickle.loads(path.read_bytes()))  # noqa: S301 - a stand-in for joblib
 
 with tempfile.TemporaryDirectory() as folder:
     made = python.Plan({"elements": {data: {"id": data, "type": "dataObjectReference", "attributes": attributes}
@@ -82,11 +87,53 @@ with tempfile.TemporaryDirectory() as folder:
     assert out.execute(pair) == {"a": [1, 2]}
     assert json.loads((Path(folder) / "out" / "a.json").read_text()) == [1, 2]
     assert out.bound == {"Saved": [1, 2], "Kept": {"a": [1, 2]}}, out.bound
-    if importlib.util.find_spec("joblib") is not None:
-        divide = {"id": "Divide", "attributes": {"implementation": "python://fractions.Fraction"}, "additionalArguments": "args: [1, 3]",
-                  "outputs": [{"target": "Third"}]}
-        assert out.execute(divide) == Fraction(1, 3) and "Third" not in out.bound
-        assert python.Run(made, Path(folder), Path(folder) / ".cache", []).value_of("Third") == Fraction(1, 3)
+    divide = {"id": "Divide", "attributes": {"implementation": "python://fractions.Fraction"}, "additionalArguments": "args: [1, 3]",
+              "outputs": [{"target": "Third"}]}
+    assert out.execute(divide) == Fraction(1, 3) and "Third" not in out.bound
+    assert python.Run(made, Path(folder), Path(folder) / ".cache", []).value_of("Third") == Fraction(1, 3)
+    # In a loop, a pass whose value the study cannot hold takes the earlier pass's away, and the next step reads the new one.
+    out = python.Run(made, Path(folder), Path(folder) / ".cache", [], given={"Third": 5})
+    out.execute(divide)
+    assert out.bound == {"Third": None}, out.bound
+    given = {"Third": None, "Saved": None}
+    after = python.Run(made, Path(folder), Path(folder) / ".cache", [], given=given)
+    assert after.value_of("Third") == Fraction(1, 3) and after.value_of("Saved") == [1, 2]
+    # A pass that gives nothing leaves nothing: no earlier value in the cache either.
+    after.execute({**divide, "attributes": {"implementation": "python://builtins.print"}, "additionalArguments": ""})
+    assert python.Run(made, Path(folder), Path(folder) / ".cache", [], given=given).value_of("Third") is None
+
+# A count made with NumPy or pandas reaches the study as a plain number, alone or in a list or a mapping. A value JSON would
+# change (a key that is a number, a pair, a large whole number) stays as it is, for the next step to find in the cache.
+class Int64:
+    """A NumPy number, as far as the runner looks."""
+    dtype = SimpleNamespace(kind="i")
+
+    def __init__(self, value: int) -> None:
+        self.value = value
+
+    def item(self) -> int:
+        return self.value
+
+
+real, sys.modules["numpy"] = sys.modules.get("numpy"), SimpleNamespace(generic=Int64)  # type: ignore[assignment]
+seven = Int64(7)
+for value, held in ((seven, 7), ([seven, 0.5], [7, 0.5]), ({"n": seven, "by": {"a": seven}}, {"n": 7, "by": {"a": 7}})):
+    assert python.for_study(value) == held, held
+itself = {"n": seven}
+itself["parent"] = itself  # type: ignore[assignment]
+for value in ({1: seven}, {"n": seven, "range": (1, 2)}, {"n": seven, "id": 2**53 + 1}, {"n": seven, "third": Fraction(1, 3)}, itself):
+    assert python.for_study(value) is value, value
+sys.modules["counts"] = SimpleNamespace(right=lambda: {"n": seven})  # type: ignore[assignment]
+with tempfile.TemporaryDirectory() as folder:
+    count = {"id": "Count", "type": "serviceTask", "attributes": {"implementation": "python://counts.right"},
+             "outputs": [{"target": "N", "transformation": "result.n"}, {"target": "Saved"}]}
+    step = Step("Count", {"elements": {"Count": count, "Saved": {"type": "dataObjectReference", "attributes": {"uri": "n.json"}}}}, {}, run_dir=Path(folder))
+    assert python.execute(step) == {"n": 7} and step.bound == {"N": 7, "Saved": {"n": 7}}, step.bound
+    assert json.loads((Path(folder) / "n.json").read_text()) == {"n": 7}
+if real is None:
+    del sys.modules["numpy"]
+else:
+    sys.modules["numpy"] = real
 
 # Two references to one data store are one value, each taking the store's name and `uri` when it gives neither.
 with tempfile.TemporaryDirectory() as folder:
