@@ -130,6 +130,8 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   // Read from the study, never drawn here, so every runner, reading the same plan, seeds alike; a study without one
   // runs unseeded.
   const { seed } = plan.study;
+  // Before a branch's checkout, whose commit holds the record only as it was when its run started.
+  const recorded = log.recorded();
   const { prior, branched } = branchForRerun(run, opened, elements);
   const { state, redone } = await startingState(run, opened);
   const { timeline, respelled } = await archiveStamped(run, opened, seed, state);
@@ -155,7 +157,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   });
   const walk: Walk = new Walk(plan, host, { seed, state, concealed, concurrency: run.concurrency });
   restoreAppended(opened, plan, graph, walk.live, redone);
-  const records = new Records({ graph, prior, repo, dir, sources, drawnAt, drawn: (id) => drawn(model, index.walked.get(id)!.element) });
+  const records = new Records({ graph, prior, recorded, repo, dir, sources, drawnAt, drawn: (id) => drawn(model, index.walked.get(id)!.element) });
 
   // The trailers of a commit that stamps no element are the document stamp's own attributes.
   const trailers = { 'Prov-Action': 'executed', 'Prov-When': startedAt, 'Prov-Who': who, 'Prov-With': run.tool, 'Prov-Run': runId, 'Prov-Seed': seed, ...(virtual ? { 'Prov-Clock': 'virtual' } : {}) };

@@ -35,9 +35,13 @@ outputs are where it left them, and the commit its record names still holds what
 or makes, compared by git itself, and its own drawing (at a gateway, the flows it weighs too), read back out of the
 study that commit carries. Each run leaves the study it walks in its repository before its first step, named and
 spelled as the original is. So editing a step, a condition or a file it reads re-runs that step and whatever reads
-what it re-makes, and nothing else. An output the worktree has lost comes
-back from the commit that made it. A record naming no commit cannot be checked, so its step runs once more and leaves
-one.
+what it re-makes, and nothing else but a step whose value in memory those need.
+
+What a skipped step made comes back without it: a file the worktree has lost, from the commit that made it; what it
+wrote into a data store or a property along a data edge, from the runs' record (`events.jsonl`). A value in memory alone
+(a data object's with no `uri`, or one JSON cannot hold) comes back only from its step, which runs again when a step
+re-run for a change, or an exclusive gateway that decides again, reads the value. A record naming no commit cannot be
+checked, and one whose writes `events.jsonl` lacks cannot give them back, so its step runs once more and leaves one.
 
 A repository that keeps its data out of its history (`--data-outside-history`) holds each file's SHA-256 in
 `data.sha256` instead of the file, and a re-run compares a step's artifacts with the digests its record's commit holds.

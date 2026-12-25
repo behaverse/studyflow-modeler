@@ -617,6 +617,8 @@ export class Walk {
     if (verdict?.skipped) {
       this.log(thread, 'activity.skipped', `↻ ${id}  (outputs from run ${verdict.run})`);
       replay();
+      // Given back before `reused`, so a later run finds these writes in this one's record as it finds a step's own.
+      for (const [target, value] of Object.entries(verdict.values ?? {})) this.valuesOf(thread).store(target, value);
       this.record({ event: 'reused', id, run: verdict.run ?? '' }, thread);
       return;
     }

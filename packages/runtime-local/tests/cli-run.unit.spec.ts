@@ -570,6 +570,73 @@ P:
     expect(edges('In_A', 'Out_B', 'In_N')).toEqual([[['read', commit('Scale')]], [['wrote', commit('Scale')]], [['read', commit('Note')]]]);
     expect(commit('Scale')).not.toBe(commit('Note'));
   });
+
+  test('a re-run gives back what a skipped step wrote into the state, and a gateway edited since decides again on it, once the step whose in-memory value it reads has made that value again', () => {
+    test.skip(!hasPython(), 'python3 is not on PATH');
+    // Enough reads n, which Count writes into a data store, and m, which Weigh holds in memory only.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-given-back-'));
+    fs.writeFileSync(path.join(dir, 'gate.studyflow.yaml'), `id: gate
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+N_Store: { type: DataStore, name: n, value: 0 }
+P:
+  type: Process
+  flowElements:
+    Start: { type: StartEvent }
+    Count:
+      type: Task
+      dataOutputAssociations: { Out_N: { targetRef: N } }
+    N: { type: DataStoreReference, name: n, dataStoreRef: N_Store }
+    Weigh:
+      type: Task
+      additionalArguments: { value: 3 }
+      dataOutputAssociations: { Out_M: { targetRef: M } }
+    M: { type: DataObjectReference, name: m }
+    Enough: { type: ExclusiveGateway, default: F_Few }
+    Many: { type: EndEvent }
+    Few: { type: EndEvent }
+    F1: Start -> Count
+    F2: Count -> Weigh
+    F3: Weigh -> Enough
+    F_Many: { type: SequenceFlow, sourceRef: Enough, targetRef: Many, conditionExpression: n >= 5 and m >= 3 }
+    F_Few: Enough -> Few
+`);
+    writeRunner(path.join(dir, 'fake.py'), "{'elements': ['Count', 'Weigh'], 'live': False}", [
+      "if step.id == 'Count': step.bind('N', 7)",
+      "if step.id == 'Weigh': step.bind('M', int(step.element['additionalArguments'].split(':')[1]))",
+    ]);
+    const repo = path.join(dir, 'run');
+    const archived = path.join(repo, 'gate.studyflow.yaml');
+    const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+    const run = (plan: string, ...args: string[]) => execFileSync(process.execPath, [BIN, 'run', plan, '--repo', repo, '--quiet', '--runner', `fake=python3 ${path.join(dir, 'fake.py')}`, ...args], {
+      cwd: dir, stdio: 'pipe', env: ENV,
+    });
+    const again = (...args: string[]) => {
+      const mark = git('rev-parse', 'HEAD');
+      run(archived, ...args);
+      return git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject));
+    };
+    const edit = (from: string, to: string) => fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace(from, to));
+    const n = () => (yaml.load(fs.readFileSync(archived, 'utf8')) as any).state.N_Store;
+
+    run(path.join(dir, 'gate.studyflow.yaml'));
+    expect(again()).toEqual(['skipped Count (run run)', 'skipped Weigh (run run)', 'skipped Enough (F_Many, run run)']);
+    expect(n()).toBe(7);
+    // A branch's record starts at the run it redoes, so from here on what Count wrote is read where it was given back.
+    expect(again('--from', git('log', '-1', '--format=%h', '--grep=^executed Enough'))).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Many']);
+
+    edit('n >= 5', 'n >= 6');
+    expect(again()).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Many']);
+    expect(n()).toBe(7);
+
+    // Weigh's own edit makes another value, which the gateway reads.
+    edit('value: 3', 'value: 1');
+    expect(again()).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Few']);
+
+    // Without the runs' record nothing says what Count wrote, so it runs once more, and the gateway decides on that.
+    fs.rmSync(path.join(repo, 'events.jsonl'));
+    expect(again()).toEqual(['executed Count', 'executed Weigh', 'executed Enough: F_Few']);
+  });
 });
 
 /** The contract with partial runners (CONTRACT.md), spoken by runners written with its SDK. */

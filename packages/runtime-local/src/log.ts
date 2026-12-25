@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import type { Level, RunEvent } from '@core/engine';
@@ -51,5 +51,16 @@ export class RunLog {
 
   record(event: RunEvent): void {
     appendFileSync(this.events, `${JSON.stringify(event)}\n`);
+  }
+
+  /** The events recorded so far, by the runs before this one too; a line a crash cut short is none. */
+  recorded(): RunEvent[] {
+    return readFileSync(this.events, 'utf8').split('\n').flatMap((line) => {
+      try {
+        return [JSON.parse(line) as RunEvent];
+      } catch {
+        return [];
+      }
+    });
   }
 }

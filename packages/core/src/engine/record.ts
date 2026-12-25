@@ -68,6 +68,16 @@ export function stateOf(events: readonly RunEvent[], start: StateTree = {}): Sta
   return state;
 }
 
+/** What a step wrote into the state, between the token reaching it and its record of `when`, or a skip on that record.
+ * Undefined when the events hold neither. */
+export function writtenBy(events: readonly RunEvent[], id: string, when: string): StateTree | undefined {
+  const end = events.findIndex((happened) => (happened.event === 'executed' && happened.id === id && happened.at === when)
+    || (happened.event === 'reused' && happened.id === id && happened.trusted === when));
+  if (end < 0) return undefined;
+  const reached = events.findLastIndex((happened, at) => at < end && happened.event === 'reached' && happened.id === id);
+  return stateOf(events.slice(reached + 1, end));
+}
+
 /** The time each element last did what its study records of it, by id. */
 export type Stamping = {
   /** Steps that ran, and events passed. */
