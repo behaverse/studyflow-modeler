@@ -10,7 +10,6 @@ import { runAppCommand } from '@tests/appCommands';
 const SERVER = 'https://api.behaverse.org';
 const KEY = 'test-key-not-real';
 const EMAIL = 'tester@example.org';
-const PREVIEW = `${SERVER}/v1/studies/pilot-study/preview`;
 
 async function openAccount(page: Page) {
   await runAppCommand(page, 'settings');
@@ -26,7 +25,7 @@ async function openCloudSave(page: Page) {
   return dialog;
 }
 
-test('signed in from Settings, a study is published to the Behaverse server with the key the sign-in handed back, which signing out forgets', async ({ context, page }) => {
+test('signed in from Settings, a study is published to the Behaverse server with the key the sign-in handed back, which signing out forgets, and keeps the name it was published under', async ({ context, page }) => {
   const published: Request[] = [];
   // Every request to the server meets the stand-in, popups' included; nothing leaves the machine.
   await context.route(`${SERVER}/**`, (route) => {
@@ -36,9 +35,9 @@ test('signed in from Settings, a study is published to the Behaverse server with
       const login = JSON.stringify({ type: 'behaverse:login', api_key: KEY, email: EMAIL });
       return route.fulfill({ contentType: 'text/html', body: `<script>window.opener.postMessage(${login}, '*');</script>` });
     }
-    if (pathname.endsWith('/flow')) {
+    if (pathname.endsWith('/studyflow')) {
       published.push(route.request());
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { preview_url: PREVIEW } }) });
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ study_name: 'pilot-study', studyflow_id: 's1' }) });
     }
     return route.abort();
   });
@@ -57,15 +56,17 @@ test('signed in from Settings, a study is published to the Behaverse server with
 
   let dialog = await openCloudSave(page);
   await expect(dialog.getByLabel('Behaverse API key')).toHaveValue(KEY);
+  // Not sent: the server would refuse its runs' events under this name.
+  await dialog.getByLabel('Study name').fill('Pilot study');
+  await dialog.getByTestId('save-submit').click();
   await dialog.getByLabel('Study name').fill('pilot-study');
   await dialog.getByTestId('save-submit').click();
-  await expect(dialog).toContainText('Published.');
-  await expect(dialog.getByRole('link', { name: 'Preview' })).toHaveAttribute('href', PREVIEW);
+  await expect(dialog).toContainText('Published as pilot-study. Save the file too');
 
   // The server got the study as BPMN XML, under the name given, with the key.
   expect(published).toHaveLength(1);
   expect(published[0].method()).toBe('POST');
-  expect(published[0].url()).toBe(`${SERVER}/v1/studies/pilot-study/flow`);
+  expect(published[0].url()).toBe(`${SERVER}/v1/studies/pilot-study/studyflow`);
   expect(await published[0].allHeaders()).toMatchObject({ authorization: `Bearer ${KEY}`, 'content-type': 'text/xml' });
   expect(published[0].postData()).toMatch(/^<\?xml[\s\S]*definitions[\s\S]*name="Pilot study"/);
   await page.keyboard.press('Escape');
@@ -76,6 +77,7 @@ test('signed in from Settings, a study is published to the Behaverse server with
   await page.keyboard.press('Escape');
   dialog = await openCloudSave(page);
   await expect(dialog.getByLabel('Behaverse API key')).toHaveValue('');
+  await expect(dialog.getByLabel('Study name')).toHaveValue('pilot-study');
 });
 
 test('the account\'s page and the server to save to are the plugin\'s: off with it, and back as it is switched on', async ({ page }) => {

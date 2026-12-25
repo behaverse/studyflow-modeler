@@ -17,8 +17,9 @@ Studyflow it offers `behaverse:*` elements and runners that keep its contract; t
 build's own protocol (the Unity build's is assessment-unity's `docs/studyflow-protocol.md`). Behaverse's words
 (instrument, timeline, the BDM's names) live here, and a build's workings stay behind its protocol.
 
-The vocabulary is `behaverse.moddle.yaml`: `behaverse:Task`, `behaverse:BDMDataset`, and the literals it adds to
-cognitive's software list and the core's dataset formats. The runners execute `behaverse:Task`.
+The vocabulary is `behaverse.moddle.yaml`: `behaverse:Task`, `behaverse:BDMDataset`, the `publishedName` of a study,
+and the literals it adds to cognitive's software list and the core's dataset formats. The runners execute
+`behaverse:Task`.
 
 ```yaml
 Warmup_1Back:
@@ -142,6 +143,15 @@ In a local run, each line carries the runner's own `context` beside what the bui
 Every task of one subject therefore stamps the same number, whichever subjects left before reaching it, and a cohort
 of four instances numbers them 1 to 4. The trials group by subject and by condition without joining anything in, and
 a trial carries what the study says it reads and nothing else.
+
+## The Behaverse server
+
+The modeler publishes a study to the Behaverse server under a name (**Save As...**, then **Cloud**), and writes that name
+on the study as its `publishedName`.
+
+- With "Save to Behaverse server" on, the browser runner saves a run under the name in the file it opened. A run of a
+  study with no `publishedName` is sent nowhere.
+- A copy of the file keeps the name until it is published under another.
 
 ## The result
 

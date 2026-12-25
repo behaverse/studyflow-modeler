@@ -1,8 +1,8 @@
-import { getApiKey, shouldRecordEvents } from '@plugins/behaverse/account';
+import { API_BASE, getApiKey, shouldRecordEvents } from '@plugins/behaverse/account';
 import type { Session } from '@runner/session';
 import type { LogFn } from '@runner/nodes/types';
 
-export const DATA_SERVER_URL = 'https://data.behaverse.org/v1';
+export const DATA_SERVER_URL = `${API_BASE}/v1`;
 
 export type DataServerConfig = {
   baseUrl?: string;

@@ -1,7 +1,9 @@
-/** The Behaverse account both apps read: the servers, the key the sign-in hands back, and whether runs are recorded. */
+/** What both apps know of the Behaverse server: its address, the key the sign-in hands back, whether runs are recorded, and
+ * the name a study is published under. */
+import type { StudyModel } from '@core/model/index';
 import { persisted, storageKey, stringCodec } from '@core/storage';
 
-/** The account server: sign-in, and publishing a study. */
+/** Sign-in, publishing a study and saving its runs all go here. */
 export const API_BASE = 'https://api.behaverse.org';
 export const API_DOCS = `${API_BASE}/docs`;
 
@@ -25,4 +27,13 @@ export function shouldRecordEvents(): boolean {
 export function setRecordEvents(enabled: boolean): void {
   if (enabled) recordEventsStore.save('1');
   else recordEventsStore.clear();
+}
+
+/** Publishing writes it on the study's root, and the runner saves the study's runs under it. */
+export const PUBLISHED_NAME = 'publishedName';
+
+export function publishedNameOf(model: StudyModel): string | undefined {
+  const root = model.primaryRoot();
+  const name = root && model.attribute(root, PUBLISHED_NAME);
+  return typeof name === 'string' ? name : undefined;
 }

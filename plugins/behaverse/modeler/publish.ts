@@ -1,17 +1,26 @@
+import { Study } from '@canvas/index.ts';
 import type { Editor } from '@modeler/app/editor/port';
-import { API_BASE } from '@plugins/behaverse/account';
+import { API_BASE, PUBLISHED_NAME } from '@plugins/behaverse/account';
 
-export async function publishStudy(modeler: Editor, studyName: string, apiKey: string): Promise<{ previewUrl?: string }> {
-  const xml = await modeler.study.toXml();
+/** Sends a copy of the study that holds `name`, which its runs are saved under; the open study takes the name once the server
+ * has the copy. */
+export async function publishStudy({ study }: Editor, name: string, apiKey: string): Promise<void> {
+  const write = (into: Study) => into.set({ id: into.root.id, attribute: PUBLISHED_NAME, value: name });
+  const copy = await Study.open(study.toYaml(), { metamodel: study.model.metamodel });
+  write(copy);
+  const xml = await copy.toXml();
 
-  const response = await fetch(`${API_BASE}/v1/studies/${encodeURIComponent(studyName)}/flow`, {
+  // A study opened before the server answers is not the one it got.
+  let replaced = false;
+  const unsubscribe = study.on('change', ({ cause }) => { replaced ||= cause === 'load'; });
+  const response = await fetch(`${API_BASE}/v1/studies/${encodeURIComponent(name)}/studyflow`, {
     method: 'POST',
     headers: {
       'Content-Type': 'text/xml',
       Authorization: `Bearer ${apiKey}`,
     },
     body: xml,
-  });
+  }).finally(unsubscribe);
 
   if (response.status === 401 || response.status === 403) {
     throw new Error('The API key was rejected. Sign in again from Settings > Behaverse, then retry.');
@@ -19,7 +28,5 @@ export async function publishStudy(modeler: Editor, studyName: string, apiKey: s
   if (!response.ok) {
     throw new Error(`Publishing failed (HTTP ${response.status}). Check the study name and your connection, then retry.`);
   }
-
-  const body = await response.json();
-  return { previewUrl: body?.data?.preview_url };
+  if (!replaced) write(study);
 }

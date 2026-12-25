@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 
 import type { Session } from '@runner/session';
+import type { Studyflow } from '@runner/studyflow';
 import { setApiKey, setRecordEvents } from '@plugins/behaverse/account';
 import { createSession, DATA_SERVER_URL, finishSession, loadDataServerConfig } from '@plugins/behaverse/browser/dataServer';
 import { createEventRecorder, EVENT } from '@plugins/behaverse/browser/events';
 import { recording as observer } from '@plugins/behaverse/browser/recording';
 import { inPage, posted } from '@plugins/behaverse/tests/page';
+import { studyModel } from '@tests/schemas';
 
 const KEY = 'test-key-not-real';
 const STUDY = `${DATA_SERVER_URL}/studies/pilot%20study`;
@@ -14,6 +16,19 @@ const auth = `Bearer ${KEY}`;
 const EVENTS = Array.from({ length: 65 }, (_, trial) => ({ trial }));
 const VARIABLES = { 'end.completionCode': 'C0DE', score: 3 };
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/** A new study's file, with `line` on its root. */
+const studyWith = (line = ''): Studyflow => ({
+  model: studyModel(`id: pilot
+schemas:
+  studyflow: https://w3id.org/studyflow/core
+Study_1:
+  type: Process
+  elements:
+    Start: { type: StartEvent }
+${line}`),
+}) as unknown as Studyflow;
+const PUBLISHED = studyWith('  publishedName: pilot study\n');
 
 test('a recorded run is a session for its agent, the task\'s events in batches, and its end with its variables and code; recording off, the server is sent nothing', async () => {
   const CASES: {
@@ -95,7 +110,7 @@ test('a recorded run\'s end says whether the server has all of it, and a run tha
     ['an answer is not among the variables sent', () => false, ['Practice', 'Diary'], false],
     ['only a Behaverse task\'s is not, and its events were taken', () => false, ['Practice'], true],
   ];
-  const run = { studyId: 'pilot study', agentId: 'agent-1', log: () => undefined };
+  const run = { studyflow: PUBLISHED, agentId: 'agent-1', log: () => undefined };
   const flowNodes = new Map([['Practice', { extensionType: 'behaverse:Task' }], ['Diary', { extensionType: 'cognitive:Questionnaire' }]]);
 
   const fetchBefore = globalThis.fetch;
@@ -125,10 +140,37 @@ test('a recorded run is named by a UUID, which its records carry as their sessio
     await inPage(async () => {
       setRecordEvents(true);
       const log: string[] = [];
-      const started = await observer.start({ studyId: 'pilot study', agentId: 'agent-1', log: (_kind, message) => log.push(message) });
+      const started = await observer.start({ studyflow: PUBLISHED, agentId: 'agent-1', log: (_kind, message) => log.push(message) });
       await observer.close?.();
       expect(log).toEqual([expect.stringContaining('session 6941c0ffee6941c0ffee6941')]);
       expect(started).toEqual({ runId: expect.stringMatching(UUID) });
+    });
+  } finally {
+    globalThis.fetch = fetchBefore;
+  }
+});
+
+test('a run starts its session under the name its study was published with, and a run of a study with none, whatever its id, is sent nowhere', async () => {
+  const CASES: [label: string, studyflow: Studyflow, sent: string[], logged: string][] = [
+    ['published', PUBLISHED, [`${STUDY}/sessions`], 'Connected to the Behaverse Data Server'],
+    ['not published', studyWith(), [], 'This study has no published name.'],
+  ];
+  const fetchBefore = globalThis.fetch;
+  try {
+    await inPage(async () => {
+      setRecordEvents(true);
+      for (const [label, studyflow, sent, logged] of CASES) {
+        const urls: string[] = [];
+        globalThis.fetch = (async (url: string) => {
+          urls.push(url);
+          return new Response(JSON.stringify({ _id: 's1' }));
+        }) as typeof fetch;
+        const log: string[] = [];
+        await observer.start({ studyflow, agentId: 'agent-1', log: (_kind, message) => log.push(message) });
+        await observer.close?.();
+        expect(urls, label).toEqual(sent);
+        expect(log, label).toEqual([expect.stringContaining(logged)]);
+      }
     });
   } finally {
     globalThis.fetch = fetchBefore;

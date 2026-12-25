@@ -293,6 +293,23 @@ types:
           categories:
             - Data
 
+  - name: PublishedName
+    # On the study's root: a process, or a pool diagram's collaboration.
+    description: Lets a study keep the name it was published under on the Behaverse server.
+    extends:
+      - bpmn:Process
+      - bpmn:Collaboration
+    isAbstract: true
+    properties:
+      - name: publishedName
+        description: The study's name on the Behaverse server, which its runs are saved under.
+        isAttr: true
+        type: String
+        meta:
+          # Publishing writes it, so there is nothing to show before.
+          condition:
+            publishedName: $set
+
 templates:
   - description: Parameters for an N-Back task on a timeline the build ships; wire it into the task.
     elements:

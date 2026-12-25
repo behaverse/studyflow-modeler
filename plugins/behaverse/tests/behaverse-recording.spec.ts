@@ -11,6 +11,7 @@ definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Study:
   type: Process
+  publishedName: pilot-study
   flowElements:
     Start: { type: StartEvent, name: Welcome }
     End: { type: EndEvent }

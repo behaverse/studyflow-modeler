@@ -131,7 +131,7 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
     // The first observer to name the run names it.
     let runId: string | undefined;
     for (const observer of observers) {
-      const recorded = await observer.start({ studyId: studyflow.studyId, agentId, log: view.log });
+      const recorded = await observer.start({ studyflow, agentId, log: view.log });
       if (!recorded) continue;
       watching.push(observer);
       runId ??= recorded.runId;

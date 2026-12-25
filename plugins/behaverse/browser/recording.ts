@@ -1,5 +1,5 @@
 import type { RunObserver } from '@runner/observers';
-import { setRecordEvents, shouldRecordEvents } from '@plugins/behaverse/account';
+import { publishedNameOf, setRecordEvents, shouldRecordEvents } from '@plugins/behaverse/account';
 import { createSession, finishSession, loadDataServerConfig, type DataServerConfig, type SessionHandle } from '@plugins/behaverse/browser/dataServer';
 import { createEventRecorder, type EventRecorder } from '@plugins/behaverse/browser/events';
 import { BEHAVERSE_TASK_TYPE } from '@plugins/behaverse/browser/types';
@@ -12,14 +12,18 @@ let recorder: EventRecorder | null = null;
 let taken = true;
 
 export const recording: RunObserver = {
-  async start({ studyId, agentId, log }) {
-    config = loadDataServerConfig(studyId);
+  async start({ studyflow, agentId, log }) {
+    // Never its id: every new study is `Study_1`, and the server finds a run's study by name alone, whoever published it.
+    const studyName = publishedNameOf(studyflow.model);
+    config = loadDataServerConfig(studyName);
     handle = await createSession(config, { agentId });
     log(
       handle.serverId ? 'info' : 'skip',
       handle.serverId
         ? `Connected to the Behaverse Data Server (session ${handle.serverId}); responses will be uploaded.`
-        : 'Not connected to the Behaverse server. Nothing is sent there.',
+        : studyName
+          ? 'Not connected to the Behaverse server. Nothing is sent there.'
+          : 'This study has no published name. Nothing is sent to the Behaverse server.',
     );
     if (!handle.serverId) return;
     taken = true;

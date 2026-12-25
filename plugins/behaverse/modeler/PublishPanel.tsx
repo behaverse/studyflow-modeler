@@ -3,7 +3,7 @@ import { Button, Description, Field, Input, Label } from '@headlessui/react';
 import { useModeler } from '@modeler/app/useModeler';
 import { saveDialog as s } from '@modeler/app/export/styles';
 import { dialog as d } from '@modeler/app/ui/styles';
-import { API_DOCS, getApiKey } from '@plugins/behaverse/account';
+import { API_DOCS, getApiKey, publishedNameOf } from '@plugins/behaverse/account';
 import { publishStudy } from '@plugins/behaverse/modeler/publish';
 
 export function PublishPanel() {
@@ -11,19 +11,17 @@ export function PublishPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | undefined>();
 
   async function publish(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const name = String(form.get('study_name') || '');
     setBusy(true);
     setError(null);
     setStatus('Publishing...');
-    setPreviewUrl(undefined);
     try {
-      const result = await publishStudy(modeler, String(form.get('study_name') || ''), String(form.get('api_key') || ''));
-      setStatus('Published.');
-      setPreviewUrl(result.previewUrl);
+      await publishStudy(modeler, name, String(form.get('api_key') || ''));
+      setStatus(`Published as ${name}. Save the file too: runs are saved under the name in it.`);
     } catch (err: any) {
       console.error(err);
       setStatus(null);
@@ -38,8 +36,16 @@ export function PublishPanel() {
       <div className={s.fields}>
         <Field>
           <Label className={d.label}>Study name</Label>
-          <Input name="study_name" className={d.input} placeholder="my-study" />
-          <Description className={d.helpText}>Lower-case letters, numbers, and hyphens only.</Description>
+          {/* The server takes a study of any name, but a run's events only under one like this. */}
+          <Input
+            name="study_name"
+            required
+            pattern="[a-z0-9\-]{1,32}"
+            className={d.input}
+            placeholder="my-study"
+            defaultValue={publishedNameOf(modeler.study.model)}
+          />
+          <Description className={d.helpText}>Lower-case letters, numbers, and hyphens only, 32 at most.</Description>
         </Field>
         <Field>
           <Label className={d.label}>Behaverse API key</Label>
@@ -51,13 +57,9 @@ export function PublishPanel() {
       </div>
 
       <div className={`${d.footer} justify-end`}>
-        {previewUrl ? (
-          <a href={previewUrl} target="_blank" rel="noreferrer" className={d.secondaryBtn}>Preview</a>
-        ) : (
-          <Button type="submit" disabled={busy} data-testid="save-submit" className={s.primaryBtn}>
-            {busy ? 'Working...' : 'Publish'}
-          </Button>
-        )}
+        <Button type="submit" disabled={busy} data-testid="save-submit" className={s.primaryBtn}>
+          {busy ? 'Working...' : 'Publish'}
+        </Button>
       </div>
       {status && <p className={s.status}>{status}</p>}
       {error && <p className={s.error}>{error}</p>}
