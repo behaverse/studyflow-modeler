@@ -39,6 +39,9 @@ export function literalText(value: unknown): string {
 /** `value` is `undefined` when the property declares none. */
 export type Declared = { value: unknown; id?: string };
 
+/** The element a way out of another comes to: a flow's target, or the boundary event itself. */
+const leadsTo = (way: PlanElement): string => (way.type === 'boundaryEvent' ? way.id : way.attributes.targetRef);
+
 /** A plan as the walk reads it. */
 export class Graph {
   readonly elements: Record<string, PlanElement>;
@@ -124,6 +127,17 @@ export class Graph {
     return this.elements[id]?.name || id;
   }
 
+  /** The element a sequence flow or a boundary event is a way out of. */
+  leaves(id: string): string | undefined {
+    const element = this.elements[id];
+    return element?.type === 'sequenceFlow' ? element.attributes.sourceRef : element?.type === 'boundaryEvent' ? element.attributes.attachedToRef : undefined;
+  }
+
+  /** Its sequence flows out, and the boundary events it may end at. */
+  waysOut(id: string): PlanElement[] {
+    return [...(this.outgoing.get(id) ?? []), ...(this.boundaries.get(id) ?? [])];
+  }
+
   /** Along sequence flows, an activity's boundary events included. */
   reaches(from: string, to: string): boolean {
     const key = `${from}>${to}`;
@@ -137,8 +151,7 @@ export class Graph {
         if (at === to) known = true;
         else if (!seen.has(at)) {
           seen.add(at);
-          for (const flow of this.outgoing.get(at) ?? []) if (flow.attributes.targetRef) queue.push(flow.attributes.targetRef);
-          for (const boundary of this.boundaries.get(at) ?? []) queue.push(boundary.id);
+          queue.push(...this.waysOut(at).map(leadsTo));
         }
       }
       this.reach.set(key, known);
@@ -168,9 +181,8 @@ export class Graph {
   repeats(id: string): boolean {
     return [id, ...this.enclosing(id)].some((at) => {
       const { loop, completion, parent } = this.elements[at];
-      const next = [...(this.outgoing.get(at) ?? []).map((flow) => flow.attributes.targetRef), ...(this.boundaries.get(at) ?? []).map((boundary) => boundary.id)];
       const walks = (this.callers.get(parent ?? '') ?? []).length + (this.plan.processes.includes(parent ?? '') ? 1 : 0);
-      return !!loop || !!completion || walks > 1 || next.some((to) => this.reaches(to, at));
+      return !!loop || !!completion || walks > 1 || this.waysOut(at).some((way) => this.reaches(leadsTo(way), at));
     });
   }
 
@@ -199,6 +211,12 @@ export class Graph {
   callee(element: PlanElement | undefined): string | undefined {
     const process = element?.type === 'callActivity' ? element.attributes.calledElement : undefined;
     return process && this.callers.has(process) ? process : undefined;
+  }
+
+  /** Where the steps walked in an element's place are drawn: in a sub-process itself, or in the process an activity calls. */
+  bodyOf(id: string): string | undefined {
+    const element = this.elements[id];
+    return CONTAINER_TYPES.has(element?.type) ? id : this.callee(element);
   }
 
   /** The first call activity that calls `process`, when no pool depicts it. */
