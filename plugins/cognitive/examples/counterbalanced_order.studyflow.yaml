@@ -6,6 +6,9 @@ schemas:
 Counterbalanced_Order_Collaboration:
   type: Collaboration
   name: Counterbalanced task order
+  extensions:
+    studyflow:Study:
+      seed: 7
   participants:
     Participants:
       name: Participants
@@ -16,9 +19,6 @@ Counterbalanced_Order_Collaboration:
 Counterbalanced_Order:
   type: Process
   name: Counterbalanced task order
-  extensions:
-    studyflow:Study:
-      seed: 7
   documentation: >-
     Two tasks in both orders, one order per arm of a random gateway that deals permuted blocks of two. Every two
     participants take both orders, so the cohort of four takes each order twice, whatever the seed.

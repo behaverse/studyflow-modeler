@@ -57,8 +57,10 @@ A screen is handed the Parameters wired into its step (`node.parameters`) and no
 
 The result a screen gives with `session.answer` is written along its step's data outputs, as the walk writes a runner's. A screen that gives one says so with `answers: true`; the page warns of a data output of any other screen's step, since nothing fills it.
 
+The run's record, which the participant downloads, keeps a result only where a data output writes it to a property or a data store. It keeps everything given to `session.record`, so a screen records each trial as it ends: a step with no data output, or one a timer cuts off, then loses none.
+
 A page holds a result for the run and saves nothing, so it also warns of a data output kept at a `uri`.
 
 A plugin that watches the runs themselves rather than playing a step (the behaverse plugin records them on its data server) exports `observers`, a list of `RunObserver` (`@runner/observers`), from the same module.
 
-An observer's `start` is told the study and who takes it once the checks pass. It returns an object, which may name the run, for a run it records, and nothing for any other, which it then hears no more of. `finish` is told how the run ended and returns whether every answer of the run was sent: if not, the last screen asks the participant to download them. `session.getVariables()` holds only the last value of each of the study's variables, and `session.getLeftOut()` names the steps with an answer it lacks. `close` lets go of what `start` took; `toggle` puts a switch beside the runner's log.
+An observer's `start` is told the study and who takes it once the checks pass. It returns an object, which may name the run, for a run it records, and nothing for any other, which it then hears no more of. `finish` is told how the run ended and returns whether every answer of the run was sent: if not, the last screen asks the participant to download them. `session.getVariables()` holds only the last value of each of the study's variables, and `session.getLeftOut()` names the steps with an answer it lacks, a step cut off with trials recorded among them. `close` lets go of what `start` took; `toggle` puts a switch beside the runner's log.

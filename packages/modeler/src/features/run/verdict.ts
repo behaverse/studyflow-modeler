@@ -22,7 +22,7 @@ export function refusalsOf(said: Verdict | null): Issue[] {
   return (said?.issues ?? []).filter((issue) => issue.severity === 'error');
 }
 
-/** Names the study declares and nothing binds, which the run's link must give. */
+/** Names nothing binds, which the run's link must give. */
 export function waitsFor(said: Verdict | null): string[] {
   return said?.unbound ?? [];
 }

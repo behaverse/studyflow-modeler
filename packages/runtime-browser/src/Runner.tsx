@@ -114,11 +114,11 @@ const DEMOS: Record<string, string> = Object.fromEntries(
 
 export function Runner() {
   // The query string is fixed for the page's life: read it once, so the effects below have stable inputs.
-  const { source, handoffId, parameters, debug } = useMemo(() => {
+  const { source, handoffId, parameters, debug, join } = useMemo(() => {
     const { search } = window.location;
     const params = new URLSearchParams(search);
     const found = resolveRunSource(params.get('diagram') ?? '', DEMOS);
-    return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params), debug: isDebug(search) };
+    return { source: found, handoffId: found?.kind === 'handoff' ? found.id : '', parameters: readParameters(params), debug: isDebug(search), join: search ? '&' : '?' };
   }, []);
 
   const [loading] = useState(loadNodes);
@@ -174,7 +174,7 @@ export function Runner() {
     setDownloaded(true);
   }, [session]);
 
-  // From the first step done until the answers are kept, the browser asks before the page is closed, reloaded or left.
+  // From the first answers until they are kept, the browser asks before the page is closed, reloaded or left.
   useEffect(() => {
     if (kept) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -225,7 +225,8 @@ export function Runner() {
     ranOnce.current = true;
 
     void (async () => {
-      await play(xml, { parameters, loading, machine: MACHINE, newId: () => crypto.randomUUID() }, {
+      let begun = false;
+      await play(xml, { parameters, loading, machine: MACHINE, newId: () => crypto.randomUUID(), join }, {
         log: addLog,
         phase: setPhase,
         answers: setHeld,
@@ -237,6 +238,7 @@ export function Runner() {
         refused: setBlockingIssues,
         failed: setRunError,
         show: (job) => {
+          begun = true;
           setCurrentJob(job);
           setShown((count) => count + 1);
           // A file downloaded before lacks what is answered on this screen.
@@ -245,10 +247,10 @@ export function Runner() {
         },
         expired: () => handleResolve({ kind: 'complete' }),
       });
-      // The handed-over study is released once the run ends, however it ended.
-      if (handoffId) clearDiagramHandoff(handoffId);
+      // The handed-over study is released once its run ends, however it ended. One turned away opens again at a better address.
+      if (handoffId && begun) clearDiagramHandoff(handoffId);
     })();
-  }, [xml, addLog, handleResolve, handoffId, parameters, loading]);
+  }, [xml, addLog, handleResolve, handoffId, parameters, loading, join]);
 
   // A link that names a study it cannot load says why, below; only a link that names none asks for a file.
   if (!xml && !source) return <Help onFileLoaded={setXml} />;
@@ -385,7 +387,7 @@ function Help({ onFileLoaded }: { onFileLoaded: (xml: string) => void }) {
         <span>{t('Choose a File...')}</span>
       </label>
       <pre className={layout.helpExample}>
-        {t('run?diagram=URL&seed=42')}{'\n\n'}
+        {t('run?diagram=URL&seed=42&participant=1')}{'\n\n'}
         {t('run?diagram=behaverse&task=BCS&timeline=XCIT_BCS_02')}</pre>
     </div>
   );

@@ -70,7 +70,7 @@ const BUILD = `<script>
   window.studyflowReady = true;
 </script>`;
 
-test('the file a participant downloads holds every record the build made of its trials, those of a task stopped before its end too', async ({ page }) => {
+test('the file a participant downloads holds every record the build made of its trials, those of a task stopped before its end too; a study of such a task alone still offers it', async ({ page }) => {
   await page.route('**/run/assessment-unity/**', (route) => (route.request().url().includes('/index.html')
     ? route.fulfill({ contentType: 'text/html', body: BUILD })
     : route.fulfill({ status: 404 })));
@@ -84,4 +84,17 @@ test('the file a participant downloads holds every record the build made of its 
   expect(lines.filter(({ event }) => event === 'recorded').map(({ id, record }) => [id, record])).toEqual([
     ['Practice', trial('Whole', 1)], ['Practice', trial('Whole', 2)], ['Main', trial('Stopped', 1)], ['Main', trial('Stopped', 2)],
   ]);
+
+  await runStudyflow(page, 'behaverse-alone', `id: behaverse-alone
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+Study:
+  type: Process
+  flowElements:
+    Main: { type: behaverse:Task, instrument: NB, timeline: Stopped }
+    End: { type: EndEvent }
+    F1: Main -> End
+`);
+  await expect(page.getByRole('alert')).toContainText('The study has ended');
+  await expect(page.getByRole('button', { name: 'Download Your Responses' })).toBeVisible();
 });

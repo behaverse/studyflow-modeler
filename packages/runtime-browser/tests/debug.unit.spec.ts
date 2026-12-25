@@ -35,8 +35,8 @@ test('a card falls back to the id when the node is unnamed', () => {
 });
 
 test('a session is the participant the link names, from 1, and nothing else counts', () => {
-  expect(readParticipant({ participant: ' 3 ' })).toBe(3);
-  for (const participant of ['0', '-1', '2.5', 'P3', '']) expect(readParticipant({ participant }), participant).toBeUndefined();
+  for (const [participant, number] of [[' 3 ', 3], ['001', 1], ['010', 10]] as const) expect(readParticipant({ participant }), participant).toBe(number);
+  for (const participant of ['0', '000', '-1', '2.5', 'P3', '']) expect(readParticipant({ participant }), participant).toBeUndefined();
   expect(readParticipant({ subject_id: 'P042' })).toBeUndefined();
 });
 

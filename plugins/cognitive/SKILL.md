@@ -65,7 +65,7 @@ A gateway that allocates at random (`cognitive:RandomGateway`) draws from the st
 
 - A participant who leaves before the gateway takes no place in its sequence.
 - `stratifyBy` names values each participant has at the gateway. Blocks and alternation are dealt within each stratum.
-- Blocks over a cohort, strata and minimization need a local run. A browser session deals by its link's `participant` number.
+- Blocks over a cohort, strata and minimization need a local run. A browser session deals by its link's `participant` number (1, 2, 3), and a study that draws from a seed or alternates does not start without one.
 
 **Concealment.** With `seedDigest`, the gateway draws from a seed of its own, and the file holds only its SHA-256.
 

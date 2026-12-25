@@ -4,6 +4,7 @@ import { idOf, isElement, type Element, type StudyModel, type Value } from '@cor
 import { hasPath, mergeParameters, parametersIn, splitIn } from '@core/model/parameters';
 import { toLocalName } from '@core/naming';
 import { filled } from '@core/placeholder';
+import { PARTICIPANT } from '@core/runCheck';
 
 export const listIn = (value: Value | undefined): Value[] => (Array.isArray(value) ? value : []);
 
@@ -42,7 +43,8 @@ export type BoundParameters = {
   values: Record<string, unknown>;
   /** Names the link supplied that the study already carried a value for. */
   overridden: string[];
-  /** Supplied, but declared by no wired Parameters, property, data store or study attribute. */
+  /** Supplied, but declared by no wired Parameters, property, data store or study attribute, and not the participant's
+   * number, which the runner itself reads. */
   undeclared: string[];
   /** Declared names a `{name}` reference needs and nothing has bound; the study cannot run until they are given. */
   unbound: string[];
@@ -173,7 +175,7 @@ export function bindParameters(
     const bound = properties.has(name) ? coerce(raw, properties.get(name))
       : attributes.has(name) ? coerce(raw, attributes.get(name))
       : raw;
-    if (!properties.has(name) && !attributes.has(name)) undeclared.push(name);
+    if (!properties.has(name) && !attributes.has(name) && name !== PARTICIPANT) undeclared.push(name);
     values[name] = bound;
   }
 

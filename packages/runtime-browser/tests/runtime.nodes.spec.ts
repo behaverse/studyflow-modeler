@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { expect, test } from '@tests/e2e';
 
 import { diagramHandoffKey } from '@core/storage';
-import { addPaletteElement, fileTitle, gotoModeler, openInspectorSection, runBy, runStudyflow } from '@tests/utils';
+import { addPaletteElement, exampleText, fileTitle, gotoModeler, openInspectorSection, runBy, runStudyflow, unsavedQuestion } from '@tests/utils';
 
 const CONSENT_DECLINE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn2:definitions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmn2="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-stages-consent" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -64,6 +64,41 @@ const REFUSED_XML = `<?xml version="1.0" encoding="UTF-8"?>
     <bpmn2:sequenceFlow id="F2" sourceRef="Task_1" targetRef="EndEvent_1" />
   </bpmn2:process>
 </bpmn2:definitions>`;
+
+/** Read has no words but the Parameters', whose text is YAML only once `task` is filled in. */
+const MISTAKEN = `id: runner-mistaken
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+Study:
+  type: Process
+  properties:
+    P_Task: { name: task }
+  flowElements:
+    Start: { type: StartEvent, name: Welcome }
+    Words: { type: studyflow:Parameters, values: "content: {task}, then press Continue" }
+    Read:
+      type: cognitive:Instruction
+      dataInputAssociations: [{ sourceRef: Words }]
+    End: { type: EndEvent }
+    F1: Start -> Read
+    F2: Read -> End
+`;
+
+/** Two groups at random. From the seed 42, participant 1 draws the first and participant 2 the second. */
+const GROUPS = `id: runner-groups
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+Study:
+  type: Process
+  flowElements:
+    Start: { type: StartEvent, name: Welcome }
+    Group: { type: ExclusiveGateway, extensionElements: [{ type: cognitive:RandomGateway }] }
+    First: { type: Task, name: First group }
+    Second: { type: Task, name: Second group }
+    F1: Start -> Group
+    F2: Group -> First
+    F3: Group -> Second
+`;
 
 const PERSON_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" id="runner-person" targetNamespace="http://bpmn.io/schema/bpmn">
@@ -235,6 +270,31 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(invalid).toContainText('This study cannot run');
     await expect(invalid.getByRole('listitem')).toHaveText([/^EndEvent_1: "EndEvent_1" has completionCodeType: static and no completionCode.*type the code in completionCode/]);
     await expect(page.getByRole('heading', { name: 'Welcome' })).toBeHidden();
+
+    // A text that is no YAML as the study writes it comes first, and the step that lost its values is not blamed.
+    await runStudyflow(page, 'runner-mistaken', MISTAKEN);
+    await page.goto('/run/?diagram=runner-mistaken&task=NB');
+    await expect(invalid.getByRole('listitem')).toHaveText([/^Words: "Words" has a YAML mistake on line 1 of its values: ./]);
+
+    // From a seed, each participant's group goes by their number: a link without one would put everybody in the same group.
+    // Handed over once, as the modeler does, a study refused is still there for the address that does as told.
+    await page.evaluate(
+      ({ k, v }) => window.localStorage.setItem(k, v),
+      { k: diagramHandoffKey('runner-groups'), v: JSON.stringify({ createdAt: Date.now(), xml: GROUPS }) },
+    );
+    await page.goto('/run/?diagram=runner-groups&seed=42');
+    await expect(invalid.getByRole('listitem')).toHaveText([/^Each participant's group goes by their number, .*&participant=1 .*&participant=2 /]);
+    await page.goto('/run/?diagram=runner-groups&seed=42&participant=P001');
+    await expect(invalid.getByRole('listitem')).toHaveText([/^This study needs a number for participant, not 'P001'.*\(participant=1\)/]);
+    for (const [link, group] of [['seed=42&participant=001', 'First group'], ['seed=42&participant=2', 'Second group'], ['participant=P001', /group/]] as const) {
+      await page.goto(`/run/?diagram=runner-groups&${link}`);
+      await page.getByRole('button', { name: 'Begin' }).click();
+      await expect(page.getByRole('heading', { name: group }), link).toBeVisible();
+    }
+    // The address of a page that was given no link takes a question mark first.
+    await page.goto('/run/');
+    await page.getByLabel('Choose a File...').setInputFiles({ name: 'orders.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(exampleText('counterbalanced_order')) });
+    await expect(invalid.getByRole('listitem')).toHaveText([/ \?participant=1 .* \?participant=2 /]);
   });
 
   test('a bound task displays its function call and arguments; a choreography task shows both participants and marks the initiator', async ({ page }) => {
@@ -373,6 +433,8 @@ test.describe('Studyflow runtime nodes', () => {
 
     // A plan with problems asks first: the card lists them, Cancel runs nothing, and a fix in it reads the checks again.
     await page.getByTestId('open-file-input').setInputFiles({ name: 'unfinished.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(UNFINISHED) });
+    const dontSave = unsavedQuestion(page).getByRole('button', { name: 'Don\'t Save' });
+    await dontSave.click();
     await expect(page.locator('g[data-element-id="Read"]')).toBeVisible();
     const card = page.getByTestId('run-problems');
     await run.click();
@@ -389,6 +451,7 @@ test.describe('Studyflow runtime nodes', () => {
     // A value the study leaves to its link is asked for on the card, and the runner's link carries it.
     const noCode = ' studyflow:completionCodeType="static"';
     await page.getByTestId('open-file-input').setInputFiles({ name: 'asks.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace(noCode, '')) });
+    await dontSave.click();
     await expect(fileTitle(page)).toContainText('asks.bpmn');
     await run.click();
     await expect(card).toContainText('This study asks for a value');
@@ -397,6 +460,20 @@ test.describe('Studyflow runtime nodes', () => {
     const askedTab = context.waitForEvent('page');
     await card.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(await askedTab).toHaveURL(/run\/\?task=NB&diagram=[^&]+$/);
+
+    // So is the participant's number where the draws go by it, as this example's do.
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'orders.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(exampleText('counterbalanced_order')) });
+    await expect(fileTitle(page)).toContainText('orders.studyflow.yaml');
+    await run.click();
+    await card.getByPlaceholder('1, 2, 3...').fill('P001');
+    await card.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(card.getByTestId('problem')).toHaveText([/^This study needs a number for participant, not 'P001'/]);
+    await card.getByLabel('participant').fill('2');
+    const numberedTab = context.waitForEvent('page');
+    await card.getByRole('button', { name: 'Run', exact: true }).click();
+    const numbered = await numberedTab;
+    await expect(numbered).toHaveURL(/run\/\?participant=2&diagram=[^&]+$/);
+    await expect(numbered.getByRole('button', { name: 'Begin' })).toBeVisible();
 
     // The runner itself says whether it would start the study: with the kept value it still refuses this end event, and
     // no tab stays open.
@@ -410,9 +487,11 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(card.getByTestId('problem')).toHaveText([/completionCodeType: static and no completionCode/]);
     await expect.poll(() => context.pages().length).toBe(tabs);
 
-    // One it would refuse as it stands leaves Run off, saying why; a press lists the reasons with no way on.
-    await page.getByTestId('open-file-input').setInputFiles({ name: 'off.bpmn', mimeType: 'application/xml', buffer: Buffer.from(REFUSED_XML.replace('{task}', 'Read')) });
-    await expect(fileTitle(page)).toContainText('off.bpmn');
+    // One it would refuse as it stands leaves Run off, saying why; a press lists the reasons with no way on, and asks for no
+    // number.
+    const off = exampleText('counterbalanced_order').replace('type: EndEvent', '$&\n      studyflow:completionCodeType: static');
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'off.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(off) });
+    await expect(fileTitle(page)).toContainText('off.studyflow.yaml');
     await expect(run).toHaveAttribute('aria-disabled', 'true');
     await expect(run).toHaveAttribute('title', /The runner cannot run this study\n.*completionCodeType: static and no completionCode/);
     // Off to a reader, and still pressed: that is how it says why.
@@ -421,5 +500,9 @@ test.describe('Studyflow runtime nodes', () => {
     await expect(card.getByTestId('problem')).toHaveText([/completionCodeType: static and no completionCode/]);
     await expect(card.getByRole('button', { name: /^Run/ })).toHaveCount(0);
     expect(context.pages().length).toBe(tabs);
+
+    // A text that is no YAML turns Run off as well, though the study also waits for a value.
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'mistaken.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(MISTAKEN) });
+    await expect(run).toHaveAttribute('title', /The runner cannot run this study\n"Words" has a YAML mistake on line 1 of its values/);
   });
 });

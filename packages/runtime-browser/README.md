@@ -16,7 +16,7 @@ What a page cannot carry, such as a flow to a pool no one in the page plays (a m
 
 Before Run, the modeler asks `check.html`, in a hidden frame, whether a run of the study would reach its first screen.
 
-The session keeps the run's record, the events a local run keeps in `events.jsonl`, in the page alone. A run closes on its end event's screen, or on the page's own when it stops, fails or meets no end event. Unless an observer sent every answer to a server, that last screen asks the participant to download the record before the page is closed, and a redirect waits for that. From the first step done until then, the browser asks before the page is closed or reloaded.
+The session keeps the run's record, the events a local run keeps in `events.jsonl`, in the page alone. A run closes on its end event's screen, or on the page's own when it stops, fails or meets no end event. Unless an observer sent every answer to a server, that last screen asks the participant to download the record before the page is closed, and a redirect waits for that. From the first answers until then, the browser asks before the page is closed or reloaded.
 
 ```bash
 npm run dev     # from the repo root: http://localhost:5173/run/
@@ -26,10 +26,10 @@ npm run dev     # from the repo root: http://localhost:5173/run/
 
 ```text
 run?diagram=behaverse&task=NB&timeline=XCIT_NB_01
-run?diagram=https://example.org/study.studyflow&seed=42
+run?diagram=https://example.org/study.studyflow&seed=42&participant=1
 ```
 
-`participant` says which participant, 1-based, the session is: a random gateway draws for participant k what the k-th instance of the pool draws in a local run with the same seed. A session without it draws as participant 1.
+`participant` says which participant, 1-based, the session is: a random gateway draws for participant k what the k-th instance of the pool draws in a local run with the same seed. Where the draws go by that number, from a seed or by alternation, a link without it is refused, since it would put everybody in the same group.
 
 `subject_id` (or `subjectId`, `participant_id`, `participantId`) names the run in the record.
 

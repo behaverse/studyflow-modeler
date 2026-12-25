@@ -13,7 +13,7 @@ declare module '@runner/jobs' {
 type JsPsychJob = { type: 'jspsych'; node: FlowNode; trial: JsPsychTrial };
 
 type JsPsychModule = {
-  initJsPsych(options: { display_element: HTMLElement; on_finish: () => void }): {
+  initJsPsych(options: { display_element: HTMLElement; on_finish: () => void; on_data_update: (row: unknown) => void }): {
     run(timeline: unknown[]): Promise<void>;
     timelineVariable(name: string): unknown;
     data: { get(): { values(): Record<string, unknown>[] } };
@@ -52,7 +52,12 @@ function JsPsych({ job, session, log, complete, abort }: NodeProps<JsPsychJob>) 
         const plugin = globals[trial.global];
         if (!plugin) throw new Error(`the ${trial.plugin} plugin set no ${trial.global}`);
         setStatus('');
-        const jsPsych = initJsPsych({ display_element: stage.current, on_finish: () => undefined });
+        const jsPsych = initJsPsych({
+          display_element: stage.current,
+          on_finish: () => undefined,
+          // Kept as each trial ends, as a step cut off gives no result; jsPsych plays on once its screen is dropped.
+          on_data_update: (row) => { if (!cancelled) session.record(job.node.id, row); },
+        });
         log('task', `jsPsych ${trial.version}: ${trial.plugin}`);
         await jsPsych.run([timelineOf(plugin, job.node.parameters, (name) => jsPsych.timelineVariable(name))]);
         if (cancelled) return;

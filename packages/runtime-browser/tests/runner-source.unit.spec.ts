@@ -57,29 +57,31 @@ test('`diagram` tells a demo name, a URL, and a hand-off id apart', () => {
   expect(readParameters(new URLSearchParams('diagram=demo&seed=42&task=NB'))).toEqual({ seed: '42', task: 'NB' });
 });
 
-test('a `seed` parameter binds to the root Study\'s `seed`, as the Integer it declares; without one, the seed the Study pins runs', async () => {
-  const pooled = `id: pooled
+test('a `seed` parameter binds to the Study\'s `seed`, as the Integer it declares; without one, the seed the Study pins runs', async () => {
+  const settings = `
+  extensionElements:
+    - type: studyflow:Study
+      seed: 7`;
+  const pooled = (collaboration: string, process: string) => `id: pooled
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
 Pools:
-  type: bpmn:Collaboration
-  extensionElements:
-    - type: studyflow:Study
-      seed: 7
+  type: bpmn:Collaboration${collaboration}
   participants:
     Pool:
       processRef: Lab
 Lab:
-  type: bpmn:Process
+  type: bpmn:Process${process}
   flowElements:
     Start:
       type: bpmn:StartEvent
 `;
-  // `studyId` is what the run reports: in a pool diagram the collaboration, which carries the Study, not its pool's process.
+  // `studyId` is what the run reports, as a local run does: the root that carries the Study.
   const CASES: { label: string; text: string; given: Record<string, string>; seed: number; studyId: string }[] = [
     { label: 'the link\'s seed', text: DEMO, given: { seed: '42', task: 'NB' }, seed: 42, studyId: 'Demo' },
     { label: 'a seed pinned in the diagram', text: DEMO.replace('- type: studyflow:Study', '- type: studyflow:Study\n      seed: 7'), given: {}, seed: 7, studyId: 'Demo' },
-    { label: 'a pool diagram\'s seed, on the collaboration', text: pooled, given: {}, seed: 7, studyId: 'Pools' },
+    { label: 'a pool diagram\'s seed, on the collaboration', text: pooled(settings, ''), given: {}, seed: 7, studyId: 'Pools' },
+    { label: 'a pool diagram\'s seed, on the process', text: pooled('', settings), given: {}, seed: 7, studyId: 'Lab' },
   ];
 
   for (const { label, text, given, seed, studyId } of CASES) {
@@ -91,14 +93,15 @@ Lab:
 });
 
 test('a link overrides the data object rather than sitting beside it', async () => {
-  const study = await parseStudyflow(DEMO, freshMetamodel(), { task: 'NB', timeline: 'XCIT_NB_01', blocks: '5', arm: 'control' });
+  const study = await parseStudyflow(DEMO, freshMetamodel(), { task: 'NB', timeline: 'XCIT_NB_01', blocks: '5', arm: 'control', participant: '2' });
 
   expect([...study.parameters.overridden].sort()).toEqual(['blocks', 'task', 'timeline']);
   expect(study.flowNodes.get('Task')?.element.name).toBe('NB / XCIT_NB_01');
   expect(study.flowNodes.get('Task')?.parameters.blocks, 'an overriding value takes the type of the one it replaces').toBe(5);
-  // The name reads the properties the link binds, never the Task's own settings; an undeclared parameter still binds.
+  // The name reads the properties the link binds, never the Task's own settings; an undeclared parameter still binds, and so
+  // does the participant's number, which the runner itself reads.
   expect(study.parameters.undeclared).toEqual(['arm']);
-  expect(study.parameters.values).toEqual({ task: 'NB', timeline: 'XCIT_NB_01', arm: 'control' });
+  expect(study.parameters.values).toEqual({ task: 'NB', timeline: 'XCIT_NB_01', arm: 'control', participant: '2' });
 });
 
 /** A Parameters object nesting its values, wired into the one step. */

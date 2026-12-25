@@ -302,6 +302,44 @@ S:
   });
 }
 
+/** Whether a session of one participant draws by its number, given the gateway's algorithm, where it is and the run's options. */
+const BY_NUMBER: [algorithm: string, place: 'once' | 'in a loop', options: WalkOptions, byNumber: boolean][] = [
+  ['simple', 'once', {}, false],
+  ['block', 'once', {}, false],
+  ['simple', 'once', { seed: 3 }, true],
+  ['block', 'once', { seed: 3 }, true],
+  ['block', 'once', { concealed: { Draw: 'a seed of its own' } }, true],
+  ['simple', 'in a loop', { seed: 3 }, true],
+  // Its number is its place, but in a loop the pass is.
+  ['alternation', 'once', {}, true],
+  ['alternation', 'in a loop', { seed: 3 }, false],
+];
+
+test('a session of one participant draws by its number where the draw has a seed or is an alternation\'s, and by chance elsewhere', () => {
+  for (const [algorithm, place, options, byNumber] of BY_NUMBER) {
+    const plan = planOf(studyModel(`id: study
+${HEAD}S:
+  type: Process
+  flowElements:
+    Part:
+      type: SubProcess
+      ${place === 'in a loop' ? 'loopCharacteristics: { type: StandardLoopCharacteristics, loopMaximum: 2 }' : 'name: Part'}
+      flowElements:
+        Draw:
+          type: ExclusiveGateway
+          extensionElements:
+            - type: cognitive:RandomGateway
+              algorithm: ${algorithm}
+        A: { type: Task }
+        B: { type: Task }
+        F_A: Draw -> A
+        F_B: Draw -> B
+`));
+    const { allocator } = new Walk(plan, dryHost(plan, MACHINE), { oneInstance: true, ...options });
+    expect(allocator.byNumber, `${algorithm}, ${place}, ${JSON.stringify(options)}`).toBe(byNumber);
+  }
+});
+
 // Blocks and alternation deal by arrival at the gateway, so the eight of eleven allocated still fill two whole blocks.
 for (const algorithm of ['block', 'alternation']) {
   test(`a participant excluded before the gateway takes no place in its sequence (${algorithm})`, async () => {

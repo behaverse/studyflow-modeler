@@ -40,7 +40,8 @@ export function peopleOf(elements: Record<string, PlanElement>): Set<string> {
   }).map((element) => element.id));
 }
 
-/** An answer: the properties and data stores its step writes it to, and the record's length before it does. */
+/** An answer, or the trials of a step cut off: the properties and data stores that take it whole, and the record's length
+ * before they do. */
 type Given = { step: string; into: { scope: string; name?: string }[]; since: number };
 
 /** One participant's run in the page, the host of core's walk: a claimed step's hand-off is its screen. */
@@ -137,9 +138,9 @@ export class Session {
     this.walk.set(root, name, value);
   }
 
-  /** Whether the study has a random gateway. */
-  get draws(): boolean {
-    return this.walk.allocator.allocations.size > 0;
+  /** Whether its draws go by the participant's number, which its link must then give. */
+  get byNumber(): boolean {
+    return this.walk.allocator.byNumber;
   }
 
   /** Never written back to the file by this runtime. */
@@ -158,8 +159,8 @@ export class Session {
     return [...this.undeclared];
   }
 
-  /** The steps with an answer that the record has and `getVariables()` lacks: its variable was written again or belongs to
-   * a sub-process, or it is a reply no step writes down. */
+  /** The steps with an answer that `getVariables()` lacks: nothing takes it whole, its variable was written again or
+   * belongs to a sub-process, or the step was cut off with trials recorded. */
   getLeftOut(): string[] {
     const [root] = this.studyflow.plan.processes;
     const stands = ({ into, since }: Given): boolean => into.length > 0 && into.every(({ scope, name }) => {
@@ -197,18 +198,22 @@ export class Session {
       }
       // FEEL over `result` and the scope, as the walk narrows its own steps' results.
       const { value, error } = evaluateFeel(transformation, { ...this.walk.inScope(element.id), result });
-      if (error) throw new Error(`${element.id}: ${error}`);
+      if (error) {
+        // The step fails, so its answer is written nowhere.
+        this.given.push({ step: element.id, into: [], since: this.events.length });
+        throw new Error(`${element.id}: ${error}`);
+      }
       values[target] = value;
     }
-    const answer = this.answerOf(element.id);
-    // One that goes into no property and no data store is kept nowhere, the record included.
-    if (answer.into.length > 0) this.given.push(answer);
+    this.given.push(this.answerOf(element.id));
     return { result, values };
   }
 
   /** The answer the walk is about to write along the data outputs of `step`. */
   private answerOf(step: string): Given {
-    const into = (this.studyflow.plan.elements[step]?.outputs ?? []).flatMap(({ target }) => {
+    // A formula keeps a part of it.
+    const whole = (this.studyflow.plan.elements[step]?.outputs ?? []).filter(({ transformation }) => !transformation);
+    const into = whole.flatMap(({ target }) => {
       const store = this.graph.storeOf(target);
       return (store ? { scope: store } : this.graph.propertyScope(target ?? '')) ?? [];
     });
@@ -249,10 +254,16 @@ export class Session {
     let wake: (() => void) | undefined;
     const offer = (next: Job | Error | null): void => { offered.push(next); wake?.(); };
     this.show = (id, job, signal) => new Promise((resolve, reject) => {
+      const since = this.events.length;
       this.serving = id;
       this.replied = null;
       shown = () => { this.serving = undefined; resolve(this.replied); };
-      this.refuse = (reason) => { this.serving = undefined; reject(new Aborted(reason)); };
+      this.refuse = (reason) => {
+        this.serving = undefined;
+        // No answer holds the trials it recorded, not even that of the step done again.
+        if (this.events.slice(since).some((event) => event.event === 'recorded' && event.id === id)) this.given.push({ step: id, into: [], since });
+        reject(new Aborted(reason));
+      };
       signal?.addEventListener('abort', () => { this.refuse('its time ran out'); this.onExpired?.(id); }, { once: true });
       offer(job ?? this.jobs.get(id)!);
     });

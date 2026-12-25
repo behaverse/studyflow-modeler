@@ -220,6 +220,17 @@ export class Allocator {
     }
   }
 
+  /** Whether a session of one participant draws by its number: from a seed, or by alternation outside a loop, where the
+   * number is its place. */
+  get byNumber(): boolean {
+    return [...this.allocations].some(([id, { algorithm }]) => (
+      algorithm === 'alternation' ? !this.graph.inLoop(id) : this.seedOf(id) !== undefined));
+  }
+
+  private seedOf(gateway: string): number | string | undefined {
+    return this.concealed.get(gateway) ?? this.seed;
+  }
+
   arrive(gateway: PlanElement, thread: Thread): Arrival {
     const { id } = gateway;
     const visit = (thread.visits.get(id) ?? 0) + 1;
@@ -237,7 +248,7 @@ export class Allocator {
   /** `random` draws where the run has no seed. */
   deal(arrival: Arrival, levels: string[], random: () => number): { arm: number; place: number } {
     const { gateway: { id }, allocation, participant, visit, along, dealt } = arrival;
-    const seed = this.concealed.get(id) ?? this.seed;
+    const seed = this.seedOf(id);
     const u = (): number => (seed === undefined ? random() : draw(seed, id, participant, visit));
     let [sequence, n] = [along, arrival.place];
     if (levels.length > 0 && allocation.algorithm !== 'minimization') {

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PARTICIPANT } from '@core/runCheck';
 import { useModeler } from '@modeler/app/useModeler';
 import { ProblemRows } from '@modeler/app/composer/ProblemRows';
 import { dismissRunQuestion, giveRunValue, recheckRunQuestion, startRun, useRunQuestion, useRunValues } from '@modeler/features/run/run';
@@ -33,18 +34,20 @@ export function RunQuestion() {
   }, [open]);
 
   if (!asked) return null;
-  const names = waitsFor(said);
-  // A study that waits for values is judged by the runner's answer with the card's values.
-  const judged = names.length > 0 ? asked.said : said;
-  const refused = refusalsOf(judged);
-  if (names.length === 0 && refused.length > 0) {
+  // What stops the run whatever its values are.
+  const stops = refusalsOf(said);
+  if (stops.length > 0) {
     return (
       <div ref={card} className={r.card} role="dialog" aria-label={t('The runner cannot run this study')} data-testid="run-problems">
         <div className={s.problemsHeader}>{t('The runner cannot run this study')}</div>
-        <ProblemRows issues={refused} onPick={dismissRunQuestion} />
+        <ProblemRows issues={stops} onPick={dismissRunQuestion} />
       </div>
     );
   }
+  const names = waitsFor(said);
+  // A study that waits for values is judged by the runner's answer with the card's values, once it gave one.
+  const judged = names.length > 0 ? asked.said ?? said : said;
+  const refused = refusalsOf(judged);
   const issues = concernsOf(asked.problems, judged);
   const title = names.length > 0
     ? t('This study asks for {count} values', { count: names.length })
@@ -70,7 +73,7 @@ export function RunQuestion() {
             <label key={name} className="contents">
               <span className={r.fieldName}>{name}</span>
               {/* The card opens on its first field: what it asks for comes before what it warns of. */}
-              <input className={r.fieldInput} value={values[name] ?? ''} autoFocus={index === 0} onChange={(e) => giveRunValue(name, e.target.value)} />
+              <input className={r.fieldInput} value={values[name] ?? ''} placeholder={name === PARTICIPANT ? t('1, 2, 3...') : undefined} autoFocus={index === 0} onChange={(e) => giveRunValue(name, e.target.value)} />
             </label>
           ))}
         </div>

@@ -380,7 +380,9 @@ S:
 });
 
 /** `Kept` and `Asked` each have a variable of the study's to themselves. `Before` and `After` publish one name, `Twice`
- * answers on each pass, `Inside` writes to its sub-process, and nothing takes the reply to `Unheard`. */
+ * answers on each pass, `Inside` writes to its sub-process, and nothing takes the reply to `Unheard` or the result of
+ * `Loose`. `Measured` keeps the length of its result alone, the formula of `Failed` is no FEEL, and `Cut` is refused once,
+ * then done. */
 const LEFT_OUT = `${HEAD}Trials: { type: DataStore, name: trials }
 C:
   type: Collaboration
@@ -396,10 +398,13 @@ S:
   type: Process
   properties:
     P_Own: { name: own, value: 0 }
+    P_Length: { name: length }
     P_Reply: { name: reply }
+    P_Measure: { name: measure }
+    P_Cut: { name: cut }
   flowElements:
     Start: { type: StartEvent }
-    Kept: { type: Task, dataOutputAssociations: { O1: { targetRef: P_Own } } }
+    Kept: { type: Task, dataOutputAssociations: { O1: { targetRef: P_Own }, O6: { targetRef: P_Length, transformation: string length(result) } } }
     Before: { type: Task }
     After: { type: Task }
     Twice:
@@ -419,6 +424,12 @@ S:
         G2: Inside -> Part_End
     Asked: { type: Task, dataOutputAssociations: { O4: { targetRef: P_Reply } } }
     Unheard: { type: Task }
+    Loose: { type: Task }
+    Measured: { type: Task, dataOutputAssociations: { O7: { targetRef: P_Measure, transformation: string length(result) } } }
+    Failed: { type: Task, dataOutputAssociations: { O8: { targetRef: P_Measure, transformation: size(result) } } }
+    Caught: { type: BoundaryEvent, attachedToRef: Failed, eventDefinitions: { Err1: { type: ErrorEventDefinition } } }
+    Cut: { type: Task, dataOutputAssociations: { O5: { targetRef: P_Cut } } }
+    Stopped: { type: BoundaryEvent, attachedToRef: Cut, eventDefinitions: { Err: { type: ErrorEventDefinition } } }
     End: { type: EndEvent }
     F1: Start -> Kept
     F2: Kept -> Before
@@ -427,18 +438,28 @@ S:
     F5: Twice -> Part
     F6: Part -> Asked
     F7: Asked -> Unheard
-    F8: Unheard -> End
+    F8: Unheard -> Loose
+    F9: Loose -> Measured
+    F10: Measured -> Failed
+    F11: Failed -> Cut
+    F12: Caught -> Cut
+    F13: Cut -> End
+    F14: Stopped -> Cut
 `;
 
 test('a session names the steps whose answers its variables leave out; a value the study or the link sets is no answer', async () => {
   const session = new Session(await load(LEFT_OUT), NODES, MACHINE, { variables: { own: 1 } });
+  let tries = 0;
   for await (const { type, node: { id } } of session.traverse()) {
+    // A step's trials are in the record as they are done, before its answer.
+    if (type === 'task') session.record(id, { trial: 1 });
     // As a questionnaire does, under a name no scope declares.
     if (id === 'Before' || id === 'After') session.setVariable('diary', id);
+    else if (id === 'Cut' && (tries += 1) === 1) session.abort('its time ran out');
     else if (type === 'task' || type === 'message') session.answer(id);
   }
-  expect(session.getVariables()).toEqual({ own: 'Kept', diary: 'After', trials: 'Twice', reply: 'Person' });
-  expect(session.getLeftOut()).toEqual(['Before', 'Twice', 'Inside', 'Unheard']);
+  expect(session.getVariables()).toEqual({ own: 'Kept', length: 4, diary: 'After', trials: 'Twice', reply: 'Person', measure: 8, cut: 'Cut' });
+  expect(session.getLeftOut()).toEqual(['Before', 'Twice', 'Inside', 'Unheard', 'Loose', 'Measured', 'Failed', 'Cut']);
 });
 
 test('the steps of parallel paths take turns on screen, and the join waits for both', async () => {

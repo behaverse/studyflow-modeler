@@ -66,7 +66,8 @@ The browser runtime plays any step whose `implementation` is `jspsych://<plugin>
 - The Parameters wired into the step are the plugin's parameters. With `timeline_variables` they become a timeline
   over them, each variable a trial parameter the Parameters do not set (`randomize_order`, `repetitions` and
   `sample` apply to it).
-- The step's result is jsPsych's data, one row a trial, so `{AXCPT}` reads them.
+- The step's result is jsPsych's data, one row a trial, so `{AXCPT}` reads them. The run's record keeps each row as its
+  trial ends, so a step with no data output, or one cut off, loses none.
 
 ## In a local run
 

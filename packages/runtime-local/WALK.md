@@ -20,7 +20,7 @@ and hands back is the contract in [CONTRACT.md](CONTRACT.md).
 | a boundary event | error, conditional | error, conditional, message |
 | a message flow | carried between the pools the page walks; a person's pool is the person at the page | carried pool to pool; a pool with no process is played by the runner that claims it |
 
-A browser session is one participant. It refuses a study it cannot run faithfully: a concealed or stratified allocation, or a message flow to a pool no one in the page plays.
+A browser session is one participant. It refuses a study it cannot run faithfully: a concealed or stratified allocation, a draw from a seed or by alternation when its link gives no participant number, or a message flow to a pool no one in the page plays.
 
 | Reader | Fills placeholders |
 |:--|:--|
