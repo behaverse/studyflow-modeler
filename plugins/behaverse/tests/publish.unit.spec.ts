@@ -28,6 +28,7 @@ test('publishing posts the study under its name, encoded as one path segment, an
     { label: 'a new study', text: FILE + LAB, kept: 'pilot 2/b?' },
     { label: 'a study of pools', text: FILE + POOLS + LAB, kept: 'pilot 2/b?' },
     { label: 'refused, a study keeps the name it has', text: `${FILE}${LAB}  publishedName: pilot-1\n`, status: 500, said: /HTTP 500/, kept: 'pilot-1' },
+    { label: 'a name that another account has published', text: FILE + LAB, status: 409, said: /another account/i },
     { label: 'another study opened before the answer is not named', text: FILE + LAB, opened: FILE + POOLS + LAB },
   ];
   const fetchBefore = globalThis.fetch;

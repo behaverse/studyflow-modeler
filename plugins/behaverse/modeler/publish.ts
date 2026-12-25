@@ -25,6 +25,9 @@ export async function publishStudy({ study }: Editor, name: string, apiKey: stri
   if (response.status === 401 || response.status === 403) {
     throw new Error('The API key was rejected. Sign in again from Settings > Behaverse, then retry.');
   }
+  if (response.status === 409) {
+    throw new Error('Another account has already published a study with this name. Choose another name, then retry.');
+  }
   if (!response.ok) {
     throw new Error(`Publishing failed (HTTP ${response.status}). Check the study name and your connection, then retry.`);
   }

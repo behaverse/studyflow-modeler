@@ -147,7 +147,7 @@ a trial carries what the study says it reads and nothing else.
 ## The Behaverse server
 
 The modeler publishes a study to the Behaverse server under a name (**Save As...**, then **Cloud**), and writes that name
-on the study as its `publishedName`.
+on the study as its `publishedName`. The server refuses a name that another account has published.
 
 - With "Save to Behaverse server" on, the browser runner saves a run under the name in the file it opened. A run of a
   study with no `publishedName` is sent nowhere.
