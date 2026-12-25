@@ -12,7 +12,7 @@
   "Download Again": "Download Again",
   "Your completion code": "Your completion code",
   "Copy this code back into the page that sent you here. You need it to be credited.": "Copy this code back into the page that sent you here. You need it to be credited.",
-  "Go Back Now": "Go Back Now",
+  "Go to Website": "Go to Website",
   "additionalArguments is not valid YAML: {message}. Check the indentation and quoting.": "additionalArguments is not valid YAML: {message}. Check the indentation and quoting.",
   "additionalArguments must be a YAML mapping of argument names to values, one per line, e.g. \"column: rt\".": "additionalArguments must be a YAML mapping of argument names to values, one per line, e.g. \"column: rt\".",
   "Your answer": "Your answer",

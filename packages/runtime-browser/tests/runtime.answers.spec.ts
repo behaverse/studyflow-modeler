@@ -61,16 +61,18 @@ test('answers sent nowhere are the last screen\'s to download, stopped or comple
   await expect.poll(() => asked).toBe(2);
   await page.clock.pauseAt(Date.now() + 10_000);
   await expect(page.getByText(/We will send you back/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Go Back Now' })).toHaveCount(0);
+  const leave = page.getByRole('button', { name: 'Go to Website' });
+  await expect(leave).toHaveCount(0);
 
   const download = page.waitForEvent('download');
-  // Twice, as some people press: the way back shows up under the pointer.
+  // Twice, as some people press: the button that leaves shows up under the pointer.
   await page.getByRole('button', { name: 'Download Your Answers' }).dblclick();
   const events: { event: string; id?: string }[] = fs.readFileSync(await (await download).path(), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   expect(events.filter(({ event }) => event === 'executed').map(({ id }) => id)).toEqual(expect.arrayContaining(['First', 'End']));
   await expect(said).toHaveText('Thank you for participating.');
   await expect(page.getByRole('button', { name: 'Download Again' })).toBeVisible();
   await expect(page.getByText('We will send you back in 5s to https://example.org/finish')).toBeVisible();
+  await expect(leave).toBeDisabled();
   // A second at a time, as each sets the next.
   await expect(async () => {
     await page.clock.fastForward(1_000);

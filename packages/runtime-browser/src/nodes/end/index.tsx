@@ -103,7 +103,7 @@ function End({ job, session, answers, download, log, complete }: NodeProps<EndJo
               disabled={countdown === REDIRECT_TIMEOUT}
               onClick={() => { window.location.href = redirectUrl; }}
             >
-              {t('Go Back Now')}</button>
+              {t('Go to Website')}</button>
           )}
         </div>
       )}
