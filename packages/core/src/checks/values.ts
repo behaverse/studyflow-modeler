@@ -1,5 +1,8 @@
 import type { Issue } from '@core/checks';
 import type { StudyModel } from '@core/model/index';
+import { isYamlMappingProperty } from '@core/model/spelling';
+import { isMapping } from '@core/model/types';
+import { mappingError } from '@core/model/yaml/mistake';
 import { toPrefix } from '@core/naming';
 import { partsOf } from '@core/notation/composed';
 
@@ -59,6 +62,23 @@ export function checkValues(model: StudyModel): Issue[] {
           message: `${JSON.stringify(id)} has ${property.ns.localName}: ${JSON.stringify(held)}, which ${choices.name} does not list (${allowed.join(', ')})`,
         });
       }
+    }
+  }
+  return issues;
+}
+
+/** A run takes no value at all from a text that is no YAML mapping. */
+export function checkMappings(model: StudyModel): Issue[] {
+  const issues: Issue[] = [];
+  for (const element of model.all()) {
+    for (const [key, value] of Object.entries(element)) {
+      const property = key === 'type' ? undefined : model.propertyAt(element, key);
+      if (value === undefined || value === null || isMapping(value) || !property || !isYamlMappingProperty(property)) continue;
+      // An AI may set a list or a number as data, which a save writes as YAML; JSON is YAML too.
+      const mistake = mappingError(typeof value === 'string' ? value : JSON.stringify(value));
+      if (!mistake) continue;
+      const id = model.ownerOf(element);
+      issues.push({ severity: 'error', elementId: id, message: `${JSON.stringify(id)} has a YAML mistake on line ${mistake.line} of its ${property.ns.localName}: ${mistake.reason}` });
     }
   }
   return issues;

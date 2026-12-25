@@ -11,6 +11,8 @@ import { attributeLabel, t } from '@modeler/app/i18n';
 import { ICONS } from '@modeler/app/icons';
 import { useInspectedModel } from '@modeler/features/inspector/hooks';
 import { readAttribute } from '@core/model/index';
+import { isYamlMappingProperty } from '@core/model/spelling';
+import { mappingError, type MappingError } from '@core/model/yaml/mistake';
 import { setAttributes } from '@modeler/features/inspector/edits';
 import { useAttributeState } from '@modeler/features/inspector/hooks';
 import { parseSchemaBody, type SchemaColumn, type SchemaFormat } from '@core/document';
@@ -44,10 +46,15 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalValue, setModalValue] = useState(value);
   const [modalLanguage, setModalLanguage] = useState('');
+  /** What was wrong as the modal opened, or kept Save from saving, until the text is right. */
+  const [mistake, setMistake] = useState<MappingError>();
+
+  const mistakeIn = (text: string) => (isYamlMappingProperty(attrDef) ? mappingError(text) : undefined);
 
   function showEditorModal() {
     setModalValue(value);
     setModalLanguage(languageAttr ? String(readAttribute(model, element, languageAttr) ?? '') : '');
+    setMistake(mistakeIn(value));
     setModalOpen(true);
   }
 
@@ -55,7 +62,15 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
     setModalOpen(false);
   }
 
+  function editModal(text: string) {
+    setModalValue(text);
+    if (mistake) setMistake(mistakeIn(text));
+  }
+
   function saveModal() {
+    const found = mistakeIn(modalValue);
+    setMistake(found);
+    if (found) return;
     // The code and its language are one save, so one undo takes back both.
     if (languageAttr) setAttributes(modeler.study, String(element.id), { [attributeName]: modalValue, [languageAttr]: modalLanguage });
     else commit(modalValue);
@@ -99,13 +114,20 @@ export function CodeEditor({ attrDef }: { attrDef: AttributeSpec }) {
           <div className={s.editorFrame}>
             <Editor
               value={modalValue}
-              onValueChange={setModalValue}
+              onValueChange={editModal}
               highlight={(code) => highlight(code, highlightLanguage)}
               padding={{ top: 6, right: 10, bottom: 6, left: 10 }}
               textareaClassName="focus:outline-none"
               className={s.editor}
             />
           </div>
+          {mistake && (
+            <p className={`${d.error} mt-2`} role="alert">
+              {t('Line {line}: {reason}', mistake)}
+              {/* The editor numbers no lines. */}
+              <code className="block font-mono truncate">{modalValue.split('\n')[mistake.line - 1].trim()}</code>
+            </p>
+          )}
         </div>
       </Modal>
     </>

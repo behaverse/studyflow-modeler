@@ -10,7 +10,7 @@ then hands it one element at a time, as JSON-RPC 2.0 on its stdin and stdout, on
         return [eid for eid, e in plan["elements"].items() if e["attributes"].get("implementation", "").startswith("echo://")]
 
     def execute(step):           # one hand-off; what it returns is the step's result
-        return step.fill(step.element["additionalArguments"] or "")
+        return step.attributes["implementation"].removeprefix("echo://")  # its {placeholders} are filled in
 
     if __name__ == "__main__":
         sys.exit(serve(claims, execute))

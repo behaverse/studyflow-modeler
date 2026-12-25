@@ -4,7 +4,7 @@ The studyflow model, with no UI: the study model and its files, the checks on it
 
 | Path | What |
 | --- | --- |
-| `model/` | The study model: a study as plain data (`types.ts`), read through `StudyModel` (`index.ts`) by the metamodel its schemas make (`metamodel.ts`, `packages.ts`). `yaml/` reads and writes the `.studyflow.yaml` file, with the reversible short forms of `spelling.ts` and `names.ts`; `writtenStudy` is the study as its file holds it, which the BPMN XML is built from too. |
+| `model/` | The study model: a study as plain data (`types.ts`), read through `StudyModel` (`index.ts`) by the metamodel its schemas make (`metamodel.ts`, `packages.ts`). `yaml/` reads and writes the `.studyflow.yaml` file, with the reversible short forms of `spelling.ts` and `names.ts`, and says why a YAML text is no mapping (`mistake.ts`); `writtenStudy` is the study as its file holds it, which the BPMN XML is built from too. |
 | `document/` | The study's files beyond its YAML, and the one place moddle is used. `bpmn.ts` reads BPMN XML by turning moddle's tree into the YAML's long form (`serialize.ts`), and writes it from `writtenStudy` (`deserialize.ts`). `digest.ts` is the protocol digest a run records as its `plan`; `png.ts`, `svg.ts` and `tiff.ts` embed a study in a picture and read it back. |
 | `checks/` | What `studyflow validate` checks beyond reading a file, one check per file, over the control flow `graph.ts` reads; `studyflow run` applies the plan checks before it starts a study. The CLI reads the bytes `materials.ts` checks. `tests/fault-library.unit.spec.ts` is the table of faults they catch and miss. |
 | `notation/` | The schema language: a plugin's `*.moddle.yaml` lowered to a moddle package (`moddlePackage.ts`), and compiled into a `TypeCatalog` (`query.ts`) that the metamodel built from the same schemas holds (`metamodel.catalog`). `loader.ts` finds the plugins through Vite's `import.meta.glob`, so it runs only in a Vite build; `tests/schemas.ts` at the repo root is its Node twin. |
@@ -52,7 +52,7 @@ A picture carries a study's text: a PNG in an iTXt chunk keyed `application/vnd.
 | parallel paths | no two steps on paths that run at once write the same value ⚠ |
 | expressions | each is FEEL the runtimes run |
 | exclusive gateways | conditions on one number do not overlap ⚠, and leave no value without a flow when there is no default |
-| attributes | each value has its schema's type: an enumeration's value, a whole number, a number, true or false |
+| attributes | each value has its schema's type: an enumeration's value, a whole number, a number, true or false, a YAML mapping |
 | entry and exit | `consentFormUri` is an address a page can fetch; an end event that hands a code has one |
 | implementations | each names a scheme a loaded plugin runs ⚠ |
 | labels | none writes as a number a value the file declares and its conditions read ⚠ |

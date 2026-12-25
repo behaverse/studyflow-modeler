@@ -34,6 +34,13 @@ export function isYamlValueProperty(prop: any): boolean {
   return !prop.isBody && toLocalName(valueTypeOf(prop) ?? '') === 'YAMLString';
 }
 
+/** The one YAML text that need not be a mapping: it may be a path or a URL to the schema. */
+const SCHEMA_BODY = 'studyflow:body';
+
+export function isYamlMappingProperty(prop: any): boolean {
+  return isYamlValueProperty(prop) && prop.ns.name !== SCHEMA_BODY;
+}
+
 export function qualifiesAsInlineValue(node: Mapping): boolean {
   return !('type' in node);
 }

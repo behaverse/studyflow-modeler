@@ -98,11 +98,21 @@ test('closed, the inspector leaves a step the inline inspector on the canvas: it
   await expect(card).toHaveCount(0);
 });
 
-test("the code modals: a schema's columns are saved as the table is left, in the format picked, which the schema then names, and a script's code in the language picked; each modal's save is one undo step", async ({ page }) => {
+const BROKEN_VALUES = `id: broken-values
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+Study_1:
+  type: Process
+  flowElements:
+    Trials: { type: studyflow:Parameters, values: "prompt: Press F: left" }
+`;
+
+test("the code modals: a schema's columns are saved as the table is left, in the format picked, which the schema then names, a script's code in the language picked, and values once their text is YAML, as the modal says when it opens and at Save; each modal's save is one undo step", async ({ page }) => {
   await gotoModeler(page);
   const inspector = page.getByTestId('inspector-root');
   const dialog = page.getByRole('dialog');
 
+  await addPluginElement(page, 'Core', 'Parameters', { x: 640, y: 180 });
   await addPluginElement(page, 'Core', 'Schema', { x: 340, y: 180 });
   await page.keyboard.press('Escape');
   await addPaletteElement(page, 'Activities', 'Script', { x: 340, y: 380 });
@@ -130,18 +140,39 @@ test("the code modals: a schema's columns are saved as the table is left, in the
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toHaveCount(0);
 
+  await page.getByTestId('modeler-canvas').click({ position: { x: 640, y: 180 } });
+  await inspector.getByRole('button', { name: 'Edit Values' }).click();
+  // Two lines run together: nothing is saved, and the modal says where until the text is right.
+  await dialog.locator('textarea').fill('repetitions: 3\nrandomize_order: truechoices: [f, j]');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(/^Line 2: .+randomize_order: truechoices: \[f, j\]$/);
+  await dialog.locator('textarea').fill('repetitions: 3\nrandomize_order: true\nchoices: [f, j]');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toHaveCount(0);
+
   const exported = async () => {
     const elements = Object.values<any>((yaml.load(await readDownloadText(await exportDiagram(page, 'studyflow'))) as any).Study_1.elements);
-    return { schema: elements.find((element) => element.extensions?.['studyflow:Schema']).extensions['studyflow:Schema'], script: elements.find((element) => element.type === 'ScriptTask') };
+    const typed = (type: string) => elements.find((element) => element.extensions?.[type]).extensions[type];
+    return { schema: typed('studyflow:Schema'), script: elements.find((element) => element.type === 'ScriptTask'), parameters: typed('studyflow:Parameters') };
   };
-  let { schema, script } = await exported();
+  let { schema, script, parameters } = await exported();
   expect(schema.format).toBe('linkml');
   // A YAML body is spelled as YAML in the file, as the modeler writes it.
   expect(Object.entries(schema.body.classes.TableRow.attributes)).toEqual([['acc', { range: 'number' }], ['trial', { range: 'string' }]]);
   expect(script).toMatchObject({ scriptFormat: 'python', script: 'print(42)' });
+  expect(parameters.values).toEqual({ repetitions: 3, randomize_order: true, choices: ['f', 'j'] });
 
   // Each modal's save is one edit, so an undo per modal takes back each whole; the save's stamp goes with the last.
-  for (let i = 0; i < 2; i++) await pressOnCanvas(page, 'ControlOrMeta+z');
-  ({ schema, script } = await exported());
-  expect([schema.format, schema.body, script.script, script.scriptFormat]).toEqual([undefined, undefined, undefined, undefined]);
+  for (let i = 0; i < 3; i++) await pressOnCanvas(page, 'ControlOrMeta+z');
+  ({ schema, script, parameters } = await exported());
+  expect([schema.format, schema.body, script.script, script.scriptFormat, parameters.values]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+
+  // A text a file brings in broken is said to be as its modal opens.
+  await page.getByTestId('open-file-input').setInputFiles({ name: 'broken.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(BROKEN_VALUES) });
+  await page.locator('g[data-element-id="Trials"]').click();
+  await inspector.getByRole('button', { name: 'Edit Values' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(/^Line 1: ./);
+  await dialog.locator('textarea').fill('prompt: "Press F: left"');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
 });

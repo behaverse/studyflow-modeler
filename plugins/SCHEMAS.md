@@ -101,7 +101,7 @@ Each entry of a type's `properties` is one attribute.
 | --- | --- |
 | `name` | Its name, a camelCase noun. `bpmn:<property>` names BPMN's own. |
 | `description` | One sentence, the inspector's tooltip. |
-| `type` | `String`, `Boolean`, `Integer`, `Real`, an enumeration, or a type. Always written. |
+| `type` | `String`, `Boolean`, `Integer`, `Real`, `studyflow:YAMLString` (a YAML mapping), an enumeration, or a type. Always written. |
 | `isAttr: true` | One line of text, stored as an XML attribute. Leave it out for multi-line text, which becomes a child element. |
 | `isMany: true` | A list. |
 | `default` | The value a new element starts with. |
