@@ -17,8 +17,9 @@ export type RunEvent = {
   | { event: 'wrote'; scope: string; name: string; value?: unknown }
   /** No `value` clears `state.<store>`. */
   | { event: 'wrote'; store: string; value?: unknown }
-  /** A step ran, an event was passed, or a gateway took `flow`. */
-  | { event: 'executed'; id: string; flow?: string; entry?: Entry }
+  /** A step ran, an event was passed, or a gateway took `flow`. A step whose record (made at `trusted`) still stood ran
+   * again only for a value in memory, and made the same. */
+  | { event: 'executed'; id: string; flow?: string; entry?: Entry; trusted?: string }
   | { event: 'failed'; id: string; entry: Entry }
   /** A step was skipped, or a gateway's decision replayed, on the record of run `run` (made at `trusted`). */
   | { event: 'reused'; id: string; run: string; flow?: string; trusted?: string }
@@ -34,48 +35,39 @@ export type RunEvent = {
 /** A run's events without the time the host adds to each. */
 export type Happening = RunEvent extends infer Event ? (Event extends RunEvent ? Omit<Event, 'at'> : never) : never;
 
-/** The state the walk holds at its end, so a run's record is enough to recover it. */
-export function stateOf(events: readonly RunEvent[], start: StateTree = {}): StateTree {
-  let state: StateTree = structuredClone(start);
+/** The state after one more event: `state` itself, changed, or the one a run started from. */
+export function applied(state: StateTree, happened: RunEvent): StateTree {
   const meta = (quantity: string): Record<string, any> => ((state._meta ??= {})[quantity] ??= {});
-  for (const happened of events) {
-    switch (happened.event) {
-      case 'started':
-        state = structuredClone(happened.state);
-        break;
-      case 'reached': {
-        const reached = meta('reached');
-        reached[happened.id] = (reached[happened.id] ?? 0) + 1;
-        break;
-      }
-      case 'instance':
-        meta('instance')[happened.id] = happened.instance;
-        break;
-      case 'wrote': {
-        if ('store' in happened) {
-          if ('value' in happened) state[happened.store] = structuredClone(happened.value);
-          else delete state[happened.store];
-          break;
-        }
-        const scope = (state[happened.scope] ??= {});
-        if ('value' in happened) scope[happened.name] = structuredClone(happened.value);
-        else delete scope[happened.name];
-        break;
-      }
-      default:
+  switch (happened.event) {
+    case 'started':
+      return structuredClone(happened.state);
+    case 'reached': {
+      const reached = meta('reached');
+      reached[happened.id] = (reached[happened.id] ?? 0) + 1;
+      break;
     }
+    case 'instance':
+      meta('instance')[happened.id] = happened.instance;
+      break;
+    case 'wrote': {
+      if ('store' in happened) {
+        if ('value' in happened) state[happened.store] = structuredClone(happened.value);
+        else delete state[happened.store];
+        break;
+      }
+      const scope = (state[happened.scope] ??= {});
+      if ('value' in happened) scope[happened.name] = structuredClone(happened.value);
+      else delete scope[happened.name];
+      break;
+    }
+    default:
   }
   return state;
 }
 
-/** What a step wrote into the state, between the token reaching it and its record of `when`, or a skip on that record.
- * Undefined when the events hold neither. */
-export function writtenBy(events: readonly RunEvent[], id: string, when: string): StateTree | undefined {
-  const end = events.findIndex((happened) => (happened.event === 'executed' && happened.id === id && happened.at === when)
-    || (happened.event === 'reused' && happened.id === id && happened.trusted === when));
-  if (end < 0) return undefined;
-  const reached = events.findLastIndex((happened, at) => at < end && happened.event === 'reached' && happened.id === id);
-  return stateOf(events.slice(reached + 1, end));
+/** The state the walk holds at its end, so a run's record is enough to recover it. */
+export function stateOf(events: readonly RunEvent[], start: StateTree = {}): StateTree {
+  return events.reduce(applied, structuredClone(start));
 }
 
 /** The time each element last did what its study records of it, by id. */

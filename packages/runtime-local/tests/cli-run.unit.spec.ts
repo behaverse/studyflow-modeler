@@ -504,8 +504,8 @@ S:
 
   test('a re-run redoes, transitively, every step that reads what it re-made, and the step whose in-memory value one of them reads; the rest is reused, and each data edge names the commit its step read or wrote at', () => {
     test.skip(!hasPython(), 'python3 is not on PATH');
-    // Make writes a.json, Scale reads it into b.json, and Report reads b.json and the count Count holds in memory
-    // only, which Note reads too.
+    // Make writes a.json, Scale reads it into b.json, and Report reads b.json, cites a.json in its arguments, and reads the
+    // count Count holds in memory only, which Note reads too.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-taint-'));
     fs.writeFileSync(path.join(dir, 'chain.studyflow.yaml'), `id: chain
 definitions:
@@ -528,11 +528,13 @@ P:
     A: { type: DataObjectReference, uri: a.json }
     Scale:
       type: Task
+      additionalArguments: { times: 10 }
       dataInputAssociations: { In_A: { sourceRef: [A] } }
       dataOutputAssociations: { Out_B: { targetRef: B } }
     B: { type: DataObjectReference, uri: b.json }
     Report:
       type: Task
+      additionalArguments: { of: "{A}" }
       dataInputAssociations: { In_B: { sourceRef: [B] }, In_N2: { sourceRef: [N] } }
       dataOutputAssociations: { Out_R: { targetRef: R } }
     R: { type: DataObjectReference, uri: r.json }
@@ -548,8 +550,9 @@ P:
       "load = lambda name: json.load(open(step.run_dir / name))",
       "save = lambda name, value: json.dump(value, open(step.run_dir / name, 'w'))",
       "if step.id == 'Count': step.bind('N', 2)",
-      "if step.id == 'Make': save('a.json', int(step.element['additionalArguments'].split(':')[1]))",
-      "if step.id == 'Scale': save('b.json', load('a.json') * 10)",
+      "given = lambda: int(step.element['additionalArguments'].split(':')[1])",
+      "if step.id == 'Make': save('a.json', given())",
+      "if step.id == 'Scale': save('b.json', load('a.json') * given())",
       "if step.id == 'Report': save('r.json', [load('b.json'), step.values.get('N')])",
     ]);
     const repo = path.join(dir, 'run');
@@ -558,15 +561,17 @@ P:
       cwd: dir, stdio: 'pipe', env: ENV,
     });
     const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+    const edited = (from: string, to: string) => {
+      const mark = git('rev-parse', 'HEAD');
+      fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace(from, to));
+      run(archived);
+      return git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject));
+    };
     run(path.join(dir, 'chain.studyflow.yaml'));
-    const mark = git('rev-parse', 'HEAD');
 
-    fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace('value: 1', 'value: 2'));
-    run(archived);
     // Scale and Report read what Make re-made, one after the other; Count re-makes the count Report reads, which a
     // skipped step would not have bound; Note reads only that count, the same again, and is reused.
-    expect(git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject)))
-      .toEqual(['executed Count', 'skipped Note (run run)', 'executed Make', 'executed Scale', 'executed Report']);
+    expect(edited('value: 1', 'value: 2')).toEqual(['executed Count', 'skipped Note (run run)', 'executed Make', 'executed Scale', 'executed Report']);
     expect(JSON.parse(fs.readFileSync(path.join(repo, 'r.json'), 'utf8'))).toEqual([20, 2]);
     // A data edge's record names its step's commit; a reused step's edges keep the record of the run that did the work.
     const kept = studyModel(fs.readFileSync(archived, 'utf8'));
@@ -575,6 +580,10 @@ P:
     const edges = (...ids: string[]) => ids.map((id) => records(id).map(({ action, what }) => [action, what]));
     expect(edges('In_A', 'Out_B', 'In_N')).toEqual([[['read', commit('Scale')]], [['wrote', commit('Scale')]], [['read', commit('Note')]]]);
     expect(commit('Scale')).not.toBe(commit('Note'));
+
+    // Make left what Scale and Report read of it in a file, so it is skipped.
+    expect(edited('times: 10', 'times: 30')).toEqual(['executed Count', 'skipped Note (run run)', 'skipped Make (run run)', 'executed Scale', 'executed Report']);
+    expect(JSON.parse(fs.readFileSync(path.join(repo, 'r.json'), 'utf8'))).toEqual([60, 2]);
   });
 
   test('a re-run gives back what a skipped step wrote into the state, and a gateway edited since decides again on it, once the step whose in-memory value it reads has made that value again', () => {

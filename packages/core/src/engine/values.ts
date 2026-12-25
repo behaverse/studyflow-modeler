@@ -359,7 +359,7 @@ function put(state: StateTree, scope: string, name: string, value: [unknown?]): 
   else delete held[name];
 }
 
-function dig(value: unknown, fields: string[]): unknown {
+export function dig(value: unknown, fields: string[]): unknown {
   let at = value;
   for (const field of fields) {
     if (at === null || typeof at !== 'object') return undefined;

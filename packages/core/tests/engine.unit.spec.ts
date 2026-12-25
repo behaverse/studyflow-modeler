@@ -2189,8 +2189,6 @@ Shared:
     reuse: {
       activity: (id, live) => { if (!live) asked.add(id); return { skipped: false }; },
       decision: (id) => { asked.add(id); return undefined; },
-      ran: () => undefined,
-      remade: () => undefined,
     },
   });
   await walk.run();

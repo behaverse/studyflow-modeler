@@ -56,15 +56,12 @@ export type Note = (event: string, message: string, detail?: { level?: Level }) 
 
 /** How a re-run reuses an earlier run's records; a host without one runs every step. */
 export type Reuse = {
-  /** `skipped` when its record stands, with the `values` it left in the state, by the id a data edge targets; a `live`
-   * activity never skips. Notes are logged under the step's own line. */
-  activity(id: string, live: boolean, note: Note): { skipped: boolean; run?: string; values?: Record<string, unknown>; superseded?: string };
+  /** `skipped` when its record (run `run`'s, made at `trusted`) stands, with the `values` it left in the state, by the id a
+   * data edge targets; a `live` activity never skips. `trusted` alone when it stands and the activity runs again all the
+   * same, for a value in memory something needs. Notes are logged under the step's own line. */
+  activity(id: string, live: boolean, note: Note): { skipped: boolean; run?: string; trusted?: string; values?: Record<string, unknown>; superseded?: string };
   /** A gateway's recorded decision, when it may be replayed. */
-  decision(id: string): { flow: string; run: string } | undefined;
-  /** An activity ran: what it made is re-made, so what reads it runs again. */
-  ran(id: string): void;
-  /** A value the walk itself re-made (a list pass's collected outputs). */
-  remade(id: string): void;
+  decision(id: string): { flow: string; run: string; trusted: string } | undefined;
 };
 
 export type Host = {

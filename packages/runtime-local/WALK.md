@@ -30,18 +30,25 @@ A browser session is one participant. It refuses a study it cannot run faithfull
 
 ## Re-runs
 
-A step is skipped when its record still stands: nothing it reads was re-made earlier in this run, its
-outputs are where it left them, and the commit its record names still holds what it ran with — every artifact it reads
-or makes, compared by git itself, and its own drawing (at a gateway, the flows it weighs too), read back out of the
-study that commit carries. Each run leaves the study it walks in its repository before its first step, named and
-spelled as the original is. So editing a step, a condition or a file it reads re-runs that step and whatever reads
-what it re-makes, and nothing else but a step whose value in memory those need.
+A step is skipped when its record still stands: it finds what it found then, its outputs are where it left them, and
+the commit its record names still holds what it ran with — every artifact it reads or makes, compared by git itself,
+and its own drawing (at a gateway, the flows it weighs too), read back out of the study that commit carries. What it
+finds is what its data edges, its attributes and its conditions name: each thing must come from the same execution of
+the same step, and a value the state holds must be the same value. What a step that runs every time leaves in the state
+or in a file is new each run, so there the value alone counts. Each run leaves the study it walks in its repository
+before its first step, named and spelled as the original is. So editing a step, a condition, a start value or a file it
+reads re-runs that step and whatever reads what it re-makes, and nothing else but a step whose value in memory those may
+need.
 
 What a skipped step made comes back without it: a file the worktree has lost, from the commit that made it; what it
 wrote into a data store or a property along a data edge, from the runs' record (`events.jsonl`). A value in memory alone
-(a data object's with no `uri`, or one JSON cannot hold) comes back only from its step, which runs again when a step
-re-run for a change, or an exclusive gateway that decides again, reads the value. A record naming no commit cannot be
-checked, and one whose writes `events.jsonl` lacks cannot give them back, so its step runs once more and leaves one.
+(a step's own result, a data object's with no `uri`, or one JSON cannot hold) comes back only from its step, which runs
+again in its place when something this run does may read the value: a step that may run, a gateway that may decide again,
+or a condition read each run (an inclusive gateway's, one on a step's own flow, a boundary event's). That is settled
+before the walk starts, from what may come out otherwise than last time (an edit, a step that runs every time), so now
+and then a step runs again for a value nothing comes to read. It counts as the same execution, so what read its value
+then is still skipped. A record naming no commit cannot be checked, nor one `events.jsonl` says nothing of, so its step
+runs once more and leaves one.
 
 A repository that keeps its data out of its history (`--data-outside-history`) holds each file's SHA-256 in
 `data.sha256` instead of the file, and a re-run compares a step's artifacts with the digests its record's commit holds.
