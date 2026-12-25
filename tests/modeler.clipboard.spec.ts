@@ -3,7 +3,7 @@ import { expect, test } from './e2e';
 
 import { extractPastedImagesFromPng, extractStudyflowFromPng } from '@core/document/png';
 
-import { addPaletteElement, exportDiagram, gotoModeler, labelEditor, pastePng, pressOnCanvas, readDownload, readDownloadText, studyName } from './utils';
+import { addPaletteElement, exportDiagram, gotoModeler, labelEditor, pastePng, pressOnCanvas, readDownload, readDownloadText, studyName, unsavedQuestion } from './utils';
 
 /** Fired with a clipboard of its own, as the browser fires it for its shortcuts, so the machine's clipboard is left alone. */
 async function clipboardEvent(page: Page, type: 'copy' | 'paste', text = ''): Promise<string> {
@@ -94,4 +94,18 @@ test('a pasted PNG shows, is saved in a .studyflow.png, opens again from it, and
   await page.getByTestId('open-file-input').setInputFiles({ name: 'plain.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(yaml, 'utf8') });
   await expect(studyName(page)).toHaveValue('plain');
   await expect(image).toHaveCount(0);
+
+  // Pasted there and saved before another study takes its place, it goes into a PNG: the YAML it opened from drops it, so
+  // a download of that is no save.
+  await pastePng(page, 320, 160);
+  await expect(image).toHaveCount(1);
+  const without = page.waitForEvent('download');
+  await page.keyboard.press('ControlOrMeta+s');
+  expect((await without).suggestedFilename()).toBe('plain.studyflow.yaml');
+  const saved = page.waitForEvent('download');
+  await page.getByTestId('open-file-input').setInputFiles({ name: 'another.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(yaml, 'utf8') });
+  await unsavedQuestion(page).getByRole('button', { name: 'Save...' }).click();
+  expect((await saved).suggestedFilename()).toBe('plain.studyflow.png');
+  expect(extractPastedImagesFromPng(await readDownload(await saved)).size).toBe(1);
+  await expect(studyName(page)).toHaveValue('another');
 });

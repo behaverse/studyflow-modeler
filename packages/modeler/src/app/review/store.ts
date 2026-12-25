@@ -14,6 +14,8 @@ export type Review = {
   file: string;
   /** Its modified time, which the link takes once the version is accepted or discarded. */
   modified: number;
+  /** The canvas held edits the file lacks when it came in, which are under it. */
+  overEdits: boolean;
   changes: ReviewChange[];
 };
 

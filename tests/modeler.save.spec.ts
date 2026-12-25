@@ -4,7 +4,7 @@ import { expect, test, withProfile } from './e2e';
 import { embedStudyflowIntoPng, extractStudyflowFromPng } from '@core/document/png';
 import { STORAGE_KEYS } from '@core/storage';
 
-import { browseForDiagram, exampleText, fileTitle, gotoModeler, renameStudy, runPaletteCommand, setSelectedElementName, studyName } from './utils';
+import { browseForDiagram, exampleText, fileTitle, gotoModeler, pastePng, readDownloadText, renameStudy, runPaletteCommand, setSelectedElementName, studyName, unsavedQuestion } from './utils';
 import { runAppCommand } from './appCommands';
 
 const DIAGRAM = `<?xml version="1.0" encoding="UTF-8"?>
@@ -110,6 +110,12 @@ const disk = async (page: Page) => {
   return { ...raw, text: Buffer.from(raw.content, 'base64').toString('utf8') };
 };
 
+/** The copy of the study this browser keeps. */
+const copy = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram);
+
+/** Opens another study over the one on the canvas, from a file that gives no handle. */
+const openAnother = (page: Page) =>
+  page.getByTestId('open-file-input').setInputFiles({ name: 'another.bpmn', mimeType: 'application/xml', buffer: Buffer.from(DIAGRAM) });
 
 // A save's stamp is one `prov:activity` element on the study's root.
 const stamps = (xml: string): number => (xml.match(/<prov:activity\b/g) ?? []).length;
@@ -191,6 +197,19 @@ test.describe('Saving back into the opened file', () => {
     await renameStudy(page, 'placed');
     await expect.poll(writes).toBe(6);
     expect((await disk(page)).text).toContain('placed');
+
+    // An edit auto-save has yet to write is written before another study opens, so nothing is asked.
+    await renameStudy(page, 'at the last moment');
+    await openAnother(page);
+    await expect(status).toContainText('another.bpmn');
+    expect((await disk(page)).text).toContain('at the last moment');
+
+    // It takes every edit but a pasted image, so that is asked about.
+    await browseForDiagram(page);
+    await expect(studyName(page)).toHaveValue('at the last moment');
+    await pastePng(page, 320, 160);
+    await openAnother(page);
+    await expect(unsavedQuestion(page)).toBeVisible();
   });
 
   test('an image link waits for an explicit save rather than re-rendering per edit', async ({ page }) => {
@@ -210,6 +229,34 @@ test.describe('Saving back into the opened file', () => {
     await expect.poll(async () => (await disk(page)).writes).toBe(1);
     // The stamp that save adds is in the file it wrote, so nothing is left unsaved.
     await expect(page.getByTestId('file-status')).toHaveAttribute('data-file-state', 'clean');
+
+    // The next edit waits too, so another study asks first, and Save... writes it into the file.
+    await renameStudy(page, 'edited again');
+    await openAnother(page);
+    const question = unsavedQuestion(page);
+    await expect(question).toBeVisible();
+    // The file changing on disk meanwhile brings no review: Save... would then write that version, not the edit.
+    await page.evaluate(async () => {
+      window.__disk!.lastModified += 1000;
+      for (let look = 0; look < 3; look += 1) {
+        window.dispatchEvent(new Event('focus'));
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      }
+    });
+    await question.getByRole('button', { name: 'Save...' }).click();
+    await expect(page.getByTestId('file-status')).toContainText('another.bpmn');
+    const saved = await disk(page);
+    expect([saved.writes, extractStudyflowFromPng(Buffer.from(saved.content, 'base64'))?.includes('edited again')]).toEqual([2, true]);
+
+    // The file itself opened again over an edit: saved into it first, it opens with the edit.
+    await browseForDiagram(page);
+    await expect(studyName(page)).toHaveValue('edited again');
+    await renameStudy(page, 'edited once more');
+    await browseForDiagram(page);
+    await question.getByRole('button', { name: 'Save...' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page.getByTestId('file-status')).toHaveAttribute('data-file-state', 'clean');
+    await expect(studyName(page)).toHaveValue('edited once more');
   });
 
   test('a save by key carries what is still being typed, and leaves the field in focus', async ({ page }) => {
@@ -243,6 +290,8 @@ test.describe('Saving back into the opened file', () => {
     await page.keyboard.press('ControlOrMeta+s');
     await expect.poll(() => writes.length).toBe(1);
     expect(extractStudyflowFromPng(writes[0])).toContain('edited');
+    // The address stays the way back to the file, which this browser keeps no handle of.
+    await expect(page).toHaveURL(/open=/);
   });
 
   test('without a picker the modeler falls back to the file input and downloads, as the file it opened', async ({ page }) => {
@@ -265,24 +314,125 @@ test.describe('Saving back into the opened file', () => {
     await expect(fileTitle(page)).toContainText('fallback.bpmn');
     await expect(fileTitle(page)).toHaveAttribute('data-file-place', 'copy');
     const download = page.waitForEvent('download');
+    await renameStudy(page, 'downloaded');
     await page.keyboard.press('ControlOrMeta+s');
     expect((await download).suggestedFilename()).toBe('fallback.bpmn');
+
+    // The download holds the study, so another opens without asking; an edit after one asks, and Save... downloads it.
+    await openAnother(page);
+    await expect(fileTitle(page)).toContainText('another.bpmn');
+    await renameStudy(page, 'edited');
+    const second = page.waitForEvent('download');
+    await openAnother(page);
+    await unsavedQuestion(page).getByRole('button', { name: 'Save...' }).click();
+    expect(await readDownloadText(await second)).toContain('name="edited"');
+    await expect(studyName(page)).toHaveValue('another');
+  });
+});
+
+test.describe('A study with changes in no file', () => {
+  test('is asked about before another opens in its place, once that one has been read: Cancel keeps it, Save... goes on when a file holds it, Don\'t Save lets it go', async ({ page }) => {
+    await installFakeDisk(page, '', '');
+    await gotoModeler(page, { pickers: true });
+    const question = unsavedQuestion(page);
+    await renameStudy(page, 'mine');
+
+    // Nothing opens from a file that does not read, so there is nothing to ask.
+    await page.getByTestId('open-file-input').setInputFiles({ name: 'broken.bpmn', mimeType: 'application/xml', buffer: Buffer.from('<not bpmn') });
+    await expect(page.getByTestId('notices').getByRole('alert')).toBeVisible();
+    await expect(question).toHaveCount(0);
+
+    await openAnother(page);
+    await expect(question).toContainText('mine has changes that are not saved in a file.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(studyName(page)).toHaveValue('mine');
+
+    // A picker closed with nothing chosen leaves the question up, to be answered again.
+    await page.evaluate(() => {
+      const pick = window.showSaveFilePicker;
+      window.showSaveFilePicker = async () => { window.showSaveFilePicker = pick; throw new DOMException('closed', 'AbortError'); };
+    });
+    await openAnother(page);
+    await question.getByRole('button', { name: 'Save...' }).click();
+    expect((await disk(page)).writes).toBe(0);
+    await question.getByRole('button', { name: 'Save...' }).click();
+    await expect(studyName(page)).toHaveValue('another');
+    await expect(question).toHaveCount(0);
+    const saved = await disk(page);
+    expect([saved.name, saved.text.includes('mine')]).toEqual(['mine.studyflow.yaml', true]);
+    await expect(fileTitle(page), 'the file saved into is not this study\'s').toContainText('another.bpmn');
+
+    await renameStudy(page, 'mine again');
+    await openAnother(page);
+    await question.getByRole('button', { name: 'Don\'t Save' }).click();
+    await expect(studyName(page)).toHaveValue('another');
+    expect((await disk(page)).writes).toBe(saved.writes);
+  });
+});
+
+test.describe('A study opened from a link', () => {
+  const LINK = `/app?from=docs&open=${encodeURIComponent('/linked/pilot.bpmn')}`;
+
+  test('comes back from a reload with its edits, and its link asks before it replaces them', async ({ page }) => {
+    const question = unsavedQuestion(page);
+    const shown: number[] = [];
+    // Served as the docs' examples are: a file with no way back into it.
+    await page.route('**/linked/pilot.bpmn', async (route) => {
+      shown.push(await page.getByTestId('modeler-ready').count());
+      await route.fulfill({ body: DIAGRAM, contentType: 'application/xml' });
+    });
+
+    await gotoModeler(page, { url: LINK });
+    await expect(studyName(page)).toHaveValue('pilot');
+    expect(shown, 'the app shows with the study open').toEqual([0]);
+    // At once, before auto-save would have kept a copy by itself: the study itself comes back.
+    await page.reload();
+    await expect(studyName(page)).toHaveValue('pilot');
+
+    await renameStudy(page, 'mine');
+    await expect.poll(() => copy(page)).toContain('mine');
+    await page.reload();
+    await expect(studyName(page)).toHaveValue('mine');
+    // The copy is what comes back, so the address has let the link go, and it alone.
+    await expect(page).toHaveURL(/\/app\?from=docs$/);
+
+    // The copy brought back says it holds changes, so its study stands under the question, and Cancel is not asked again.
+    await page.goto(LINK);
+    await expect(question).toContainText('mine has changes that are not saved in a file.');
+    await expect(studyName(page)).toHaveValue('mine');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page).toHaveURL(/\/app\?from=docs$/);
+    await page.reload();
+    await expect(studyName(page)).toHaveValue('mine');
+    await expect(question).toHaveCount(0);
+
+    await page.goto(LINK);
+    await question.getByRole('button', { name: 'Don\'t Save' }).click();
+    await expect(studyName(page)).toHaveValue('pilot');
+    // Only looked at since: the address keeps the link, and neither it nor a reload asks.
+    await expect(page).toHaveURL(/open=/);
+    await expect.poll(() => copy(page)).toContain('pilot');
+    await page.reload();
+    await expect(studyName(page)).toHaveValue('pilot');
+    await gotoModeler(page, { url: LINK });
+    await expect(studyName(page)).toHaveValue('pilot');
+    await expect(question).toHaveCount(0);
+  });
+
+  test('stays in the address where this browser keeps no copy to come back from', async ({ page }) => {
+    await page.route('**/linked/pilot.bpmn', (route) => route.fulfill({ body: DIAGRAM, contentType: 'application/xml' }));
+    await page.addInitScript((key) => localStorage.setItem(key, JSON.stringify({ diagramAutoSave: 'off', showInspector: true })), STORAGE_KEYS.settings);
+    await gotoModeler(page, { url: LINK });
+    await expect(studyName(page)).toHaveValue('pilot');
+    await expect(page).toHaveURL(/open=/);
   });
 });
 
 // The link is a file handle the page keeps and reads back, so each of these has a profile of its own (`withProfile`).
 test.describe('A linked file, once the page is loaded again', () => {
-  const copy = (page: Page) => page.evaluate((key) => localStorage.getItem(key) ?? '', STORAGE_KEYS.autosaveDiagram);
-  /** The link as IndexedDB keeps it for the next load. */
-  const keptLink = (page: Page) => page.evaluate(() => new Promise<{ dirty: boolean } | undefined>((resolve) => {
-    const opening = indexedDB.open('studyflow-modeler');
-    opening.onerror = () => resolve(undefined);
-    opening.onsuccess = () => {
-      const reading = opening.result.transaction('file-links').objectStore('file-links').get('current-diagram');
-      reading.onsuccess = () => resolve(reading.result && { dirty: reading.result.dirty });
-      reading.onerror = () => resolve(undefined);
-    };
-  }));
+  /** What the copy says of itself: whether it holds changes that are in no file. */
+  const changed = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEYS.autosaveChanged);
   const cameBack = async (page: Page): Promise<{ study: string; title: string; state: string | null }> => {
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
     // Waited past the reading of the kept link: "not yet" and "never" look the same at first.
@@ -290,7 +440,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     return { study: await studyName(page).inputValue(), title: (await fileTitle(page).textContent()) ?? '', state: await fileTitle(page).getAttribute('data-file-state') };
   };
 
-  // The canvas comes back from this browser's copy; the kept link says how the file stands to it.
+  // The canvas comes back from this browser's copy, which says how it stood to the file; the kept link says which file.
   const CASES: [what: string, name: string, content: string, state: string][] = [
     ['is in step with the canvas when it took the edit', 'kept.bpmn', DIAGRAM_B64, 'clean'],
     ['is behind the canvas when it waits for a save, as an image does', 'kept.studyflow.png', DIAGRAM_PNG_B64, 'dirty'],
@@ -305,8 +455,8 @@ test.describe('A linked file, once the page is loaded again', () => {
       await renameStudy(page, 'renamed');
       await expect.poll(() => copy(page)).toContain('renamed');
       await expect(fileTitle(page)).toHaveAttribute('data-file-state', state);
-      // Reload only once the link is kept: with the copy, and again as a write lands.
-      await expect.poll(() => keptLink(page)).toEqual({ dirty: state === 'dirty' });
+      // Reload only once the copy says how it stands, which it does last, after the link: as it is kept, and as a write lands.
+      await expect.poll(() => changed(page)).toBe(String(state === 'dirty'));
 
       await page.reload();
       await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
@@ -354,6 +504,7 @@ test.describe('A linked file, once the page is loaded again', () => {
     await expect.poll(() => copy(page)).toContain('earlier');
 
     await browseForDiagram(page);
+    await unsavedQuestion(page).getByRole('button', { name: 'Don\'t Save' }).click();
     await expect(fileTitle(page)).toContainText('kept.bpmn');
     await page.reload();
 

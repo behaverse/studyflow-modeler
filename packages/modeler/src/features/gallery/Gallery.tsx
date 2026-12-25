@@ -177,15 +177,11 @@ export function GalleryDialog({ isOpen, onClose }: Props) {
     }
   };
 
-  const startBlank = () => open(BLANK, async () => {
-    await newStudy(modeler);
-    return true;
-  }, t('Could not start an empty study. Reload the page and try again.'));
+  const startBlank = () => open(BLANK, () => newStudy(modeler), t('Could not start an empty study. Reload the page and try again.'));
 
   const selectExample = (entry: ExampleEntry) => open(entry.filename, async () => {
     const content = await (await fetch(entry.url)).arrayBuffer();
-    await openStudy(modeler, { filename: entry.filename, content });
-    return true;
+    return openStudy(modeler, { filename: entry.filename, content });
   }, t('Could not open the template. Try another, or reload the page.'));
 
   const openRecent = (file: RecentFile) => open(file, async () => {

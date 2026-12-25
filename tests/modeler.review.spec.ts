@@ -1,6 +1,6 @@
 import { expect, test } from './e2e';
 
-import { exampleText, gotoModeler } from './utils';
+import { exampleText, gotoModeler, setSelectedElementName } from './utils';
 
 /** Served as the desktop app serves a file: with its mtime, and a PUT that writes it. */
 const SERVED = '/open/review.studyflow.yaml';
@@ -72,4 +72,14 @@ test('a version written into the linked file comes in for review: Accept keeps i
   expect(writes[0]).not.toContain('Someone arrives');
   expect(writes[0]).toContain('All done');
   expect(writes[0]).toContain('Give consent');
+
+  // One that comes in over an edit in no file is settled before another study opens, and Discard brings the edit back.
+  disk = { text: DISCARDED, modified: 5000 };
+  await end.click();
+  await setSelectedElementName(page, 'My own end');
+  await expect(composer).toHaveAttribute('data-face', 'review', { timeout: 10_000 });
+  await page.getByTestId('open-file-input').setInputFiles({ name: 'another.studyflow.yaml', mimeType: 'text/yaml', buffer: Buffer.from(FIRST) });
+  await expect(page.getByText('Accept or discard the changes in review.studyflow.yaml first.')).toBeVisible();
+  await composer.getByRole('button', { name: 'Discard' }).click();
+  await expect.poll(() => writes.at(-1)).toContain('My own end');
 });

@@ -80,9 +80,13 @@ export function stampProvenance(modeler: Editor, format: ExportFormat): void {
   });
 }
 
+/** A file of this format holds less than the study: the images pasted on the canvas are not in it. */
+export const leavesPastedImagesOut = (modeler: Editor, format: ExportFormat): boolean =>
+  modeler.study.pastedImages().size > 0 && !keepsPastedImages(format);
+
 export function sayPastedImagesLeftOut(modeler: Editor, format: ExportFormat): void {
+  if (!leavesPastedImagesOut(modeler, format)) return;
   const count = modeler.study.pastedImages().size;
-  if (count === 0 || keepsPastedImages(format)) return;
   notify('warning', t('{extension} leaves out the {count} images pasted on the canvas: only a .studyflow.png or a .studyflow.tif keeps them.', { extension: format.extension, count }));
 }
 
@@ -103,15 +107,18 @@ export function encodeDiagram(
   });
 }
 
-export async function exportDiagram(modeler: Editor, id: ExportFormatId, { filename, print }: EncodeOptions & { filename?: string } = {}): Promise<void> {
+/** Resolves to the study's revision the download holds: an edit made while it was drawn is not in it. */
+export async function exportDiagram(modeler: Editor, id: ExportFormatId, { filename, print }: EncodeOptions & { filename?: string } = {}): Promise<number> {
   const format = getExportFormat(id);
 
   stampProvenance(modeler, format);
   sayPastedImagesLeftOut(modeler, format);
+  const { revision } = modeler.study;
 
   const name = filename ?? exportFilename(exportDiagramName(modeler), format);
   const payload = await encodeDiagram(modeler, format, { print });
   saveBlob(new Blob([payload], { type: format.mimeType }), name);
+  return revision;
 }
 
 export function saveBlob(blob: Blob, filename: string): void {

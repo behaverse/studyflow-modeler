@@ -4,7 +4,7 @@ import type { ExportFormat, ExportFormatId } from '@modeler/app/diagram/formats'
 import type { PrintSize } from '@modeler/app/export/printSize';
 
 export type LinkState =
-  /** The file on disk matches the canvas. */
+  /** The file on disk matches the canvas; in no file, nothing has changed since it opened or was downloaded. */
   | 'clean'
   /** Edited since the last write. */
   | 'dirty'
@@ -44,7 +44,7 @@ export type Held = {
   file: LinkedFile | null;
   opened?: OpenedFile;
   standing?: Standing;
-  /** The revision the file holds; none when the canvas is ahead by edits this page never counted (a restored draft). */
+  /** The revision a file holds, or the one opened; none when the canvas is ahead by edits this page never counted (a copy brought back). */
   savedRevision?: number;
   /** At the last trail stamp (`app/provenance/trail.ts`); an edit since is what the next save stamps. */
   stampedRevision: number;
@@ -52,13 +52,11 @@ export type Held = {
   printSize?: PrintSize;
 };
 
-/** How the file stood to the browser's copy of the study kept with it. */
+/** The file of the study this browser keeps a copy of; whether the copy is ahead of it, the copy says (`draft.ts`). */
 export type StoredLink = {
   handle: FileSystemFileHandle;
   formatId: ExportFormatId;
   seenModified: number;
-  /** Whether that copy was ahead of the file. */
-  dirty: boolean;
   /** The copy it speaks of, by its digest (`copyDigest`). */
   copy: string;
 };
@@ -138,7 +136,7 @@ export class FileLink {
   constructor(study: Pick<Study, 'revision' | 'on'>, store: LinkStore) {
     this.study = study;
     this.store = store;
-    this.held = { file: null, stampedRevision: study.revision };
+    this.held = { file: null, savedRevision: study.revision, stampedRevision: study.revision };
     this.stopHearing = study.on('change', () => this.refresh());
   }
 
@@ -150,6 +148,7 @@ export class FileLink {
     return () => { this.listeners.delete(listener); };
   };
 
+  /** The canvas holds changes that are in no file. */
   get dirty(): boolean {
     return this.study.revision !== this.held.savedRevision;
   }
@@ -179,11 +178,11 @@ export class FileLink {
     const { file, savedRevision } = this.held;
     const behind = savedRevision !== undefined && revision < savedRevision;
     const next: StoredLink | undefined = file && !behind
-      ? { handle: file.handle, formatId: file.format.id, seenModified: file.seenModified, dirty: revision !== savedRevision, copy: digest }
+      ? { handle: file.handle, formatId: file.format.id, seenModified: file.seenModified, copy: digest }
       : undefined;
     const kept = this.kept;
     if (next?.handle !== kept?.handle || next?.formatId !== kept?.formatId || next?.seenModified !== kept?.seenModified
-      || next?.dirty !== kept?.dirty || next?.copy !== kept?.copy) {
+      || next?.copy !== kept?.copy) {
       this.kept = next;
       this.keeping = this.keeping
         // A handle the store cannot keep is not remembered, nor is an earlier link left to stand in for it.
@@ -193,7 +192,7 @@ export class FileLink {
     return this.keeping.then(() => undefined);
   }
 
-  /** The study was read again in place (a plugin turned on), moving its revision with no edit; the link's revisions follow. */
+  /** The study's revision moved with no edit (read again as a plugin is turned on, stamped); the link's revisions follow. */
   carry(before: number): void {
     const now = this.study.revision;
     this.set({
@@ -251,8 +250,6 @@ export class FileLink {
 
   /** Only with the copy `copy` names, or it would call an older study saved; permission resets per load, so it is usually `blocked`. */
   async restore(formatOf: (id: ExportFormatId) => ExportFormat | undefined, copy: string | undefined): Promise<LinkedFile | undefined> {
-    // An edit made while the link is read is one the file does not hold.
-    const restored = this.study.revision;
     const stored = await this.store.read();
     if (!stored?.handle) return undefined;
     if (copy === undefined || stored.copy !== copy) {
@@ -264,13 +261,15 @@ export class FileLink {
     const onDisk = permission === 'granted' ? await readFile(stored.handle) : undefined;
     if (!format || permission === 'denied' || (permission === 'granted' && !onDisk)) {
       await this.store.forget();
+      // The file that held the study is out of reach, so it is in none.
+      this.set({ savedRevision: undefined });
       return undefined;
     }
     const file: LinkedFile = { handle: stored.handle, name: stored.handle.name, format, seenModified: stored.seenModified };
     const standing: Standing | undefined = permission !== 'granted' ? { state: 'blocked' }
       : changedOnDisk(file, onDisk) ? { state: 'conflict', message: changedElsewhere(file.name) } : undefined;
     this.kept = stored;
-    this.set({ file, opened: undefined, standing, savedRevision: stored.dirty ? undefined : restored });
+    this.set({ file, opened: undefined, standing });
     return file;
   }
 
@@ -291,8 +290,7 @@ export class FileLink {
 
   private refresh(): void {
     const { file, opened, standing } = this.held;
-    // In no file there is nothing to be behind.
-    const state: LinkState = !file ? 'clean' : standing?.state ?? (this.dirty ? 'dirty' : 'clean');
+    const state: LinkState = (file && standing?.state) ?? (this.dirty ? 'dirty' : 'clean');
     const message = file ? standing?.message : undefined;
     const said = this.snapshot;
     if (said.file !== (file ?? null) || said.state !== state || said.message !== message || said.opened !== opened) {

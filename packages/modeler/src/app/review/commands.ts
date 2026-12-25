@@ -39,6 +39,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
     field.blur();
     await Promise.resolve();
   }
+  const overEdits = modeler.link.dirty;
   try {
     const text = studyText(study.model.metamodel, file.name, await onDisk.arrayBuffer());
     // The version standing now, kept to read what the new one changed of it.
@@ -61,7 +62,7 @@ export async function startReview(modeler: Editor, onDisk: File, file: LinkedFil
     return;
   }
 
-  const review: Review = { file: file.name, modified: onDisk.lastModified, changes };
+  const review: Review = { file: file.name, modified: onDisk.lastModified, overEdits, changes };
   // The canvas holds the file's version while it is looked at: the edit that brought it is none the file lacks.
   modeler.link.diskVersion(onDisk.lastModified, { inSync: true });
   modeler.canvas.select([]);

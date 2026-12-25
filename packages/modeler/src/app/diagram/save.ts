@@ -4,7 +4,7 @@ import { pickSaveTarget, supportsFileSystemAccess } from '@modeler/app/diagram/f
 import { changedElsewhere, writeToFile } from '@modeler/app/diagram/link';
 import { exportDiagramName } from '@modeler/app/diagram/name';
 import { rememberRecentFile } from '@modeler/app/diagram/recentFiles';
-import { encodeDiagram, exportDiagram, sayPastedImagesLeftOut, stampProvenance } from '@modeler/app/export/commands';
+import { encodeDiagram, exportDiagram, leavesPastedImagesOut, sayPastedImagesLeftOut, stampProvenance } from '@modeler/app/export/commands';
 import type { PrintSize } from '@modeler/app/export/printSize';
 import {
   autoSavable,
@@ -67,7 +67,10 @@ async function saveToNewFile(modeler: Editor, format: ExportFormat, print?: Prin
 
   // No picker in this browser: the downloads folder is the only place a page may put a file.
   if (!supportsFileSystemAccess()) {
-    await exportDiagram(modeler, format.id, { filename, print });
+    const { link } = modeler;
+    const savedRevision = await exportDiagram(modeler, format.id, { filename, print });
+    // A linked file (`studyflow ui` serves one) still lacks what was downloaded.
+    if (carriesDiagram(format) && !leavesPastedImagesOut(modeler, format) && !link.get().file) link.set({ savedRevision });
     return 'downloaded';
   }
 

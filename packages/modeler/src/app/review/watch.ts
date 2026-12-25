@@ -19,7 +19,7 @@ export function attachReviewWatch(modeler: Editor, busy: () => boolean): () => v
       const onDisk = await readFile(file.handle);
       // Asked again after the read: a write of the canvas's own may have landed meanwhile.
       const now = modeler.link.get();
-      if (!onDisk || now.file?.handle !== file.handle || now.state === 'saving' || !changedOnDisk(now.file, onDisk)) {
+      if (!onDisk || busy() || now.file?.handle !== file.handle || now.state === 'saving' || !changedOnDisk(now.file, onDisk)) {
         settling = undefined;
         return;
       }

@@ -1,6 +1,6 @@
 import { expect, test } from './e2e';
 
-import { addPaletteElement, examplePath, exportDiagram, gotoModeler, readDownloadText } from './utils';
+import { addPaletteElement, examplePath, exportDiagram, gotoModeler, readDownloadText, unsavedQuestion } from './utils';
 
 test('a choreography task names its two participants; a cognitive task names who takes it: a declared pool, a new actor, or no one', async ({ page }) => {
   await gotoModeler(page);
@@ -25,6 +25,7 @@ test('a choreography task names its two participants; a cognitive task names who
 
   // A cognitive task presents itself, so it has one band; with no one named it draws plain, answering along message flows.
   await page.getByTestId('open-file-input').setInputFiles(examplePath('reachy_pools'));
+  await unsavedQuestion(page).getByRole('button', { name: 'Don\'t Save' }).click();
   const shape = page.locator('[data-element-id="Play"]');
   await expect(shape).not.toContainText('Behaverse');
   await shape.click();

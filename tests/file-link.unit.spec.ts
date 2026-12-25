@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 import { Study } from '@canvas/index.ts';
+import { STORAGE_KEYS } from '@core/storage';
+import { clearAutosavedDiagram, loadAutosavedDiagram, saveAutosavedDiagram } from '@modeler/app/diagram/draft';
 import type { ExportFormat } from '@modeler/app/diagram/formats';
 import { FileLink, type LinkStore, type StoredLink } from '@modeler/app/diagram/link';
 import { freshMetamodel } from './schemas';
@@ -108,7 +110,7 @@ test('the link kept for the next load speaks of one copy of the study, and is pi
   study.rename({ id: 'Task_1', name: 'Two' });
   const two = study.revision;
   await link.keep({ digest: 'two', revision: two });
-  expect(store.kept).toMatchObject({ copy: 'two', dirty: true, seenModified: 1000 });
+  expect(store.kept).toMatchObject({ copy: 'two', seenModified: 1000 });
 
   // A copy taken before a write is older than the file, so no link goes with it: the old link would call it saved.
   study.rename({ id: 'Task_1', name: 'Three' });
@@ -119,16 +121,59 @@ test('the link kept for the next load speaks of one copy of the study, and is pi
   expect(store.kept).toBeUndefined();
   // The copy of the revision the file holds is in step with it, as the write left the file.
   await link.keep({ digest: 'three', revision: study.revision });
-  expect(store.kept).toMatchObject({ copy: 'three', dirty: false, seenModified: file.modified });
+  expect(store.kept).toMatchObject({ copy: 'three', seenModified: file.modified });
 
   // The page loaded again: the study comes back from a copy, and the link with it when it is the copy the link speaks of.
   const back = new FileLink(await Study.open(STUDY, { metamodel }), store);
   expect((await back.restore(() => YAML, 'three'))?.name).toBe(handle.name);
   expect(back.get().state).toBe('clean');
   // Another copy came back: the link is let go, for good.
+  const stored = store.kept!;
   const other = new FileLink(await Study.open(STUDY, { metamodel }), store);
   expect(await other.restore(() => YAML, 'two')).toBeUndefined();
   expect([other.get().file, store.kept]).toEqual([null, undefined]);
+  // The file itself is gone: the study is in none, so all of it counts as changed.
+  handle.getFile = async () => { throw new Error('no such file'); };
+  const alone = new FileLink(await Study.open(STUDY, { metamodel }), { ...memory(), read: async () => stored });
+  expect(await alone.restore(() => YAML, 'three')).toBeUndefined();
+  expect([alone.get().file, alone.dirty]).toEqual([null, true]);
+});
+
+test('a study in no file counts as changed from its first edit until a file holds it, and the link tells its listeners', async () => {
+  const study = await Study.open(STUDY, { metamodel: freshMetamodel() });
+  const link = new FileLink(study, memory());
+  const heard: string[] = [];
+  link.subscribe(() => { heard.push(link.get().state); });
+  expect([link.dirty, link.get().state], 'only looked at').toEqual([false, 'clean']);
+  study.rename({ id: 'Task_1', name: 'Two' });
+  study.rename({ id: 'Task_1', name: 'Three' });
+  expect(link.dirty).toBe(true);
+  // A download holds it.
+  link.set({ savedRevision: study.revision });
+  expect(link.dirty).toBe(false);
+  expect(heard).toEqual(['dirty', 'clean']);
+});
+
+test('the copy this browser keeps says whether it holds changes that are in no file, and one that does not say counts as changed', () => {
+  const kept = new Map<string, string>();
+  (globalThis as any).window = { localStorage: {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: unknown) => { kept.set(key, String(value)); },
+    removeItem: (key: string) => { kept.delete(key); },
+  } };
+  try {
+    for (const changed of [true, false]) {
+      expect(saveAutosavedDiagram({ text: STUDY, changed })).toBe('ok');
+      expect(loadAutosavedDiagram()).toEqual({ text: STUDY, changed });
+    }
+    kept.delete(STORAGE_KEYS.autosaveChanged);
+    expect(loadAutosavedDiagram()).toEqual({ text: STUDY, changed: true });
+    saveAutosavedDiagram({ text: STUDY, changed: false });
+    clearAutosavedDiagram();
+    expect([loadAutosavedDiagram(), kept.size]).toEqual([undefined, 0]);
+  } finally {
+    delete (globalThis as any).window;
+  }
 });
 
 test('a file that changed underneath stops auto-save, said once while it stands; a save a person asks for replaces it', async () => {

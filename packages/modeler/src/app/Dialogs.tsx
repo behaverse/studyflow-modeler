@@ -3,6 +3,8 @@ import { useModeler } from '@modeler/app/useModeler';
 import { useDiagramPicker } from '@modeler/app/open/openFile';
 import { contributions } from '@modeler/app/features';
 import { OpenDialog } from '@modeler/app/open/Open';
+import { useUnsavedQuestion } from '@modeler/app/open/unsaved';
+import { UnsavedQuestion } from '@modeler/app/open/UnsavedQuestion';
 import { SaveDialog } from '@modeler/app/export/Save';
 
 /** A core dialog (`open`, `save`) or one a feature gives; the views have their own (`views/ViewsDialog.tsx`). */
@@ -39,6 +41,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
 export function DialogHost() {
   const modeler = useModeler();
   const { dialog, closeDialog } = useDialogs();
+  const answerUnsaved = useUnsavedQuestion();
   // A pick started from the Open dialog closes it once a file opens.
   const diagramPicker = useDiagramPicker(modeler, closeDialog);
 
@@ -50,6 +53,8 @@ export function DialogHost() {
         onClose: closeDialog,
         onBrowse: diagramPicker.open,
       })}
+      {/* After it, since it opens over it: the last dialog opened alone takes Escape and a click beside it. */}
+      {answerUnsaved && <UnsavedQuestion answer={answerUnsaved} />}
       <input {...diagramPicker.inputProps} />
     </>
   );

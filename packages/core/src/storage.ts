@@ -7,6 +7,7 @@ export const storageKey = (name: string): string => `${STORAGE_PREFIX}${name}`;
 export const STORAGE_KEYS = {
   settings: storageKey('settings'),
   autosaveDiagram: storageKey('autosave-diagram'),
+  autosaveChanged: storageKey('autosave-changed'),
   inspectorWidth: storageKey('inspector-width'),
   userEmail: storageKey('user-email'),
   diagramHandoffPrefix: storageKey('handoff:'),

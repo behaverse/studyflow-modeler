@@ -78,5 +78,7 @@ export function stampTrailForExport(
   });
   // The stamp is itself a commit: the baseline is the revision after it, so it never counts as an edit.
   if (entry) modeler.link.set({ stampedRevision: modeler.study.revision });
+  // Nor is it a change to save, except into a linked file, which lacks it.
+  if (!modeler.link.get().file) modeler.link.carry(revision);
   return entry;
 }

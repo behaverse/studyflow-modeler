@@ -1,7 +1,7 @@
 /** The browser copy keeps the file link beside it (`FileLink.keep`), so a reload never shows a study under a file holding another. */
 import { saveDiagram } from '@modeler/app/diagram/save';
 import { autoSavable } from '@modeler/app/diagram/formats';
-import { clearAutosavedDiagram, copyDigest, reportAutosaveFailure, saveAutosavedDiagram } from '@modeler/app/diagram/draft';
+import { clearAutosavedDiagram, copyDigest, markAutosavedDiagram, reportAutosaveFailure, saveAutosavedDiagram } from '@modeler/app/diagram/draft';
 import type { LinkedFile } from '@modeler/app/diagram/link';
 import { getSettings, subscribeSettings } from '@modeler/app/settings/store';
 import type { Editor } from '@modeler/app/editor/port';
@@ -16,7 +16,13 @@ const fileIsOn = (modeler: Editor) => {
   return getSettings().autoSaveToFile && !!file && autoSavable(file.format);
 };
 
-export function attachAutosave(modeler: Editor): () => void {
+/** Writes what the linked file still lacks, where auto-save writes that file. */
+export async function writePendingEdits(modeler: Editor): Promise<void> {
+  if (fileIsOn(modeler) && modeler.link.dirty) await saveDiagram(modeler, { auto: true });
+}
+
+/** Gives a way to keep the browser copy without waiting for the debounce: whether this browser then holds the study as it stands. */
+export function attachAutosave(modeler: Editor): () => Promise<boolean> {
   const { study, link } = modeler;
   let timer: number | undefined;
   /** What the browser copy last kept; with nothing new, nothing is written. */
@@ -37,9 +43,10 @@ export function attachAutosave(modeler: Editor): () => void {
     }
     const now = { revision: study.revision, file: link.get().file, dirty: link.dirty };
     if (kept?.revision === now.revision) {
-      // The copy is current; if the file moved under it, only the link is kept again.
+      // The copy is current; if the file moved under it, only the link and the copy's mark are kept again.
       if (kept.file === now.file && kept.dirty === now.dirty) return;
       if (kept.digest) await link.keep({ digest: kept.digest, revision: now.revision });
+      markAutosavedDiagram(now.dirty);
       kept = { ...now, digest: kept.digest };
       return;
     }
@@ -48,18 +55,19 @@ export function attachAutosave(modeler: Editor): () => void {
     // The link first, then the copy: a reload between the two finds a link naming another copy, and lets it go.
     const digest = await copyDigest(xml);
     if (digest) await link.keep({ digest, revision: now.revision });
-    if (saveAutosavedDiagram(xml) === 'ok') kept = { ...now, digest };
+    if (saveAutosavedDiagram({ text: xml, changed: now.dirty }) === 'ok') kept = { ...now, digest };
   };
 
   const flush = async (): Promise<void> => {
     if (held()) return;
     await keepCopy();
     // The debounce keeps a keystroke from becoming a swap file; the landed save keeps the link again (below).
-    if (fileIsOn(modeler) && link.dirty) void saveDiagram(modeler, { auto: true });
+    void writePendingEdits(modeler);
   };
 
-  const take = (turn: () => Promise<void>): void => {
+  const take = (turn: () => Promise<void>): Promise<void> => {
     turns = turns.then(turn).catch(reportAutosaveFailure);
+    return turns;
   };
 
   const schedule = () => {
@@ -67,18 +75,17 @@ export function attachAutosave(modeler: Editor): () => void {
     if (timer) window.clearTimeout(timer);
     timer = window.setTimeout(() => take(flush), AUTOSAVE_DEBOUNCE_MS);
   };
-  const stopHearingReview = modeler.review.subscribe(schedule);
+  modeler.review.subscribe(schedule);
+  study.on('change', schedule);
 
-  const stopHearingStudy = study.on('change', schedule);
-
-  // The file moved under the copy (a save, a taken version, a new link): keep the link again now, so a reload matches it.
-  const stopHearingLink = link.subscribe(() => {
-    if (link.get().file !== kept?.file) take(keepCopy);
+  // Nothing is unsaved, or another file is linked: the copy, its mark and the link are kept now, so a reload matches.
+  link.subscribe(() => {
+    if (link.get().file !== kept?.file || !link.dirty) void take(keepCopy);
   });
 
   // Turning the local copy off drops it, so a stale study is never restored after the switch is flipped.
   let wasOn = { local: localIsOn(), file: fileIsOn(modeler) };
-  const unsub = subscribeSettings(() => {
+  subscribeSettings(() => {
     const isOn = { local: localIsOn(), file: fileIsOn(modeler) };
     if (isOn.local === wasOn.local && isOn.file === wasOn.file) return;
     const droppedLocal = wasOn.local && !isOn.local;
@@ -91,11 +98,8 @@ export function attachAutosave(modeler: Editor): () => void {
     else if (timer) window.clearTimeout(timer);
   });
 
-  return () => {
-    stopHearingReview();
-    stopHearingStudy();
-    stopHearingLink();
-    unsub();
-    if (timer) window.clearTimeout(timer);
+  return async () => {
+    await take(keepCopy);
+    return kept?.revision === study.revision;
   };
 }

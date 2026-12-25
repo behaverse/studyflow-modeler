@@ -2,6 +2,7 @@
 import { useCallback, useRef, type ChangeEvent } from 'react';
 import { parseStudy } from '@core/document';
 import { notify } from '@modeler/app/noticeStore';
+import { writePendingEdits } from '@modeler/app/diagram/autosave';
 import { filenameStem } from '@modeler/app/diagram/file';
 import { diagramOpenAccept, pickFileToOpen, supportsFileSystemAccess } from '@modeler/app/diagram/fileHandle';
 import { ensureWritePermission, readFile } from '@modeler/app/diagram/link';
@@ -10,6 +11,8 @@ import { servedFileHandle } from '@modeler/app/diagram/servedFile';
 import { importableFormatFor, importableFormats, openableExtensions, openers } from '@modeler/app/diagram/formats';
 import type { Editor } from '@modeler/app/editor/port';
 import { pastedImagesIn, printSizeOf, studyText } from '@modeler/app/open/decode';
+import { mayReplaceStudy } from '@modeler/app/open/unsaved';
+import { leavesPastedImagesOut } from '@modeler/app/export/commands';
 import { t } from '@modeler/app/i18n';
 
 const openInvalidMessage = (): string => t('Choose a {formats} file.', {
@@ -30,6 +33,8 @@ const isBinaryDiagram = (filename: string): boolean => {
   return format?.mimeType === 'image/png' || format?.mimeType === 'image/tiff';
 };
 
+const contentOf = (file: File): Promise<string | ArrayBuffer> => (isBinaryDiagram(file.name) ? file.arrayBuffer() : file.text());
+
 export type StudySource = {
   /** Says how the content reads and names a nameless study; '' for a new study. */
   filename: string;
@@ -40,15 +45,37 @@ export type StudySource = {
   handle?: FileSystemFileHandle;
 };
 
-/** Throws, leaving the canvas and its file as they were, when it does not read. */
-export async function openStudy(modeler: Editor, { filename, content, file, handle }: StudySource): Promise<void> {
+/** Throws when it does not read; false when the person keeps the study they have. Both leave the canvas and its file as they were. */
+export async function openStudy(modeler: Editor, { filename, content, file, handle }: StudySource): Promise<boolean> {
   const { link, study, canvas } = modeler;
 
   // Read first, before anything on the canvas is let go; what the reader could not place is said below, as
   // `studyflow validate` says it.
   const warnings: string[] = [];
   const { metamodel } = study.model;
-  const model = await parseStudy(studyText(metamodel, filename, content), metamodel, { onWarning: (message) => { warnings.push(message); } });
+  const read = () => parseStudy(studyText(metamodel, filename, content), metamodel, { onWarning: (message) => { warnings.push(message); } });
+  let model = await read();
+
+  // Edits under a version that awaits review come back with Discard alone, so it is settled first.
+  const review = modeler.review.get();
+  if (review?.overEdits) {
+    notify('warning', t('Accept or discard the changes in {name} first. Your own changes are under them.', { name: review.file }));
+    return false;
+  }
+  // Edits auto-save was about to write are not asked about, unless the file cannot take them.
+  await writePendingEdits(modeler);
+  // Written or not, a linked file whose format leaves out the pasted images lacks them.
+  const linked = link.get().file;
+  const unsaved = link.dirty || (!!linked && leavesPastedImagesOut(modeler, linked.format));
+  if (unsaved && !(await mayReplaceStudy())) return false;
+  // The file to open may be the one just written: it opens as it now stands.
+  const now = handle && await readFile(handle);
+  if (now && now.lastModified !== file?.lastModified) {
+    file = now;
+    content = await contentOf(now);
+    warnings.length = 0;
+    model = await read();
+  }
 
   // Carried across, the old link would point auto-save at that file and overwrite it with an unrelated study.
   link.unlink();
@@ -74,28 +101,27 @@ export async function openStudy(modeler: Editor, { filename, content, file, hand
 
   if (warnings.length > 0) notify('warning', [t('Reading {filename} raised warnings:', { filename }), ...warnings].join('\n'), { keep: true });
   canvas.zoom('fit');
+  return true;
 }
 
-/** Says so when it cannot, and returns false. */
+/** As `openStudy` answers; undefined when the file could not be opened, and a notice says why. */
 export async function openDiagramFile(
   modeler: Editor,
   file: File,
   handle?: FileSystemFileHandle,
-): Promise<boolean> {
+): Promise<boolean | undefined> {
   if (!isOpenable(file.name)) {
     notify('error', openInvalidMessage());
-    return false;
+    return undefined;
   }
   try {
-    const content = isBinaryDiagram(file.name) ? await file.arrayBuffer() : await file.text();
-    await openStudy(modeler, { filename: file.name, content, file, handle });
-    return true;
+    return await openStudy(modeler, { filename: file.name, content: await contentOf(file), file, handle });
   } catch (err: any) {
     // The reader's first line; the rest (a parser's position, a snippet) is the console's.
     const reason = String(err?.message ?? '').split('\n')[0].trim();
     notify('error', reason ? t('Could not open {name}: {reason}', { name: file.name, reason }) : OPEN_FAILURE_MESSAGE);
     console.error(err);
-    return false;
+    return undefined;
   }
 }
 
@@ -151,7 +177,7 @@ export async function openRecentFile(modeler: Editor, recent: RecentFile): Promi
     notify('error', t('{name} is no longer where it was.', { name: recent.name }));
     return false;
   }
-  return openDiagramFile(modeler, file, handle);
+  return await openDiagramFile(modeler, file, handle) ?? false;
 }
 
 export async function droppedHandle(item: DataTransferItem): Promise<FileSystemFileHandle | undefined> {

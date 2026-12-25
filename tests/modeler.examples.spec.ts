@@ -2,7 +2,7 @@ import { expect, test, withProfile } from './e2e';
 
 import { STORAGE_KEYS } from '@core/storage';
 
-import { browseForDiagram, exampleText, fileTitle, gotoModeler, studyName } from './utils';
+import { browseForDiagram, exampleText, fileTitle, gotoModeler, renameStudy, studyName, unsavedQuestion } from './utils';
 import { runAppCommand } from './appCommands';
 
 test.describe('New Study', () => {
@@ -64,12 +64,29 @@ test.describe('New Study', () => {
     await expect(page.getByTestId('modeler-ready')).toBeAttached({ timeout: 30_000 });
     await clearsPalette();
 
-    // The blank card replaces the open study.
+    // The blank card replaces the open study, which asks nothing: it was only looked at, before the reload and since.
     await runAppCommand(page, 'new');
     await page.getByTestId('new-diagram-blank').click();
     await expect(dialog).toBeHidden();
     await expect(page.locator('g[data-element-id="StartEvent_1"]')).toBeVisible();
     await expect(page.locator('g[data-element-id="Task_NBack"]')).toHaveCount(0);
+
+    // Changed, it is asked about over the dialog, which hears neither the Escape nor the click beside that answer it.
+    await renameStudy(page, 'mine');
+    const question = unsavedQuestion(page);
+    await runAppCommand(page, 'new');
+    for (const keepIt of [() => page.keyboard.press('Escape'), () => page.mouse.click(5, 5)]) {
+      await card.click();
+      await expect(question).toContainText('mine has changes that are not saved in a file.');
+      await keepIt();
+      await expect(question).toHaveCount(0);
+      await expect(dialog).toBeVisible();
+      await expect(studyName(page)).toHaveValue('mine');
+    }
+    await page.getByTestId('new-diagram-blank').click();
+    await question.getByRole('button', { name: 'Don\'t Save' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(studyName(page)).toHaveValue('');
   });
 });
 

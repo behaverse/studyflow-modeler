@@ -22,7 +22,7 @@ export type CommandContext = {
   openSettings: () => void;
   openView: (id: string) => void;
   openUrl: (url: string) => void;
-  newStudy: () => Promise<void>;
+  newStudy: () => Promise<unknown>;
   /** False when nothing was written. */
   saveLinkedFile: () => Promise<boolean>;
 };

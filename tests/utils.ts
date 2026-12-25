@@ -82,6 +82,11 @@ export function studyName(page: Page): Locator {
   return page.locator('[name="bpmn:name"]');
 }
 
+/** The question a study with changes in no file asks before another opens in its place. */
+export function unsavedQuestion(page: Page): Locator {
+  return page.getByTestId('unsaved-question');
+}
+
 export async function renameStudy(page: Page, name: string): Promise<void> {
   await studyName(page).fill(name);
   await studyName(page).press('Tab');

@@ -15,6 +15,7 @@ The gallery draws its card when it opens (`src/features/gallery/examples/preview
 `app.html` loads `src/index.tsx`, which hands `app/boot.ts` the app's features (`features/index.ts`) and the plugins' (`pluginModules.ts`), and renders `app/App.tsx` with the editor it made.
 `boot` lists the start in order: the features, on or off by the Settings; the enabled schemas (`@core/notation/loader`) and the installed plugins'; the study (the copy this browser kept, else a new one).
 Then the editor mounted on it (`app/editor/mount.ts`: the canvas, the linked file, the review and the token simulator) and auto-save; the file the last session was linked to, and the file `?open=` names; the watch on the linked file; and what each feature runs on the editor.
+The file `?open=` names opens before App shows, unless the study brought back has unsaved changes to ask about.
 App then places the rest of the UI around the canvas, each part reading the editor through `useModeler()`.
 
 A view changes the document by calling the study's verbs: `study.set` for an attribute, `study.revise` for anything more, one call one undo step.
@@ -23,7 +24,7 @@ A view hears what changed from its owner: the hooks in `app/editor/hooks.ts` fol
 Auto-save and the simulator hear the study and the canvas themselves.
 What the canvas asks of the app (the `a` key, a double click, a flow's +), it asks as an event, which the tools hear and open the Add panel for (`features/palette/popup/openers.ts`).
 
-Opening a study is one function whatever is opened (`app/open/openFile.ts`'s `openStudy`: a file, a recent one, a template, a new study): it reads the text, loads it, names the study, links the file, remembers it and fits the view.
+Opening a study is one function whatever is opened (`app/open/openFile.ts`'s `openStudy`: a file, a recent one, a template, a new study): it reads the text, asks before it replaces changes that are in no file, loads it, names the study, links the file, remembers it and fits the view.
 
 ## Core and features
 
@@ -52,7 +53,7 @@ It also holds the features the page runs with (`feature.ts`, `features.ts`) and 
 It also holds the linked file (`link.ts`: the file, how it stands to the canvas, one write at a time), its pickers (`fileHandle.ts`) and saving back into it (`save.ts`).
 The files opened lately are `recentFiles.ts` (the handles this browser keeps, and the list the desktop app serves), and `pastedImageNotice.ts` says that only a PNG keeps a pasted image.
 
-`app/open/` is the Open dialog, the picker, `openStudy` and `newStudy`.
+`app/open/` is the Open dialog, the picker, `openStudy` and `newStudy`, and what it asks about unsaved changes (`UnsavedQuestion.tsx`).
 `app/export/` is the encoders (`commands.ts`), the Save dialog and the export model the projections read, among them draw.io (`features/drawio/`) and LinkML (`features/linkml/`).
 
 `features/inspector/` is the side panel, closed by default (`visibility.ts`, kept with the Settings).
@@ -138,7 +139,7 @@ A view reads it from its owner through a hook (`app/editor/hooks.ts`), so it hol
 | --- | --- |
 | `study` | The document, its undo history, its revision and its metamodel. |
 | `canvas` | The selection, the scope and the camera. |
-| `link` (`app/diagram/link.ts`) | The file the study saves into and how it stands to the canvas (clean, dirty, saving, conflict, blocked, error). Unsaved is the study's revision against the one last written. |
+| `link` (`app/diagram/link.ts`) | The file the study saves into and how it stands to the canvas (clean, dirty, saving, conflict, blocked, error). Unsaved is the study's revision against the one last opened, saved or downloaded. |
 | `review` (`app/review/store.ts`) | The version written into the linked file elsewhere that stands on the canvas, which auto-save stands down for. |
 | `simulation` | The token simulator. |
 
@@ -151,6 +152,7 @@ Lint refuses any other module state.
 | `app/features.ts` | The features the page runs with, on or off: boot keeps them, once. |
 | `app/mode.ts` | Whether the run trail is replaying on the canvas, which the provenance opens and closes. |
 | `app/noticeStore.ts` | The notices at the bottom of the screen. |
+| `app/open/unsaved.ts` | The question about unsaved changes, while the study that would replace them waits for the answer. |
 | `features/palette/popupMenus.ts` | The popup menu that is open, so the pad, the `a` key and a double click on the canvas open one without holding a component. |
 | `app/views/store.ts`, `app/canvasView.ts`, `features/inspector/visibility.ts` | The view the views dialog shows, a plugin's view standing in for the canvas, the inspector's width over the canvas. |
 | `features/run/run.ts` | Run's card while it is up, and the values it was given for a study that leaves some to its link, kept while the page is open. |
@@ -158,7 +160,9 @@ Lint refuses any other module state.
 | `app/plugins.ts` | The shipped schemas the boot read, and where each came from: Settings › Advanced orders the sources (`app/schemaSources.ts`: the folder `studyflow ui --schemas` serves, the schemas repository, the packaged ones); every source is read, and one higher up overrides the same schema lower down. |
 
 A page loaded again comes back from two things auto-save keeps together (`app/diagram/autosave.ts`): the copy of the study in this browser (`app/diagram/draft.ts`, localStorage) and the link to its file (`handleStore.ts`, IndexedDB, the one place a browser keeps a file handle).
-The link kept says how the file stood to that copy and names it by its digest, so the boot picks the link up only with the copy it speaks of: a study never comes back under a file that holds another, marked saved.
+The copy says whether it holds changes that are in no file.
+The link names the copy by its digest, so the boot picks the link up only with the copy it speaks of: a study never comes back under a file that holds another, marked saved.
+Once the copy holds an edit to a study opened by `?open=`, the address loses the parameter, which would open the original over it.
 
 Two more things are kept in this browser beside the Settings, each by the feature that reads it: the width the inspector was dragged to (`features/inspector/panelWidth.ts`) and the user's email (`app/provenance/user.ts`).
 The gallery's cards and the templates' pictures are memos kept per metamodel (`features/gallery/examples/entries.ts`, `features/palette/templatePicture.ts`).
