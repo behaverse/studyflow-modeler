@@ -1,32 +1,37 @@
 ---
 title: "Studyflow"
-subtitle: "A visual notation for experiments"
+description: "Draw an experiment as a diagram, then run it."
+image: assets/img/modeler/first-study.png
 ---
 
-Studyflow lets you draw an experiment as a diagram, then run it. The diagram is one file. It describes your study, runs it, and keeps a history of each run.
+Studyflow is a visual notation for experiments. You draw your study as a diagram, and the same diagram runs it. You need no account and no programming.
 
-![A cognitive experiment: instructions, a questionnaire, two pre-tests, random assignment to three groups, a post-test and a debrief.](assets/img/example-experiment.studyflow.svg)
+![A training study. At the dice, each participant is assigned to a group at random.](assets/img/diagrams/overview.studyflow.svg){fig-alt="A Studyflow diagram, from left to right: start, instructions, a questionnaire, a memory test, and a random gateway named Which group?. It leads to an action game, to Tetris or to rest. All three lead to the same memory test, a debrief and the end."}
 
-New here? [Run your first study](tutorial.qmd). Or [open the modeler](https://behaverse.org/studyflow-modeler/app.html).
-
-## Why use it
-
-A study is usually described several times: in a protocol, a script, an analysis and a figure. Over time, these copies stop matching. With Studyflow you keep one file and make the rest from it.
+New here? [Run your first study](tutorial.qmd). It takes a few minutes, in your browser.
 
 ## What you can do
 
-- **Draw** a study in the browser, with no account.
-- **Check** it for mistakes before you collect data.
-- **Run** it for a participant in the browser, or as a data analysis on your computer.
-- **Export** a figure, a schedule, or a diagram for clinical trial reports (CONSORT, SPIRIT).
+- [Draw a study](tutorial.qmd) in the *modeler*, a drawing app that runs in your browser.
+- [Randomize participants](how-to/randomize.qmd), and [repeat or skip steps](how-to/repeat-or-skip.qmd).
+- [Run it online](how-to/run-online.qmd), and [get your data](how-to/get-your-data.qmd) as a table.
+- [Analyze the data](how-to/run-an-analysis.qmd) on your computer, with a history of every run.
+- [Export figures](how-to/export-figures.qmd) for a paper or a clinical trial report.
 
-Studyflow is based on [BPMN 2.0](https://www.omg.org/spec/BPMN/2.0/), a standard for process diagrams. You don't need to know BPMN to start.
+## Why use it
+
+A study is usually described several times: in a protocol, a script, an analysis and a figure. Over time, these copies stop matching. With Studyflow, you keep one file and make the rest from it.
+
+Studyflow is based on [BPMN 2.0](https://www.omg.org/spec/BPMN/2.0/), a standard for process diagrams. You do not need to know BPMN to start.
 
 ## Cite
 
 If you use Studyflow, please cite the preprint:
 
 > Ansarinia, M., Afkari Roshan, H., & Cardoso-Leite, P. (2026). Studyflow: an executable visual notation for designing, running, and reporting experimental studies. *bioRxiv*. <https://doi.org/10.64898/2026.12.08.772174>
+
+<details>
+<summary>BibTeX</summary>
 
 ```bibtex
 @article{ansarinia2026studyflow,
@@ -37,3 +42,5 @@ If you use Studyflow, please cite the preprint:
   doi     = {10.64898/2026.12.08.772174}
 }
 ```
+
+</details>

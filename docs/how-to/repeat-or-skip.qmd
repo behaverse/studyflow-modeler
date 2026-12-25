@@ -1,53 +1,45 @@
 ---
 title: "Repeat or skip steps"
-description: "Use a rule to decide which step comes next."
+description: "Use a condition to repeat a step, or to choose what comes next."
 ---
 
-## Choose a path
+A *condition* is a short formula that is true or false. It can repeat a step, or decide which sequence flow the run follows. (For the conditions of an experiment, see [Randomize participants](randomize.qmd).)
 
-Use a gateway with two or more arrows going out. Give an arrow a rule, such as "score is below 0.9". The run follows the arrow if the rule is true. Mark one arrow as the **default**, for when no rule is true.
+![The Flanker task repeats until enough responses are correct. If too few are, the gateway ends the study early.](../assets/img/diagrams/repeat-or-skip.studyflow.svg){fig-alt="A Studyflow diagram. From the start event, a sequence flow leads to a Flanker task with a loop symbol. The task reads a data object named Trials and writes to a data store named Responses. It leads to an exclusive gateway. A sequence flow labeled enough correct leads to the end event Done. The default flow, marked with a slash, leads to the end event Stopped early."}
 
-1. Open the panel on the right (**Show Inspector**).
-2. Select an arrow and write its rule under **Condition**.
-3. Select the other arrow and click **Set as Default Flow** (the slash icon).
+To try it, open a [fresh copy of the first study](https://behaverse.org/studyflow-modeler/app.html?open=docs/assets/examples/first_study.studyflow.yaml). Then click **Show Inspector** at the top right. A panel opens.
 
-In programming, such a rule is called a *condition*, as in "if … else". That is why the field is named `condition`. For the conditions of an experiment, see [Randomize participants](randomize.qmd).
+## Repeat a step
 
-In the file, it looks like this. Here participants practice three times before the test:
+1. Click **Flanker**. In the panel, open **Execution**.
+2. Set **Repeats** to **Loop (repeat)**, and **Max iterations** to `3`. The task now runs three times.
+3. To stop sooner, write a condition under **Loop while**:
 
-```yaml
-Ready:
-  type: ExclusiveGateway
-  name: Practiced three times?
-  default: $Yes
+   ```default
+   count(Responses[response = correct_response]) / count(Responses) < 0.9
+   ```
 
-No:
-  source: $Ready
-  target: $Practice
-  condition: state._meta.reached.Ready < 3
+The task now repeats only while less than 90% of the responses in the last round are correct.
 
-Yes:
-  source: $Ready
-  target: $Test
-```
+## Skip steps, or stop early
 
-`state._meta.reached.Ready` counts how often the run has reached the gateway.
+1. Click an empty spot of the canvas. Then point at the sequence flow between **Flanker** and **Done**, and click its **+**. Type `exclusive` and press Enter.
+2. Click the new gateway, then **Append End Event** (the thick circle). In the panel, set the **Name** of the new event to [`Stopped early`]{.text-nowrap}.
+3. Click the flow to **Done**, but not on its **+**. In the panel, set its **Condition**:
 
-## Repeat one step
+   ```default
+   count(Responses[response = correct_response]) / count(Responses) >= 0.5
+   ```
 
-To repeat a single step (a *loop* in programming), put the rule on the step itself. Select the step and use **Repeats**, under **Execution**. In the file:
+4. Click the flow to **Stopped early**, then **Set as Default Flow** (the slash).
 
-```yaml
-Practice:
-  type: Task
-  name: Practice
-  loopCharacteristics:
-    while: score < 0.9
-    maximum: 5
-```
+The run follows the first flow whose condition is true. If there is none, it follows the *default flow*. To skip steps instead of stopping, connect the gateway to a later step.
 
-This repeats while the score is below 0.9, at most five times. `score` must be a value that the study keeps; [Expressions](../reference.qmd#run-state) explains how.
+::: {.callout-important}
+The modeler finds a mistake in a formula, but not a misspelled name: the run then ends early, and **Logs** says why. Run the study once along each path before you share it.
+:::
 
 ## More
 
-[Expressions](../reference.qmd) lists what you can write in a rule.
+- To see what a condition can contain, or to keep a score, see [Values and expressions](../reference.qmd).
+- To write a gateway or a loop by hand, see [File format](../format.qmd#gateways).

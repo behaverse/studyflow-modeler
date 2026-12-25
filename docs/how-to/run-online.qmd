@@ -3,52 +3,35 @@ title: "Run online"
 description: "Give participants a link to your study."
 ---
 
-## 1. Put the file online
-
-Upload your `.studyflow.yaml` to a public web address. A public GitHub repository works: use the address behind its **Raw** button.
-
-On your own server, allow other websites to read the file (the setting is called CORS).
-
-## 2. Make the link
-
-Put the file's address after `diagram=`:
-
-```text
-https://behaverse.org/studyflow-modeler/run/?diagram=https://example.org/my.studyflow.yaml&participant=12&subject_id=P012
-```
-
-| Part | Does |
-|:--|:--|
-| `diagram` | says which study to run |
-| `participant` | gives the participant's number, used for randomization |
-| `subject_id` | names the participant in the run history |
-
-## 3. Save the answers
-
-A step's answers are kept only if the step has somewhere to put them. Add a **data store** (the cylinder) and draw an arrow from the step to it. The [first study](../tutorial.qmd) does this with **Answers**.
-
-## 4. Collect the data
-
-When the study ends, click **Logs** in the corner, then **Download the data**. The file, `events.jsonl`, holds the answers and the times.
-
 ::: {.callout-important}
-The file stays on the participant's computer. Nothing is sent to you. This works well when you are in the room, or when participants can send you the file. For a large remote study, plan another way to collect the data first.
+The responses are not sent to you. Each participant [downloads a file](get-your-data.qmd) and gives it to you. This works in a lab or with a few people, but not for a large remote study.
 :::
 
-## 5. Send participants to another page
+On a lab computer, you can skip steps 1 and 2. For each participant, choose **Run in the Browser** in the modeler, add `&participant=1` to the end of the address, and press Enter.
 
-You may want participants to return to a recruitment site or go on to a survey. Set these on the end event, with your own address and code:
+## 1. Put the file online
 
-```yaml
-Done:
-  type: EndEvent
-  redirectTo: https://example.org/finish?code={COMPLETION_CODE}
-  completionCodeType: static
-  completionCode: YOUR_CODE
+Upload your `.studyflow.yaml` to a public web address.
+
+- **On GitHub**: open the file in a public repository and click **Raw**. Copy the address that your browser then shows. It starts with `https://raw.githubusercontent.com`.
+- **On your own server**: allow other websites to read the file. The setting is called CORS.
+
+## 2. Make one link per participant {#links}
+
+Put the file's address after `diagram=`, and the participant's number after `participant=`:
+
+```default
+https://behaverse.org/studyflow-modeler/run/?diagram=https://example.org/my.studyflow.yaml&participant=1
 ```
 
-Leave `{COMPLETION_CODE}` as it is: the page puts your code there. The participant is sent on after 5 seconds, so leave this out if they still need to download their data.
+Count up: 1, 2, 3 and so on. The number decides the [group](randomize.qmd), and is saved with the responses.
 
-## Before you start
+Do not send the address that **Run in the Browser** opens. It works only in your own browser.
 
-Open the whole link yourself, finish the study, and check that the file has the data you need.
+## 3. Test it
+
+Open a link on another computer and finish the study. Then [make a table](get-your-data.qmd) from the file, and check that it has what you need. If the last screen says **The study has ended** instead of **Study complete**, the study stopped early. Click **Logs** at the top right to see why.
+
+## Send participants to another page
+
+You can send participants on to a survey, or back to a recruitment site such as Prolific. Click the end event, then **All Properties**, and set the **Redirect URL**. The page waits until the participant has downloaded the responses, then leaves after 5 seconds.

@@ -7,7 +7,7 @@ project:
 
 website:
   title: "Studyflow"
-  description: "Studyflow, a visual notation to coordinate experiments."
+  description: "Draw an experiment as a diagram, then run it."
   site-url: https://behaverse.org/studyflow-modeler/docs/
   favicon: assets/img/logo.png
   llms-txt: true
@@ -15,8 +15,9 @@ website:
   bread-crumbs: true
   page-navigation: true
   sidebar:
-    expand: true
+    title: "Studyflow"
     logo: assets/img/logo.png
+    logo-alt: "Studyflow"
     border: true
     pinned: true
     style: docked
@@ -27,6 +28,8 @@ website:
         href: tutorial.qmd
       - text: Basics
         href: concepts.qmd
+      - text: Examples
+        href: examples.qmd
       - section: How to
         contents:
           - text: Randomize participants
@@ -35,36 +38,36 @@ website:
             href: how-to/repeat-or-skip.qmd
           - text: Run online
             href: how-to/run-online.qmd
-          - text: Run an analysis
+          - text: Get your data
+            href: how-to/get-your-data.qmd
+          - text: Analyze data with Python
             href: how-to/run-an-analysis.qmd
           - text: Export figures
             href: how-to/export-figures.qmd
-      - text: Examples
-        href: examples.qmd
+          - text: Write a plugin
+            href: developers.qmd
       - section: Reference
         contents:
           - text: File format
             href: format.qmd
-          - text: Expressions
+          - text: Values and expressions
             href: reference.qmd
-          - text: Runs
-            href: runs.qmd
-          - text: Commands
+          - text: Command line
             href: cli.qmd
-      - text: Plugins
-        href: developers.qmd
       - "---"
-      - text: Studyflow home
+      - text: Home
         href: https://behaverse.org/studyflow-modeler/
-        icon: house
-      - text: Studyflow Modeler
+      - text: Modeler
         href: https://behaverse.org/studyflow-modeler/app.html
-        icon: box-arrow-up-right
         target: _blank
-      - icon: github
+      - text: Github
         href: https://github.com/behaverse/studyflow-modeler
     footer: "&copy; 2026 [xCIT.org](https://xcit.org)"
   open-graph: true
+
+# Without it, a screen reader calls the search field "Submit".
+language:
+  search-submit-button-title: "Search"
 
 format:
   html:
@@ -79,8 +82,9 @@ format:
       - assets/css/custom.css
       - assets/css/figures.css
     toc: true
-    reference-location: margin
-    highlight-style: github
+    tbl-colwidths: false
+    code-copy: true
+    respect-user-color-scheme: true
     link-external-icon: true
     link-external-newwindow: true
     link-external-filter: '^(?:http://|https://)(?:[^/]*\.)?(behaverse\.org/studyflow-modeler/docs/|xcit\.org)'

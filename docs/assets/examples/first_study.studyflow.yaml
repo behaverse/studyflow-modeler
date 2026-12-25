@@ -24,15 +24,14 @@ First_Study:
         In_Flanker_Trials:
           source: $Trials
       outputs:
-        Out_Flanker_Answers:
-          target: $Answers
+        Out_Flanker_Responses:
+          target: $Responses
 
-    Answers:
+    Responses:
       type: DataStoreReference
-      name: Answers
       dataStore:
-        id: Answers_Store
-        name: answers
+        id: Responses_Store
+        name: Responses
 
     Trials:
       type: DataObjectReference

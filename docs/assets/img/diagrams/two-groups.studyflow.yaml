@@ -1,0 +1,86 @@
+id: two_groups
+schemas:
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
+
+Two_Groups:
+  type: Process
+  name: Two groups with different instructions
+  extensions:
+    studyflow:Study:
+      seed: 42
+  elements:
+    Start:
+      type: StartEvent
+      name: Start
+
+    Allocate:
+      type: ExclusiveGateway
+      name: Which group?
+      extensions:
+        cognitive:RandomGateway:
+          algorithm: block
+
+    Speed:
+      type: Task
+      name: Speed
+      extensions:
+        cognitive:Instruction:
+          content: Answer as fast as you can.
+
+    Accuracy:
+      type: Task
+      name: Accuracy
+      extensions:
+        cognitive:Instruction:
+          content: Answer as accurately as you can.
+
+    Flanker:
+      type: Task
+      name: Flanker
+      extensions:
+        cognitive:CognitiveTask:
+          platform: jspsych
+          implementation: jspsych://html-keyboard-response@8
+
+    Done:
+      type: EndEvent
+      name: Done
+
+    Flow_Start:
+      source: $Start
+      target: $Allocate
+
+    Flow_Speed:
+      source: $Allocate
+      target: $Speed
+
+    Flow_Accuracy:
+      source: $Allocate
+      target: $Accuracy
+
+    Flow_Speed_Flanker:
+      source: $Speed
+      target: $Flanker
+
+    Flow_Accuracy_Flanker:
+      source: $Accuracy
+      target: $Flanker
+
+    Flow_Done:
+      source: $Flanker
+      target: $Done
+
+layout:
+  Start: {bounds: 0 112 36 36, label: -27 153 90 15}
+  Allocate: {bounds: 90 105 50 50, label: 145 122 80 15}
+  Speed: 230 20 100 80
+  Accuracy: 230 160 100 80
+  Flanker: 420 90 100 80
+  Done: {bounds: 580 112 36 36, label: 553 153 90 15}
+  Flow_Start: 36,130 90,130
+  Flow_Speed: 115,105 115,60 230,60
+  Flow_Accuracy: 115,155 115,200 230,200
+  Flow_Speed_Flanker: 330,60 470,60 470,90
+  Flow_Accuracy_Flanker: 330,200 470,200 470,170
+  Flow_Done: 520,130 580,130

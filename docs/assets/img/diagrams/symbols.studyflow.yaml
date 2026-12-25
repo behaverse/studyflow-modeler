@@ -1,0 +1,84 @@
+id: symbols
+schemas:
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
+
+Symbols:
+  type: Process
+  name: Common symbols
+  extensions:
+    studyflow:Study: {}
+  documentation: The symbols that a reader meets most often, each named for what it means. Drawn for docs/concepts.qmd.
+  elements:
+    Exclusive:
+      type: ExclusiveGateway
+      name: one path
+
+    Parallel:
+      type: ParallelGateway
+      name: all paths
+
+    Random:
+      type: ExclusiveGateway
+      name: a path at random
+      extensions:
+        cognitive:RandomGateway: {}
+
+    Eligibility:
+      type: ExclusiveGateway
+      name: who may take part
+      extensions:
+        cognitive:EligibilityGateway: {}
+
+    Wait:
+      type: IntermediateCatchEvent
+      name: wait
+      timer: P7D
+
+    Cognitive:
+      type: Task
+      name: Cognitive task
+      extensions:
+        cognitive:CognitiveTask: {}
+
+    Questions:
+      type: Task
+      name: Questionnaire
+      extensions:
+        cognitive:Questionnaire: {}
+
+    Code:
+      type: ServiceTask
+      name: Code
+      implementation: python://statistics.mean
+
+    Instructions:
+      type: Task
+      name: Instructions
+      extensions:
+        cognitive:Instruction: {}
+
+    Settings:
+      type: DataObjectReference
+      name: settings
+      extensions:
+        studyflow:Parameters: {}
+
+    Repeated:
+      type: Task
+      name: Repeated step
+      loopCharacteristics:
+        maximum: 3
+
+layout:
+  Exclusive: {bounds: 20 0 50 50, label: 0 56 90 15}
+  Parallel: {bounds: 137 0 50 50, label: 117 56 90 15}
+  Random: {bounds: 254 0 50 50, label: 230 56 98 30}
+  Eligibility: {bounds: 371 0 50 50, label: 347 56 98 30}
+  Wait: {bounds: 495 7 36 36, label: 468 56 90 15}
+  Cognitive: 144 110 124 70
+  Questions: 288 110 124 70
+  Code: 432 110 124 70
+  Instructions: 0 110 124 70
+  Settings: {bounds: 612 0 36 50, label: 585 56 90 15}
+  Repeated: 576 110 124 70

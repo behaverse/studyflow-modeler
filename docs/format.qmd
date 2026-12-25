@@ -1,39 +1,26 @@
 ---
 title: "File format"
-description: "Look up the .studyflow.yaml format, the files that carry it, and what a run adds."
+description: "Read a study as text, or write one by hand."
 ---
 
-## Files
-
-![The files that carry a study. Everything inside the dashed group converts back without loss; the formats outside it can only be exported.](assets/img/diagrams/file-format.studyflow.svg){#fig-round-trip fig-alt="A Studyflow diagram of files and conversions. Inside a dashed group labelled converts both ways, losing nothing: .studyflow.yaml, the canonical file, expands to .bpmn BPMN 2.0 XML, which projects back to YAML; rendering the picture writes .studyflow.png or .studyflow.tif, carrying the YAML, and .studyflow.svg, carrying the BPMN XML; and reopening from the source inside, never the pixels, gives the YAML back. Outside the group, exporting a derived view writes .drawio, LinkML, NIDM-Results and ARTEM-IS, one way."}
-
-| File | Is |
-|:--|:--|
-| `.studyflow.yaml` | the study itself: the main format |
-| `.bpmn`, `.xml` | the same study as BPMN 2.0 XML |
-| `.studyflow.png` | a picture with the study's YAML inside |
-| `.studyflow.svg` | a picture with the study's BPMN XML in its metadata |
-| `.studyflow.tif` | a TIFF picture, as many journals ask for, with the study's YAML inside |
-| `.drawio`, `.linkml.yaml`, `.nidm.ttl`, `.artemis.json`, a jsPsych timeline `.json` | export only, for other tools |
-
-The first five convert into one another without loss ([`studyflow convert`](cli.qmd#convert)). An image that has been through a screenshot tool or a vector editor loses the study, so keep the `.studyflow.yaml` too.
+A study is a text file in [YAML](https://yaml.org), with the ending `.studyflow.yaml`. The modeler writes it for you.
 
 ## A complete study
 
-This is the study from [Your first study](tutorial.qmd):
+This is [your first study](tutorial.qmd):
 
 ```yaml
 id: first_study
-schemas:
+schemas:                                        # <1>
   cognitive: https://w3id.org/studyflow/cognitive
   studyflow: https://w3id.org/studyflow/core
 
-First_Study:
+First_Study:                                    # <2>
   type: Process
   name: My first study
   extensions:
     studyflow:Study: {}
-  elements:
+  elements:                                     # <3>
     Start:
       type: StartEvent
       name: Start
@@ -41,23 +28,22 @@ First_Study:
     Flanker:
       type: Task
       name: Flanker
-      extensions:
+      extensions:                               # <4>
         cognitive:CognitiveTask:
           platform: jspsych
           implementation: jspsych://html-keyboard-response@8
-      inputs:
+      inputs:                                   # <5>
         In_Flanker_Trials:
           source: $Trials
       outputs:
-        Out_Flanker_Answers:
-          target: $Answers
+        Out_Flanker_Responses:
+          target: $Responses
 
-    Answers:
+    Responses:                                  # <6>
       type: DataStoreReference
-      name: Answers
       dataStore:
-        id: Answers_Store
-        name: answers
+        id: Responses_Store
+        name: Responses
 
     Trials:
       type: DataObjectReference
@@ -78,7 +64,7 @@ First_Study:
       type: EndEvent
       name: Done
 
-    Flow_Start_Flanker:
+    Flow_Start_Flanker:                         # <7>
       source: $Start
       target: $Flanker
 
@@ -87,182 +73,160 @@ First_Study:
       target: $Done
 ```
 
-It holds no positions. The modeler arranges the shapes when it opens the file. Once you move something, it saves the positions under `layout` ([The drawing](#the-drawing)).
+1. The vocabularies that the file uses: Studyflow's own, and those of its plugins.
+2. The study. Its settings, such as a `seed`, go under `studyflow:Study`.
+3. The elements and flows, each under its own ID. The `type` says what an element is.
+4. What a plugin adds goes under `extensions`. Here, it makes the task a [jsPsych](https://www.jspsych.org) task. With `cognitive:Instruction: {content: Be fast.}`, the task would show a text.
+5. The data flows of a step. An input has a `source`, and an output has a `target`. `$Trials` points to the element with that ID.
+6. A data store. Conditions use the `name` under `dataStore`.
+7. A sequence flow. It has a `source` and a `target`, and needs no `type`. In one line: `Flow_Start_Flanker: Start -> Flanker`.
 
-## The document {#the-document}
+The file says nothing about positions, so the modeler arranges the elements itself. When you save, it adds the positions at the end, under `layout`.
 
-The top level is BPMN's `definitions`:
+## Elements
 
-| Key | Holds |
+| `type` | Is |
 |:--|:--|
-| `schemas` | the namespaces the file uses besides BPMN's, prefix to URI |
-| `definitions` | the document's other attributes, such as `targetNamespace` |
-| one key per root element | each process, collaboration, data store and message, by its id |
-| `layout` | the drawing ([The drawing](#the-drawing)) |
-| `state` | the values at the end of the last run ([What a run adds](#what-a-run-adds)) |
+| `StartEvent`, `EndEvent` | where the study starts and ends |
+| `Task` | a step |
+| `ChoreographyTask` | a step that a participant does with a device or a program, such as a cognitive task |
+| `ServiceTask` | a step done by the code that `implementation` names |
+| `SubProcess` | a step with steps of its own, under `elements` |
+| `IntermediateCatchEvent` | a wait, for a time, a message or a condition |
+| `BoundaryEvent` | a way out of a step, after a time limit, an error or a condition |
+| `DataObjectReference`, `DataStoreReference` | data |
+| `Collaboration` | the pools, under `participants`, and the message flows between them, under `messageFlows` |
 
-A *data store* keeps a value that several steps can use. The cylinder on the diagram is a *reference* to it. If one cylinder shows the store, write the store inside it, under `dataStore`. If several cylinders show the same store, give the store its own key at the top level, and name it in each cylinder: `dataStore: $Tally`.
+## Gateways {#gateways}
+
+| `type` | Follows |
+|:--|:--|
+| `ExclusiveGateway` | the first flow whose condition is true, or else the `default` flow |
+| `InclusiveGateway` | every flow whose condition is true, or else the `default` flow |
+| `ParallelGateway` | every flow; where paths join, it waits for all of them |
+| `EventBasedGateway` | the flow whose event happens first |
 
 ```yaml
-    Tally_Ref:
-      type: DataStoreReference
-      dataStore:
-        id: Tally
-        name: tally
-        value: 0
+Good_Enough:
+  type: ExclusiveGateway
+  default: $Flow_Test                           # <1>
+
+Flow_Again:
+  condition: score < 0.9                        # <2>
+  source: $Good_Enough
+  target: $Practice
+
+Flow_Test:
+  source: $Good_Enough
+  target: $Test
+
+Which_Group:
+  type: ExclusiveGateway
+  extensions:
+    cognitive:RandomGateway:                    # <3>
+      algorithm: block
+      blockSize: 6
 ```
 
-## Elements and their keys {#elements-and-their-keys}
+1. The default flow.
+2. An [expression](reference.qmd#expressions) that is true or false.
+3. This makes it a [random gateway](how-to/randomize.qmd). With two groups, each gets three of every six participants.
 
-Each element is written under its id, inside the element that contains it. Its `type` is its BPMN type without the `bpmn:` prefix (`Task`, `StartEvent`). Its keys are BPMN's property names, shortened by three rules:
+## Values and code {#values}
 
-| Rule | Gives |
+```yaml
+First_Study:
+  type: Process
+  properties:
+    Score: {name: score}                                 # <1>
+  elements:
+    Practice:
+      type: ServiceTask
+      implementation: python://steps.practice
+      additionalArguments: {limit: 1000}                 # <2>
+      inputs:
+        In_Trials: {source: $Trials, parameter: trials}  # <3>
+      outputs:
+        Out_Score:
+          target: $Score
+          transformation: result.correct / result.all    # <4>
+```
+
+1. A [value that the study keeps](reference.qmd#run-state).
+2. Arguments with a fixed value.
+3. The argument that gets the data.
+4. An [expression](reference.qmd#expressions). `result` is what the step returned.
+
+## Waits, time limits and loops
+
+```yaml
+Break:
+  type: IntermediateCatchEvent
+  timer: P21D                                   # <1>
+
+Too_Slow:
+  type: BoundaryEvent
+  timer: PT2M
+  attachedTo: $Practice                         # <2>
+
+Practice:
+  type: Task
+  loopCharacteristics:
+    while: score < 0.9                          # <3>
+    maximum: 5
+```
+
+1. A length of time: `P21D` is 21 days, and `PT2M` is 2 minutes. For a date, write `timer: {timeDate: "2027-01-15T09:00:00"}`.
+2. The step that the event can end. Instead of `timer`, it can have `error: true`, or a `condition`, which is read when the step has finished.
+3. The step repeats while this is true, at most `maximum` times.
+
+## Before you edit by hand
+
+- Put quotes around a text that starts with a brace: `name: "{count} trials left"`.
+- Write notes under an element's `documentation`. YAML comments (`# ...`) are lost when the modeler saves the file.
+- Run [`studyflow validate`](cli.qmd#validate) to check the result.
+
+## What a run adds
+
+A run never changes your file. In the copy that it keeps in the [run folder](how-to/run-an-analysis.qmd#run-folder), it adds the history under `prov:Activity`, and the last values under `state`.
+
+## Other formats {#files}
+
+| File | Is |
 |:--|:--|
-| a reference drops `Ref` | `source`, `target`, `attachedTo` |
-| a true-or-false drops `is` | `executable`, `interrupting` |
-| a key drops what its element already says | a loop's `maximum`, a pool's `multiplicity` |
+| `.studyflow.yaml` | the study: the main format |
+| `.bpmn`, `.xml` | the study in BPMN 2.0's own format |
+| `.studyflow.png`, `.studyflow.svg`, `.studyflow.tif` | a picture, with the study inside |
+| `.linkml.yaml`, `.nidm.ttl`, `.artemis.json`, `.drawio` | an export for other tools; it does not open as a study |
 
-A timer keeps `timeDuration`, `timeDate` and `timeCycle`, since `duration` means a step's planned length.
+In the modeler, use **Save As...**; for `.drawio`, use the [Manuscript view](how-to/export-figures.qmd). On the command line, [`studyflow convert`](cli.qmd#convert) writes all but the exports. The modeler also opens a jsPsych timeline (`.json`).
 
-A few keys are named for what they hold in a study:
+## BPMN {#bpmn}
 
-| In Studyflow | In BPMN |
+A study is valid BPMN 2.0, and a run follows BPMN's rules, with a [few exceptions](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/WALK.md#where-the-walk-departs-from-bpmn-20). The keys in the file are BPMN's names, mostly shortened. BPMN's own names work too.
+
+<details>
+<summary>How the names are shortened</summary>
+
+| Rule | Example |
+|:--|:--|
+| a reference drops `Ref` | `sourceRef` is `source` |
+| a true-or-false drops `is` | `isExecutable` is `executable` |
+| a loop's key drops `loop` | `loopMaximum` is `maximum` |
+
+These have a name of their own:
+
+| In the file | In BPMN |
 |:--|:--|
 | `elements` | `flowElements` |
 | `inputs`, `outputs` | `dataInputAssociations`, `dataOutputAssociations` |
 | `extensions` | `extensionElements` |
-| `condition` | a flow's `conditionExpression` |
-| `nodes` | a lane's `flowNodeRef` |
+| `condition` | `conditionExpression` |
+| `while` | `loopCondition` |
+| `nodes` | `flowNodeRef` |
 | `item` | `itemRef`, `itemSubjectRef` |
+| `multiplicity` | `participantMultiplicity` |
 
-Defaults are left out. [`names.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/names.ts) lists every key.
+[`names.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/names.ts) has the full list.
 
-| Written | Is |
-|:--|:--|
-| `$Exit` | a reference to an element in this file |
-| `{max_unanswered}` inside text | a [placeholder](reference.qmd#placeholders) |
-| a value under `condition`, `while` or `transformation` | an [expression](reference.qmd#expressions) |
-
-### Extensions
-
-Studyflow and its plugins add to BPMN through extensions. An element keeps its BPMN type. What a plugin adds goes under `extensions`:
-
-```yaml
-    S1_FF_Flanker:
-      type: ChoreographyTask
-      name: Flanker task
-      participant: $Pool_Agent
-      extensions:
-        cognitive:CognitiveTask:
-          platform: jspsych
-          implementation: jspsych://html-keyboard-response@8
-```
-
-- The settings of the whole study go under `studyflow:Study`.
-- Studyflow's own attributes need no `extensions` (`onset`, `consentFormUri`).
-- If Studyflow does not recognize something, it keeps it in the file and warns you.
-
-## Arrows {#edges}
-
-An arrow needs no `type`. A solid arrow has a `source` and a `target`:
-
-```yaml
-    Flow_Start_Flanker:
-      source: $Start
-      target: $Flanker
-
-    Again:
-      name: again
-      source: $Gate
-      target: $Say
-      condition: state._meta.reached.Gate < 8
-```
-
-A dotted arrow is written inside its step. An input names its `source`, and an output names its `target`. An input can also say which argument it fills (`parameter: X`). A `transformation` picks or computes the value to pass on.
-
-```yaml
-    Play:
-      type: Task
-      name: WhichOne, 5 Simon trials
-      inputs:
-        In_Play_Parameters:
-          source: $Play_Parameters
-
-      outputs:
-        Out_Unanswered:
-          target: $P_Unanswered
-          transformation: result.missed / result.trials
-```
-
-## Events and loops {#events-and-loops}
-
-An event says what triggers it: `timer`, `message`, `condition` or `error`. A repeated step says so under `loopCharacteristics`.
-
-```yaml
-    Wait:
-      type: IntermediateCatchEvent
-      name: 3 weeks
-      timer: P21D
-
-    Exit_S1:
-      type: BoundaryEvent
-      attachedTo: $S1
-      condition: unanswered > max_unanswered
-
-    Retry:
-      type: Task
-      name: Retry until good
-      loopCharacteristics:
-        while: score < 0.9
-        maximum: 5
-```
-
-## What a run adds {#what-a-run-adds}
-
-A run adds two things and changes nothing else:
-
-- its history, as `prov:Activity` entries on each element that ran
-- the last values, under `state` at the end of the file
-
-```yaml
-Drawn_Loop:
-  type: Process
-  extensions:
-    studyflow:Study: {}
-    prov:Activity:
-      - {action: created, when: "2026-07-30T22:24:02Z", with: studyflow-modeler/26.0615}
-      - {action: executed, when: "2026-10-22T11:26:43+02:00", with: studyflow-cli/26.10.13, run: repo, plan: "sha256:ddb256bd…"}
-  elements:
-    Gate:
-      type: ExclusiveGateway
-      default: $Exit
-      extensions:
-        prov:Activity:
-          - {action: executed, when: "2026-10-22T11:26:44+02:00", what: Exit, run: repo, commit: c1e5d863…}
-
-state:
-  _meta:
-    reached:
-      Say: 8
-      Gate: 8
-      Exit: 1
-```
-
-[Runs](runs.qmd#run-history) lists the other files a run saves.
-
-## The drawing {#the-drawing}
-
-Positions are kept together under `layout`, at the end of the file, with one line per element. Moving a shape therefore never changes the study itself.
-
-```yaml
-layout:
-  Start: {bounds: 160 180 36 36, label: 146 223 66 30}
-  Flanker: 250 158 120 80
-  Flow_Start_Flanker: 196,198 250,198
-```
-
-A shape has a box: `x y width height`. An arrow has a list of points: `x,y x,y …`. To give more, use named keys (`bounds`, `label`, `fill`).
-
-## Shorthands {#shorthands}
-
-The tools also read forms you may type by hand, such as `Flow_1: Start -> Flanker` for an arrow, or BPMN's own keys (`sourceRef`, `flowElements`). [`spelling.ts`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/core/src/model/spelling.ts) lists them all.
+</details>

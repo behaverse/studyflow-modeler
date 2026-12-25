@@ -1,0 +1,200 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-31 -4 978 271" width="978" height="271"><metadata><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:cognitive="https://w3id.org/studyflow/cognitive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="overview" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Game_Training" name="Game training">
+    <bpmn:documentation>A training study. After a questionnaire and a memory test, each participant is assigned at random to play an action game, to play Tetris, or to rest, and then takes the memory test again. Drawn for docs/index.qmd.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <studyflow:study/>
+      <prov:activity action="created" when="2026-12-25T08:45:33+01:00" with="studyflow-modeler/26.12.3"/>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Start" name="Start">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Instructions" name="Instructions">
+      <bpmn:extensionElements>
+        <cognitive:instruction content="You will answer some questions, take a short memory test, play a game or rest, and take the test again."/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Questionnaire" name="Questionnaire">
+      <bpmn:extensionElements>
+        <cognitive:questionnaire instrument="bfi"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Memory_Before" name="Memory test (before)">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask construct="working memory"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Which_Group" name="Which group?">
+      <bpmn:extensionElements>
+        <cognitive:randomGateway/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_Action</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Tetris</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Rest</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:task id="Action_Game" name="Action game">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Action</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Tetris" name="Tetris">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Tetris</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:intermediateCatchEvent id="Rest" name="Rest">
+      <bpmn:extensionElements>
+        <cognitive:rest/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Rest</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Rest_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT30M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="Memory_After" name="Memory test (after)">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask construct="working memory"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:task id="Debrief" name="Debrief">
+      <bpmn:extensionElements>
+        <cognitive:instruction content="Thank you. The study compares playing an action game with playing Tetris and with resting."/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End" name="End">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Instructions"/>
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Instructions" targetRef="Questionnaire"/>
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Questionnaire" targetRef="Memory_Before"/>
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Memory_Before" targetRef="Which_Group"/>
+    <bpmn:sequenceFlow id="Flow_Action" sourceRef="Which_Group" targetRef="Action_Game"/>
+    <bpmn:sequenceFlow id="Flow_Tetris" sourceRef="Which_Group" targetRef="Tetris"/>
+    <bpmn:sequenceFlow id="Flow_Rest" sourceRef="Which_Group" targetRef="Rest"/>
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Action_Game" targetRef="Memory_After"/>
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Tetris" targetRef="Memory_After"/>
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Rest" targetRef="Memory_After"/>
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Memory_After" targetRef="Debrief"/>
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Debrief" targetRef="End"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Game_Training">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="0" y="112" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="-27" y="153" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Instructions_di" bpmnElement="Instructions">
+        <dc:Bounds x="60" y="90" width="96" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Questionnaire_di" bpmnElement="Questionnaire">
+        <dc:Bounds x="180" y="90" width="104" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Memory_Before_di" bpmnElement="Memory_Before">
+        <dc:Bounds x="308" y="90" width="96" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Which_Group_di" bpmnElement="Which_Group">
+        <dc:Bounds x="432" y="105" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="354" y="180" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Action_Game_di" bpmnElement="Action_Game">
+        <dc:Bounds x="520" y="0" width="96" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Tetris_di" bpmnElement="Tetris">
+        <dc:Bounds x="520" y="95" width="96" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Rest_di" bpmnElement="Rest">
+        <dc:Bounds x="550" y="207" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="523" y="248" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Memory_After_di" bpmnElement="Memory_After">
+        <dc:Bounds x="656" y="90" width="96" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Debrief_di" bpmnElement="Debrief">
+        <dc:Bounds x="776" y="90" width="80" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="880" y="112" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="853" y="153" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1_di" bpmnElement="Flow_1">
+        <di:waypoint x="36" y="130"/>
+        <di:waypoint x="60" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2_di" bpmnElement="Flow_2">
+        <di:waypoint x="156" y="130"/>
+        <di:waypoint x="180" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_3_di" bpmnElement="Flow_3">
+        <di:waypoint x="284" y="130"/>
+        <di:waypoint x="308" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_4_di" bpmnElement="Flow_4">
+        <di:waypoint x="404" y="130"/>
+        <di:waypoint x="432" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Action_di" bpmnElement="Flow_Action">
+        <di:waypoint x="457" y="105"/>
+        <di:waypoint x="457" y="35"/>
+        <di:waypoint x="520" y="35"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Tetris_di" bpmnElement="Flow_Tetris">
+        <di:waypoint x="482" y="130"/>
+        <di:waypoint x="520" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Rest_di" bpmnElement="Flow_Rest">
+        <di:waypoint x="457" y="155"/>
+        <di:waypoint x="457" y="225"/>
+        <di:waypoint x="550" y="225"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_5_di" bpmnElement="Flow_5">
+        <di:waypoint x="616" y="35"/>
+        <di:waypoint x="636" y="35"/>
+        <di:waypoint x="636" y="110"/>
+        <di:waypoint x="656" y="110"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_6_di" bpmnElement="Flow_6">
+        <di:waypoint x="616" y="130"/>
+        <di:waypoint x="656" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_7_di" bpmnElement="Flow_7">
+        <di:waypoint x="586" y="225"/>
+        <di:waypoint x="636" y="225"/>
+        <di:waypoint x="636" y="150"/>
+        <di:waypoint x="656" y="150"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_8_di" bpmnElement="Flow_8">
+        <di:waypoint x="752" y="130"/>
+        <di:waypoint x="776" y="130"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_9_di" bpmnElement="Flow_9">
+        <di:waypoint x="856" y="130"/>
+        <di:waypoint x="880" y="130"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions></metadata><defs><marker id="sf-arrow-sequence" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="context-stroke" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-message" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-open" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-marker-default" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M3,2 L7,8" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker><marker id="sf-marker-message-start" markerWidth="10" markerHeight="10" refX="1.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#ffffff" stroke="context-stroke" stroke-width="1"/></marker></defs><g data-layer="elements"><g class="sf-connection" data-element-id="Flow_1" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 36 130 L 60 130" data-waypoints="36,130 60,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_2" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 156 130 L 180 130" data-waypoints="156,130 180,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_3" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 284 130 L 308 130" data-waypoints="284,130 308,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_4" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 404 130 L 432 130" data-waypoints="404,130 432,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Action" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 457 105 L 457 41 A 6 6 0 0 1 463 35 L 520 35" data-waypoints="457,105 457,35 520,35" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Tetris" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 482 130 L 520 130" data-waypoints="482,130 520,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Rest" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 457 155 L 457 219 A 6 6 0 0 0 463 225 L 550 225" data-waypoints="457,155 457,225 550,225" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_5" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 616 35 L 630 35 A 6 6 0 0 1 636 41 L 636 104 A 6 6 0 0 0 642 110 L 656 110" data-waypoints="616,35 636,35 636,110 656,110" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_6" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 616 130 L 656 130" data-waypoints="616,130 656,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_7" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 586 225 L 630 225 A 6 6 0 0 0 636 219 L 636 156 A 6 6 0 0 1 642 150 L 656 150" data-waypoints="586,225 636,225 636,150 656,150" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_8" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 752 130 L 776 130" data-waypoints="752,130 776,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_9" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 856 130 L 880 130" data-waypoints="856,130 880,130" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-shape" data-element-id="Start" data-element-type="bpmn:StartEvent" transform="translate(0, 112)"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/></g><g class="sf-shape" data-element-id="Instructions" data-element-type="bpmn:Task" transform="translate(60, 90)"><rect x="0" y="0" width="96" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01"/><path d="M11 12h1v4h1"/></g></svg><text class="sf-label" x="48" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Instructions</text></g><g class="sf-shape" data-element-id="Questionnaire" data-element-type="bpmn:Task" transform="translate(180, 90)"><rect x="0" y="0" width="104" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2m0 7h6m-6 4h6"/></g></svg><text class="sf-label" x="52" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Questionnaire</text></g><g class="sf-shape" data-element-id="Memory_Before" data-element-type="bpmn:Task" transform="translate(308, 90)"><rect x="0" y="0" width="96" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><text class="sf-label" x="48" y="32.5" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Memory test</text><text class="sf-label" x="48" y="47.5" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">(before)</text></g><g class="sf-shape" data-element-id="Which_Group" data-element-type="bpmn:ExclusiveGateway" transform="translate(432, 105)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><g fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path fill="#44403c" d="M8 8.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m7 0a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m0 7a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m-7 0a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m3.5-3.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0"/></g></svg></g><g class="sf-shape" data-element-id="Action_Game" data-element-type="bpmn:Task" transform="translate(520, 0)"><rect x="0" y="0" width="96" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><text class="sf-label" x="48" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Action game</text></g><g class="sf-shape" data-element-id="Tetris" data-element-type="bpmn:Task" transform="translate(520, 95)"><rect x="0" y="0" width="96" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><text class="sf-label" x="48" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Tetris</text></g><g class="sf-shape" data-element-id="Rest" data-element-type="bpmn:IntermediateCatchEvent" transform="translate(550, 207)"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><circle cx="18" cy="18" r="14" fill="none" stroke="#44403c" stroke-width="1.5"/><svg x="8" y="8" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="IntermediateCatchEvent"><path fill="#44403c" d="M12 4c1.11 0 2 .89 2 2s-.89 2-2 2s-2-.89-2-2s.9-2 2-2m9 12v-2c-2.24 0-4.16-.96-5.6-2.68l-1.34-1.6A1.98 1.98 0 0 0 12.53 9H11.5c-.61 0-1.17.26-1.55.72l-1.34 1.6C7.16 13.04 5.24 14 3 14v2c2.77 0 5.19-1.17 7-3.25V15l-3.88 1.55c-.67.27-1.12.95-1.12 1.66C5 19.2 5.8 20 6.79 20H9v-.5a2.5 2.5 0 0 1 2.5-2.5h3c.28 0 .5.22.5.5s-.22.5-.5.5h-3c-.83 0-1.5.67-1.5 1.5v.5h7.21c.99 0 1.79-.8 1.79-1.79c0-.71-.45-1.39-1.12-1.66L14 15v-2.25c1.81 2.08 4.23 3.25 7 3.25"/></svg></g><g class="sf-shape" data-element-id="Memory_After" data-element-type="bpmn:Task" transform="translate(656, 90)"><rect x="0" y="0" width="96" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><text class="sf-label" x="48" y="32.5" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Memory test</text><text class="sf-label" x="48" y="47.5" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">(after)</text></g><g class="sf-shape" data-element-id="Debrief" data-element-type="bpmn:Task" transform="translate(776, 90)"><rect x="0" y="0" width="80" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01"/><path d="M11 12h1v4h1"/></g></svg><text class="sf-label" x="40" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Debrief</text></g><g class="sf-shape" data-element-id="End" data-element-type="bpmn:EndEvent" transform="translate(880, 112)"><circle cx="18" cy="18" r="16.875" fill="#ffffff" stroke="#44403c" stroke-width="3.75"/></g><g class="sf-external-label" data-element-id="Start_label" data-element-type="bpmn:StartEvent" data-label-owner="Start" transform="translate(-27, 153)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Start</text></g><g class="sf-external-label" data-element-id="Which_Group_label" data-element-type="bpmn:ExclusiveGateway" data-label-owner="Which_Group" transform="translate(354, 180)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Which group?</text></g><g class="sf-external-label" data-element-id="Rest_label" data-element-type="bpmn:IntermediateCatchEvent" data-label-owner="Rest" transform="translate(523, 248)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Rest</text></g><g class="sf-external-label" data-element-id="End_label" data-element-type="bpmn:EndEvent" data-label-owner="End" transform="translate(853, 153)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">End</text></g></g></svg>

@@ -1,35 +1,39 @@
 ---
-title: "Plugins"
-description: "Add your own tool to Studyflow with a plugin."
+title: "Write a plugin"
+description: "Add your own step to Studyflow, with the code that runs it."
 ---
 
-## What a plugin is {#plugins}
+You may not need a plugin: any study can already [call a Python function](how-to/run-an-analysis.qmd). Write one when you want a step of your own, with its own name, icon and settings.
 
-A *plugin* is an add-on, kept in one folder. It adds elements to the modeler, and the code that runs them. Every part is optional.
+A *plugin* is a folder. This one, `mylab`, adds a step that calibrates an eye tracker. It has three files.
 
-| Part | File | Contains |
-|:--|:--|:--|
-| manifest | `SKILL.md` | its name, what it is for, and which parts it has |
-| vocabulary | `*.moddle.yaml` | element types, their attributes, palette templates |
-| runners | `local.py`, `browser/` | the code that runs its elements, on your computer or in the browser |
-| modeler module | `modeler.ts` | what it adds to the modeler: file formats, settings pages, examples |
-| examples, tests | `examples/`, `tests/` | studies that use it, and its checks |
+## 1. Name it: `SKILL.md`
 
-![The plugins that come with Studyflow. The required ones always load. You switch on the rest.](assets/img/diagrams/schema-map.studyflow.svg){#fig-schema-map fig-alt="A Studyflow diagram. When the modeler opens, it loads the required sets, studyflow and prov; then the plugin sets switched on in Settings, Advanced, one per plugin: cognitive, behaverse, eeg, agentic, reachy and reporting; then compiles the catalog, which gives the palette, the inspector's sections and the XML namespaces."}
+```yaml
+---
+name: mylab
+description: Calibrates the lab's eye tracker.
+metadata:
+  schema: mylab.moddle.yaml
+  runtimes:
+    local: uv run --script local.py
+---
+```
 
-### Add an element type
+The last lines name the other two files.
 
-A type extends a BPMN element, so a file that uses it stays valid BPMN.
+## 2. Describe the step: `mylab.moddle.yaml`
 
 ```yaml
 name: My lab
 prefix: mylab
-uri: http://example.org/schemas/mylab
+uri: http://example.org/schemas/mylab    # any address of your own
+xml:
+  tagAlias: lowerCase
 types:
   - name: Calibration
     description: Calibrates the eye tracker before a block.
-    superClass:
-      - bpmn:Task
+    superClass: [bpmn:Task]              # the BPMN element it extends
     meta:
       icon: iconify tabler--focus-2
     properties:
@@ -37,39 +41,67 @@ types:
         description: How many points the calibration shows.
         isAttr: true
         type: Integer
-        meta:
-          showInline: true
 ```
 
-[`plugins/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/SCHEMAS.md) is the reference for the format. Often you need no new type. A plain service task with an `implementation` can call your tool.
+A type extends a BPMN element, so a study that uses it is still valid BPMN. For an icon of your own, give a picture: `icon: "data:image/svg+xml,..."`.
 
-## Runners {#runners}
+## 3. Run the step: `local.py`
 
-A *runner* is the code that carries out steps on your computer. It first says which steps it can run, then runs them one at a time. In Python, it is two functions:
+The code that carries out steps is a *runner*. Studyflow asks it which steps it can run (`claims`), then hands it each one (`execute`):
 
 ```python
+# /// script
+# dependencies = []                      # the packages your code imports
+# ///
 import sys
-from runner import serve
+from runner import extension, serve      # comes with Studyflow
 
-def claims(plan):            # the ids of the elements this runner takes
-    return [eid for eid, e in plan["elements"].items()
-            if e["attributes"].get("implementation", "").startswith("echo://")]
+MYLAB = "http://example.org/schemas/mylab"    # the uri of your schema
 
-def execute(step):           # runs one step; what it returns is the result
-    return step.fill(step.element["additionalArguments"] or "")
+def claims(plan):
+    return [id for id, step in plan["elements"].items()
+            if extension(step, MYLAB, "Calibration")]
+
+def execute(step):
+    points = int(step.attributes.get("points", 9))    # 9, if the study does not say
+    return {"points": points, "error": 0.4}    # call your eye tracker here
 
 if __name__ == "__main__":
     sys.exit(serve(claims, execute))
 ```
 
-Try it on one run, without installing anything:
+## 4. Install and use it
 
 ```bash
-studyflow run study.studyflow.yaml --runner echo="uv run --script ./local.py" --debug
+studyflow plugin add ./mylab
+studyflow ui
 ```
 
-![What happens between Studyflow, a runner and a tool during a run.](assets/img/diagrams/runner-contract.studyflow.svg){#fig-runner-contract fig-alt="A diagram with three lanes. In the top lane, Studyflow starts a run and asks each runner which steps it can run. If a runner does not answer, the run stops. Otherwise Studyflow sends the next step to its runner, saves the result in the run folder, and repeats until no steps are left. In the middle lane, the runner lists the steps it can run. For each step it is given, it reads the step and its values, runs it with the tool, and returns the result and files. The bottom lane is your tool, which only the runner calls."}
+The step is now under **Add...** in the desktop app. (If the app was open, reopen it.) `plugin add` copies the folder, so add it again after each change.
 
-[`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) has the full rules for runners. The [`python`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/python) and [`shell`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/shell) plugins are short working runners.
+In a study's file, the step looks like this:
 
-To work on Studyflow itself, start with the [repository](https://github.com/behaverse/studyflow-modeler).
+```yaml
+Calibrate:
+  type: Task
+  name: Calibrate
+  extensions:
+    mylab:Calibration:
+      points: 9
+  outputs:
+    Out_Quality:
+      target: $Quality
+```
+
+`studyflow run` calls your runner when it reaches the step. (In the browser, nothing happens there.) The result is saved only if a data flow leads from the step to a data store, here `Quality`.
+
+To share the plugin, make the folder itself a Git repository. Others install it with `studyflow plugin add <address>`. The modeler on the web shows only the plugins that come with Studyflow.
+
+## More
+
+| For | See |
+|:---|:-----|
+| everything `SKILL.md` can declare | [`plugins/README.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/README.md) |
+| types, settings, icons and templates | [`plugins/SCHEMAS.md`](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/SCHEMAS.md) |
+| the rules for a runner, in any language | [`CONTRACT.md`](https://github.com/behaverse/studyflow-modeler/blob/main/packages/runtime-local/CONTRACT.md) |
+| a short plugin to copy | [`plugins/shell`](https://github.com/behaverse/studyflow-modeler/tree/main/plugins/shell) |

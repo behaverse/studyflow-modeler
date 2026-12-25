@@ -1,78 +1,92 @@
 ---
-title: "Expressions"
-description: "Look up how to use a study's values in text and in rules."
+title: "Values and expressions"
+description: "Keep a value, show it in a text, or use it in a condition."
 ---
 
-An *expression* is a short formula, such as `score < 0.9`. A *rule* is an expression that is either true or false. Programmers call it a condition.
+A study keeps values while it runs, such as responses or a score. A text can show them. An *expression*, a short formula such as `score < 0.9`, can compute with them.
 
 ## Run state {#run-state}
 
-A study keeps values while it runs, such as a score. These are like variables in a program, and together they are the *run state*. How long a value is kept depends on where you define it:
+All the values that a study keeps are its *run state*. Where you keep a value decides how long it lasts:
 
-| Defined as | Kept for |
-|:--|:--|
-| a `DataStore` | the whole study, and from one run to the next |
-| a property of a process | one participant |
+| Kept in | Lasts for |
+|:----|:------|
+| a data store | the whole run, for all its participants |
+| a property of the study | one participant |
 | a property of a sub-process or a task | one time through it |
 
-A step saves a value through a dotted arrow. Text and rules read it by name.
+A new value replaces the old one. To keep the responses of two tasks, give each task its own data store.
+
+To save a value in a data store, draw a data flow from the step to the store.
+
+To save it in a property, such as a score:
+
+1. Click an empty spot of the canvas and open the panel on the right (**Show Inspector**).
+2. Open **Execution**, click the **+** beside **Properties**, and name the value `score`.
+3. Select the step, open **Execution**, click the **+** beside **Outputs**, and choose `score`.
+4. Beside it, write how to compute it from `result`, which is what the step returned: `count(result[response = correct_response]) / count(result)`.
+
+To do the same in the file, see [File format](format.qmd#values).
 
 ## Placeholders {#placeholders}
 
-A *placeholder* is a name in braces that is replaced by its value. Write `{name}` in a text to show a value there, or `{name.field}` for one part of it. Studyflow looks for the name in this order:
+To show a value in a text, write its name in braces: `Session {session} of 3`. If nothing has that name, the text stays as you wrote it.
 
-1. Run state, by its full path: `{state._meta.reached.Gate}`.
-2. A property of the element, then of whatever contains it: `{count}`.
-3. A data store, by its name: `{excluded}`.
-4. What an element produced in this run, by the element's id or its name if no other element has it: `{Play.trials}`.
-5. `{reached}` alone: how often the run reached the element the text is on.
+::: {.callout-important}
+In the browser, a text can show only a value from the file or from the link (`&session=2`). If it asks for one made during the run, such as a score, the study does not start.
+:::
 
-If nothing matches, the text stays as written.
+<details>
+<summary>How a name is found</summary>
+
+In a text and in an expression, Studyflow takes the first match in this order:
+
+1. the run state, by its full path: `state._meta.reached.Gate`
+2. a property of the element, then of whatever contains it
+3. a data store, by its name
+4. what a step returned, by the step's ID, or by its name if that is one word and no other element has it
+5. in a text only, `{reached}`: how often the run reached the element that the text is on
+
+</details>
 
 ## Expressions {#expressions}
 
-Rules (`condition`, `while`) and transformations (formulas that pick or compute a value) are written in [FEEL](https://www.omg.org/dmn/), the expression language of the DMN standard. Studyflow supports the part of FEEL below. It gives the same value in the browser and on your computer.
+You write an expression in a `condition`, in a loop's `while`, or in an output's `transformation`. The language is [FEEL](https://www.omg.org/dmn/), from the DMN standard.
 
-- Names follow the [placeholder rule](#placeholders). The braces are optional: `{Play.trials} > 3` and `Play.trials > 3` are the same.
-- An output's transformation can also read what its step returned, as `result`: `result.missed / result.trials`.
-- A rule counts as met only when it gives `true`.
+### Names
+
+| Write | Reads |
+|:----|:------|
+| `Responses`, `score` | a data store or a property, by its name |
+| `Practice.trials` | what a step returned, by the step's ID (in the panel on the right, under **General**) |
+| `result` | what this step returned; only in a `transformation` |
+| `state._meta.reached.Gate` | how often the run reached an element, by its ID |
+
+A name must be one word. A misspelled name stops the run, and neither the modeler nor `studyflow validate` warns you.
+
+In a `transformation`, use only `result` and properties. A value from the link is text, so compare it with text: `session = "2"`.
+
+### Operators
 
 | Write | For |
-|:--|:--|
+|:----|:------|
 | `3`, `0.9`, `"text"`, `true`, `false`, `null` | a value; text takes double quotes |
-| `[1, 2]`, `{"a": 1}` | a list, a context |
-| `score.mean`, `xs[1]`, `xs[item > 1]` | a field; an item, counted from 1; the items that match a rule, where `item` is each one |
+| `[1, 2]`, `{"a": 1}` | a list; a set of named values |
+| `Responses.rt` | one part of a value, or of every item in a list: `mean(Responses.rt)` is the mean reaction time |
+| `xs[1]` | one item of a list, counted from 1 |
+| `xs[rt < 500]` | the items that meet a condition |
 | `+`, `-`, `*`, `/` | arithmetic; `+` also joins text |
-| `=`, `!=`, `<`, `<=`, `>`, `>=` | comparison; equality is one `=` |
+| `=`, `!=`, `<`, `<=`, `>`, `>=` | comparison; "equal" is one `=` |
 | `and`, `or`, `not(x)` | logic |
-| `x in [1, 2]` | membership |
+| `x in [1, 2]` | is `x` in the list? |
 | `if c then a else b` | a choice |
 
 ### Functions
 
 | For | Functions |
-|:--|:--|
+|:----|:------|
 | numbers and lists | `count`, `sum`, `min`, `max`, `mean`, `abs` |
 | text | `contains`, `starts with`, `ends with`, `substring before`, `substring after`, `upper case`, `lower case`, `string length` |
 | any value | `is defined` |
 
-### Wrong types
-
-A value of the wrong type gives `null`, not an error. `"a" + 1` and `null < 1` are both `null`. A rule that gives `null` is not met.
-
-### What is left out
-
-Expressions must work the same in the browser and on your computer, so these parts of FEEL are not supported:
-
-- loops and tests over lists: `for x in xs return x`, `some x in xs satisfies x > 1`, `every`
-- `x instance of number`
-- `x between 1 and 5`, ranges (`x in [1..5]`) and other unary tests (`< 5`)
-- dates and times: `date("2026-01-01")`
-- function definitions, and `x ** y`
-- a function called inside a filter: write `count(xs[item > 1])`, not `count(xs[count(item) > 1])`
-
-Some habits from other languages are not FEEL either: `==`, `&&`, `||`, `!x`, `'text'`, `xs[0]`, `xs.count()`.
-
-### Errors
-
-The modeler checks an expression as you write it. If it cannot run, the word FEEL under the field's label turns red. Hover over it to see why. `studyflow validate` reports the same problem.
+Studyflow supports only the part of FEEL on this page. If you write anything else, the bar at the bottom of the modeler shows a problem. Click the number to see what to write instead.

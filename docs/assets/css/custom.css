@@ -2,64 +2,35 @@
    assets/css/theme-dark.scss (dark). Edit colors there; both bridge them into --doc-*.
    The typeface is the system's, the theme's own default: nothing here names one. */
 
-h1, h2, h3, h4, h5, h6,
-.h1, .h2, .h3, .h4, .h5, .h6 {
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--doc-text);
-}
+h1, h2, h3 { line-height: 1.25; }
 
-h1, .h1 { font-size: 2rem; margin-top: 0; }
-h2, .h2 { font-size: 1.5rem; margin-top: 2.25rem; margin-bottom: 0.75rem; }
-h3, .h3 { font-size: 1.2rem; margin-top: 1.75rem; margin-bottom: 0.5rem; }
-h4, .h4 { font-size: 1.05rem; margin-top: 1.25rem; margin-bottom: 0.4rem; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.5rem; margin-top: 2.25rem; margin-bottom: 0.75rem; border-bottom: 0; padding-bottom: 0; }
+h3 { font-size: 1.2rem; margin-top: 1.75rem; margin-bottom: 0.5rem; }
+
+/* The line under a title says what the page is for. */
+#title-block-header .description { color: var(--doc-muted); font-size: 1.125rem; margin: 0.25rem 0 0.75rem; }
 
 /* A link is ink, so its underline is what says it is one. */
-main a,
-.content a,
-article a {
-  color: var(--doc-link);
+main a {
   text-decoration-line: underline;
   text-decoration-color: var(--doc-link-underline);
   text-underline-offset: 2px;
 }
 
-main a:hover,
-.content a:hover,
-article a:hover {
-  color: var(--doc-link-hover);
-  text-decoration-color: var(--doc-link-hover);
-}
+main a:hover { text-decoration-color: var(--doc-link-hover); }
+a.uri, td:last-child code { overflow-wrap: anywhere; }
+p > code, li > code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Sidebar background comes from $sidebar-bg in the theme files; only the divider needs help. */
-.sidebar-navigation hr,
-.sidebar-navigation .sidebar-divider {
-  border-top: 1px solid var(--doc-border);
-  background-color: transparent;
-  color: var(--doc-border);
-  opacity: 1;
-}
-
-/* External "Open Modeler App" link in the sidebar */
-.sidebar-item a[href*="studyflow-modeler/app"] {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  color: var(--doc-link);
-}
-
-.sidebar-item a[href*="studyflow-modeler/app"]:hover {
-  color: var(--doc-link-hover);
-}
-
-.sidebar-item a[href*="studyflow-modeler/app"] .bi {
-  font-size: 0.85em;
-  opacity: 0.75;
-}
+/* Sidebar */
+.sidebar-logo { max-width: 2.25rem; }
+.sidebar-navigation .sidebar-link.active { font-weight: 600; }
+.sidebar-navigation .sidebar-divider { border-top: 1px solid var(--doc-border); opacity: 1; }
+.sidebar nav[role=doc-toc] > ul a { border-left-color: var(--doc-border); }
+.nav-page a, .quarto-title-breadcrumbs .breadcrumb li:last-of-type a { color: var(--doc-muted); }
 
 /* Inline code */
-:not(pre) > code,
-:not(pre) > code.sourceCode {
+:not(pre) > code {
   background-color: var(--doc-code-bg);
   color: var(--doc-code-text);
   padding: 0.1em 0.35em;
@@ -69,56 +40,29 @@ article a:hover {
 }
 
 /* Block code */
-pre,
-div.sourceCode,
-pre.sourceCode,
-pre > code.sourceCode {
+div.sourceCode {
   background-color: var(--doc-code-bg);
-  color: var(--doc-text);
   border: 1px solid var(--doc-code-border);
   border-radius: 0.4rem;
 }
+/* A command or a link wraps; YAML and Python scroll, since their indentation has meaning. */
+pre:is(.bash, .bibtex, .default) > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Quarto paints a column for the numbers over the code, which hides letters of a long line. */
+.code-annotation-gutter, .code-annotation-gutter-bg { background: none; }
+/* Code copied with the mouse leaves the numbers out, as the copy button does. */
+.code-annotation-anchor { -webkit-user-select: none; user-select: none; }
 
-pre > code.sourceCode {
-  border: none;
-  background-color: transparent;
+@media (max-width: 575.98px) {
+  pre.bash > code > span { padding-left: 2em; text-indent: -2em; }
 }
 
-/* github's comment grey misses 4.5:1 on both grounds; the muted token clears it */
-code span.co,
-code span.do {
-  color: var(--doc-muted);
-}
+main .table { margin-bottom: 1.25rem; }
+@media (min-width: 576px) { td:first-child code { white-space: nowrap; } }
+main .text-nowrap code { white-space: nowrap; }
+main details > summary { color: var(--doc-muted); }
+main .blockquote { color: inherit; border-left-color: var(--doc-border); }
 
-/* Expandable details/summary */
-details > summary {
-  color: var(--doc-text);
-  cursor: pointer;
-}
-
-.sidebar-footer-item {
-  font-size: 0.75rem;
-  color: var(--doc-muted);
-}
-
-/* Sidebar copyright: plain link, no underline (only on hover), no external-link icon */
-.quarto-sidebar-footer a,
-.sidebar-footer-item a {
-  text-decoration: none !important;
-  color: inherit !important;
-}
-
-.quarto-sidebar-footer a:hover,
-.sidebar-footer-item a:hover {
-  text-decoration: underline !important;
-}
-
-.quarto-sidebar-footer a::after,
-.quarto-sidebar-footer a svg,
-.quarto-sidebar-footer a .bi,
-.sidebar-footer-item a::after,
-.sidebar-footer-item a svg,
-.sidebar-footer-item a .bi {
-  display: none !important;
-  content: none !important;
-}
+/* Sidebar copyright: plain link, no underline (only on hover) */
+.sidebar-footer-item { font-size: 0.75rem; color: var(--doc-muted); }
+.sidebar-footer-item a { text-decoration: none; color: inherit; }
+.sidebar-footer-item a:hover { text-decoration: underline; }

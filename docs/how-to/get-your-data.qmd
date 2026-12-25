@@ -1,0 +1,73 @@
+---
+title: "Get your data"
+description: "Save the responses of your participants, and turn them into a table."
+---
+
+## 1. Save the responses
+
+The responses of a task are kept only if a data flow leads from the task to a data store. In [your first study](../tutorial.qmd), one leads from **Flanker** to **Responses**. If it is missing, nothing warns you.
+
+To add one:
+
+1. In the tools on the left, click the cylinder, then **Data Store**. Click the canvas to place it, and fill in its **Name**.
+2. Click the task, then **Connect to Other Element** (the arrow icon), then the data store.
+
+A questionnaire or a Behaverse task needs no data flow. Its responses are always kept.
+
+## 2. Download the file
+
+On the last screen, the participant clicks **Download Your Responses**. The file, `events.jsonl`, holds the [history](../concepts.qmd#runs) of the run.
+
+::: {.callout-important}
+Tell participants how to give you the file. The last screen only asks them to download it.
+:::
+
+A study that you published on the Behaverse server (**Save As...**, then **Cloud**) can save its runs there too. It does so only in a browser where someone ticked **Save to Behaverse server** under **Logs**.
+
+## 3. Make a table
+
+1. Put the files of all participants in a folder named `data`. Name each file after its participant, such as `P001.jsonl`.
+2. Save this script beside the folder, as `table.py`:
+
+   ```python
+   import json
+   from pathlib import Path
+   import pandas as pd
+
+   rows = []
+   for file in sorted(Path("data").glob("*.jsonl")):
+       person, group, trials = file.stem, None, []
+       for line in file.open(encoding="utf-8"):
+           event = json.loads(line)
+           if event.get("name") == "participant":
+               person = event["value"]
+           if "store" in event and isinstance(event.get("value"), list):
+               trials = event["value"]
+           if event["event"] == "executed":
+               step = event["entry"]
+               if step.get("taken", {}).get("random"):
+                   group = step["taken"].get("name")
+               about = {"participant": person, "group": group, "step": step["name"]}
+               rows += [{**about, **trial} for trial in trials]
+               trials = []
+
+   pd.DataFrame(rows).to_csv("responses.csv", index=False)
+   ```
+
+3. Install [uv](https://docs.astral.sh/uv/), which gets Python for you. Then open a terminal in the folder of `table.py`, and run:
+
+   ```bash
+   uv run --with pandas table.py
+   ```
+
+The new file, `responses.csv`, has one row per trial:
+
+| Column | Is |
+|:--|:--|
+| `participant` | the number from the participant's [link](run-online.qmd#links), or else the name of the file |
+| `group` | the group, if you [randomized](randomize.qmd) the participants |
+| `step` | the name of the task |
+| `response`, `correct_response` | the key that was pressed, and the correct one |
+| `rt` | the reaction time in milliseconds |
+
+Questionnaires and Behaverse tasks are not in the table. Their responses are in the lines whose `name` starts with `questionnaire`, or whose `event` is `recorded`.

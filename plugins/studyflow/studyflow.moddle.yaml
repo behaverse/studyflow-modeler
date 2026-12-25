@@ -12,7 +12,7 @@ order: 1
 required: true
 xml:
   tagAlias: lowerCase
-version: '26.12.3'
+version: '26.12.4'
 
 # The inspector's sections, in the order they appear; an attribute joins one by naming it in `meta.categories`.
 # A `synthetic` one is drawn by the app itself rather than from attributes.

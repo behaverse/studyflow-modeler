@@ -1,40 +1,63 @@
 ---
 title: "Your first study"
-description: "Run a short study, add instructions to it, and save it."
+description: "Run a short study in your browser, change it, and save it."
 ---
-
-You need only a browser.
 
 ## 1. Open the study
 
-[Open the first study](https://behaverse.org/studyflow-modeler/app.html?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy.
+[Open the first study](https://behaverse.org/studyflow-modeler/app.html?open=docs/assets/examples/first_study.studyflow.yaml). It opens as your own copy, so you can change anything.
 
-Read it from left to right. The participant starts, does a Flanker task, and is done. In a Flanker task, you say which way the middle arrow points and ignore the arrows around it. The **Trials** page holds the four trials. The **Answers** cylinder collects what the participant does.
+Read it from left to right:
+
+- The solid arrows are *sequence flows*. They show the order: the participant starts, does a Flanker task, and is done.
+- The dotted arrows are *data flows*. They show the data: the task reads **Trials** and writes to **Responses**.
 
 ## 2. Run it
 
-1. Click the arrow beside **Run**.
-2. Choose **Run in the Browser**. The study opens in a new tab.
-3. Press **Begin**, then answer the four trials with F and J.
-4. On the last screen, click **Logs** in the corner, then **Download the data**. The file holds the answers and reaction times.
+1. Open the menu beside **Run** and choose **Run in the Browser**. The study opens in a new tab.
+2. Click **Begin**. In each of the four trials, press F if the middle arrow points left, or J if it points right.
+3. On the last screen, click **Download Your Responses**. Until you do, they are only on that page.
+
+[Get your data](how-to/get-your-data.qmd) shows how to turn this file into a table.
 
 ## 3. Add instructions
 
-1. Go back to the modeler.
-2. Point at the arrow between **Start** and **Flanker**, and click the **+**.
-3. Type `instruction` and press Enter.
-4. Type `Welcome` as the name and press Enter.
-5. In **Content**, write what the participant should read.
+1. In the modeler, point at the sequence flow between **Start** and **Flanker**, and click its **+**.
+2. Type `instruction` and press Enter.
+3. Type `Welcome` as the name and press Enter.
+4. Under **Content**, write what the participant should read.
 
-![The study with a new Welcome step. Its fields appear under it when you select it.](assets/img/modeler/first-study.png){fig-alt="The modeler. A study runs from Start through Welcome and Flanker to Done. Welcome is selected, and a panel under it shows the fields Name, Content and Duration. Content holds the instructions."}
+![The study with a new step, Welcome. Its fields appear when you select it.](assets/img/modeler/first-study.png){fig-alt="The modeler. A study runs from Start through Welcome and Flanker to Done. Welcome is selected, and a panel under it shows the fields Name, Content and Duration. Content holds the instructions. On the sequence flow between Start and Welcome is a round button with a plus sign."}
 
-Press **Run** again. Your instructions now come first, before the trials.
+Click **Run**. Your instructions now come before the trials.
 
-## 4. Check it
+## 4. Change the trials
 
-Look at the bar at the bottom. If something is wrong with the study, it shows a count. Click the count to see the problems.
+1. Click an empty spot of the canvas to close the fields of **Welcome**.
+2. Click **Trials**, then **All Properties**. A panel opens on the right. It stays open, and shows whatever you click next.
+3. Click **Edit Values**. Each `stimulus` is one trial, and its `correct_response` is the key to press.
+4. To add a trial, click at the end of the line `timeline_variables:`, press Enter, and paste:
 
-## 5. Save it
+   ```yaml
+     - stimulus: ">>>>>"
+       data:
+         correct_response: j
+   ```
+
+5. To show each trial three times, in a random order, paste these lines at the top:
+
+   ```yaml
+   repetitions: 3
+   randomize_order: true
+   ```
+
+6. Click **Save**, then **Run**.
+
+## 5. Check it
+
+If the study has problems, the bar at the bottom shows how many. Click the number to see them. If **Run** is gray, point at it to see why. If a run stops early, click **Logs** on its page to see why.
+
+## 6. Save it
 
 1. Click the logo, then **Save As...**.
 2. Keep the format **Studyflow (.studyflow.yaml)** and save.
@@ -43,6 +66,6 @@ To continue later, choose **Open File...** from the same menu.
 
 ## Next
 
-- [Basics](concepts.qmd) explains the shapes you just used.
-- [Randomize participants](how-to/randomize.qmd) puts participants into groups.
-- [Run online](how-to/run-online.qmd) gives participants a link.
+- [Basics](concepts.qmd): learn to read any diagram.
+- [Randomize participants](how-to/randomize.qmd): put participants into groups.
+- [Run online](how-to/run-online.qmd): give participants a link.

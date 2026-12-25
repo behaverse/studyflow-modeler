@@ -10,7 +10,7 @@ Two_Graphs:
     studyflow:Study: {}
   documentation: >-
     A studyflow is a graph with two kinds of edges: solid sequence flows carry the session a participant goes through,
-    and dotted data associations carry the data. Drawn for docs/reference.qmd.
+    and dotted data associations carry the data. Drawn for docs/concepts.qmd.
   elements:
     Start:
       type: StartEvent
@@ -23,7 +23,7 @@ Two_Graphs:
         cognitive:CognitiveTask: {}
       outputs:
         Out_Pre:
-          target: $Responses
+          target: $Before
 
     Allocation:
       type: ExclusiveGateway
@@ -46,14 +46,17 @@ Two_Graphs:
         cognitive:CognitiveTask: {}
       outputs:
         Out_Post:
-          target: $Responses
+          target: $After
 
     Fit:
       type: ServiceTask
       name: Fit the model
       inputs:
-        In_Fit:
-          source: $Responses
+        In_Before:
+          source: $Before
+
+        In_After:
+          source: $After
       outputs:
         Out_Fit:
           target: $Fitted_Model
@@ -62,11 +65,17 @@ Two_Graphs:
       type: EndEvent
       name: End
 
-    Responses:
+    Before:
       type: DataStoreReference
       dataStore:
-        id: Responses_Store
-        name: Responses
+        id: Before_Store
+        name: Responses before
+
+    After:
+      type: DataStoreReference
+      dataStore:
+        id: After_Store
+        name: Responses after
 
     Fitted_Model:
       type: DataObjectReference
@@ -107,18 +116,20 @@ Two_Graphs:
 layout:
   Start: 60 102 36 36
   Pre: 140 80 140 80
-  Out_Pre: 210,160 210,265 530,265 530,290
+  Out_Pre: 210,160 210,290
   Allocation: {bounds: 330 95 50 50, label: 385 128 80 15}
   Training: 430 0 140 80
   No_Training: 430 160 140 80
   Post: 620 80 140 80
-  Out_Post: 720,160 720,265 560,265 560,290
+  Out_Post: 690,160 690,220
   Fit: 810 80 140 80
-  In_Fit: 570,315 860,315 860,160
-  Out_Fit: 920,160 920,250
+  In_Before: 235,315 870,315 870,160
+  In_After: 715,245 840,245 840,160
+  Out_Fit: 920,160 920,220
   End: 1000 102 36 36
-  Responses: 520 290 50 50
-  Fitted_Model: {bounds: 902 250 36 50, label: 944 268 80 15}
+  Before: 185 290 50 50
+  After: 665 220 50 50
+  Fitted_Model: {bounds: 902 220 36 50, label: 944 238 80 15}
   Flow_Start: 96,120 140,120
   Flow_Pre: 280,120 330,120
   Flow_Arm_1: 355,95 355,40 430,40

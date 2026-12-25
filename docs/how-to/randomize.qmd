@@ -3,47 +3,44 @@ title: "Randomize participants"
 description: "Assign each participant to a group at random."
 ---
 
-A *group* here is what you may call an experimental condition, or an arm in a clinical trial.
+For random assignment, use a *random gateway*. It sends each participant along one of the sequence flows that leave it. Each flow leads to one group, also called an experimental condition or an arm.
 
-## In the modeler
+![Two groups get different instructions, then do the same task.](../assets/img/diagrams/two-groups.studyflow.svg){fig-alt="A Studyflow diagram. From the start event, a sequence flow leads to a random gateway named Which group?. One sequence flow leads to an instruction named Speed, the other to an instruction named Accuracy. Both lead to a Flanker task and then to the end event."}
 
-1. Click **+** in the tools on the left.
-2. Type `random`, press Enter, and place the **Random** gateway.
-3. Select the gateway, click the arrow icon under it, then click the first step of a group. Do this for each group.
-4. Select the gateway again and click **All Properties**. Under **Random Gateway**, choose an **Algorithm**.
+## 1. Draw the groups
 
-| Algorithm | Use it when |
-|:--|:--|
-| Simple | group sizes may differ by chance |
-| Block | group sizes must stay about equal as participants arrive |
-| Minimization | groups must be similar in traits such as age (only for runs on your computer) |
-| Alternation | each new participant goes to the next group in turn (not random) |
+Open a [fresh copy of the first study](https://behaverse.org/studyflow-modeler/app.html?open=docs/assets/examples/first_study.studyflow.yaml). If the panel on the right is open, close it. When a step's fields are in the way, click an empty spot of the canvas.
 
-## In the file
+1. Point at the sequence flow between **Start** and **Flanker**, and click its **+**. Type `random` and press Enter.
+2. Point at the flow between the new gateway and **Flanker**, and click its **+**. Type `instruction`, press Enter, and name it `Speed`.
+3. Click the gateway, then **Append Element** (the branch icon). Add another instruction and name it `Accuracy`.
+4. With **Accuracy** selected, click **Connect to Other Element** (the arrow icon), then **Flanker**.
+5. In both instructions, write under **Content** what the group should read.
+6. Double-click each flow that leaves the gateway, near its end, and type the name of its group. [Your data](get-your-data.qmd) then says who was in which group.
 
-```yaml
-Allocate:
-  type: ExclusiveGateway
-  name: Which group?
-  extensions:
-    cognitive:RandomGateway:
-      algorithm: block
-      blockSize: 4
-      allocationRatio: "1:1"
-```
+## 2. Choose how to assign
 
-## Get the same assignment every time
+Click the gateway, then **All Properties**. Open **Random Gateway** and choose the **Algorithm**:
 
-Give the study a **Seed**: a number that makes random choices repeatable. Any whole number works. To set it, click an empty spot, open the panel on the right, and look under **Execution**. The same participant number then always gets the same group.
+- **Simple randomization**: the groups can differ in size by chance.
+- **Block randomization**: the groups stay about equal.
 
-Online, give each participant a number in the link, such as `&participant=12`. See [Run online](run-online.qmd).
+## 3. Set a seed, and number the participants
+
+With a *seed*, the same participant number always gets the same group. Block randomization needs one to keep the groups equal.
+
+1. Click an empty spot of the canvas. In the panel on the right, open **Execution** and type any whole number as the **Seed**.
+2. Give each participant their own number in the [link](run-online.qmd#links): `&participant=1`, `&participant=2` and so on.
 
 ::: {.callout-important}
-With a seed but no number, everyone counts as participant 1 and gets the same group.
+Without a number, everyone counts as participant 1 and gets the same group.
 :::
+
+## 4. Try it
+
+Open the menu beside **Run** and choose **Run in the Browser**. In the new tab, before you click **Begin**, add `&participant=2` to the end of the address and press Enter. For another number, click **Run** again.
 
 ## More
 
-The template **Counterbalanced task order** is a complete example: half of the participants do the tasks in the other order.
-
-To randomize separately within subgroups, or to hide the assignment from the people who enroll participants, see the [cognitive plugin](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation).
+- To give everyone the same tasks, but in a different order, see the [template](../examples.qmd) **Counterbalanced task order**.
+- To balance the groups on a trait such as age, see the [cognitive plugin](https://github.com/behaverse/studyflow-modeler/blob/main/plugins/cognitive/SKILL.md#allocation). This works only in a [run on your computer](../cli.qmd#run).

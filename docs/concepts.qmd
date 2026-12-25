@@ -1,35 +1,59 @@
 ---
 title: "Basics"
-description: "Learn to read any Studyflow diagram."
+description: "Learn to read a diagram, and see where a study can run."
 ---
 
-## Shapes
+A diagram is made of *elements*, joined by *flows*. In this one, each is labeled with its name:
 
-| Shape | Name | Means |
+![The elements and flows of a diagram.](assets/img/diagrams/notation.studyflow.svg){fig-alt="A diagram in which every part is labeled with its name. In a pool, a sequence flow, drawn as a solid arrow, leads from a start event to a task, then to a gateway. The gateway leads to a sub-process, marked with a plus sign, and, along the default flow, to another task. Both lead to an end event. Data flows, drawn as dotted arrows, lead from a data object to the first task and from that task to a data store. A message flow, drawn as a dashed arrow, leads from the second task to another pool."}
+
+## Elements
+
+| Element | Drawn as | Means |
 |:--|:--|:--|
-| Circle | Event | something happens: the study starts, ends or waits |
-| Rounded box | Task | one step of the study: a cognitive task, but also a questionnaire, a break or a line of code |
-| Diamond | Gateway | the path splits or joins, like a branch in a flowchart |
-| Page or cylinder | Data | something a step reads or writes |
+| Event | circle | something happens: the study starts, waits or ends |
+| Task | rounded box | one step, such as a cognitive task, a questionnaire or an analysis |
+| Gateway | diamond | the path splits, at random or by a [condition](how-to/repeat-or-skip.qmd) |
+| [Sub-process]{.text-nowrap} | rounded box with steps or a **+** inside | several steps as one, such as a session |
+| Data object | page | data that a step reads or writes, such as a list of trials |
+| Data store | cylinder | data that the study keeps, such as the responses |
+| Pool | frame with a name at its side | who does the steps, such as a participant or an AI model |
 
-## Arrows
+A symbol in an element says more about it:
 
-- A **solid arrow** gives the order of the steps.
-- A **dotted arrow** shows data going into or out of a step.
+![Common symbols.](assets/img/diagrams/symbols.studyflow.svg){fig-alt="Gateways: a cross follows one path, a plus follows all paths, dice pick a path at random, and a funnel decides who may take part. An event with a clock waits. A page with sliders holds settings. Tasks: an i gives instructions, a puzzle piece is a cognitive task, a clipboard is a questionnaire, a gear is code, and a circling arrow is a step that repeats."}
 
-![Solid arrows show the order of the steps. Dotted arrows show the data.](assets/img/diagrams/two-graphs.studyflow.svg){#fig-two-graphs fig-alt="A left-to-right Studyflow diagram. Solid arrows walk from start through a 2-Back pre-test, a random allocation gateway splitting into training and no training, a 2-Back post-test, and a model-fitting step to end. Dotted arrows carry data beside that walk: the pre-test and post-test write into a responses store, which feeds the model-fitting step, which writes a fitted model."}
+To see all elements with their names, click **Add...** (the black **+**) in the modeler.
 
-## Runs
+## Flows
 
-To **run** a study is to carry out its steps. You can run the same study many times, in two places:
+| Flow | Drawn as | Means |
+|:--|:--|:--|
+| Sequence flow | solid arrow | which step comes next |
+| Default flow | solid arrow with a slash | which step comes next if no condition is true |
+| Data flow | dotted arrow | which data a step reads or writes |
+| Message flow | dashed arrow | what one pool sends to another |
 
-- **In the browser**, for one participant at a screen.
-- **On your computer**, for a data analysis, an AI model or a simulated participant.
+BPMN, the standard behind Studyflow, calls a data flow a *data association*. You will see that name in the modeler.
 
-## Run history
+## An example
 
-Each run keeps a **history**: which steps ran, when, and what they saved. You may know this as a log. A run on your computer adds it to a copy of the study file. You can compare that copy with the original to see if anything went differently than planned.
+![A training study with its data.](assets/img/diagrams/two-graphs.studyflow.svg){fig-alt="A Studyflow diagram, from left to right. Sequence flows lead from the start event through a 2-Back pre-test to a random gateway, which splits into training and no training. Both paths lead to a 2-Back post-test, then to a model-fitting step and the end event. Data flows lead from the pre-test to a data store called Responses before, from the post-test to a data store called Responses after, from both to the model-fitting step, and from that step to a data object called Fitted model."}
+
+Follow the sequence flows for the order: participants do a 2-Back task, get training or no training at random, and do the 2-Back again. Follow the data flows for the data: each 2-Back task writes to a data store of its own, and the last step reads both to fit a model.
+
+## Runs {#runs}
+
+There are three ways to *run* a study, step by step:
+
+| With | For |
+|:--|:--|
+| **Simulate on the Canvas** | you, to see the order of the steps; it collects no data |
+| **Run in the Browser** | one participant at a screen |
+| [`studyflow run`](cli.qmd#run), on your computer | an analysis, an AI model or a device |
+
+The last two keep a *history*: which steps ran, when, and what they saved. In the browser, you [download it](how-to/get-your-data.qmd). On your computer, it is in the [run folder](how-to/run-an-analysis.qmd#run-folder).
 
 ## Plugins
 
-Studyflow comes with general steps. A **plugin** is an add-on. It adds steps for one field or tool, such as cognitive tasks, jsPsych or Python. You can turn plugins on and off in **Settings**, under **Advanced**.
+A *plugin* adds elements for one field or tool, such as cognitive tasks, EEG or a robot. You can also [write your own](developers.qmd).

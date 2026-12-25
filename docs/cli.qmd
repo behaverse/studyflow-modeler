@@ -1,118 +1,77 @@
 ---
-title: "Commands"
-description: "Look up the commands that convert, check, run and export a study."
+title: "Command line"
+description: "Run, check and convert studies with the `studyflow` command."
 ---
 
 ## Install
 
+On macOS or Linux, with [Homebrew](https://brew.sh):
+
 ```bash
-# Homebrew asks this of a third-party tap
 brew trust https://github.com/behaverse/studyflow-modeler
 brew tap behaverse/studyflow https://github.com/behaverse/studyflow-modeler
 brew install studyflow
 ```
 
-## Commands
+There is no version for Windows. Use the [modeler](https://behaverse.org/studyflow-modeler/app.html) in your browser instead.
+
+## All commands
 
 | Command | Does |
 |:--|:--|
-| [`convert`](#convert) | writes a study in another format |
-| [`validate`](#validate) | checks a study without running it |
-| [`info`](#info) | shows what a file contains |
-| [`run`](#run) | runs a study |
-| [`ui`](#ui) | opens the desktop app |
-| [`mcp`](#mcp) | lets an AI assistant read and edit a study |
-| [`prov`, `crate`, `ocel`](#exports) | export a run's history in standard formats |
-| [`plugin`](#plugin) | installs, lists and removes plugins |
+| [`run <study>`](#run) | runs a study on your computer |
+| [`validate <study>`](#validate) | checks a study without running it |
+| [`convert <from> <to>`](#convert) | writes a study in another format |
+| `info <study>` | shows the name and the elements of a study |
+| `ui [study]` | opens the modeler as a desktop app |
+| [`mcp <study>`](#mcp) | lets an AI assistant edit a study |
+| `prov <run-folder> <file>` | writes the history of a run as linked data (W3C PROV-O) |
+| `ocel <run-folder> <file>` | writes the history of a run for process mining (OCEL 2.0) |
+| `crate <run-folder> <new-folder>` | packs a run for an archive (RO-Crate); needs a [`--license`]{.text-nowrap}, such as `CC-BY-4.0` |
+| `plugin add`, `list`, `remove` | manages your [plugins](developers.qmd) |
 
-`<input>` is a study as `.studyflow.yaml`, `.bpmn` or `.xml`, `.studyflow.png`, `.studyflow.svg` or `.studyflow.tif`. `studyflow <command> --help` lists every option; the tables below show the main ones.
-
-## convert {#convert}
-
-```bash
-studyflow convert <input> <output>
-```
-
-The output's extension picks the format (YAML, BPMN XML, PNG, SVG, TIFF). The input can be any of those formats. The command does not draw a study. To get a picture of one, use **Save As...** in the modeler.
-
-| Option | Description |
-|:--|:--|
-| `--into <image>` | puts the study into this image; needed when a text file becomes a new image |
-| `--strict` | stops on warnings, and writes nothing |
-
-```bash
-studyflow convert study.studyflow.yaml study.bpmn
-studyflow convert study.studyflow.yaml study.studyflow.png --into figure.png
-studyflow convert study.studyflow.png study.studyflow.tif    # the same picture as a TIFF
-```
-
-## validate {#validate}
-
-```bash
-studyflow validate <input> [--strict]
-```
-
-Reports errors and warnings. It fails on an error. `--strict` fails on a warning too.
-
-## info {#info}
-
-Shows what a file contains: its name, its elements, and a checksum (a short code that changes when the study changes).
-
-```bash
-studyflow info <input> [--json]
-```
+A `<study>` is a file in any [format that holds one](format.qmd#files). Add `--help` to see all options of a command.
 
 ## run {#run}
 
 ```bash
-studyflow run <input> [options]
+studyflow run study.studyflow.yaml
 ```
 
-Runs the study where its `runtime` says: `local` (on your computer, the default) or `browser`. A local run first does the checks of [`validate`](#validate). See [Runs](runs.qmd) for what happens next.
+Runs the study and keeps everything in a [run folder](how-to/run-an-analysis.qmd#run-folder). The last line it prints is the path of that folder. It shows no screens: a study for participants [runs in the browser](concepts.qmd#runs).
 
 | Option | Does |
 |:--|:--|
-| `--runtime <local\|browser>` | runs it there, whatever the study's `runtime` says |
-| `--author <name>` | who runs it, as Git writes an author (`'Name <email>'`) |
-| `--repo <dir>` | the run folder to write into (default: the study's folder if it is one, else `~/.studyflow/runs/<name>`) |
-| `--from <ref>` | runs again from this Git commit, on a new branch |
-| `--fresh` | ignores earlier runs and re-runs everything |
-| `--concurrency <n>` | how many participants run at the same time (default 1) |
-| `--runner <name=command>` | adds or replaces a runner for this run; multiple `--runner` options are allowed |
-| `--debug` | enables debugging and keeps `.cache/`, with the values after each step |
+| `--repo <folder>` | sets the run folder; without it, you get a new one under `~/.studyflow/runs` |
+| `--fresh` | runs every step again; without it, running the copy in a run folder continues there, and skips the Python steps that have not changed, unless they repeat |
+| `--clock virtual` | skips the waits, to test a study |
+| `--author <name>` | records who ran the study |
 
-## ui {#ui}
+## validate {#validate}
 
 ```bash
-studyflow ui [file]
+studyflow validate study.studyflow.yaml
 ```
 
-Opens the modeler on your computer, without internet, with the study in `<file>` or a blank canvas. It uses Chrome, Chromium, Brave or Edge, and falls back to the default browser.
+Checks the diagram, the conditions and the format, but not the names in a condition, your code or your data. *Sound* in the answer means that every path can reach an end.
+
+## convert {#convert}
+
+```bash
+studyflow convert study.studyflow.yaml study.bpmn
+studyflow convert figure.studyflow.png from-figure.studyflow.yaml
+```
+
+The ending of the second file sets the format. The command cannot draw. For a picture of a study, [export it](how-to/export-figures.qmd) from the modeler, or put the study into a picture that you already have:
+
+```bash
+studyflow convert study.studyflow.yaml study.studyflow.png --into figure.png
+```
 
 ## mcp {#mcp}
 
 ```bash
-studyflow mcp <file>
+studyflow mcp /full/path/to/study.studyflow.yaml
 ```
 
-Lets an AI assistant read and edit a study, in YAML or BPMN XML, through the [Model Context Protocol](https://modelcontextprotocol.io) (on stdio). If the same file is open in the modeler, you see each change there and can accept or discard it.
-
-## prov, crate, ocel {#exports}
-
-```bash
-studyflow prov <run> [out.ttl]                      # W3C PROV-O, in Turtle
-studyflow crate <run> <folder> --license CC-BY-4.0  # a Workflow Run RO-Crate
-studyflow ocel <run> [out.json]                     # OCEL 2.0, for process mining
-```
-
-`<run>` is a run folder or its `events.jsonl`. `crate` needs `--license`, a standard license name such as `CC-BY-4.0`, or a URL.
-
-## plugin {#plugin}
-
-```bash
-studyflow plugin add <git-or-folder>
-studyflow plugin list
-studyflow plugin remove <name>
-```
-
-Installs a plugin into `~/.studyflow/plugins` (or `$STUDYFLOW_HOME/plugins`), where every command and the desktop app find it. Adding a plugin of the same name replaces it.
+Lets an AI assistant edit the study through the [Model Context Protocol](https://modelcontextprotocol.io). Add this command to your assistant as an MCP server. Keep the file open in the modeler: when the assistant saves, the modeler shows the changes, and you accept or discard them.

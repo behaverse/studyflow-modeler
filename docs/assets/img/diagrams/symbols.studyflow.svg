@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-4 -4 708 188" width="708" height="188"><metadata><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:cognitive="https://w3id.org/studyflow/cognitive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="symbols" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Symbols" name="Common symbols">
+    <bpmn:documentation>The symbols that a reader meets most often, each named for what it means. Drawn for docs/concepts.qmd.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <studyflow:study/>
+      <prov:activity action="created" when="2026-12-25T09:31:16+01:00" with="studyflow-modeler/26.12.3"/>
+    </bpmn:extensionElements>
+    <bpmn:exclusiveGateway id="Exclusive" name="one path"/>
+    <bpmn:parallelGateway id="Parallel" name="all paths"/>
+    <bpmn:exclusiveGateway id="Random" name="a path at random">
+      <bpmn:extensionElements>
+        <cognitive:randomGateway/>
+      </bpmn:extensionElements>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Eligibility" name="who may take part">
+      <bpmn:extensionElements>
+        <cognitive:eligibilityGateway/>
+      </bpmn:extensionElements>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="Wait" name="wait">
+      <bpmn:timerEventDefinition id="Wait_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P7D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="Cognitive" name="Cognitive task">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask/>
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:task id="Questions" name="Questionnaire">
+      <bpmn:extensionElements>
+        <cognitive:questionnaire/>
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:serviceTask id="Code" name="Code" implementation="python://statistics.mean"/>
+    <bpmn:task id="Instructions" name="Instructions">
+      <bpmn:extensionElements>
+        <cognitive:instruction/>
+      </bpmn:extensionElements>
+    </bpmn:task>
+    <bpmn:dataObjectReference id="Settings" name="settings">
+      <bpmn:extensionElements>
+        <studyflow:parameters/>
+      </bpmn:extensionElements>
+    </bpmn:dataObjectReference>
+    <bpmn:task id="Repeated" name="Repeated step">
+      <bpmn:standardLoopCharacteristics loopMaximum="3"/>
+    </bpmn:task>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Symbols">
+      <bpmndi:BPMNShape id="Exclusive_di" bpmnElement="Exclusive">
+        <dc:Bounds x="20" y="0" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="0" y="56" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Parallel_di" bpmnElement="Parallel">
+        <dc:Bounds x="137" y="0" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="117" y="56" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Random_di" bpmnElement="Random">
+        <dc:Bounds x="254" y="0" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="230" y="56" width="98" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Eligibility_di" bpmnElement="Eligibility">
+        <dc:Bounds x="371" y="0" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="347" y="56" width="98" height="30"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Wait_di" bpmnElement="Wait">
+        <dc:Bounds x="495" y="7" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="468" y="56" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Cognitive_di" bpmnElement="Cognitive">
+        <dc:Bounds x="144" y="110" width="124" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Questions_di" bpmnElement="Questions">
+        <dc:Bounds x="288" y="110" width="124" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Code_di" bpmnElement="Code">
+        <dc:Bounds x="432" y="110" width="124" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Instructions_di" bpmnElement="Instructions">
+        <dc:Bounds x="0" y="110" width="124" height="70"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Settings_di" bpmnElement="Settings">
+        <dc:Bounds x="612" y="0" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="585" y="56" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Repeated_di" bpmnElement="Repeated">
+        <dc:Bounds x="576" y="110" width="124" height="70"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions></metadata><defs><marker id="sf-arrow-sequence" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="context-stroke" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-message" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-open" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-marker-default" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M3,2 L7,8" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker><marker id="sf-marker-message-start" markerWidth="10" markerHeight="10" refX="1.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#ffffff" stroke="context-stroke" stroke-width="1"/></marker></defs><g data-layer="elements"><g class="sf-shape" data-element-id="Exclusive" data-element-type="bpmn:ExclusiveGateway" transform="translate(20, 0)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><path fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/></svg></g><g class="sf-shape" data-element-id="Parallel" data-element-type="bpmn:ParallelGateway" transform="translate(137, 0)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ParallelGateway"><path fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14"/></svg></g><g class="sf-shape" data-element-id="Random" data-element-type="bpmn:ExclusiveGateway" transform="translate(254, 0)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><g fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path fill="#44403c" d="M8 8.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m7 0a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m0 7a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m-7 0a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0m3.5-3.5a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0"/></g></svg></g><g class="sf-shape" data-element-id="Eligibility" data-element-type="bpmn:ExclusiveGateway" transform="translate(371, 0)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><path fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h16v2.172a2 2 0 0 1-.586 1.414L15 12v7l-6 2v-8.5L4.52 7.572A2 2 0 0 1 4 6.227z"/></svg></g><g class="sf-shape" data-element-id="Wait" data-element-type="bpmn:IntermediateCatchEvent" transform="translate(495, 7)"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><circle cx="18" cy="18" r="14" fill="none" stroke="#44403c" stroke-width="1.5"/><svg x="8" y="8" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="TimerEventDefinition"><g fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0"/><path d="M12 7v5l3 3"/></g></svg></g><g class="sf-shape" data-element-id="Cognitive" data-element-type="bpmn:Task" transform="translate(144, 110)"><rect x="0" y="0" width="124" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><text class="sf-label" x="62" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Cognitive task</text></g><g class="sf-shape" data-element-id="Questions" data-element-type="bpmn:Task" transform="translate(288, 110)"><rect x="0" y="0" width="124" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2m0 7h6m-6 4h6"/></g></svg><text class="sf-label" x="62" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Questionnaire</text></g><g class="sf-shape" data-element-id="Code" data-element-type="bpmn:ServiceTask" transform="translate(432, 110)"><rect x="0" y="0" width="124" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="ServiceTask"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/></g></svg><svg x="54" y="50" width="16" height="16" class="sf-icon" viewBox="0 0 256 256" stroke="none" color="#57534e" data-icon-key="function"><path fill="#57534e" d="M208 40a8 8 0 0 1-8 8h-29.29a24 24 0 0 0-23.62 19.71l-9.5 52.29H184a8 8 0 0 1 0 16h-49.32l-10 55.16A40 40 0 0 1 85.29 224H56a8 8 0 0 1 0-16h29.29a24 24 0 0 0 23.62-19.71l9.5-52.29H72a8 8 0 0 1 0-16h49.32l10-55.16A40 40 0 0 1 170.71 32H200a8 8 0 0 1 8 8"/></svg><text class="sf-label" x="62" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Code</text></g><g class="sf-shape" data-element-id="Instructions" data-element-type="bpmn:Task" transform="translate(0, 110)"><rect x="0" y="0" width="124" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><g fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0m9-3h.01"/><path d="M11 12h1v4h1"/></g></svg><text class="sf-label" x="62" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Instructions</text></g><g class="sf-shape" data-element-id="Settings" data-element-type="bpmn:DataObjectReference" transform="translate(612, 0)"><path d="M0,0 L24.48,0 L36,11.52 L36,50 L0,50 Z" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><path d="M24.48,0 L24.48,11.52 L36,11.52" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><svg x="8" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="DataObjectReference"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6h8m4 0h4M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0m-2 0h2m4 0h10m-5 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18h11m4 0h1"/></svg></g><g class="sf-shape" data-element-id="Repeated" data-element-type="bpmn:Task" transform="translate(576, 110)"><rect x="0" y="0" width="124" height="70" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="54" y="50" width="16" height="16" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="loop"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5"/></svg><text class="sf-label" x="62" y="35" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Repeated step</text></g><g class="sf-external-label" data-element-id="Exclusive_label" data-element-type="bpmn:ExclusiveGateway" data-label-owner="Exclusive" transform="translate(0, 56)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">one path</text></g><g class="sf-external-label" data-element-id="Parallel_label" data-element-type="bpmn:ParallelGateway" data-label-owner="Parallel" transform="translate(117, 56)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">all paths</text></g><g class="sf-external-label" data-element-id="Random_label" data-element-type="bpmn:ExclusiveGateway" data-label-owner="Random" transform="translate(230, 56)"><text class="sf-label" x="49" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">a path at</text><text class="sf-label" x="49" y="22.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">random</text></g><g class="sf-external-label" data-element-id="Eligibility_label" data-element-type="bpmn:ExclusiveGateway" data-label-owner="Eligibility" transform="translate(347, 56)"><text class="sf-label" x="49" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">who may take</text><text class="sf-label" x="49" y="22.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">part</text></g><g class="sf-external-label" data-element-id="Wait_label" data-element-type="bpmn:IntermediateCatchEvent" data-label-owner="Wait" transform="translate(468, 56)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">wait</text></g><g class="sf-external-label" data-element-id="Settings_label" data-element-type="bpmn:DataObjectReference" data-label-owner="Settings" transform="translate(585, 56)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">settings</text></g></g></svg>

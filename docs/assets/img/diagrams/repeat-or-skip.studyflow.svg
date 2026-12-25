@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-31 -4 548 204" width="548" height="204"><metadata><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:cognitive="https://w3id.org/studyflow/cognitive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="repeat_or_skip" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:process id="Repeat_Or_Skip" name="Repeat a task, then choose a path">
+    <bpmn:documentation>The Flanker task repeats until 90% of the responses are right, at most three times. The gateway then ends the study early if fewer than half are right. Drawn for docs/how-to/repeat-or-skip.qmd.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <studyflow:study/>
+      <prov:activity action="created" when="2026-12-25T13:39:44+01:00" with="studyflow-modeler/26.12.3"/>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Start" name="Start">
+      <bpmn:outgoing>Flow_Start</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Flanker" name="Flanker">
+      <bpmn:extensionElements>
+        <cognitive:cognitiveTask platform="jspsych" implementation="jspsych://html-keyboard-response@8"/>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Start</bpmn:incoming>
+      <bpmn:outgoing>Flow_Flanker</bpmn:outgoing>
+      <bpmn:ioSpecification id="Flanker_io">
+        <bpmn:dataInput id="Flanker_in_Trials" name="Trials"/>
+        <bpmn:dataOutput id="Flanker_result" name="result"/>
+        <bpmn:inputSet id="Flanker_inputSet">
+          <bpmn:dataInputRefs>Flanker_in_Trials</bpmn:dataInputRefs>
+        </bpmn:inputSet>
+        <bpmn:outputSet id="Flanker_outputSet">
+          <bpmn:dataOutputRefs>Flanker_result</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataInputAssociation id="In_Trials">
+        <bpmn:sourceRef>Trials</bpmn:sourceRef>
+        <bpmn:targetRef>Flanker_in_Trials</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Out_Responses">
+        <bpmn:sourceRef>Flanker_result</bpmn:sourceRef>
+        <bpmn:targetRef>Responses</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+      <bpmn:standardLoopCharacteristics loopMaximum="3">
+        <bpmn:loopCondition xsi:type="bpmn:tFormalExpression">count(Responses[response = correct_response]) / count(Responses) &lt; 0.9</bpmn:loopCondition>
+      </bpmn:standardLoopCharacteristics>
+    </bpmn:task>
+    <bpmn:dataStoreReference id="Responses" dataStoreRef="Responses_Store"/>
+    <bpmn:dataObjectReference id="Trials" name="Trials">
+      <bpmn:extensionElements>
+        <studyflow:parameters>
+          <studyflow:values>choices:
+  - f
+  - j
+timeline_variables:
+  - stimulus: &lt;&lt;&lt;&lt;&lt;
+    data:
+      correct_response: f
+  - stimulus: &lt;&lt;&gt;&lt;&lt;
+    data:
+      correct_response: j
+</studyflow:values>
+        </studyflow:parameters>
+      </bpmn:extensionElements>
+    </bpmn:dataObjectReference>
+    <bpmn:exclusiveGateway id="Enough" default="Flow_Low">
+      <bpmn:incoming>Flow_Flanker</bpmn:incoming>
+      <bpmn:outgoing>Flow_Done</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Low</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Done" name="Done">
+      <bpmn:incoming>Flow_Done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Low" name="Stopped early">
+      <bpmn:incoming>Flow_Low</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Start" sourceRef="Start" targetRef="Flanker"/>
+    <bpmn:sequenceFlow id="Flow_Flanker" sourceRef="Flanker" targetRef="Enough"/>
+    <bpmn:sequenceFlow id="Flow_Done" name="enough correct" sourceRef="Enough" targetRef="Done">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">count(Responses[response = correct_response]) / count(Responses) &gt;= 0.5</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_Low" sourceRef="Enough" targetRef="Low"/>
+  </bpmn:process>
+  <bpmn:dataStore id="Responses_Store" name="Responses"/>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Repeat_Or_Skip">
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="0" y="22" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="-27" y="63" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Flanker_di" bpmnElement="Flanker">
+        <dc:Bounds x="90" y="0" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="In_Trials_di" bpmnElement="In_Trials">
+        <di:waypoint x="171" y="125"/>
+        <di:waypoint x="171" y="80"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Out_Responses_di" bpmnElement="Out_Responses">
+        <di:waypoint x="109" y="80"/>
+        <di:waypoint x="109" y="125"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Responses_di" bpmnElement="Responses">
+        <dc:Bounds x="91" y="125" width="36" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Trials_di" bpmnElement="Trials">
+        <dc:Bounds x="153" y="125" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="126" y="180" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Enough_di" bpmnElement="Enough">
+        <dc:Bounds x="260" y="15" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Done_di" bpmnElement="Done">
+        <dc:Bounds x="450" y="22" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="423" y="63" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Low_di" bpmnElement="Low">
+        <dc:Bounds x="450" y="117" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="423" y="158" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_di" bpmnElement="Flow_Start">
+        <di:waypoint x="36" y="40"/>
+        <di:waypoint x="90" y="40"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Flanker_di" bpmnElement="Flow_Flanker">
+        <di:waypoint x="190" y="40"/>
+        <di:waypoint x="260" y="40"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Done_di" bpmnElement="Flow_Done">
+        <di:waypoint x="310" y="40"/>
+        <di:waypoint x="450" y="40"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="322" y="20" width="108" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Low_di" bpmnElement="Flow_Low">
+        <di:waypoint x="285" y="65"/>
+        <di:waypoint x="285" y="135"/>
+        <di:waypoint x="450" y="135"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions></metadata><defs><marker id="sf-arrow-sequence" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="context-stroke" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-message" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-open" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-marker-default" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M3,2 L7,8" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker><marker id="sf-marker-message-start" markerWidth="10" markerHeight="10" refX="1.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#ffffff" stroke="context-stroke" stroke-width="1"/></marker></defs><g data-layer="elements"><g class="sf-connection" data-element-id="In_Trials" data-element-type="bpmn:DataInputAssociation"><path class="sf-connection-line" d="M 171 125 L 171 80" data-waypoints="171,125 171,80" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2,5" marker-end="url(#sf-arrow-open)"/></g><g class="sf-connection" data-element-id="Out_Responses" data-element-type="bpmn:DataOutputAssociation"><path class="sf-connection-line" d="M 109 80 L 109 125" data-waypoints="109,80 109,125" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2,5" marker-end="url(#sf-arrow-open)"/></g><g class="sf-connection" data-element-id="Flow_Start" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 36 40 L 90 40" data-waypoints="36,40 90,40" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Flanker" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 190 40 L 260 40" data-waypoints="190,40 260,40" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Done" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 310 40 L 450 40" data-waypoints="310,40 450,40" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Low" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 285 65 L 285 129 A 6 6 0 0 0 291 135 L 450 135" data-waypoints="285,65 285,135 450,135" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)" marker-start="url(#sf-marker-default)"/></g><g class="sf-external-label" data-element-id="Flow_Done_label" data-element-type="bpmn:SequenceFlow" data-label-owner="Flow_Done" transform="translate(322, 20)"><text class="sf-label" x="54" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">enough correct</text></g><g class="sf-shape" data-element-id="Start" data-element-type="bpmn:StartEvent" transform="translate(0, 22)"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/></g><g class="sf-shape" data-element-id="Flanker" data-element-type="bpmn:Task" transform="translate(90, 0)"><rect x="0" y="0" width="100" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="3" y="3" width="24" height="24" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="Task"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7h3a1 1 0 0 0 1-1V5a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0-1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1v-1a2 2 0 0 0-4 0v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a2 2 0 0 0 0-4H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/></svg><svg x="42" y="60" width="16" height="16" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="loop"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5"/></svg><text class="sf-label" x="50" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Flanker</text></g><g class="sf-shape" data-element-id="Responses" data-element-type="bpmn:DataStoreReference" transform="translate(91, 125)"><path d="M0,6 A18,6 0 0 0 36,6 L36,44 A18,6 0 0 1 0,44 Z" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><path d="M0,6 A18,6 0 0 0 36,6 A18,6 0 0 0 0,6 Z" fill="none" stroke="#44403c" stroke-width="1.5"/></g><g class="sf-shape" data-element-id="Trials" data-element-type="bpmn:DataObjectReference" transform="translate(153, 125)"><path d="M0,0 L24.48,0 L36,11.52 L36,50 L0,50 Z" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><path d="M24.48,0 L24.48,11.52 L36,11.52" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><svg x="8" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="DataObjectReference"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 6h8m4 0h4M6 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0m-2 0h2m4 0h10m-5 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M4 18h11m4 0h1"/></svg></g><g class="sf-shape" data-element-id="Enough" data-element-type="bpmn:ExclusiveGateway" transform="translate(260, 15)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><path fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/></svg></g><g class="sf-shape" data-element-id="Done" data-element-type="bpmn:EndEvent" transform="translate(450, 22)"><circle cx="18" cy="18" r="16.875" fill="#ffffff" stroke="#44403c" stroke-width="3.75"/></g><g class="sf-shape" data-element-id="Low" data-element-type="bpmn:EndEvent" transform="translate(450, 117)"><circle cx="18" cy="18" r="16.875" fill="#ffffff" stroke="#44403c" stroke-width="3.75"/></g><g class="sf-external-label" data-element-id="Start_label" data-element-type="bpmn:StartEvent" data-label-owner="Start" transform="translate(-27, 63)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Start</text></g><g class="sf-external-label" data-element-id="Responses_label" data-element-type="bpmn:DataStoreReference" data-label-owner="Responses" transform="translate(79.29, 181)"><text class="sf-label" x="29.709999999999997" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Responses</text></g><g class="sf-external-label" data-element-id="Trials_label" data-element-type="bpmn:DataObjectReference" data-label-owner="Trials" transform="translate(126, 180)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Trials</text></g><g class="sf-external-label" data-element-id="Done_label" data-element-type="bpmn:EndEvent" data-label-owner="Done" transform="translate(423, 63)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Done</text></g><g class="sf-external-label" data-element-id="Low_label" data-element-type="bpmn:EndEvent" data-label-owner="Low" transform="translate(423, 158)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">Stopped early</text></g></g></svg>

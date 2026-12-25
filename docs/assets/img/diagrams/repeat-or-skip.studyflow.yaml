@@ -1,0 +1,96 @@
+id: repeat_or_skip
+schemas:
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
+
+Repeat_Or_Skip:
+  type: Process
+  name: Repeat a task, then choose a path
+  extensions:
+    studyflow:Study: {}
+  documentation: >-
+    The Flanker task repeats until 90% of the responses are right, at most three times. The gateway then ends the study
+    early if fewer than half are right. Drawn for docs/how-to/repeat-or-skip.qmd.
+  elements:
+    Start:
+      type: StartEvent
+      name: Start
+
+    Flanker:
+      type: Task
+      name: Flanker
+      extensions:
+        cognitive:CognitiveTask:
+          platform: jspsych
+          implementation: jspsych://html-keyboard-response@8
+      inputs:
+        In_Trials:
+          source: $Trials
+      outputs:
+        Out_Responses:
+          target: $Responses
+      loopCharacteristics:
+        while: count(Responses[response = correct_response]) / count(Responses) < 0.9
+        maximum: 3
+
+    Responses:
+      type: DataStoreReference
+      dataStore:
+        id: Responses_Store
+        name: Responses
+
+    Trials:
+      type: DataObjectReference
+      name: Trials
+      extensions:
+        studyflow:Parameters:
+          values:
+            choices: [f, j]
+            timeline_variables:
+              - {stimulus: "<<<<<", data: {correct_response: f}}
+              - {stimulus: "<<><<", data: {correct_response: j}}
+
+    Enough:
+      type: ExclusiveGateway
+      default: $Flow_Low
+
+    Done:
+      type: EndEvent
+      name: Done
+
+    Low:
+      type: EndEvent
+      name: Stopped early
+
+    Flow_Start:
+      source: $Start
+      target: $Flanker
+
+    Flow_Flanker:
+      source: $Flanker
+      target: $Enough
+
+    Flow_Done:
+      name: enough correct
+      condition: count(Responses[response = correct_response]) / count(Responses) >= 0.5
+      source: $Enough
+      target: $Done
+
+    Flow_Low:
+      source: $Enough
+      target: $Low
+
+layout:
+  Start: {bounds: 0 22 36 36, label: -27 63 90 15}
+  Flanker: 90 0 100 80
+  Responses: 91 125 36 50
+  In_Trials: 171,125 171,80
+  Out_Responses: 109,80 109,125
+  Trials: {bounds: 153 125 36 50, label: 126 180 90 15}
+  Enough: 260 15 50 50
+  Done: {bounds: 450 22 36 36, label: 423 63 90 15}
+  Low: {bounds: 450 117 36 36, label: 423 158 90 15}
+  Flow_Start: 36,40 90,40
+  Flow_Flanker: 190,40 260,40
+  Flow_Done: {waypoint: "310,40 450,40", label: 322 20 108 15}
+  Flow_Low: 285,65 285,135 450,135

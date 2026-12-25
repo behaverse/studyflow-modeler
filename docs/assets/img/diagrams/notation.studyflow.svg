@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="sf-canvas" viewBox="-4 -4 768 408" width="768" height="408"><metadata><bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:studyflow="https://w3id.org/studyflow/core" xmlns:prov="https://w3id.org/studyflow/prov" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="notation" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Notation" name="The elements and flows of a diagram">
+    <bpmn:documentation>A legend: each element is named for what it is. BPMN gives a data association no name, so a text annotation says "data flow". Drawn for docs/concepts.qmd.</bpmn:documentation>
+    <bpmn:extensionElements>
+      <studyflow:study/>
+      <prov:activity action="created" when="2026-12-25T09:08:43+01:00" with="studyflow-modeler/26.12.3"/>
+    </bpmn:extensionElements>
+    <bpmn:participant id="Pool_Study" name="pool" processRef="Study"/>
+    <bpmn:participant id="Pool_Other" name="another pool"/>
+    <bpmn:messageFlow id="Message" name="message flow" sourceRef="Other" targetRef="Pool_Other"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Study" name="Study">
+    <bpmn:startEvent id="Start" name="start event">
+      <bpmn:outgoing>Flow_Start</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:task id="Task" name="task">
+      <bpmn:incoming>Flow_Start</bpmn:incoming>
+      <bpmn:outgoing>Flow_Task</bpmn:outgoing>
+      <bpmn:ioSpecification id="Task_io">
+        <bpmn:dataInput id="Task_in_data_object" name="data object"/>
+        <bpmn:dataOutput id="Task_result" name="result"/>
+        <bpmn:inputSet id="Task_inputSet">
+          <bpmn:dataInputRefs>Task_in_data_object</bpmn:dataInputRefs>
+        </bpmn:inputSet>
+        <bpmn:outputSet id="Task_outputSet">
+          <bpmn:dataOutputRefs>Task_result</bpmn:dataOutputRefs>
+        </bpmn:outputSet>
+      </bpmn:ioSpecification>
+      <bpmn:dataInputAssociation id="In_Task">
+        <bpmn:sourceRef>Object</bpmn:sourceRef>
+        <bpmn:targetRef>Task_in_data_object</bpmn:targetRef>
+      </bpmn:dataInputAssociation>
+      <bpmn:dataOutputAssociation id="Out_Task">
+        <bpmn:sourceRef>Task_result</bpmn:sourceRef>
+        <bpmn:targetRef>Store</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:task>
+    <bpmn:exclusiveGateway id="Gateway" name="gateway" default="Flow_Other">
+      <bpmn:incoming>Flow_Task</bpmn:incoming>
+      <bpmn:outgoing>Flow_Session</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Other</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="Session" name="sub-process">
+      <bpmn:incoming>Flow_Session</bpmn:incoming>
+      <bpmn:outgoing>Flow_Session_End</bpmn:outgoing>
+      <bpmn:startEvent id="S_Start">
+        <bpmn:outgoing>S_Flow_1</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:task id="S_Task" name="task">
+        <bpmn:incoming>S_Flow_1</bpmn:incoming>
+        <bpmn:outgoing>S_Flow_2</bpmn:outgoing>
+      </bpmn:task>
+      <bpmn:endEvent id="S_End">
+        <bpmn:incoming>S_Flow_2</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="S_Flow_1" sourceRef="S_Start" targetRef="S_Task"/>
+      <bpmn:sequenceFlow id="S_Flow_2" sourceRef="S_Task" targetRef="S_End"/>
+    </bpmn:subProcess>
+    <bpmn:task id="Other" name="task">
+      <bpmn:incoming>Flow_Other</bpmn:incoming>
+      <bpmn:outgoing>Flow_Other_End</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="End" name="end event">
+      <bpmn:incoming>Flow_Session_End</bpmn:incoming>
+      <bpmn:incoming>Flow_Other_End</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:dataStoreReference id="Store" name="data store" dataStoreRef="Store_Data"/>
+    <bpmn:dataObjectReference id="Object" name="data object"/>
+    <bpmn:sequenceFlow id="Flow_Start" name="sequence flow" sourceRef="Start" targetRef="Task"/>
+    <bpmn:sequenceFlow id="Flow_Task" sourceRef="Task" targetRef="Gateway"/>
+    <bpmn:sequenceFlow id="Flow_Session" sourceRef="Gateway" targetRef="Session"/>
+    <bpmn:sequenceFlow id="Flow_Other" name="default flow" sourceRef="Gateway" targetRef="Other"/>
+    <bpmn:sequenceFlow id="Flow_Session_End" sourceRef="Session" targetRef="End"/>
+    <bpmn:sequenceFlow id="Flow_Other_End" sourceRef="Other" targetRef="End"/>
+    <bpmn:textAnnotation id="Label_Data">
+      <bpmn:text>data flow</bpmn:text>
+    </bpmn:textAnnotation>
+  </bpmn:process>
+  <bpmn:dataStore id="Store_Data" name="store"/>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Notation">
+      <bpmndi:BPMNShape id="Pool_Study_di" bpmnElement="Pool_Study">
+        <dc:Bounds x="0" y="0" width="760" height="290"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_Other_di" bpmnElement="Pool_Other" isExpanded="false">
+        <dc:Bounds x="0" y="350" width="760" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Message_di" bpmnElement="Message">
+        <di:waypoint x="530" y="250"/>
+        <di:waypoint x="530" y="350"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="540" y="312" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Start_di" bpmnElement="Start">
+        <dc:Bounds x="60" y="82" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="33" y="123" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_di" bpmnElement="Task">
+        <dc:Bounds x="200" y="60" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="In_Task_di" bpmnElement="In_Task">
+        <di:waypoint x="220" y="200"/>
+        <di:waypoint x="220" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Out_Task_di" bpmnElement="Out_Task">
+        <di:waypoint x="285" y="140"/>
+        <di:waypoint x="285" y="200"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Gateway_di" bpmnElement="Gateway">
+        <dc:Bounds x="360" y="75" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="405" y="112" width="60" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Session_di" bpmnElement="Session" isExpanded="false">
+        <dc:Bounds x="480" y="20" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Other_di" bpmnElement="Other">
+        <dc:Bounds x="480" y="170" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_di" bpmnElement="End">
+        <dc:Bounds x="680" y="82" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="653" y="123" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Store_di" bpmnElement="Store">
+        <dc:Bounds x="260" y="200" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="250" y="255" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Object_di" bpmnElement="Object">
+        <dc:Bounds x="202" y="200" width="36" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="175" y="255" width="90" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_Start_di" bpmnElement="Flow_Start">
+        <di:waypoint x="96" y="100"/>
+        <di:waypoint x="200" y="100"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="98" y="80" width="100" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Task_di" bpmnElement="Flow_Task">
+        <di:waypoint x="300" y="100"/>
+        <di:waypoint x="360" y="100"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Session_di" bpmnElement="Flow_Session">
+        <di:waypoint x="385" y="75"/>
+        <di:waypoint x="385" y="60"/>
+        <di:waypoint x="480" y="60"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Other_di" bpmnElement="Flow_Other">
+        <di:waypoint x="385" y="125"/>
+        <di:waypoint x="385" y="210"/>
+        <di:waypoint x="480" y="210"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="392" y="190" width="80" height="15"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Session_End_di" bpmnElement="Flow_Session_End">
+        <di:waypoint x="580" y="60"/>
+        <di:waypoint x="698" y="60"/>
+        <di:waypoint x="698" y="82"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_Other_End_di" bpmnElement="Flow_Other_End">
+        <di:waypoint x="580" y="210"/>
+        <di:waypoint x="640" y="210"/>
+        <di:waypoint x="640" y="100"/>
+        <di:waypoint x="680" y="100"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Label_Data_di" bpmnElement="Label_Data">
+        <dc:Bounds x="303" y="155" width="80" height="30"/>
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions></metadata><defs><marker id="sf-arrow-sequence" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="context-stroke" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-message" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-arrow-open" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1,2 L9,5 L1,8 Z" fill="none" stroke="context-stroke" stroke-width="1" stroke-linejoin="round"/></marker><marker id="sf-marker-default" markerWidth="10" markerHeight="10" refX="0" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M3,2 L7,8" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker><marker id="sf-marker-message-start" markerWidth="10" markerHeight="10" refX="1.5" refY="5" orient="auto" markerUnits="userSpaceOnUse"><circle cx="5" cy="5" r="3" fill="#ffffff" stroke="context-stroke" stroke-width="1"/></marker></defs><g data-layer="elements"><g class="sf-shape" data-element-id="Pool_Study" data-element-type="bpmn:Participant"><rect x="0" y="0" width="760" height="290" rx="4" ry="4" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><line x1="30" y1="0" x2="30" y2="290" stroke="#44403c" stroke-width="1.5"/><text class="sf-label" x="15" y="145" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="central" stroke-width="0" transform="rotate(-90, 15, 145)">pool</text></g><g class="sf-shape" data-element-id="Pool_Other" data-element-type="bpmn:Participant" transform="translate(0, 350)"><rect x="0" y="0" width="760" height="50" rx="4" ry="4" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><text class="sf-label" x="380" y="25" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">another pool</text></g><g class="sf-connection" data-element-id="Message" data-element-type="bpmn:MessageFlow"><path class="sf-connection-line" d="M 530 250 L 530 350" data-waypoints="530,250 530,350" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="8,6" marker-end="url(#sf-arrow-message)" marker-start="url(#sf-marker-message-start)"/></g><g class="sf-connection" data-element-id="In_Task" data-element-type="bpmn:DataInputAssociation"><path class="sf-connection-line" d="M 220 200 L 220 140" data-waypoints="220,200 220,140" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2,5" marker-end="url(#sf-arrow-open)"/></g><g class="sf-connection" data-element-id="Out_Task" data-element-type="bpmn:DataOutputAssociation"><path class="sf-connection-line" d="M 285 140 L 285 200" data-waypoints="285,140 285,200" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="2,5" marker-end="url(#sf-arrow-open)"/></g><g class="sf-connection" data-element-id="Flow_Start" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 96 100 L 200 100" data-waypoints="96,100 200,100" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Task" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 300 100 L 360 100" data-waypoints="300,100 360,100" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Session" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 385 75 L 385 66 A 6 6 0 0 1 391 60 L 480 60" data-waypoints="385,75 385,60 480,60" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Other" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 385 125 L 385 204 A 6 6 0 0 0 391 210 L 480 210" data-waypoints="385,125 385,210 480,210" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)" marker-start="url(#sf-marker-default)"/></g><g class="sf-connection" data-element-id="Flow_Session_End" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 580 60 L 692 60 A 6 6 0 0 1 698 66 L 698 82" data-waypoints="580,60 698,60 698,82" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-connection" data-element-id="Flow_Other_End" data-element-type="bpmn:SequenceFlow"><path class="sf-connection-line" d="M 580 210 L 634 210 A 6 6 0 0 0 640 204 L 640 106 A 6 6 0 0 1 646 100 L 680 100" data-waypoints="580,210 640,210 640,100 680,100" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#sf-arrow-sequence)"/></g><g class="sf-external-label" data-element-id="Message_label" data-element-type="bpmn:MessageFlow" data-label-owner="Message" transform="translate(540, 312)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">message flow</text></g><g class="sf-external-label" data-element-id="Flow_Start_label" data-element-type="bpmn:SequenceFlow" data-label-owner="Flow_Start" transform="translate(98, 80)"><text class="sf-label" x="50" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">sequence flow</text></g><g class="sf-external-label" data-element-id="Flow_Other_label" data-element-type="bpmn:SequenceFlow" data-label-owner="Flow_Other" transform="translate(392, 190)"><text class="sf-label" x="40" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">default flow</text></g><g class="sf-shape" data-element-id="Start" data-element-type="bpmn:StartEvent" transform="translate(60, 82)"><circle cx="18" cy="18" r="18" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/></g><g class="sf-shape" data-element-id="Task" data-element-type="bpmn:Task" transform="translate(200, 60)"><rect x="0" y="0" width="100" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><text class="sf-label" x="50" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">task</text></g><g class="sf-shape" data-element-id="Gateway" data-element-type="bpmn:ExclusiveGateway" transform="translate(360, 75)"><polygon points="25,0 50,25 25,50 0,25" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><svg x="15" y="15" width="20" height="20" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#44403c" data-icon-key="ExclusiveGateway"><path fill="none" stroke="#44403c" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 6L6 18M6 6l12 12"/></svg></g><g class="sf-shape" data-element-id="Session" data-element-type="bpmn:SubProcess" transform="translate(480, 20)"><rect x="0" y="0" width="100" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><svg x="42" y="60" width="16" height="16" class="sf-icon" viewBox="0 0 24 24" stroke="none" color="#57534e" data-icon-key="subprocess"><path fill="none" stroke="#57534e" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-3-3v6M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><text class="sf-label" x="50" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">sub-process</text></g><g class="sf-shape" data-element-id="Other" data-element-type="bpmn:Task" transform="translate(480, 170)"><rect x="0" y="0" width="100" height="80" rx="12" ry="12" fill="#ffffff" stroke="#44403c" stroke-width="1.5"/><text class="sf-label" x="50" y="40" fill="#1c1917" font-size="12" font-weight="500" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">task</text></g><g class="sf-shape" data-element-id="End" data-element-type="bpmn:EndEvent" transform="translate(680, 82)"><circle cx="18" cy="18" r="16.875" fill="#ffffff" stroke="#44403c" stroke-width="3.75"/></g><g class="sf-shape" data-element-id="Store" data-element-type="bpmn:DataStoreReference" transform="translate(260, 200)"><path d="M0,6 A25,6 0 0 0 50,6 L50,44 A25,6 0 0 1 0,44 Z" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><path d="M0,6 A25,6 0 0 0 50,6 A25,6 0 0 0 0,6 Z" fill="none" stroke="#44403c" stroke-width="1.5"/></g><g class="sf-shape" data-element-id="Object" data-element-type="bpmn:DataObjectReference" transform="translate(202, 200)"><path d="M0,0 L24.48,0 L36,11.52 L36,50 L0,50 Z" fill="#ffffff" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><path d="M24.48,0 L24.48,11.52 L36,11.52" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/></g><g class="sf-shape" data-element-id="Label_Data" data-element-type="bpmn:TextAnnotation" transform="translate(303, 155)"><path d="M10,0 L0,0 L0,30 L10,30" fill="none" stroke="#44403c" stroke-width="1.5" stroke-linejoin="round"/><text class="sf-label" x="7" y="14.5" fill="#1c1917" font-size="12" font-weight="400" font-family="ui-serif, Georgia, 'Times New Roman', serif" text-anchor="start" dominant-baseline="middle" stroke-width="0">data flow</text></g><g class="sf-external-label" data-element-id="Start_label" data-element-type="bpmn:StartEvent" data-label-owner="Start" transform="translate(33, 123)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">start event</text></g><g class="sf-external-label" data-element-id="Gateway_label" data-element-type="bpmn:ExclusiveGateway" data-label-owner="Gateway" transform="translate(405, 112)"><text class="sf-label" x="30" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">gateway</text></g><g class="sf-external-label" data-element-id="End_label" data-element-type="bpmn:EndEvent" data-label-owner="End" transform="translate(653, 123)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">end event</text></g><g class="sf-external-label" data-element-id="Store_label" data-element-type="bpmn:DataStoreReference" data-label-owner="Store" transform="translate(250, 255)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">data store</text></g><g class="sf-external-label" data-element-id="Object_label" data-element-type="bpmn:DataObjectReference" data-label-owner="Object" transform="translate(175, 255)"><text class="sf-label" x="45" y="7.5" fill="#57534e" font-size="11" font-weight="400" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" text-anchor="middle" dominant-baseline="middle" stroke-width="0">data object</text></g></g></svg>

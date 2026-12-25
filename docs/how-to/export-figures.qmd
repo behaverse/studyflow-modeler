@@ -1,31 +1,25 @@
 ---
 title: "Export figures"
-description: "Turn a study into a figure for a paper, a schedule or a clinical trial diagram."
+description: "Turn a study into a figure for a paper, or a diagram for a clinical trial report."
 ---
-
-Click the eye in the bar at the bottom to open **Views**.
-
-| Tab | Gives you |
-|:--|:--|
-| Schedule | a timeline of the steps |
-| Checklist | the items you added to steps |
-| History | what happened in each run |
-| Manuscript | the diagram as a figure for a paper |
-| CONSORT | how many participants entered, left and finished, as clinical trial reports show it |
-| SPIRIT | the visit schedule of a clinical trial |
-
-![The Schedule view.](../assets/img/modeler/views.png){fig-alt="The views dialog over the modeler. Its tabs read Schedule, Checklist, History, Manuscript, CONSORT and SPIRIT. The Schedule is open: a chart of bars on a time axis, with the row of the step selected on the canvas highlighted."}
-
-If a tab is empty, it says what is missing. The Schedule needs a duration on each step. CONSORT needs a random gateway.
 
 ## Save a figure
 
-1. Open **Manuscript**.
-2. Choose PNG, TIFF, Editable SVG or draw.io.
+If a flow runs behind an element, type `auto layout` in the bar at the bottom and press Enter. The modeler then arranges the diagram.
+
+1. In the bar at the bottom, click **Views** (the eye), then **Manuscript**.
+2. Choose a format: **TIFF** for a journal, **PNG** for slides, **Editable SVG** or **draw.io** to change the figure in another program.
 3. Click **Download**.
 
-## Share the study as a picture
+![The Manuscript view.](../assets/img/modeler/manuscript.png){fig-alt="The views of the modeler, open at the tab Manuscript. It shows the diagram of a training study. Below it are the formats PNG, TIFF, Editable SVG and draw.io, and a Download button."}
 
-Choose **Save As...** from the logo's menu, then the format **PNG** or **SVG**. The picture contains the study, so anyone can open it in the modeler.
+A PNG, TIFF or SVG also contains the study, so anyone can open the picture in the modeler. Keep the `.studyflow.yaml` too: a screenshot or an image editor removes the study from the picture.
 
-Keep the `.studyflow.yaml` too. A screenshot or an image editor removes the study from the picture.
+## Save a clinical trial diagram
+
+| View | Shows | Needs |
+|:--|:--|:--|
+| **CONSORT** | how many participants entered, left and finished the trial | a random gateway with a flow to each group |
+| **SPIRIT** | the schedule of visits | a **Duration** on each step, such as `5 min`, and an **Onset** on the first, such as `T0`; both are in **All Properties**, under **Schedule** |
+
+Open the view and click **SVG**. CONSORT has its numbers only after a [run on your computer](../cli.qmd#run): open the copy of the study in the [run folder](run-an-analysis.qmd#run-folder). After an online study, write them into the SVG with a drawing program.

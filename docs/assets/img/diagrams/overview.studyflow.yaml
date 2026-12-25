@@ -1,0 +1,154 @@
+id: overview
+schemas:
+  cognitive: https://w3id.org/studyflow/cognitive
+  studyflow: https://w3id.org/studyflow/core
+
+Game_Training:
+  type: Process
+  name: Game training
+  extensions:
+    studyflow:Study: {}
+  documentation: >-
+    A training study. After a questionnaire and a memory test, each participant is assigned at random to play an action
+    game, to play Tetris, or to rest, and then takes the memory test again. Drawn for docs/index.qmd.
+  elements:
+    Start:
+      type: StartEvent
+      name: Start
+
+    Instructions:
+      type: Task
+      name: Instructions
+      extensions:
+        cognitive:Instruction:
+          content: You will answer some questions, take a short memory test, play a game or rest, and take the test again.
+
+    Questionnaire:
+      type: Task
+      name: Questionnaire
+      extensions:
+        cognitive:Questionnaire:
+          instrument: bfi
+
+    Memory_Before:
+      type: Task
+      name: Memory test (before)
+      extensions:
+        cognitive:CognitiveTask:
+          construct: working memory
+
+    Which_Group:
+      type: ExclusiveGateway
+      name: Which group?
+      extensions:
+        cognitive:RandomGateway: {}
+
+    Action_Game:
+      type: Task
+      name: Action game
+      extensions:
+        cognitive:CognitiveTask: {}
+
+    Tetris:
+      type: Task
+      name: Tetris
+      extensions:
+        cognitive:CognitiveTask: {}
+
+    Rest:
+      type: IntermediateCatchEvent
+      name: Rest
+      timer: PT30M
+      extensions:
+        cognitive:Rest: {}
+
+    Memory_After:
+      type: Task
+      name: Memory test (after)
+      extensions:
+        cognitive:CognitiveTask:
+          construct: working memory
+
+    Debrief:
+      type: Task
+      name: Debrief
+      extensions:
+        cognitive:Instruction:
+          content: Thank you. The study compares playing an action game with playing Tetris and with resting.
+
+    End:
+      type: EndEvent
+      name: End
+
+    Flow_1:
+      source: $Start
+      target: $Instructions
+
+    Flow_2:
+      source: $Instructions
+      target: $Questionnaire
+
+    Flow_3:
+      source: $Questionnaire
+      target: $Memory_Before
+
+    Flow_4:
+      source: $Memory_Before
+      target: $Which_Group
+
+    Flow_Action:
+      source: $Which_Group
+      target: $Action_Game
+
+    Flow_Tetris:
+      source: $Which_Group
+      target: $Tetris
+
+    Flow_Rest:
+      source: $Which_Group
+      target: $Rest
+
+    Flow_5:
+      source: $Action_Game
+      target: $Memory_After
+
+    Flow_6:
+      source: $Tetris
+      target: $Memory_After
+
+    Flow_7:
+      source: $Rest
+      target: $Memory_After
+
+    Flow_8:
+      source: $Memory_After
+      target: $Debrief
+
+    Flow_9:
+      source: $Debrief
+      target: $End
+
+layout:
+  Start: {bounds: 0 112 36 36, label: -27 153 90 15}
+  Instructions: 60 90 96 80
+  Questionnaire: 180 90 104 80
+  Memory_Before: 308 90 96 80
+  Which_Group: {bounds: 432 105 50 50, label: 354 180 90 15}
+  Action_Game: 520 0 96 70
+  Tetris: 520 95 96 70
+  Rest: {bounds: 550 207 36 36, label: 523 248 90 15}
+  Memory_After: 656 90 96 80
+  Debrief: 776 90 80 80
+  End: {bounds: 880 112 36 36, label: 853 153 90 15}
+  Flow_1: 36,130 60,130
+  Flow_2: 156,130 180,130
+  Flow_3: 284,130 308,130
+  Flow_4: 404,130 432,130
+  Flow_Action: 457,105 457,35 520,35
+  Flow_Tetris: 482,130 520,130
+  Flow_Rest: 457,155 457,225 550,225
+  Flow_5: 616,35 636,35 636,110 656,110
+  Flow_6: 616,130 656,130
+  Flow_7: 586,225 636,225 636,150 656,150
+  Flow_8: 752,130 776,130
+  Flow_9: 856,130 880,130

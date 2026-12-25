@@ -13,10 +13,7 @@ $callout-color-note: #2c5282; // $brand-navy, in place of Bootstrap's stock blue
 /*-- scss:rules --*/
 
 :root {
-  --doc-bg: #{$brand-cream};
-  --doc-sidebar-bg: #{$brand-cream-warm};
   --doc-border: #{$brand-border-warm};
-  --doc-text: #{$brand-near-black};
   --doc-muted: #{$brand-muted-warm};
   --doc-link: #{$brand-ink};
   --doc-link-hover: #{$brand-ink};
