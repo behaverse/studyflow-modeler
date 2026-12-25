@@ -26,7 +26,7 @@ Study:
     F3: Second -> End
 `;
 
-const ONLY_HERE = 'Your answers are only on this page. If you close it, they are lost.';
+const ONLY_HERE = 'Your responses are only on this page. If you close it, they are lost.';
 
 test('answers sent nowhere are the last screen\'s to download, stopped or complete: until then it does not say the page can be closed, the browser asks before it is, and a redirect waits', async ({ page }) => {
   await page.route('**/consent.txt', (route) => route.fulfill({ contentType: 'text/plain', body: 'You agree to participate.' }));
@@ -46,7 +46,7 @@ test('answers sent nowhere are the last screen\'s to download, stopped or comple
 
   const stopped = page.getByRole('alert');
   await expect(stopped.getByRole('paragraph')).toHaveText(['The study has ended', ONLY_HERE]);
-  await stopped.getByRole('button', { name: 'Download Your Answers' }).click();
+  await stopped.getByRole('button', { name: 'Download Your Responses' }).click();
   await expect(stopped.getByRole('paragraph')).toHaveText(['The study has ended', 'You can close this page now.']);
 
   // They are in a file now, so leaving the page for the next run asks nothing.
@@ -61,12 +61,12 @@ test('answers sent nowhere are the last screen\'s to download, stopped or comple
   await expect.poll(() => asked).toBe(2);
   await page.clock.pauseAt(Date.now() + 10_000);
   await expect(page.getByText(/We will send you back/)).toHaveCount(0);
-  const leave = page.getByRole('button', { name: 'Go to Website' });
+  const leave = page.getByRole('button', { name: 'Complete' });
   await expect(leave).toHaveCount(0);
 
   const download = page.waitForEvent('download');
   // Twice, as some people press: the button that leaves shows up under the pointer.
-  await page.getByRole('button', { name: 'Download Your Answers' }).dblclick();
+  await page.getByRole('button', { name: 'Download Your Responses' }).dblclick();
   const events: { event: string; id?: string }[] = fs.readFileSync(await (await download).path(), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
   expect(events.filter(({ event }) => event === 'executed').map(({ id }) => id)).toEqual(expect.arrayContaining(['First', 'End']));
   await expect(said).toHaveText('Thank you for participating.');
@@ -110,7 +110,7 @@ Study:
     await expect(page.getByTestId('runner-where')).toHaveText(logs);
     const last = page.getByRole('alert');
     await expect(last.getByRole('paragraph'), logs).toHaveText(['The study has ended', ONLY_HERE]);
-    await expect(last.getByRole('button'), logs).toHaveText('Download Your Answers');
+    await expect(last.getByRole('button'), logs).toHaveText('Download Your Responses');
     await expect(page.getByRole('button', { name: 'Continue' }), logs).toHaveCount(0);
   }
 });

@@ -30,10 +30,10 @@ test('the last screen of a run saved to the server asks to keep the page open me
 
   const said = page.getByRole('status');
   const offer = page.getByRole('button', { name: /download/i });
-  await expect(said).toContainText('Saving your answers. Please keep this page open.');
+  await expect(said).toContainText('Saving your responses. Please keep this page open.');
   await expect(offer).toHaveCount(0);
   await page.clock.fastForward(10_000);
-  await expect(offer).toHaveText('Download Your Answers');
+  await expect(offer).toHaveText('Download Your Responses');
   take();
   await expect(said).toContainText('You can close this page now.');
   await expect(offer).toHaveCount(0);

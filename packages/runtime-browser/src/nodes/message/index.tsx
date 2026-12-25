@@ -58,8 +58,8 @@ function MessageScreen({ job, session, complete }: NodeProps<MessageJob>) {
             className={nodeStyles.textarea}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            aria-label={t('Your answer')}
-            placeholder={t('Your answer')}
+            aria-label={t('Your response')}
+            placeholder={t('Your response')}
           />
           <div className={nodeStyles.actions}>
             <button type="button" className={nodeStyles.primaryButton} onClick={() => reply(text)}>

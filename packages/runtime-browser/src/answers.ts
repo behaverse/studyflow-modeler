@@ -8,13 +8,13 @@ export const isKept = (answers: Answers): boolean => answers === 'safe' || answe
 
 /** What a last screen says of closing the page. */
 export function closingWords(answers: Answers): string {
-  if (answers === 'sending') return t('Saving your answers. Please keep this page open.');
-  if (answers === 'here') return t('Your answers are only on this page. If you close it, they are lost.');
+  if (answers === 'sending') return t('Saving your responses. Please keep this page open.');
+  if (answers === 'here') return t('Your responses are only on this page. If you close it, they are lost.');
   return t('You can close this page now.');
 }
 
 /** The download's button on a last screen; none while the answers are being sent, or once they were. */
 export function downloadLabel(answers: Answers): string | undefined {
-  if (answers === 'here') return t('Download Your Answers');
+  if (answers === 'here') return t('Download Your Responses');
   return answers === 'downloaded' ? t('Download Again') : undefined;
 }
