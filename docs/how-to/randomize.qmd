@@ -33,7 +33,7 @@ With a *seed*, the same participant number always gets the same group. Block ran
 2. Give each participant their own number in the [link](run-online.qmd#links): `&participant=1`, `&participant=2` and so on.
 
 ::: {.callout-important}
-Without a number, everyone counts as participant 1 and gets the same group.
+Without a number, or with one such as `001` or `P001`, everyone counts as participant 1 and gets the same group.
 :::
 
 ## 4. Try it

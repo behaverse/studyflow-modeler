@@ -44,7 +44,7 @@ Click **Run**. Your instructions now come before the trials.
          correct_response: j
    ```
 
-5. To show each trial three times, in a random order, paste these lines at the top:
+5. To show each trial three times, in a random order, paste these lines at the top, then press Enter:
 
    ```yaml
    repetitions: 3

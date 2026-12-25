@@ -33,7 +33,7 @@ To do the same in the file, see [File format](format.qmd#values).
 To show a value in a text, write its name in braces: `Session {session} of 3`. If nothing has that name, the text stays as you wrote it.
 
 ::: {.callout-important}
-In the browser, a text can show only a value from the file or from the link (`&session=2`). If it asks for one made during the run, such as a score, the study does not start.
+In the browser, a text can show only a value from the file or from the link (`&session=2`), never one made during the run, such as a score.
 :::
 
 <details>
@@ -62,7 +62,7 @@ You write an expression in a `condition`, in a loop's `while`, or in an output's
 | `result` | what this step returned; only in a `transformation` |
 | `state._meta.reached.Gate` | how often the run reached an element, by its ID |
 
-A name must be one word. A misspelled name stops the run, and neither the modeler nor `studyflow validate` warns you.
+A name must be one word. A misspelled name stops the run. A misspelled part after a dot, as in `Responses.rtt`, does not: the condition is then not true. Neither the modeler nor `studyflow validate` warns you.
 
 In a `transformation`, use only `result` and properties. A value from the link is text, so compare it with text: `session = "2"`.
 

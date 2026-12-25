@@ -43,7 +43,7 @@ Runs the study and keeps everything in a [run folder](how-to/run-an-analysis.qmd
 | Option | Does |
 |:--|:--|
 | `--repo <folder>` | sets the run folder; without it, you get a new one under `~/.studyflow/runs` |
-| `--fresh` | runs every step again; without it, running the copy in a run folder continues there, and skips the Python steps that have not changed, unless they repeat |
+| `--fresh` | runs every step again; without it, running the copy in a run folder continues there, and skips the Python steps that have not changed, unless they repeat. It does not notice a change in your own code |
 | `--clock virtual` | skips the waits, to test a study |
 | `--author <name>` | records who ran the study |
 
