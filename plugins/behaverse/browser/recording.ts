@@ -7,6 +7,8 @@ import { createEventRecorder, type EventRecorder } from '@plugins/behaverse/brow
 let config: DataServerConfig = loadDataServerConfig();
 let handle: SessionHandle | null = null;
 let recorder: EventRecorder | null = null;
+/** Whether the server took every batch of the run's events so far. */
+let taken = true;
 
 export const recording: RunObserver = {
   async start({ studyId, agentId, log }) {
@@ -18,19 +20,26 @@ export const recording: RunObserver = {
         ? `Connected to the Behaverse Data Server (session ${handle.serverId}); responses will be uploaded.`
         : 'Not connected to the Behaverse server. Nothing is sent there.',
     );
-    if (handle.serverId) {
-      recorder = createEventRecorder({
-        config,
-        getAgentId: () => agentId,
-        onFlush: (count, ok) => log(
+    if (!handle.serverId) return;
+    taken = true;
+    recorder = createEventRecorder({
+      config,
+      getAgentId: () => agentId,
+      onFlush: (count, ok) => {
+        taken &&= ok;
+        log(
           ok ? 'info' : 'skip',
           ok ? `Uploaded ${count} event(s) to the data server.` : `Could not upload ${count} event(s) to the data server; they were dropped.`,
-        ),
-      });
-    }
+        );
+      },
+    });
     return { runId: handle.runId };
   },
-  finish: ({ session, status, log }) => finishSession(config, handle, session, status, log),
+  async finish({ session, status, log }) {
+    // The last events go first: `taken` counts them too.
+    await recorder?.flush();
+    return await finishSession(config, handle, session, status, log) && taken;
+  },
   async close() {
     await recorder?.flush();
     recorder?.stop();

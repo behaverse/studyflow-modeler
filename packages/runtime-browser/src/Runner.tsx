@@ -4,10 +4,12 @@ import { clearDiagramHandoff, readDiagramHandoff } from '@core/storage';
 import { readParameters, resolveRunSource } from '@runner/source';
 import { describeForDebug, isDebug } from '@runner/debug';
 import { DebugPanel } from '@runner/nodes/DebugPanel';
+import { closingWords, downloadLabel, isKept, type Answers } from '@runner/answers';
 import type { Session } from '@runner/session';
 import { named, play, type NodeOutcome } from '@runner/play';
 import type { Job } from '@runner/jobs';
 import { findByType, loadNodes, type Nodes } from '@runner/nodes';
+import { nodeStyles } from '@runner/nodes/styles';
 import type { LogKind, NodeProps, ValidationIssue } from '@runner/nodes/types';
 import type { RunObserver } from '@runner/observers';
 import { t } from '@runner/i18n';
@@ -58,13 +60,15 @@ type NodeRendererProps = {
   nodes: Nodes['nodes'];
   job: Job;
   session: Session;
+  answers: Answers;
+  download: () => void;
   /** `?debug`: a heavy screen is a card naming what would run there. */
   debug: boolean;
   log: (kind: LogKind, message: string) => void;
   onResolve: (outcome: NodeOutcome) => void;
 };
 
-function NodeRenderer({ nodes, job, session, debug, log, onResolve }: NodeRendererProps) {
+function NodeRenderer({ nodes, job, session, answers, download, debug, log, onResolve }: NodeRendererProps) {
   const resolvedRef = useRef(false);
 
   const resolveOnce = useCallback((outcome: NodeOutcome) => {
@@ -90,7 +94,7 @@ function NodeRenderer({ nodes, job, session, debug, log, onResolve }: NodeRender
   }
 
   const Component = def.Component;
-  return <Component {...({ job, session, log, complete, abort } as NodeProps<any>)} />;
+  return <Component {...({ job, session, answers, download, log, complete, abort } as NodeProps<any>)} />;
 }
 
 type Log = { kind: LogKind; message: string };
@@ -134,6 +138,11 @@ export function Runner() {
   const ranOnce = useRef(false);
   const resolverRef = useRef<((outcome: NodeOutcome) => void) | null>(null);
   const [session, setSession] = useState<Session | null>(null);
+  const [held, setHeld] = useState<Answers>('safe');
+  const [downloaded, setDownloaded] = useState(false);
+  const answers = downloaded ? 'downloaded' : held;
+  const kept = isKept(answers);
+  const label = downloadLabel(answers);
   const logListRef = useRef<HTMLOListElement>(null);
   const stickToBottom = useRef(true);
 
@@ -157,6 +166,19 @@ export function Runner() {
       setToggles(found.observers.flatMap((observer) => observer.toggle ?? []));
     });
   }, [loading]);
+
+  const download = useCallback(() => {
+    downloadRecord(session!);
+    setDownloaded(true);
+  }, [session]);
+
+  // From the first step done until the answers are kept, the browser asks before the page is closed, reloaded or left.
+  useEffect(() => {
+    if (kept) return;
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [kept]);
 
   const onLogScroll = useCallback((e: React.UIEvent<HTMLOListElement>) => {
     const el = e.currentTarget;
@@ -204,6 +226,7 @@ export function Runner() {
       await play(xml, { parameters, loading, machine: MACHINE, newId: () => crypto.randomUUID() }, {
         log: addLog,
         phase: setPhase,
+        answers: setHeld,
         started: (started, studyflow) => {
           setSession(started);
           setSeed(studyflow.seed);
@@ -214,6 +237,8 @@ export function Runner() {
         show: (job) => {
           setCurrentJob(job);
           setShown((count) => count + 1);
+          // A file downloaded before lacks what is answered on this screen.
+          setDownloaded(false);
           return new Promise<NodeOutcome>((resolve) => { resolverRef.current = resolve; });
         },
         expired: () => handleResolve({ kind: 'complete' }),
@@ -234,7 +259,8 @@ export function Runner() {
           {phase === 'aborted' ? (
             <div className={layout.terminal} role="alert">
               <p className={layout.terminalTitle}>{t('The study has ended')}</p>
-              <p className={layout.terminalBody}>{t('You can close this page now.')}</p>
+              <p className={layout.terminalBody}>{closingWords(answers)}</p>
+              {label && <button type="button" className={nodeStyles.secondaryButton} onClick={download}>{label}</button>}
             </div>
           ) : currentJob && loaded ? (
             <NodeRenderer
@@ -242,6 +268,8 @@ export function Runner() {
               nodes={loaded.nodes}
               job={currentJob}
               session={session!}
+              answers={answers}
+              download={download}
               debug={debug}
               log={addLog}
               onResolve={handleResolve}
@@ -296,7 +324,7 @@ export function Runner() {
           </div>
           {toggles.map((toggle) => <ObserverToggle key={toggle.label} toggle={toggle} />)}
           {session && ['done', 'aborted', 'error'].includes(phase) && (
-            <button type="button" className={layout.recordLink} onClick={() => downloadRecord(session)}>
+            <button type="button" className={layout.recordLink} onClick={download}>
               {t('Download the data (events.jsonl)')}</button>
           )}
           <ol ref={logListRef} onScroll={onLogScroll} className={layout.sidebarList}>

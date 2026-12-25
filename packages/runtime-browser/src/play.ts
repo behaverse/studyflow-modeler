@@ -1,5 +1,6 @@
 import type { Host } from '@core/engine';
 import { loadAllSchemas } from '@core/notation/loader';
+import type { Answers } from '@runner/answers';
 import type { Job } from '@runner/jobs';
 import { validate, type Nodes } from '@runner/nodes';
 import type { AnyNodeDefinition, LogFn, ValidationIssue } from '@runner/nodes/types';
@@ -8,6 +9,9 @@ import { Aborted, Session } from '@runner/session';
 import { parseStudyflow, type Studyflow } from '@runner/studyflow';
 import { readParticipant, readSubjectId } from '@runner/subject';
 import { t } from '@runner/i18n';
+
+/** How long a last screen waits for the answers to be sent before it offers them as a file, in ms. */
+const PATIENCE = 10_000;
 
 export type NodeOutcome =
   | { kind: 'complete' }
@@ -18,6 +22,8 @@ export type RunView = {
   log: LogFn;
   /** Where the run is: `loading`, `invalid`, `running`, `job:<type>`, `done`, `aborted` or `error`. */
   phase(phase: string): void;
+  /** Where the participant's answers are now; `safe` until a step is done. */
+  answers(answers: Answers): void;
   /** The study is read: the session its screens are handed. */
   started(session: Session, studyflow: Studyflow): void;
   /** The study cannot run: what to fix first. */
@@ -68,11 +74,18 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
   machine: Pick<Host, 'clock' | 'stopwatch' | 'random' | 'wait'>;
   newId: () => string;
 }, view: RunView): Promise<void> {
-  /** Only the observers that started are told how it ended. */
+  /** Only the observers that record the run are told how it ended. */
   const watching: RunObserver[] = [];
   let session: Session | undefined;
+  /** Whether a step was done: a participant who declines consent has given no answers. */
+  let answered = false;
   const finish = async (status: 'completed' | 'canceled'): Promise<void> => {
-    for (const observer of watching) await observer.finish({ session: session!, status, log: view.log });
+    const over = new AbortController();
+    if (answered) void machine.wait(PATIENCE, over.signal, 'end').then(() => view.answers('here'));
+    let sent = false;
+    for (const observer of watching) sent = await observer.finish({ session: session!, status, log: view.log }) || sent;
+    over.abort();
+    if (answered) view.answers(sent ? 'safe' : 'here');
   };
   try {
     view.phase('loading');
@@ -118,9 +131,10 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
     // The first observer to name the run names it.
     let runId: string | undefined;
     for (const observer of observers) {
-      const started = await observer.start({ studyId: studyflow.studyId, agentId, log: view.log });
+      const recorded = await observer.start({ studyId: studyflow.studyId, agentId, log: view.log });
+      if (!recorded) continue;
       watching.push(observer);
-      runId ??= started?.runId;
+      runId ??= recorded.runId;
     }
     session.sessionId = runId ?? newId();
 
@@ -132,6 +146,9 @@ export async function play(xml: string, { parameters, loading, machine, newId }:
       if (outcome.kind === 'abort') {
         view.log('error', `'${job.node.id}' was not finished: ${outcome.reason}.`);
         session.abort(outcome.reason);
+      } else {
+        answered = true;
+        view.answers(watching.length > 0 ? 'sending' : 'here');
       }
     }
     view.phase('done');

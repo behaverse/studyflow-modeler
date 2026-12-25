@@ -11,6 +11,7 @@ import {
   type CompletionCodeType,
 } from '@runner/nodes/end/completionCode';
 import { BPMN } from '@core/constants';
+import { closingWords, downloadLabel, isKept } from '@runner/answers';
 import { t } from '@runner/i18n';
 
 declare module '@runner/jobs' {
@@ -29,7 +30,7 @@ type EndJob = {
   completionCode?: string;
 };
 
-function End({ job, session, log, complete }: NodeProps<EndJob>) {
+function End({ job, session, answers, download, log, complete }: NodeProps<EndJob>) {
   const code = useMemo(
     () => resolveCompletionCode(job.completionCodeType, job.completionCode, window.location.search),
     [job.completionCodeType, job.completionCode],
@@ -39,7 +40,11 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
     [job.redirectTo, code],
   );
 
-  const [countdown, setCountdown] = useState<number | null>(redirectUrl ? REDIRECT_TIMEOUT : null);
+  const [countdown, setCountdown] = useState(REDIRECT_TIMEOUT);
+  const kept = isKept(answers);
+  // Leaving the page loses the answers too, so the redirect waits until they are kept.
+  const leaving = kept && !!redirectUrl;
+  const label = downloadLabel(answers);
 
   useEffect(() => {
     if (code) {
@@ -53,23 +58,20 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
   }, [code, redirectUrl, session, log, complete]);
 
   useEffect(() => {
-    if (countdown === null) return;
+    if (!leaving) return;
     if (countdown <= 0) {
-      if (redirectUrl) window.location.href = redirectUrl;
+      window.location.href = redirectUrl;
       return;
     }
-    const timerId = window.setTimeout(
-      () => setCountdown((current) => (current === null ? null : current - 1)),
-      1000,
-    );
+    const timerId = window.setTimeout(() => setCountdown((current) => current - 1), 1000);
     return () => window.clearTimeout(timerId);
-  }, [countdown, redirectUrl]);
+  }, [countdown, leaving, redirectUrl]);
 
   return (
     <NodePanel>
       <h2 className={nodeStyles.title}>{t('Study complete')}</h2>
-      <p className={nodeStyles.subtitle}>
-        {t('Thank you for participating.')}{!code && !redirectUrl && <>{' '}{t('You can close this page now.')}</>}
+      <p className={nodeStyles.subtitle} role="status">
+        {t('Thank you for participating.')}{(!kept || (!code && !redirectUrl)) && <>{' '}{closingWords(answers)}</>}
       </p>
 
       {code && (
@@ -81,20 +83,28 @@ function End({ job, session, log, complete }: NodeProps<EndJob>) {
         </div>
       )}
 
-      {redirectUrl && (
+      {leaving && (
         <div className={nodeStyles.redirectInfo}>
-          {t('We will send you back in {seconds}s to {url}', { seconds: countdown ?? '', url: <span className="break-all">{redirectUrl}</span> })}
+          {t('We will send you back in {seconds}s to {url}', { seconds: countdown, url: <span className="break-all">{redirectUrl}</span> })}
         </div>
       )}
 
-      {redirectUrl && (
+      {(label || leaving) && (
         <div className={nodeStyles.actions}>
-          <button
-            type="button"
-            className={nodeStyles.primaryButton}
-            onClick={() => { window.location.href = redirectUrl; }}
-          >
-            {t('Go Back Now')}</button>
+          {label && (
+            <button type="button" className={kept ? nodeStyles.secondaryButton : nodeStyles.primaryButton} onClick={download}>
+              {label}</button>
+          )}
+          {leaving && (
+            <button
+              type="button"
+              className={nodeStyles.primaryButton}
+              // It shows up where the download was pressed: a double click there must not leave the page.
+              disabled={countdown === REDIRECT_TIMEOUT}
+              onClick={() => { window.location.href = redirectUrl; }}
+            >
+              {t('Go Back Now')}</button>
+          )}
         </div>
       )}
     </NodePanel>

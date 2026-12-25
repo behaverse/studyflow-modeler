@@ -87,6 +87,34 @@ test('a recorded run is a session for its agent, the task\'s events in batches, 
   }
 });
 
+test('a recorded run\'s end says whether the server has all of it, and a run that is not recorded is none of the observer\'s', async () => {
+  const CASES: [label: string, refused: (url: string) => boolean, whole: boolean][] = [
+    ['a batch of events is refused', (url) => url.includes('/events'), false],
+    ['the end is refused', (url) => url.endsWith('/sessions/s1'), false],
+    ['all of it is taken', () => false, true],
+  ];
+  const run = { studyId: 'pilot study', agentId: 'agent-1', log: () => undefined };
+  const session = { getVariables: () => VARIABLES } as unknown as Session;
+
+  const fetchBefore = globalThis.fetch;
+  try {
+    await inPage(async (page) => {
+      setRecordEvents(true);
+      for (const [label, refused, whole] of CASES) {
+        globalThis.fetch = (async (url: string) => new Response(JSON.stringify({ _id: 's1' }), { status: refused(url) ? 500 : 200 })) as typeof fetch;
+        await observer.start(run);
+        await posted(page, { type: EVENT, detail: { trial: 0 } });
+        expect(await observer.finish({ ...run, session, status: 'completed' }), label).toBe(whole);
+        await observer.close?.();
+      }
+      setRecordEvents(false);
+      expect(await observer.start(run)).toBeUndefined();
+    });
+  } finally {
+    globalThis.fetch = fetchBefore;
+  }
+});
+
 test('a recorded run is named by a UUID, which its records carry as their session, and not by the data server\'s id for it', async () => {
   const fetchBefore = globalThis.fetch;
   globalThis.fetch = (async () => new Response(JSON.stringify({ _id: '6941c0ffee6941c0ffee6941' }))) as typeof fetch;

@@ -201,6 +201,9 @@ test.describe('Studyflow runtime nodes', () => {
     // The consent screen goes with the run, and the page says the study has ended.
     await expect(page.getByRole('alert')).toContainText('The study has ended');
     await expect(page.getByRole('button', { name: /i consent/i })).toHaveCount(0);
+    // Nothing was answered, so there is nothing to download first.
+    await expect(page.getByRole('alert')).toContainText('You can close this page now.');
+    await expect(page.getByRole('button', { name: /download/i })).toHaveCount(0);
   });
 
   test('a consent form that does not load cannot be agreed to, and a PDF form shows as a document', async ({ page }) => {

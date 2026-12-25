@@ -97,15 +97,16 @@ export async function updateSession(
   }
 }
 
-/** Closes out a run: PATCHes the session's status, its variables, and the code the end node handed out. */
+/** Closes out a run: PATCHes the session's status, its variables, and the code the end node handed out. Returns whether
+ * the server took it. */
 export async function finishSession(
   config: DataServerConfig,
   handle: SessionHandle | null,
   session: Session,
   status: 'completed' | 'canceled',
   log: LogFn,
-): Promise<void> {
-  if (!handle?.serverId) return;
+): Promise<boolean> {
+  if (!handle?.serverId) return false;
   const variables = session.getVariables();
   const completionCode = typeof variables['end.completionCode'] === 'string'
     ? (variables['end.completionCode'] as string)
@@ -113,7 +114,7 @@ export async function finishSession(
   // Recording switched off during the run: the end is left unsent on purpose, which is no failure.
   if (!canConnect(config)) {
     log('skip', `Saving is off, so session ${handle.serverId} stays marked started on the data server.`);
-    return;
+    return false;
   }
   // The run's UUID goes with its variables, so the server's session and the events that carry it can be joined.
   const ok = await updateSession(config, handle, { status, variables: { ...variables, session_uuid: handle.runId }, completionCode });
@@ -121,6 +122,7 @@ export async function finishSession(
     ok
       ? `Session ${handle.serverId} is marked ${status} on the data server.`
       : `Could not save the final state of session ${handle.serverId}: the data server still has it as started.`);
+  return ok;
 }
 
 export async function recordEvents(

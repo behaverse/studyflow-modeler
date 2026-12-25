@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { Answers } from '@runner/answers';
 import type { Job } from '@runner/jobs';
 import type { FlowNode } from '@runner/flow';
 import type { Session } from '@runner/session';
@@ -12,6 +13,10 @@ export type NodeProps<J extends Job = Job> = {
   job: J;
   /** Run state; `session.setVariable` is how a node publishes what it collected. */
   session: Session;
+  /** Where the answers are, for a last screen: closing the page may lose them. */
+  answers: Answers;
+  /** Gives the participant the run's record as a file. */
+  download: () => void;
   log: LogFn;
   complete: () => void;
   abort: (reason: string) => void;
