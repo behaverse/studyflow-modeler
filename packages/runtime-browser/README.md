@@ -16,7 +16,7 @@ What a page cannot carry, such as a flow to a pool no one in the page plays (a m
 
 Before Run, the modeler asks `check.html`, in a hidden frame, whether a run of the study would reach its first screen.
 
-The session keeps the run's record, the events a local run keeps in `events.jsonl`, in the page alone. Unless an observer sent the run to a server, the last screen asks the participant to download it before the page is closed, and a redirect waits for that. From the first step done until then, the browser asks before the page is closed or reloaded.
+The session keeps the run's record, the events a local run keeps in `events.jsonl`, in the page alone. A run closes on its end event's screen, or on the page's own when it stops, fails or meets no end event. Unless an observer sent the run to a server, that last screen asks the participant to download the record before the page is closed, and a redirect waits for that. From the first step done until then, the browser asks before the page is closed or reloaded.
 
 ```bash
 npm run dev     # from the repo root: http://localhost:5173/run/

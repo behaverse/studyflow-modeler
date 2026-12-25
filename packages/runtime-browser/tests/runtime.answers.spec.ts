@@ -78,3 +78,37 @@ test('answers sent nowhere are the last screen\'s to download, stopped or comple
   }).toPass();
   expect(asked).toBe(2);
 });
+
+/** Runs that no end event's screen closes: what Logs says of each, and what follows its only step. */
+const UNCLOSED: [logs: string, next: string][] = [
+  // No end event.
+  ['Finished', ''],
+  // A gateway with no flow to take.
+  ['Failed', `
+    Gate: { type: ExclusiveGateway }
+    End: { type: EndEvent }
+    F2: Only -> Gate
+    F3: { type: SequenceFlow, sourceRef: Gate, targetRef: End, conditionExpression: 1 > 2 }`],
+];
+
+test('a run that fails or has no end event does not leave its last step up: it says that the study has ended, and offers the answers', async ({ page }) => {
+  for (const [logs, next] of UNCLOSED) {
+    await runStudyflow(page, 'runner-unclosed', `id: runner-unclosed
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+Study:
+  type: Process
+  flowElements:
+    Start: { type: StartEvent, name: Welcome }
+    Only: { type: Task, name: Only step }
+    F1: Start -> Only${next}
+`);
+    await page.getByRole('button', { name: 'Begin' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByTestId('runner-where')).toHaveText(logs);
+    const last = page.getByRole('alert');
+    await expect(last.getByRole('paragraph'), logs).toHaveText(['The study has ended', ONLY_HERE]);
+    await expect(last.getByRole('button'), logs).toHaveText('Download Your Answers');
+    await expect(page.getByRole('button', { name: 'Continue' }), logs).toHaveCount(0);
+  }
+});

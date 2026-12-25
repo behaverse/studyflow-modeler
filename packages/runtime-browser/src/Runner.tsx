@@ -143,6 +143,8 @@ export function Runner() {
   const answers = downloaded ? 'downloaded' : held;
   const kept = isKept(answers);
   const label = downloadLabel(answers);
+  // Only an end event's screen closes a run by itself. Any other would stay up once the run is over, its buttons dead.
+  const over = phase === 'aborted' || (['done', 'error'].includes(phase) && !!currentJob && currentJob.type !== 'end');
   const logListRef = useRef<HTMLOListElement>(null);
   const stickToBottom = useRef(true);
 
@@ -255,8 +257,7 @@ export function Runner() {
     <div className={layout.page}>
       <main className={layout.body}>
         <div className={layout.stage}>
-          {/* A run stopped short (consent declined, a step refused) takes its last screen down with it. */}
-          {phase === 'aborted' ? (
+          {over ? (
             <div className={layout.terminal} role="alert">
               <p className={layout.terminalTitle}>{t('The study has ended')}</p>
               <p className={layout.terminalBody}>{closingWords(answers)}</p>
