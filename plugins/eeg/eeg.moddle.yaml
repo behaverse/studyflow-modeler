@@ -10,7 +10,7 @@ icon: iconify tabler--hexagon-letter-e
 order: 101
 xml:
   tagAlias: lowerCase
-version: '26.12.4'
+version: '26.12.5'
 
 enumerations:
   - extends: studyflow:DatasetFormatEnum

@@ -15,7 +15,7 @@ icon: iconify tabler--hexagon-letter-r
 order: 105
 xml:
   tagAlias: lowerCase
-version: '26.12.4'
+version: '26.12.5'
 
 enumerations:
   # CONSORT's own four ways out after allocation. Before allocation every way out is an exclusion, so none is

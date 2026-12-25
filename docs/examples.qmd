@@ -3,7 +3,7 @@ title: "Examples"
 description: "Open a study to read, change or copy."
 ---
 
-Each study opens in the modeler as your own copy. Save the study you are working on first: the modeler keeps only one unsaved study. For more examples, click the logo there, then **New Study...**, then **All Templates**.
+Each study opens in the modeler as your own copy. For more examples, click the logo there, then **New Study...**, then **All Templates**.
 
 | Study | Shows |
 |:--|:--|

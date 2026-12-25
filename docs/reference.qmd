@@ -15,9 +15,12 @@ All the values that a study keeps are its *run state*. Where you keep a value de
 | a property of the study | one participant |
 | a property of a sub-process or a task | one time through it |
 
-A new value replaces the old one. To keep the responses of two tasks, give each task its own data store.
+A new value replaces the old one. To use the responses of two tasks later, give each task its own data store.
 
-To save a value in a data store, draw a data flow from the step to the store.
+To save a value in a data store:
+
+1. In the tools on the left, click the cylinder, then **Data Store**. Click the canvas to place it, and fill in its **Name**.
+2. Click the step, then **Connect to Other Element** (the arrow icon), then the data store.
 
 To save it in a property, such as a score:
 

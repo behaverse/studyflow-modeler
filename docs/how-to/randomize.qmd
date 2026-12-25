@@ -25,20 +25,18 @@ Click the gateway, then **All Properties**. Open **Random Gateway** and choose t
 - **Simple randomization**: the groups can differ in size by chance.
 - **Block randomization**: the groups stay about equal.
 
-## 3. Set a seed, and number the participants
+## 3. Set a seed, and number the participants {#seed}
 
 With a *seed*, the same participant number always gets the same group. Block randomization needs one to keep the groups equal.
 
 1. Click an empty spot of the canvas. In the panel on the right, open **Execution** and type any whole number as the **Seed**.
-2. Give each participant their own number in the [link](run-online.qmd#links): `&participant=1`, `&participant=2` and so on.
+2. Give each participant their own number in the [link](run-online.qmd#links): `&participant=1`, `&participant=2` and so on. With a seed, the study does not start without one.
 
-::: {.callout-important}
-Without a number, or with one such as `001` or `P001`, everyone counts as participant 1 and gets the same group.
-:::
+To send everyone the same link, leave the seed empty and choose **Simple randomization**.
 
 ## 4. Try it
 
-Open the menu beside **Run** and choose **Run in the Browser**. In the new tab, before you click **Begin**, add `&participant=2` to the end of the address and press Enter. For another number, click **Run** again.
+Open the menu beside **Run** and choose **Run in the Browser**. Type `1` as the **participant**, and click **Run**. Then do the same with `2`.
 
 ## More
 

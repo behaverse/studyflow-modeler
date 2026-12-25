@@ -7,7 +7,7 @@ description: "Give participants a link to your study."
 The responses are not sent to you. Each participant [downloads a file](get-your-data.qmd) and gives it to you. This works in a lab or with a few people, but not for a large remote study.
 :::
 
-On a lab computer, you can skip steps 1 and 2. For each participant, choose **Run in the Browser** in the modeler, add `&participant=1` to the end of the address, and press Enter.
+On a lab computer, you can skip steps 1 and 2. For each participant, choose **Run in the Browser** in the modeler, and type their number. If the modeler does not ask for it, add `&participant=1` to the end of the address and press Enter.
 
 ## 1. Put the file online
 
@@ -35,3 +35,5 @@ Open a link on another computer and finish the study. Then [make a table](get-yo
 ## Send participants to another page
 
 You can send participants on to a survey, or back to a recruitment site such as Prolific. Click the end event, then **All Properties**, and set the **Redirect URL**. The page waits until the participant has downloaded the responses, then leaves after 5 seconds.
+
+A recruitment site gives everyone the same link, so leave out the participant's number and [the seed](randomize.qmd#seed).
