@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-test('an installed plugin\'s vocabulary is read by validate, and removing it takes it away', () => {
+test('an installed plugin\'s vocabulary is read by validate, and removing it takes away that plugin alone', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'studyflow-plugin-'));
   execFileSync(process.execPath, [path.join(process.cwd(), 'node_modules/vite/bin/vite.js'), 'build', 'packages/cli', '--outDir', path.join(dir, 'bin'), '--logLevel', 'error'], { stdio: 'pipe' });
   const env = { ...process.env, STUDYFLOW_HOME: path.join(dir, 'home') };
@@ -65,7 +65,22 @@ Study:
   expect(known.status).toBe(0);
   expect(known.stderr, 'the schema is the installed plugin\'s').toBe('');
 
-  expect(studyflow('plugin', 'remove', 'lab').status).toBe(0);
+  // Only a name the plugins folder lists is removed: no path, nor an empty one (an unset variable). A plugin added from
+  // its own folder stays.
+  const plugins = path.join(dir, 'home', 'plugins');
+  const remove = (name: string) => {
+    const { status, stdout, stderr } = studyflow('plugin', 'remove', name);
+    return [status, stdout + stderr];
+  };
+  for (const name of ['..', '.', '', '../plugins/lab']) expect(remove(name), name).toEqual([1, `No plugin ${name} in ${plugins}.\n`]);
+  expect(studyflow('plugin', 'add', path.join(plugins, 'lab')).status).toBe(0);
+  expect(studyflow('plugin', 'list').stdout).toMatch(/^lab {2}lab:/m);
+
+  // One that does not read goes too: its schema is missing, or its SKILL.md.
+  mkdirSync(path.join(plugins, 'broken'));
+  writeFileSync(path.join(plugins, 'broken', 'SKILL.md'), '---\nname: broken\ndescription: "A plugin."\nmetadata:\n  schema: "gone.moddle.yaml"\n---\n');
+  mkdirSync(path.join(plugins, 'bare'));
+  for (const name of ['broken', 'bare', 'lab']) expect(remove(name)).toEqual([0, `Removed ${name} from ${plugins}\n`]);
   const unknown = studyflow('validate', study);
   expect(unknown.stderr).toMatch(/unknown type <lab:Probe>/);
   expect(unknown.status).toBe(1);

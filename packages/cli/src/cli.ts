@@ -82,7 +82,9 @@ plugin
   .argument('<name>', 'the installed plugin\'s name')
   .description('Uninstall a plugin.')
   .action((name: string) => {
-    if (!removePlugin(name, home.plugins)) {
+    if (removePlugin(name, home.plugins)) {
+      console.log(`Removed ${name} from ${home.plugins}`);
+    } else {
       console.error(`No plugin ${name} in ${home.plugins}.`);
       process.exitCode = 1;
     }

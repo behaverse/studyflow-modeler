@@ -31,16 +31,20 @@ export function addPlugin(source: string, home: string): InstalledPlugin {
   if (!local) execFileSync('git', ['clone', '--depth', '1', source, staging], { stdio: 'pipe' });
   const manifest = parsePluginManifest(readFileSync(path.join(staging, 'SKILL.md'), 'utf8'));
   const target = path.join(home, manifest.name);
+  // Copied before the installed one goes, which may be the source itself, or hold it.
+  const copy = path.join(mkdtempSync(path.join(tmpdir(), 'studyflow-plugin-')), manifest.name);
+  cpSync(staging, copy, { recursive: true, filter: (file) => path.basename(file) !== '.git' });
   rmSync(target, { recursive: true, force: true });
-  cpSync(staging, target, { recursive: true, filter: (file) => path.basename(file) !== '.git' });
+  cpSync(copy, target, { recursive: true });
+  rmSync(path.dirname(copy), { recursive: true, force: true });
   if (!local) rmSync(path.dirname(staging), { recursive: true, force: true });
   return readPlugin(target);
 }
 
+/** Only what the folder lists by that very name: a path, or the empty name of an unset variable, would delete more. */
 export function removePlugin(name: string, home: string): boolean {
-  const target = path.join(home, name);
-  if (!existsSync(target)) return false;
-  rmSync(target, { recursive: true, force: true });
+  if (!existsSync(home) || !readdirSync(home).includes(name)) return false;
+  rmSync(path.join(home, name), { recursive: true, force: true });
   return true;
 }
 
