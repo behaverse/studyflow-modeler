@@ -379,6 +379,68 @@ S:
   expect(stateOf(session.getRecord())).toEqual(session.getState());
 });
 
+/** `Kept` and `Asked` each have a variable of the study's to themselves. `Before` and `After` publish one name, `Twice`
+ * answers on each pass, `Inside` writes to its sub-process, and nothing takes the reply to `Unheard`. */
+const LEFT_OUT = `${HEAD}Trials: { type: DataStore, name: trials }
+C:
+  type: Collaboration
+  participants:
+    Subject: { name: Subject, processRef: S }
+    Person: { name: You }
+  messageFlows:
+    M1: { sourceRef: Asked, targetRef: Person }
+    M2: { sourceRef: Person, targetRef: Asked }
+    M3: { sourceRef: Unheard, targetRef: Person }
+    M4: { sourceRef: Person, targetRef: Unheard }
+S:
+  type: Process
+  properties:
+    P_Own: { name: own, value: 0 }
+    P_Reply: { name: reply }
+  flowElements:
+    Start: { type: StartEvent }
+    Kept: { type: Task, dataOutputAssociations: { O1: { targetRef: P_Own } } }
+    Before: { type: Task }
+    After: { type: Task }
+    Twice:
+      type: Task
+      loopCharacteristics: { type: StandardLoopCharacteristics, loopMaximum: 2 }
+      dataOutputAssociations: { O2: { targetRef: Trials_Ref } }
+    Trials_Ref: { type: DataStoreReference, dataStoreRef: Trials }
+    Part:
+      type: SubProcess
+      properties:
+        P_Inner: { name: inner, value: 0 }
+      flowElements:
+        Part_Start: { type: StartEvent }
+        Inside: { type: Task, dataOutputAssociations: { O3: { targetRef: P_Inner } } }
+        Part_End: { type: EndEvent }
+        G1: Part_Start -> Inside
+        G2: Inside -> Part_End
+    Asked: { type: Task, dataOutputAssociations: { O4: { targetRef: P_Reply } } }
+    Unheard: { type: Task }
+    End: { type: EndEvent }
+    F1: Start -> Kept
+    F2: Kept -> Before
+    F3: Before -> After
+    F4: After -> Twice
+    F5: Twice -> Part
+    F6: Part -> Asked
+    F7: Asked -> Unheard
+    F8: Unheard -> End
+`;
+
+test('a session names the steps whose answers its variables leave out; a value the study or the link sets is no answer', async () => {
+  const session = new Session(await load(LEFT_OUT), NODES, MACHINE, { variables: { own: 1 } });
+  for await (const { type, node: { id } } of session.traverse()) {
+    // As a questionnaire does, under a name no scope declares.
+    if (id === 'Before' || id === 'After') session.setVariable('diary', id);
+    else if (type === 'task' || type === 'message') session.answer(id);
+  }
+  expect(session.getVariables()).toEqual({ own: 'Kept', diary: 'After', trials: 'Twice', reply: 'Person' });
+  expect(session.getLeftOut()).toEqual(['Before', 'Twice', 'Inside', 'Unheard']);
+});
+
 test('the steps of parallel paths take turns on screen, and the join waits for both', async () => {
   const session = new Session(await load(`${HEAD}Study:
   type: bpmn:Process

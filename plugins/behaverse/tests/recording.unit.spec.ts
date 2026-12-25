@@ -88,19 +88,22 @@ test('a recorded run is a session for its agent, the task\'s events in batches, 
 });
 
 test('a recorded run\'s end says whether the server has all of it, and a run that is not recorded is none of the observer\'s', async () => {
-  const CASES: [label: string, refused: (url: string) => boolean, whole: boolean][] = [
-    ['a batch of events is refused', (url) => url.includes('/events'), false],
-    ['the end is refused', (url) => url.endsWith('/sessions/s1'), false],
-    ['all of it is taken', () => false, true],
+  const CASES: [label: string, refused: (url: string) => boolean, leftOut: string[], whole: boolean][] = [
+    ['a batch of events is refused', (url) => url.includes('/events'), [], false],
+    ['the end is refused', (url) => url.endsWith('/sessions/s1'), [], false],
+    ['all of it is taken', () => false, [], true],
+    ['an answer is not among the variables sent', () => false, ['Practice', 'Diary'], false],
+    ['only a Behaverse task\'s is not, and its events were taken', () => false, ['Practice'], true],
   ];
   const run = { studyId: 'pilot study', agentId: 'agent-1', log: () => undefined };
-  const session = { getVariables: () => VARIABLES } as unknown as Session;
+  const flowNodes = new Map([['Practice', { extensionType: 'behaverse:Task' }], ['Diary', { extensionType: 'cognitive:Questionnaire' }]]);
 
   const fetchBefore = globalThis.fetch;
   try {
     await inPage(async (page) => {
       setRecordEvents(true);
-      for (const [label, refused, whole] of CASES) {
+      for (const [label, refused, leftOut, whole] of CASES) {
+        const session = { getVariables: () => VARIABLES, getLeftOut: () => leftOut, studyflow: { flowNodes } } as unknown as Session;
         globalThis.fetch = (async (url: string) => new Response(JSON.stringify({ _id: 's1' }), { status: refused(url) ? 500 : 200 })) as typeof fetch;
         await observer.start(run);
         await posted(page, { type: EVENT, detail: { trial: 0 } });

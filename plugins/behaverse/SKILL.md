@@ -129,7 +129,10 @@ The task's trial records go to the `uri` its data output names, else `<id>.event
 may deposit into one drawn dataset, and a task in a loop plays once per pass: the first write of a run starts that
 file, the rest append, and the next run starts it again.
 
-Each line carries the runner's own `context` beside what the build recorded.
+In the browser they are lines of the run's own `events.jsonl`, each a `recorded` event with the task's `id` and what the
+build recorded under `record`, whether or not the task has a data output.
+
+In a local run, each line carries the runner's own `context` beside what the build recorded.
 
 | `context` | Value |
 | --- | --- |

@@ -54,11 +54,13 @@ function Behaverse({ job, session, log, complete, abort }: NodeProps<BehaverseJo
   useEffect(() => {
     let cancelled = false;
     let reveal: ReturnType<typeof setTimeout> | undefined;
-    // The build's records of its trials, tallied as they arrive, so the result carries what each block came to.
+    // The build's records of its trials: kept as they arrive, and tallied, so the result carries what each block came to.
     const tally = new TrialTally();
     const onEvent = (event: MessageEvent): void => {
       const data = event.data as { type?: string; detail?: unknown } | undefined;
-      if (data?.type === EVENT) tally.record(data.detail);
+      if (data?.type !== EVENT) return;
+      session.record(job.node.id, data.detail);
+      tally.record(data.detail);
     };
     window.addEventListener('message', onEvent);
     const src = buildBehaverseIframeSrc();

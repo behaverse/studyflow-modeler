@@ -12,7 +12,7 @@ A plugin's own sits in `plugins/<name>/browser/`: the module its `SKILL.md` name
 
 `toJob` gets the step as a `FlowNode`: its `element` as the study model holds it, the `model` it is in (for what it refers to by id), and the `parameters` wired into it. `attributeOf(node, name)` and `readString(node, name)` read an attribute, its schema entry's when the element does not hold it.
 
-The component gets its `job`, `session.answer(value)` to give the step its result (`{Step.field}` reads it), `session.setVariable(name, value)` to publish what it collected, `complete()` to advance, and `abort(reason)` to stop. For a last screen, `answers` says whether closing the page loses them, and `download()` gives them to the participant as a file.
+The component gets its `job`, `session.answer(value)` to give the step its result (`{Step.field}` reads it), `session.setVariable(name, value)` to publish what it collected, `session.record(step, record)` to keep what its tool records (a trial, say) in the run's record, `complete()` to advance, and `abort(reason)` to stop. For a last screen, `answers` says whether closing the page loses them, and `download()` gives them to the participant as a file.
 
 A long screen (a task that boots an engine, an instrument with many items) sets `heavy: true`, and `?debug=1` shows a card naming it instead.
 
@@ -61,4 +61,4 @@ A page holds a result for the run and saves nothing, so it also warns of a data 
 
 A plugin that watches the runs themselves rather than playing a step (the behaverse plugin records them on its data server) exports `observers`, a list of `RunObserver` (`@runner/observers`), from the same module.
 
-An observer's `start` is told the study and who takes it once the checks pass. It returns an object, which may name the run, for a run it records, and nothing for any other, which it then hears no more of. `finish` is told how the run ended and returns whether all the observer records of it was sent: if not, the last screen asks the participant to download the answers. `close` lets go of what `start` took; `toggle` puts a switch beside the runner's log.
+An observer's `start` is told the study and who takes it once the checks pass. It returns an object, which may name the run, for a run it records, and nothing for any other, which it then hears no more of. `finish` is told how the run ended and returns whether every answer of the run was sent: if not, the last screen asks the participant to download them. `session.getVariables()` holds only the last value of each of the study's variables, and `session.getLeftOut()` names the steps with an answer it lacks. `close` lets go of what `start` took; `toggle` puts a switch beside the runner's log.

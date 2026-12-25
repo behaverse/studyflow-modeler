@@ -27,6 +27,8 @@ export type RunEvent = {
   | { event: 'answered'; id: string; entry: Entry }
   /** An artifact a step made, or one staged in for it. The host's. */
   | { event: 'created' | 'imported'; id: string; uri: string }
+  /** What a step's tool recorded of its own work, such as a trial, as the tool wrote it. The host's. */
+  | { event: 'recorded'; id: string; record: unknown }
   /** The host's. */
   | { event: 'finished'; status: 'ok' | 'error' }
 );
