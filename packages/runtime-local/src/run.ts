@@ -130,11 +130,14 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   // Read from the study, never drawn here, so every runner, reading the same plan, seeds alike; a study without one
   // runs unseeded.
   const { seed } = plan.study;
+  // Before a branch's checkout, whose commit holds the record only as it was when its run started.
+  const recorded = log.recorded();
   const { prior, branched } = branchForRerun(run, opened, elements);
   const { state, redone } = await startingState(run, opened);
   const { timeline, respelled } = await archiveStamped(run, opened, seed, state);
   const { claimed, cache } = await claimElements(run, opened, plan, commands, runners);
-  const drawnAt = await drawingsAt(run, opened, prior);
+  const drawings = drawingsOf(model, index);
+  const drawnAt = await drawingsAt(run, opened, [redone, ...[...prior.values()].map((record) => record.commit)]);
 
   // Under `--clock virtual` the record is timed by the virtual clock too.
   const virtual = run.clock === 'virtual';
@@ -145,7 +148,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   const stamped = (): string => timelineTimestamp(new Date(machine.clock()));
 
   const graph = new Graph(plan);
-  const { events, keep } = recordKeeper(opened, plan, prior);
+  const { events, keep } = recordKeeper(opened, plan);
   // A cycle: the records need `restoreAppended`, which needs the walk, which needs this host; so the host reaches the
   // records and the walk lazily.
   const host = localHost({
@@ -155,7 +158,7 @@ async function hostRun(run: LocalRun, runners: PartialRunner[]): Promise<number>
   });
   const walk: Walk = new Walk(plan, host, { seed, state, concealed, concurrency: run.concurrency });
   restoreAppended(opened, plan, graph, walk.live, redone);
-  const records = new Records({ graph, prior, repo, dir, sources, drawnAt, drawn: (id) => drawn(model, index.walked.get(id)!.element) });
+  const records = new Records({ graph, live: walk.live, prior, recorded, redone, events, repo, dir, sources, drawnAt, drawn: (id) => drawings.get(id) ?? '' });
 
   // The trailers of a commit that stamps no element are the document stamp's own attributes.
   const trailers = { 'Prov-Action': 'executed', 'Prov-When': startedAt, 'Prov-Who': who, 'Prov-With': run.tool, 'Prov-Run': runId, 'Prov-Seed': seed, ...(virtual ? { 'Prov-Clock': 'virtual' } : {}) };
@@ -355,16 +358,17 @@ async function claimElements(run: LocalRun, { dir, log }: Opened, plan: Plan, co
   return { claimed, cache };
 }
 
-/** What a re-run compares to tell a step that changed. */
-const drawn = (of: StudyModel, element: Element): string => JSON.stringify(planElement(of, element));
+/** What a re-run compares to tell a step that changed, or a data store whose start value has. */
+const drawingsOf = (of: StudyModel, { walked, others }: ModelIndex): Map<string, string> =>
+  new Map([...[...walked.values()].map(({ element }) => element), ...others].map((element) => [element.id!, JSON.stringify(planElement(of, element))]));
 
 /** Read once per commit: undefined for a commit with no readable study, null for an element that study lacks. */
-async function drawingsAt(run: LocalRun, { repo, archive }: Opened, prior: Map<string, ElementRecord>): Promise<ReuseOptions['drawnAt']> {
+async function drawingsAt(run: LocalRun, { repo, archive }: Opened, commits: (string | undefined)[]): Promise<ReuseOptions['drawnAt']> {
   const studies = new Map<string, Map<string, string>>();
-  for (const commit of new Set([...prior.values()].flatMap((record) => record.commit ?? []))) {
+  for (const commit of new Set(commits.flatMap((named) => named ?? []))) {
     const bytes = repo.fileAt(commit, path.basename(archive));
     const then = bytes && await run.read(bytes).catch(() => undefined);
-    if (then) studies.set(commit, new Map([...modelIndexOf(then).walked].map(([id, { element }]) => [id, drawn(then, element)])));
+    if (then) studies.set(commit, drawingsOf(then, modelIndexOf(then)));
   }
   return (commit, id) => {
     const study = studies.get(commit);
@@ -374,10 +378,9 @@ async function drawingsAt(run: LocalRun, { repo, archive }: Opened, prior: Map<s
 
 /** A step that settles is a checkpoint: what it wrote, committed under trailers that restate it. The record itself is
  * committed with `started` and `finished`. */
-function recordKeeper({ log, repo, runId }: Opened, plan: Plan, prior: Map<string, ElementRecord>): { events: RunEvent[]; keep(event: RunEvent): void } {
+function recordKeeper({ log, repo, runId }: Opened, plan: Plan): { events: RunEvent[]; keep(event: RunEvent): void } {
   const events: RunEvent[] = [];
   const keep = (event: RunEvent): void => {
-    if (event.event === 'reused') event.trusted = prior.get(event.id)?.when ?? '';
     events.push(event);
     log.record(event);
     const settles = event.event === 'executed' || event.event === 'failed' || event.event === 'reused';

@@ -2,8 +2,10 @@ import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import { GATEWAY_TYPES, type Graph } from '@core/engine/graph';
-import type { Note, PlanElement, Reuse } from '@core/engine';
-import { PLACEHOLDER } from '@core/placeholder';
+import { Ledger } from '@core/engine/ledger';
+import { thingOf } from '@core/engine/reads';
+import type { Note, PlanElement, Reuse, RunEvent } from '@core/engine';
+import { stepsToRepeat } from '@runtime-local/demand';
 import { KeptOutOfHistory, type RunRepo } from '@runtime-local/repository';
 import type { ElementRecord } from '@runtime-local/stamps';
 
@@ -20,12 +22,18 @@ export function humanBytes(count: number): string {
 
 const targetsOf = (element: PlanElement): string[] => element.outputs.map((output) => output.target).filter((target): target is string => !!target);
 
-const conditionsOf = (flows: PlanElement[]): string => flows.map((flow) => flow.condition?.body ?? '').join(' ');
-
 export type ReuseOptions = {
   graph: Graph;
+  /** The walk's: what never skips or replays. */
+  live: ReadonlySet<string>;
   /** The standing records the study carries, by element. */
   prior: Map<string, ElementRecord>;
+  /** The events of the runs before this one. */
+  recorded: readonly RunEvent[];
+  /** The commit the last of them started from, whose study it walked. */
+  redone: string | undefined;
+  /** This run's, each added as it happens. */
+  events: readonly RunEvent[];
   repo: RunRepo;
   /** The run directory, where every artifact lives. */
   dir: string;
@@ -38,156 +46,73 @@ export type ReuseOptions = {
 };
 
 export class Records implements Reuse {
-  /** The ids this run re-made: whatever reads one runs again. */
-  readonly tainted = new Set<string>();
-  private demanded: Set<string> | undefined;
-  private readonly pending = new Map<string, { stale: boolean; verdict?: string }>();
-  private readonly names = new Map<string, string>();
+  private readonly ledger: Ledger;
+  /** How many of this run's events the ledger has heard. */
+  private heard = 0;
+  /** The steps whose records stand and which run again all the same, for a value in memory something needs. */
+  private readonly repeated: Set<string>;
   private readonly products = new Set<string>();
   private readonly options: ReuseOptions;
 
   constructor(options: ReuseOptions) {
     this.options = options;
-    const { graph } = options;
-    // Over-broad by design: a text touches an element when it names its id or its identifier-shaped name.
-    for (const id of graph.walked) {
-      const { name } = graph.elements[id];
-      if (name && /^[A-Za-z_]\w*$/.test(name)) this.names.set(id, name);
-      for (const target of targetsOf(graph.elements[id])) this.products.add(target);
-    }
-    this.demanded = this.planDemand();
-  }
-
-  get prior(): Map<string, ElementRecord> {
-    return this.options.prior;
-  }
-
-  private mentions(text: string, id: string): boolean {
-    const name = this.names.get(id);
-    return text.includes(id) || (!!name && text.includes(name));
-  }
-
-  private dependencies(element: PlanElement): { sources: Set<string>; text: string } {
-    const sources = new Set(element.inputs.map((input) => input.source));
-    const texts = element.inputs.flatMap((input) => (input.transformation ? [input.transformation] : []));
-    if (element.additionalArguments) {
-      texts.push(element.additionalArguments);
-      // What a placeholder cites, by its head: `{Play.trials}` reads Play.
-      for (const [, cited] of element.additionalArguments.matchAll(PLACEHOLDER)) sources.add(cited.split('.')[0]);
-    }
-    return { sources, text: texts.join(' ') };
-  }
-
-  private staleInputs(element: PlanElement): boolean {
-    if (this.tainted.size === 0) return false;
-    const { sources, text } = this.dependencies(element);
-    for (const id of this.tainted) {
-      const name = this.names.get(id);
-      if (sources.has(id) || this.mentions(text, id) || (name && sources.has(name))) return true;
-    }
-    return false;
-  }
-
-  /** A record naming no commit cannot be checked, so its step runs once more and leaves one. */
-  private staleSince(element: PlanElement, prior: ElementRecord | undefined): boolean {
-    if (!prior) return false;
-    const { graph, repo, drawn, drawnAt } = this.options;
-    if (!prior.commit || !repo.active) return true;
-    const { sources } = this.dependencies(element);
-    const paths = [...new Set([...sources, ...targetsOf(element)].flatMap((id) => graph.uriOf(id) ?? []))].sort();
-    if (paths.length > 0 && repo.changedSince(prior.commit, paths)) return true;
-    const weighed = [element, ...(GATEWAY_TYPES.has(element.type) ? graph.outgoing.get(element.id) ?? [] : [])];
-    return weighed.some(({ id }) => {
-      const then = drawnAt(prior.commit!, id);
-      return then === undefined || then !== drawn(id);
+    const { graph, live, recorded, redone } = options;
+    for (const id of graph.walked) for (const target of targetsOf(graph.elements[id])) this.products.add(target);
+    this.ledger = new Ledger(graph, live);
+    for (const event of recorded) this.ledger.hear(event);
+    this.repeated = stepsToRepeat({
+      graph, live, ledger: this.ledger,
+      stands: (id) => this.stands(id) && !targetsOf(graph.elements[id]).some((target) => this.lost(target)),
+      asDrawn: (id) => this.asDrawn(id, redone),
     });
   }
 
-  /** Who has to run: taint spreads forward from what is gone; memory-only bindings pull backward. */
-  private planDemand(): Set<string> | undefined {
-    const { graph, prior, dir } = this.options;
-    if (prior.size === 0) return undefined;
-    const produced = new Map<string, string>();
-    const depends = new Map<string, { sources: Set<string>; text: string }>();
-    for (const id of graph.walked) {
-      const element = graph.elements[id];
-      for (const target of targetsOf(element)) produced.set(target, id);
-      const read = this.dependencies(element);
-      if (read.sources.size > 0 || read.text) depends.set(id, read);
-    }
-    const eats = (consumer: string, data: string): boolean => {
-      const read = depends.get(consumer);
-      return !!read && (read.sources.has(data) || this.mentions(read.text, data));
-    };
-    const present = (id: string): boolean => { const uri = graph.uriOf(id); return !!uri && existsSync(path.join(dir, uri)); };
-
-    // Roots of the taint.
-    const tainting = new Set<string>();
-    for (const id of new Set([...depends.keys(), ...produced.values()])) {
-      const element = graph.elements[id];
-      const record = prior.get(id);
-      const gone = targetsOf(element).some((target) => graph.uriOf(target) && !present(target));
-      if (!record || gone || this.staleSince(element, record)) tainting.add(id);
-    }
-    // Forward: a re-made output makes every recorded consumer stale, and stale re-runs taint on.
-    const forward = [...tainting];
-    while (forward.length > 0) {
-      for (const target of targetsOf(graph.elements[forward.pop()!])) {
-        for (const consumer of depends.keys()) {
-          if (!tainting.has(consumer) && eats(consumer, target)) {
-            tainting.add(consumer);
-            forward.push(consumer);
-          }
-        }
-      }
-    }
-    // Only a gateway that will evaluate (no replayable decision, or a tainted condition) needs the memory-only values
-    // its conditions read.
-    const pulled = new Set<string>();
-    for (const id of graph.walked) {
-      const element = graph.elements[id];
-      if (!GATEWAY_TYPES.has(element.type)) continue;
-      const flows = graph.outgoing.get(id) ?? [];
-      const conditions = conditionsOf(flows);
-      if (!conditions.trim()) continue;
-      if (prior.get(id)?.what && !this.staleExpressions(flows, tainting)) continue;
-      for (const [data, maker] of produced) if (!graph.uriOf(data) && this.mentions(conditions, data)) pulled.add(maker);
-    }
-    // Backward: whoever binds a memory-only (or missing) input of a running element must run as well.
-    const demanded = new Set<string>();
-    const backward = [...tainting, ...pulled];
-    while (backward.length > 0) {
-      const id = backward.pop()!;
-      if (demanded.has(id)) continue;
-      demanded.add(id);
-      for (const [data, maker] of produced) {
-        if (!demanded.has(maker) && eats(id, data) && !present(data)) backward.push(maker);
-      }
-    }
-    return demanded;
+  /** What the record of an element answers for: the element, and the flows a gateway weighs. */
+  private weighed(id: string): string[] {
+    const { graph } = this.options;
+    return [id, ...(GATEWAY_TYPES.has(graph.elements[id].type) ? graph.outgoing.get(id) ?? [] : []).map((flow) => flow.id)];
   }
 
-  /** A gateway is stale when a condition on any of its flows reads something re-made this run. */
-  private staleExpressions(flows: PlanElement[], tainted: Set<string> = this.tainted): boolean {
-    const text = conditionsOf(flows);
-    return [...tainted].some((id) => this.mentions(text, id));
+  private asDrawn(id: string, commit: string | undefined): boolean {
+    return !!commit && this.options.drawnAt(commit, id) === this.options.drawn(id);
   }
 
-  /** `skipped`, `volatile` (a memory-only output someone needs), `invalid` (an artifact gone), or `changed`. */
-  private skipActivity(element: PlanElement, note: Note): string {
+  private lost(id: string): boolean {
+    const uri = this.options.graph.uriOf(id);
+    return !!uri && !existsSync(path.join(this.options.dir, uri));
+  }
+
+  /** Whether the commit its record names still holds the drawing and the files it ran with; one naming no commit cannot be
+   * checked. */
+  private stands(id: string): boolean {
+    const { graph, prior, repo } = this.options;
+    const commit = prior.get(id)?.commit;
+    if (!commit || !repo.active) return false;
+    const weighed = this.weighed(id);
+    const read = weighed.flatMap((part) => this.ledger.reads(part).map((thing) => thing.id));
+    const paths = [...new Set([...read, ...targetsOf(graph.elements[id])].flatMap((data) => (data && graph.uriOf(data)) || []))].sort();
+    if (paths.length > 0 && repo.changedSince(commit, paths)) return false;
+    const properties = (graph.children.get(id) ?? []).filter(({ type }) => type === 'property').map((own) => own.id);
+    return [...weighed, ...properties].every((part) => this.asDrawn(part, commit));
+  }
+
+  /** Whether an element finds what it found when its record was made, or last trusted: the same makings, and the same values
+   * in the state. Of a record no event tells of, nothing says so. */
+  private finds(id: string): boolean {
+    const { events, prior } = this.options;
+    for (; this.heard < events.length; this.heard += 1) this.ledger.hear(events[this.heard]);
+    const then = this.ledger.visit(id, prior.get(id)?.when)?.found;
+    return !!then && this.weighed(id).every((part) => JSON.stringify(then.get(part)) === JSON.stringify(this.ledger.finds(part)));
+  }
+
+  /** What a step wrote into the state along its data edges, by the id each targets: a skip gives it back. */
+  private written(id: string): Record<string, unknown> {
     const { graph, prior } = this.options;
-    const targets = targetsOf(element);
-    // A memory-only output forces a re-run only when this run was found to need the value.
-    if (targets.some((target) => !graph.uriOf(target)) && (!this.demanded || this.demanded.has(element.id))) return 'volatile';
-    // Consumers load values themselves (partial runners, per hand-off): existence is enough here.
-    try {
-      for (const target of targets.filter((id) => graph.uriOf(id))) this.ensureArtifact(target, element.id, note);
-    } catch (error) {
-      if (error instanceof KeptOutOfHistory) throw error; // the history cannot give it back, and a run in its place may differ
-      return 'invalid'; // a failed staging means a real run
-    }
-    // Last, so the comparison reads the artifacts as staging and the history have left them.
-    return this.staleSince(element, prior.get(element.id)) ? 'changed' : 'skipped';
+    const wrote = this.ledger.visit(id, prior.get(id)?.when)?.wrote;
+    return Object.fromEntries(targetsOf(graph.elements[id]).flatMap((target) => {
+      const { key } = thingOf(graph, target);
+      return wrote?.has(key) ? [[target, wrote.get(key)]] : [];
+    }));
   }
 
   private ensureArtifact(id: string, producer: string, note: Note): void {
@@ -215,53 +140,36 @@ export class Records implements Reuse {
 
   /** One the repository lacks now and holds after the hand-off was imported by this run. */
   absentInputs(id: string): Map<string, string> {
-    const { graph, dir } = this.options;
-    const { sources } = this.dependencies(graph.elements[id]);
-    const absent = new Map<string, string>();
-    for (const data of graph.walked) {
-      const name = graph.plan.names[data];
-      const uri = graph.uriOf(data);
-      if ((sources.has(data) || (name && sources.has(name))) && uri && !this.products.has(data) && !existsSync(path.join(dir, uri))) {
-        absent.set(data, uri);
-      }
-    }
-    return absent;
+    const { graph } = this.options;
+    return new Map(this.ledger.reads(id).flatMap(({ id: data }): [string, string][] => (
+      data && graph.walked.has(data) && !this.products.has(data) && this.lost(data) ? [[data, graph.uriOf(data)!]] : [])));
   }
 
   // --- what the walk asks ---
 
-  activity(id: string, live: boolean, note: Note): { skipped: boolean; run?: string; superseded?: string } {
-    const element = this.options.graph.elements[id];
-    const prior = this.prior.get(id);
-    const stale = this.staleInputs(element);
-    const verdict = prior && !stale && !live ? this.skipActivity(element, note) : undefined;
-    if (verdict === 'skipped') return { skipped: true, run: prior!.run };
-    this.pending.set(id, { stale, verdict });
-    return {
-      skipped: false,
-      superseded: stale && prior ? `run ${prior.run}'s record superseded — an input was re-made this run`
-        : verdict === 'changed' ? `run ${prior!.run}'s record superseded — the step, or what it reads, is not what ${(prior!.commit ?? '?').slice(0, 8)} holds`
-          : undefined,
-    };
-  }
-
-  decision(id: string): { flow: string; run: string } | undefined {
-    const { graph } = this.options;
-    const prior = this.prior.get(id);
-    if (!prior?.what || this.staleExpressions(graph.outgoing.get(id) ?? []) || this.staleSince(graph.elements[id], prior)) return undefined;
-    return { flow: prior.what, run: prior.run };
-  }
-
-  /** Taint what was re-made, so recorded consumers re-run too; a `volatile` re-run taints nothing. */
-  ran(id: string): void {
-    const { stale, verdict } = this.pending.get(id) ?? { stale: false };
-    if (stale || verdict === 'invalid' || verdict === 'changed' || (!this.prior.has(id) && this.prior.size > 0)) {
-      this.tainted.add(id);
-      for (const target of targetsOf(this.options.graph.elements[id])) this.tainted.add(target);
+  activity(id: string, live: boolean, note: Note): ReturnType<Reuse['activity']> {
+    const prior = this.options.prior.get(id);
+    if (!prior || live) return { skipped: false };
+    const superseded = { skipped: false, superseded: `run ${prior.run}'s record superseded — the step, or what it reads, is not what it was` };
+    if (!this.finds(id)) return superseded;
+    // Consumers load values themselves (partial runners, per hand-off): existence is enough here.
+    try {
+      for (const target of targetsOf(this.options.graph.elements[id])) if (this.options.graph.uriOf(target)) this.ensureArtifact(target, id, note);
+    } catch (error) {
+      if (error instanceof KeptOutOfHistory) throw error; // the history cannot give it back, and a run in its place may differ
+      return { skipped: false }; // a failed staging means a real run
     }
+    // After the staging, so the comparison reads the artifacts as it and the history have left them.
+    if (!this.stands(id)) return superseded;
+    if (this.repeated.has(id)) {
+      note('activity.repeated', `    run ${prior.run}'s record stands — run again for a value that only memory held`);
+      return { skipped: false, trusted: prior.when };
+    }
+    return { skipped: true, run: prior.run, trusted: prior.when, values: this.written(id) };
   }
 
-  remade(id: string): void {
-    this.tainted.add(id);
+  decision(id: string): ReturnType<Reuse['decision']> {
+    const prior = this.options.prior.get(id);
+    return prior?.what && this.finds(id) && this.stands(id) ? { flow: prior.what, run: prior.run, trusted: prior.when } : undefined;
   }
 }

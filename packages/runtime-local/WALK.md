@@ -30,14 +30,25 @@ A browser session is one participant. It refuses a study it cannot run faithfull
 
 ## Re-runs
 
-A step is skipped when its record still stands: nothing it reads was re-made earlier in this run, its
-outputs are where it left them, and the commit its record names still holds what it ran with — every artifact it reads
-or makes, compared by git itself, and its own drawing (at a gateway, the flows it weighs too), read back out of the
-study that commit carries. Each run leaves the study it walks in its repository before its first step, named and
-spelled as the original is. So editing a step, a condition or a file it reads re-runs that step and whatever reads
-what it re-makes, and nothing else. An output the worktree has lost comes
-back from the commit that made it. A record naming no commit cannot be checked, so its step runs once more and leaves
-one.
+A step is skipped when its record still stands: it finds what it found then, its outputs are where it left them, and
+the commit its record names still holds what it ran with — every artifact it reads or makes, compared by git itself,
+and its own drawing (at a gateway, the flows it weighs too), read back out of the study that commit carries. What it
+finds is what its data edges, its attributes and its conditions name: each thing must come from the same execution of
+the same step, and a value the state holds must be the same value. What a step that runs every time leaves in the state
+or in a file is new each run, so there the value alone counts. Each run leaves the study it walks in its repository
+before its first step, named and spelled as the original is. So editing a step, a condition, a start value or a file it
+reads re-runs that step and whatever reads what it re-makes, and nothing else but a step whose value in memory those may
+need.
+
+What a skipped step made comes back without it: a file the worktree has lost, from the commit that made it; what it
+wrote into a data store or a property along a data edge, from the runs' record (`events.jsonl`). A value in memory alone
+(a step's own result, a data object's with no `uri`, or one JSON cannot hold) comes back only from its step, which runs
+again in its place when something this run does may read the value: a step that may run, a gateway that may decide again,
+or a condition read each run (an inclusive gateway's, one on a step's own flow, a boundary event's). That is settled
+before the walk starts, from what may come out otherwise than last time (an edit, a step that runs every time), so now
+and then a step runs again for a value nothing comes to read. It counts as the same execution, so what read its value
+then is still skipped. A record naming no commit cannot be checked, nor one `events.jsonl` says nothing of, so its step
+runs once more and leaves one.
 
 A repository that keeps its data out of its history (`--data-outside-history`) holds each file's SHA-256 in
 `data.sha256` instead of the file, and a re-run compares a step's artifacts with the digests its record's commit holds.
@@ -74,7 +85,7 @@ Pools talk only along message flows, and the walk carries every message: `{"id",
 - An ad-hoc sub-process runs round after round every activity nothing flows into inside it, all at once, or one after another in the order drawn when its `ordering` is `Sequential`, each going on along its flows. Its `completionCondition` is read after each activity inside it ends: once it holds, the sub-process ends, stopping what still runs inside it, or, with `cancelRemainingInstances` false, letting that finish while no activity starts. A round after which it does not hold starts the next; with no condition, one round ends it.
 - An activity's thousand-and-first pass stops the run, and so does an ad-hoc sub-process's thousand-and-first round and a path's thousand-and-first step in one process or sub-process: what would not end is stopped rather than left running. `studyflow validate` refuses a standard loop marker with neither a `loopCondition` nor a `loopMaximum` and no interrupting boundary event but a conditional one, which is read only once the loop is done.
 - A lane set on a process or a sub-process is a partition of the drawing: the walk reads through it.
-- What repeats never skips or replays on a re-run, whether it sits in an activity with a loop or a multi-instance marker or in a pool of several instances: a record keeps an element's last pass only, so replaying it would give every pass the last one's outcome (every subject the last subject's arm).
+- What repeats never skips or replays on a re-run, whether it sits in an activity with a loop or a multi-instance marker, on sequence flows that lead back to it, in an ad-hoc sub-process that goes round until its condition holds, in a process called from several places or in a pool of several instances: a record keeps an element's last pass only, so replaying it would give every pass the last one's outcome (every subject the last subject's arm).
 
 ## Sub-processes and calls
 

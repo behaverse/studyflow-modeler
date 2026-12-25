@@ -318,7 +318,7 @@ S:
 test.describe('a re-run', () => {
   test('counts each sequence flow it takes, so a node is reached as often as its flows bring it in and take it out', async () => {
     // A gateway that loops back twice, a step that leaves at its boundary event the second time, and a default flow
-    // never taken. Run again from its record, the gateway replays its decision, and that flow counts too.
+    // never taken. Run again from its record, the gateway before the loop replays its decision, and that flow counts too.
     const xml = await xmlOf(`id: conserve
 definitions:
   targetNamespace: http://bpmn.io/schema/bpmn
@@ -327,6 +327,9 @@ S:
   flowElements:
     Start:
       type: StartEvent
+    Way:
+      type: ExclusiveGateway
+      default: F_In
     Gate:
       type: ExclusiveGateway
       default: F_Skip
@@ -343,7 +346,8 @@ S:
       type: EndEvent
     Skipped:
       type: EndEvent
-    F1: Start -> Gate
+    F1: Start -> Way
+    F_In: Way -> Gate
     F_Try:
       type: SequenceFlow
       sourceRef: Gate
@@ -360,12 +364,14 @@ S:
       cwd: dir, stdio: 'pipe', env: ENV,
     });
 
-    // The steps the first run reaches are pinned by packages/core/tests/engine.unit.spec.ts, on this study.
+    // The steps the loop reaches are pinned by packages/core/tests/engine.unit.spec.ts, on this study.
     run(path.join(dir, 'conserve.bpmn'));
     expect(await unconserved(xml, archivedState(archived)._meta.reached)).toEqual([]);
 
+    // The loop walks again, as a record keeps its last pass only.
     run(archived);
-    expect(fs.readFileSync(path.join(dir, 'run', 'studyflow.log'), 'utf8')).toContain('↻ Gate → F_Try');
+    expect(fs.readFileSync(path.join(dir, 'run', 'studyflow.log'), 'utf8').match(/↻ .*/g)).toEqual(['↻ Way → F_In  (decision from run run)']);
+    expect(archivedState(archived)._meta.reached).toMatchObject({ Gate: 2, Try: 2, Out: 1 });
     expect(await unconserved(xml, archivedState(archived)._meta.reached)).toEqual([]);
 
     // `--fresh` ignores the records: the gateway decides again.
@@ -498,8 +504,8 @@ S:
 
   test('a re-run redoes, transitively, every step that reads what it re-made, and the step whose in-memory value one of them reads; the rest is reused, and each data edge names the commit its step read or wrote at', () => {
     test.skip(!hasPython(), 'python3 is not on PATH');
-    // Make writes a.json, Scale reads it into b.json, and Report reads b.json and the count Count holds in memory
-    // only, which Note reads too.
+    // Make writes a.json, Scale reads it into b.json, and Report reads b.json, cites a.json in its arguments, and reads the
+    // count Count holds in memory only, which Note reads too.
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-taint-'));
     fs.writeFileSync(path.join(dir, 'chain.studyflow.yaml'), `id: chain
 definitions:
@@ -522,11 +528,13 @@ P:
     A: { type: DataObjectReference, uri: a.json }
     Scale:
       type: Task
+      additionalArguments: { times: 10 }
       dataInputAssociations: { In_A: { sourceRef: [A] } }
       dataOutputAssociations: { Out_B: { targetRef: B } }
     B: { type: DataObjectReference, uri: b.json }
     Report:
       type: Task
+      additionalArguments: { of: "{A}" }
       dataInputAssociations: { In_B: { sourceRef: [B] }, In_N2: { sourceRef: [N] } }
       dataOutputAssociations: { Out_R: { targetRef: R } }
     R: { type: DataObjectReference, uri: r.json }
@@ -542,8 +550,9 @@ P:
       "load = lambda name: json.load(open(step.run_dir / name))",
       "save = lambda name, value: json.dump(value, open(step.run_dir / name, 'w'))",
       "if step.id == 'Count': step.bind('N', 2)",
-      "if step.id == 'Make': save('a.json', int(step.element['additionalArguments'].split(':')[1]))",
-      "if step.id == 'Scale': save('b.json', load('a.json') * 10)",
+      "given = lambda: int(step.element['additionalArguments'].split(':')[1])",
+      "if step.id == 'Make': save('a.json', given())",
+      "if step.id == 'Scale': save('b.json', load('a.json') * given())",
       "if step.id == 'Report': save('r.json', [load('b.json'), step.values.get('N')])",
     ]);
     const repo = path.join(dir, 'run');
@@ -552,15 +561,17 @@ P:
       cwd: dir, stdio: 'pipe', env: ENV,
     });
     const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+    const edited = (from: string, to: string) => {
+      const mark = git('rev-parse', 'HEAD');
+      fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace(from, to));
+      run(archived);
+      return git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject));
+    };
     run(path.join(dir, 'chain.studyflow.yaml'));
-    const mark = git('rev-parse', 'HEAD');
 
-    fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace('value: 1', 'value: 2'));
-    run(archived);
     // Scale and Report read what Make re-made, one after the other; Count re-makes the count Report reads, which a
     // skipped step would not have bound; Note reads only that count, the same again, and is reused.
-    expect(git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject)))
-      .toEqual(['executed Count', 'skipped Note (run run)', 'executed Make', 'executed Scale', 'executed Report']);
+    expect(edited('value: 1', 'value: 2')).toEqual(['executed Count', 'skipped Note (run run)', 'executed Make', 'executed Scale', 'executed Report']);
     expect(JSON.parse(fs.readFileSync(path.join(repo, 'r.json'), 'utf8'))).toEqual([20, 2]);
     // A data edge's record names its step's commit; a reused step's edges keep the record of the run that did the work.
     const kept = studyModel(fs.readFileSync(archived, 'utf8'));
@@ -569,6 +580,77 @@ P:
     const edges = (...ids: string[]) => ids.map((id) => records(id).map(({ action, what }) => [action, what]));
     expect(edges('In_A', 'Out_B', 'In_N')).toEqual([[['read', commit('Scale')]], [['wrote', commit('Scale')]], [['read', commit('Note')]]]);
     expect(commit('Scale')).not.toBe(commit('Note'));
+
+    // Make left what Scale and Report read of it in a file, so it is skipped.
+    expect(edited('times: 10', 'times: 30')).toEqual(['executed Count', 'skipped Note (run run)', 'skipped Make (run run)', 'executed Scale', 'executed Report']);
+    expect(JSON.parse(fs.readFileSync(path.join(repo, 'r.json'), 'utf8'))).toEqual([60, 2]);
+  });
+
+  test('a re-run gives back what a skipped step wrote into the state, and a gateway edited since decides again on it, once the step whose in-memory value it reads has made that value again', () => {
+    test.skip(!hasPython(), 'python3 is not on PATH');
+    // Enough reads n, which Count writes into a data store, and m, which Weigh holds in memory only.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'studyflow-given-back-'));
+    fs.writeFileSync(path.join(dir, 'gate.studyflow.yaml'), `id: gate
+definitions:
+  targetNamespace: http://bpmn.io/schema/bpmn
+N_Store: { type: DataStore, name: n, value: 0 }
+P:
+  type: Process
+  flowElements:
+    Start: { type: StartEvent }
+    Count:
+      type: Task
+      dataOutputAssociations: { Out_N: { targetRef: N } }
+    N: { type: DataStoreReference, name: n, dataStoreRef: N_Store }
+    Weigh:
+      type: Task
+      additionalArguments: { value: 3 }
+      dataOutputAssociations: { Out_M: { targetRef: M } }
+    M: { type: DataObjectReference, name: m }
+    Enough: { type: ExclusiveGateway, default: F_Few }
+    Many: { type: EndEvent }
+    Few: { type: EndEvent }
+    F1: Start -> Count
+    F2: Count -> Weigh
+    F3: Weigh -> Enough
+    F_Many: { type: SequenceFlow, sourceRef: Enough, targetRef: Many, conditionExpression: n >= 5 and m >= 3 }
+    F_Few: Enough -> Few
+`);
+    writeRunner(path.join(dir, 'fake.py'), "{'elements': ['Count', 'Weigh'], 'live': False}", [
+      "if step.id == 'Count': step.bind('N', 7)",
+      "if step.id == 'Weigh': step.bind('M', int(step.element['additionalArguments'].split(':')[1]))",
+    ]);
+    const repo = path.join(dir, 'run');
+    const archived = path.join(repo, 'gate.studyflow.yaml');
+    const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' }).trim();
+    const run = (plan: string, ...args: string[]) => execFileSync(process.execPath, [BIN, 'run', plan, '--repo', repo, '--quiet', '--runner', `fake=python3 ${path.join(dir, 'fake.py')}`, ...args], {
+      cwd: dir, stdio: 'pipe', env: ENV,
+    });
+    const again = (...args: string[]) => {
+      const mark = git('rev-parse', 'HEAD');
+      run(archived, ...args);
+      return git('log', '--reverse', '--format=%s', `${mark}..HEAD`).split('\n').filter((subject) => /^(executed|skipped) /.test(subject));
+    };
+    const edit = (from: string, to: string) => fs.writeFileSync(archived, fs.readFileSync(archived, 'utf8').replace(from, to));
+    const n = () => (yaml.load(fs.readFileSync(archived, 'utf8')) as any).state.N_Store;
+
+    run(path.join(dir, 'gate.studyflow.yaml'));
+    expect(again()).toEqual(['skipped Count (run run)', 'skipped Weigh (run run)', 'skipped Enough (F_Many, run run)']);
+    expect(n()).toBe(7);
+    // A branch's record starts at the run it redoes, so from here on what Count wrote is read where it was given back.
+    expect(again('--from', git('log', '-1', '--format=%h', '--grep=^executed Enough'))).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Many']);
+
+    edit('n >= 5', 'n >= 6');
+    expect(again()).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Many']);
+    expect(n()).toBe(7);
+
+    // Weigh's own edit makes another value, which the gateway reads.
+    edit('value: 3', 'value: 1');
+    expect(again()).toEqual(['skipped Count (run run)', 'executed Weigh', 'executed Enough: F_Few']);
+
+    // Without the runs' record nothing says what Count wrote, so it runs once more, and the gateway decides on that.
+    fs.rmSync(path.join(repo, 'events.jsonl'));
+    expect(again()).toEqual(['executed Count', 'executed Weigh', 'executed Enough: F_Few']);
   });
 });
 

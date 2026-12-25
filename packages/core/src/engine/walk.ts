@@ -89,7 +89,7 @@ export class Walk {
     const { graph } = this;
     // What exchanges messages is interaction and never skips; nor does what repeats, as a record keeps only the last
     // pass, whose outcome a replay would give every pass.
-    const repeats = (id: string): boolean => graph.inLoop(id)
+    const repeats = (id: string): boolean => graph.repeats(id)
       || (!this.oneInstance && graph.instancesOf(graph.poolOf(id)).instances > 1);
     for (const id of graph.walked) {
       const element = graph.elements[id];
@@ -423,10 +423,7 @@ export class Walk {
         if (listed) outputs.push(listed.output ? this.valuesOf(thread).state[id]?.[listed.output] ?? null : null);
         if (completion && completes(element, completion, passes, listed?.items.length, this.valuesOf(thread), this.note(thread))) break;
       }
-      if (listed?.into) {
-        this.valuesOf(thread).store(listed.into, outputs);
-        this.host.reuse?.remade(listed.into); // re-made each run, so a recorded step that reads it runs again
-      }
+      if (listed?.into) this.valuesOf(thread).store(listed.into, outputs);
       // The activity is done: an event at its boundary from now on no longer concerns it, and one that happened by now does.
       watched.close();
       this.post.checkInterrupt(thread, true);
@@ -617,7 +614,9 @@ export class Walk {
     if (verdict?.skipped) {
       this.log(thread, 'activity.skipped', `↻ ${id}  (outputs from run ${verdict.run})`);
       replay();
-      this.record({ event: 'reused', id, run: verdict.run ?? '' }, thread);
+      // Given back before `reused`, so a later run finds these writes in this one's record as it finds a step's own.
+      for (const [target, value] of Object.entries(verdict.values ?? {})) this.valuesOf(thread).store(target, value);
+      this.record({ event: 'reused', id, run: verdict.run ?? '', trusted: verdict.trusted }, thread);
       return;
     }
     this.log(thread, 'activity.started', `□ ${id}`);
@@ -631,9 +630,8 @@ export class Walk {
       this.stopped(id, entry, error, thread, 'activity');
     }
     this.steps.end(entry);
-    host.reuse?.ran(id);
     this.log(thread, 'activity.finished', `    ${id} done in ${entry.durationMs}ms`, { level: 'debug' });
-    this.record({ event: 'executed', id, entry }, thread);
+    this.record({ event: 'executed', id, entry, ...(verdict?.trusted ? { trusted: verdict.trusted } : {}) }, thread);
   }
 
   /** A caught failure is recorded without failing the run. Nothing is caught once the run is ending: a wait a failed
@@ -818,7 +816,7 @@ export class Walk {
     const replayed = prior && flows.find((flow) => flow.id === prior.flow);
     if (prior && replayed) {
       this.log(thread, 'gateway.replayed', `↻ ${id} → ${prior.flow}  (decision from run ${prior.run})`);
-      this.record({ event: 'reused', id, run: prior.run, flow: prior.flow }, thread);
+      this.record({ event: 'reused', id, run: prior.run, flow: prior.flow, trusted: prior.trusted }, thread);
       return along([replayed]);
     }
     const entry = this.steps.begin(id, graph.nameOf(id), bpmnType(element));
